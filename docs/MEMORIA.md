@@ -1930,6 +1930,18 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   niente: i file ci sono già). L'utente chiede un prompt per Copilot per il passo dopo:
   COPILOT 6.4 (da quale prefisso legge l'ingestion militare, sottocartelle per tipo, come
   riconosce il codice di un documento, se i file EF/RN in `raw` hanno il codice nel nome).
+- **28-11, 16:09, risposta di Copilot (6.4).** Ingestion militare: gli originali di produzione
+  stanno in `Manufacturing AI/raw/RDR - <fonte>/…`, `raw/RN/…`, `raw/EF/…` (il tipo lo decide la
+  cartella; solo PDF; `raw/` da solo non è un ingresso). La run QA legge le copie nel **campione
+  QA** `Manufacturing AI/ingestion-v2-test-qa/RDR/raw/RDR - <fonte>/…`, `…/RN/raw/RN/…`,
+  `…/RI/raw/EF/…` (EF dentro l'ingestion si chiama RI), con un **tetto di 20 file per tipo**.
+  Scrivere sotto `raw/` vuol dire toccare gli originali: mai. Il codice RN/EF/RDR l'ingestion lo
+  legge dal **contenuto** (il modello legge le pagine), non dal nome del file: per EF e RN
+  Copilot non sa se i nomi in `raw` hanno il codice. Fatto: `ej200-manuali --copia-in` è ora la
+  radice del campione QA e ogni file va nella cartella del suo tipo; rifiuta una destinazione
+  dentro `--cerca`; stampa quanti file EF/RN in `raw` hanno un codice nel nome e, dopo la
+  copia, i PDF per tipo nel campione contro il tetto (RDR era già a 19 pubblicazioni nel
+  catalogo: con 2-3 in più si passa 20). Copilot era in Ask (con «Allow all»).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

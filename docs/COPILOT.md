@@ -132,13 +132,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 Passo 4p fatto il 28-11 (15:25): le fonti delle stampe **non sono nella conoscenza** (nemmeno
 codici simili): mancano i manuali. La terza stampa si fermava a pagina 2 (non 9: la diagnosi
-copre anche quel numero) su un titolo `* … *`: corretto. Niente Copilot e niente ricerca a
-mano: il comando `ej200-manuali` legge le fonti dalle stampe, le cerca per nome su S3 e le
-copia nella cartella dell'ingestion militare. A schermo solo forme e conteggi.
+copre anche quel numero) su un titolo `* … *`: corretto. Il comando `ej200-manuali` legge le
+fonti dalle stampe, le cerca per nome sotto `raw` e le copia nel campione QA dell'ingestion
+militare. A schermo solo forme e conteggi.
 
-Prima ricerca fatta il 28-11 (15:58): 2865 file in `raw`, **2 fonti trovate su 6** (le due
-RDR); non trovati l'EF, una RN e una fonte strana di `48474272`. Ora la ricerca guarda anche
-i nomi delle cartelle e il codice senza la sigla davanti: rifai il punto 2.
+Ricerca del 28-11 (15:58 e 16:04): 2865 file in `raw`, **2 fonti trovate su 6** (le due RDR);
+non trovati l'EF, una RN e una fonte strana di `48474272`. Copilot (16:09): l'ingestion legge
+il codice EF/RN dal contenuto, quindi i file EF/RN in `raw` possono avere nel nome solo un
+titolo. Ora il punto 2 dice anche quanti file EF/RN hanno il codice nel nome.
 
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
@@ -158,23 +159,22 @@ uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content da
      `fonte «…»: nel catalogo no · su S3 N file, con la stessa issue M · da copiare K`, in
      fondo `Manuali: fonti … · trovate su S3 … · non trovate … · niente copiato`.
    - **Mandami:** la foto.
-3. **Copiare i manuali** (dopo la risposta di Copilot al prompt [6.4](#64-prompt-per-copilot-da-dove-parte-lingestion-militare):
-   il percorso giusto da scrivere qui è quello del suo punto 1) nella cartella **militare da dove parte l'ingestion** (non `raw`:
-   quella è dove si cerca). Nella prima riga, al posto di `SCRIVI-QUI`, scrivi il percorso di
-   quella cartella su S3 (la parte dopo il nome del bucket, come nel percorso del
-   `current.json`). Le sottocartelle restano uguali: un file in `raw/RN/` va in
-   `<cartella militare>/RN/`.
+3. **Copiare i manuali nel campione QA** dell'ingestion militare (Copilot, 28-11: la run QA
+   legge `Manufacturing AI/ingestion-v2-test-qa/RDR|RN|RI/raw/…`). Ogni file va da solo nella
+   cartella del suo tipo; gli originali in `raw` non si toccano (il comando rifiuta). Un file già
+   copiato non si ricopia.
 
 ```powershell
-$militare = "SCRIVI-QUI"
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 cls
-uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw" --copia-in $militare
+uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw" --copia-in "Manufacturing AI/ingestion-v2-test-qa"
 ```
 
-   - **Deve uscire:** per ogni fonte `copiati N, già nella cartella M`, in fondo `copiati …`.
-     Un file già nella cartella non si ricopia: puoi rilanciarlo senza danni.
+   - **Deve uscire:** `File in raw per tipo: RDR … · RN … (con il codice nel nome …) · EF …`,
+     per ogni fonte `copiati N, già nel campione M, fuori dai tipi 0`, in fondo
+     `Campione QA (tetto 20 per tipo): RDR … · RN … · RI …`. Se accanto a un tipo c'è
+     `(oltre il tetto!)`, **non fare l'ingestion**: mandami la foto e decidiamo cosa togliere.
    - **Mandami:** la foto.
 4. **Ingestion militare**, come la fai di solito (con i manuali che ti hanno dato e quelli
    copiati).
@@ -729,30 +729,6 @@ mandarlo, controlla** che non ci siano nomi veri (bucket, persone, codici): se c
 cancellali. Claude aggiorna `DOCUMENTAZIONE.md` e la guida allo studio.
 
 ---
-
-### 6.4 Prompt per Copilot: da dove parte l'ingestion militare
-
-Copilot in **Ask**. Da incollare nella chat di Copilot, con aperta la cartella dell'ingestion.
-
-```text
-Modalità Ask: non modificare file e non lanciare comandi che scrivono su S3. Guarda solo il
-codice e la configurazione dell'ingestion (cartella ingestion_v2), non aprire documenti EJ200 e
-non scrivere codici di pubblicazioni. Rispondi con file e righe per ogni punto.
-
-1. Con --program ej200 (militare), da quale prefisso S3 legge i documenti l'ingestion?
-   Scrivilo come sta nel codice o nella configurazione, senza il nome del bucket.
-2. "Manufacturing AI/raw" è un percorso di ingresso dell'ingestion, oppure è solo la cartella
-   dove arrivano i documenti nuovi e l'ingestion legge da un'altra cartella?
-3. Dentro il prefisso del punto 1 servono sottocartelle per tipo (RN, EF, RDR)? Come si
-   chiamano esattamente?
-4. Come riconosce l'ingestion il codice di un documento EF, RN o RDR: dal nome del file, dal
-   nome della cartella o dal contenuto? Se c'è una regola o un'espressione regolare, copiala.
-5. I documenti EF e RN sotto "Manufacturing AI/raw" hanno nel nome del file il codice della
-   pubblicazione (per esempio con la sigla EF o RN davanti), oppure solo un titolo? Rispondi
-   solo sì/no per tipo, senza scrivere nomi di file.
-```
-
-- **Mandami:** la foto della risposta (se nomina codici veri, coprili o non mandarla).
 
 ## 7. QA (più avanti)
 

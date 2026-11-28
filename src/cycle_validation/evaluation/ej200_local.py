@@ -476,28 +476,95 @@ def manual_files(
     return files, same
 
 
+# Il campione QA dell'ingestion militare (28-11, dal codice dell'ingestion, risposta di
+# Copilot): il tipo lo decide la cartella. Gli originali stanno in `raw/RDR - <fonte>/…`,
+# `raw/RN/…`, `raw/EF/…`; la run QA legge le copie in `<campione>/RDR/raw/RDR - <fonte>/…`,
+# `<campione>/RN/raw/RN/…`, `<campione>/RI/raw/EF/…` (EF si chiama RI dentro l'ingestion).
+# Solo PDF; al più 20 file per tipo nel campione QA.
+QA_GROUPS = (("RDR", "RDR"), ("RN", "RN"), ("EF", "RI"))
+QA_LIMIT = 20
+_RAW = "/raw/"
+# un codice nel nome del file: RN con la sigla del motore, EF con cifre, lettera e cifre
+_NAME_CODE = {"RN": re.compile(r"RNEJ\d{3}"), "EF": re.compile(r"EF\d{3}[A-Z]\d{4}")}
+
+
+def _type_folder(relative: str) -> str | None:
+    first = relative.split("/", 1)[0].upper()
+    for folder, _group in QA_GROUPS:
+        if first == folder or (folder == "RDR" and first.startswith("RDR")):
+            return folder
+    return None
+
+
+def qa_target(sample: str, key: str) -> str | None:
+    """Dove va la copia di un originale nel campione QA, oppure None (fuori da `raw/`, in una
+    cartella che non è di un tipo, o non è un PDF)."""
+    at = key.find(_RAW)
+    if at < 0 or not key.lower().endswith(".pdf"):
+        return None
+    relative = key[at + len(_RAW) :]
+    folder = _type_folder(relative)
+    if folder is None:
+        return None
+    group = dict(QA_GROUPS)[folder]
+    return f"{sample.rstrip('/')}/{group}/raw/{relative}"
+
+
+def raw_lines(keys: Sequence[str]) -> list[str]:
+    """Quanti file per tipo sotto `raw/` e, per RN ed EF, quanti hanno un codice nel nome
+    (l'ingestion legge il codice dal contenuto: il nome può essere solo un titolo)."""
+    counts: Counter[str] = Counter()
+    named: Counter[str] = Counter()
+    for key in keys:
+        at = key.find(_RAW)
+        if at < 0 or key.endswith("/"):
+            continue
+        folder = _type_folder(key[at + len(_RAW) :]) or "altro"
+        counts[folder] += 1
+        pattern = _NAME_CODE.get(folder)
+        if pattern and pattern.search(compact_code(key.rsplit("/", 1)[-1])):
+            named[folder] += 1
+    parts = []
+    for folder in ("RDR", "RN", "EF", "altro"):
+        if folder in _NAME_CODE:
+            parts.append(f"{folder} {counts[folder]} (con il codice nel nome {named[folder]})")
+        else:
+            parts.append(f"{folder} {counts[folder]}")
+    return ["File in raw per tipo: " + " · ".join(parts)]
+
+
+def sample_lines(store: Any, sample: str) -> list[str]:
+    """Quanti PDF per tipo ci sono già nel campione QA, contro il tetto di 20."""
+    parts = []
+    for _folder, group in QA_GROUPS:
+        found = [k for k in store.list_keys(f"{sample.rstrip('/')}/{group}/raw/")]
+        pdfs = sum(k.lower().endswith(".pdf") for k in found)
+        over = " (oltre il tetto!)" if pdfs > QA_LIMIT else ""
+        parts.append(f"{group} {pdfs}{over}")
+    return [f"Campione QA (tetto {QA_LIMIT} per tipo): " + " · ".join(parts)]
+
+
 def search_manuals(
     cycles: Sequence[tuple[str, Cycle | None]],
     store: Any,
     search: Sequence[str],
-    destination: str | None,
+    sample: str | None,
     catalog: Ej200Catalog | None,
 ) -> list[str]:
     """Per ogni stampa e fonte: se è già nel catalogo, quanti file su S3 la contengono nel
-    nome e, con `destination`, quanti ne copia nella cartella dell'ingestion (quelli con la
-    stessa issue se ci sono, altrimenti tutti; un file già presente non si ricopia)."""
-    # il percorso di ogni file dopo il percorso di ricerca: nella cartella dell'ingestion si
-    # ricopia uguale (raw/RN/x.pdf → <cartella>/RN/x.pdf), così le sottocartelle per tipo restano
+    percorso e, con `sample` (la radice del campione QA dell'ingestion militare), quanti ne
+    copia lì, ognuno nella cartella del suo tipo (`qa_target`): quelli con la stessa issue
+    se ci sono, altrimenti tutti; un file già presente non si ricopia. Gli originali in
+    `raw/` non si toccano mai."""
     relative: dict[str, str] = {}
     for prefix in search:
         for key in store.list_keys(prefix):
             relative.setdefault(key, key[len(prefix) :].lstrip("/"))
     keys = sorted(relative)
-    lines = [f"File sotto i percorsi di ricerca: {len(keys)}"]
+    lines = [f"File sotto i percorsi di ricerca: {len(keys)}", *raw_lines(keys)]
     there: set[str] = set()
-    if destination is not None:
-        destination = destination.rstrip("/") + "/"
-        there = set(store.list_keys(destination))
+    if sample is not None:
+        there = set(store.list_keys(sample.rstrip("/") + "/"))
     totals: Counter[str] = Counter()
     for name, cycle in cycles:
         if cycle is None:
@@ -520,25 +587,33 @@ def search_manuals(
             totals["fonti"] += 1
             totals["trovate"] += bool(files)
             chosen = same or files
-            if destination is None:
+            if sample is None:
                 line += f" · da copiare {len(chosen)}"
             else:
-                copied = 0
+                copied = skipped = 0
                 for key in chosen:
-                    target = destination + relative[key]
+                    target = qa_target(sample, key)
+                    if target is None:
+                        skipped += 1
+                        continue
                     if target in there:
                         continue
                     store.put_bytes(target, store.get_bytes(key))
                     there.add(target)
                     copied += 1
                 totals["copiati"] += copied
-                line += f" · copiati {copied}, già nella cartella {len(chosen) - copied}"
+                line += (
+                    f" · copiati {copied}, già nel campione "
+                    f"{len(chosen) - copied - skipped}, fuori dai tipi {skipped}"
+                )
             lines.append(line)
     lines.append(
         f"Manuali: fonti {totals['fonti']} · trovate su S3 {totals['trovate']} · non trovate "
         f"{totals['fonti'] - totals['trovate']}"
-        + (f" · copiati {totals['copiati']}" if destination is not None else " · niente copiato")
+        + (f" · copiati {totals['copiati']}" if sample is not None else " · niente copiato")
     )
+    if sample is not None:
+        lines += sample_lines(store, sample)
     return lines
 
 

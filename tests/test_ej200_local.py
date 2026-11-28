@@ -311,16 +311,18 @@ def test_a_single_star_title_before_the_page_banner_goes_to_the_next_operation()
 
 def test_the_manuals_of_the_prints_are_found_by_name_and_copied() -> None:
     """28-11 sera: le fonti delle stampe non erano nella conoscenza. Si cercano su S3 per nome
-    e si copiano nella cartella dell'ingestion militare; a schermo mai i nomi dei file."""
+    sotto raw/ e si copiano nel campione QA dell'ingestion militare, ognuna nella cartella del
+    suo tipo (EF si chiama RI). Gli originali non si toccano; a schermo mai i nomi dei file."""
     from cycle_validation.domain.cycle import Source
 
     store = InMemoryObjectStore(
         {
-            "doc/a/RDR-300-02 titolo.pdf": b"a",
-            "doc/b/RDR 300-01 titolo.pdf": b"b",
-            "doc/b/RDR-3000-01.pdf": b"c",
-            "doc/b/EF-200.pdf": b"d",
-            "ing/militare/b/EF-200.pdf": b"d",
+            "M/raw/RDR - RDR-300/RDR-300-02 titolo.pdf": b"a",
+            "M/raw/RDR - RDR-300/RDR-300-01 titolo.pdf": b"b",
+            "M/raw/RDR - RDR-3000/RDR-3000-01.pdf": b"c",
+            "M/raw/EF/EF-200.pdf": b"d",
+            "M/raw/RN/solo un titolo.pdf": b"e",
+            "M/qa/RI/raw/EF/EF-200.pdf": b"d",
         }
     )
     cycle = ej_cycle().model_copy(
@@ -328,26 +330,48 @@ def test_the_manuals_of_the_prints_are_found_by_name_and_copied() -> None:
             "sources": [Source(manual="RDR-300-02"), Source(manual="EF-200"), Source(manual="RN-9")]
         }
     )
-    files, same = ej200_local.manual_files("RDR-300-02", store.list_keys("doc/"))
-    assert len(files) == 3 and same == ["doc/a/RDR-300-02 titolo.pdf"]  # RDR-3000 contiene RDR300
-
-    dry = ej200_local.search_manuals([("abcd1234", cycle)], store, ["doc/"], None, None)
-    assert dry[0] == "File sotto i percorsi di ricerca: 4"
-    assert dry[2] == (
+    originals = store.list_keys("M/raw/")
+    dry = ej200_local.search_manuals([("abcd1234", cycle)], store, ["M/raw"], None, None)
+    assert dry[0] == "File sotto i percorsi di ricerca: 5"
+    assert dry[1] == (
+        "File in raw per tipo: RDR 3 · RN 1 (con il codice nel nome 0) · "
+        "EF 1 (con il codice nel nome 0) · altro 0"
+    )
+    assert dry[3] == (
         "  fonte «RDR-999-99»: nel catalogo - · su S3 3 file, con la stessa issue 1 · da copiare 1"
     )
     assert dry[-1].endswith("trovate su S3 2 · non trovate 1 · niente copiato")
-    assert store.list_keys("ing/") == ["ing/militare/b/EF-200.pdf"]
 
-    done = ej200_local.search_manuals([("abcd1234", cycle)], store, ["doc/"], "ing/militare", None)
-    assert done[2].endswith("copiati 1, già nella cartella 0")
-    assert done[3].endswith("copiati 0, già nella cartella 1")
-    # le sottocartelle sotto il percorso di ricerca restano (raw/RN/x.pdf → <cartella>/RN/x.pdf)
-    assert store.list_keys("ing/") == [
-        "ing/militare/a/RDR-300-02 titolo.pdf",
-        "ing/militare/b/EF-200.pdf",
+    done = ej200_local.search_manuals([("abcd1234", cycle)], store, ["M/raw"], "M/qa", None)
+    assert done[3].endswith("copiati 1, già nel campione 0, fuori dai tipi 0")
+    assert done[4].endswith("copiati 0, già nel campione 1, fuori dai tipi 0")
+    assert done[-1] == "Campione QA (tetto 20 per tipo): RDR 1 · RN 0 · RI 1"
+    assert store.list_keys("M/qa/") == [
+        "M/qa/RDR/raw/RDR - RDR-300/RDR-300-02 titolo.pdf",
+        "M/qa/RI/raw/EF/EF-200.pdf",
     ]
+    assert store.list_keys("M/raw/") == originals
     assert "titolo" not in "\n".join(dry + done)
+
+
+def test_the_qa_target_keeps_the_type_folder() -> None:
+    target = ej200_local.qa_target
+    assert target("Q", "M/raw/RN/a.pdf") == "Q/RN/raw/RN/a.pdf"
+    assert target("Q/", "M/raw/EF/x/a.PDF") == "Q/RI/raw/EF/x/a.PDF"
+    assert target("Q", "M/raw/RDR - X/a.pdf") == "Q/RDR/raw/RDR - X/a.pdf"
+    assert target("Q", "M/raw/a.pdf") is None  # nessun tipo: l'ingestion non lo legge
+    assert target("Q", "M/raw/RN/a.docx") is None  # solo PDF
+    assert target("Q", "M/altro/RN/a.pdf") is None
+
+
+def test_the_copy_never_goes_inside_the_originals(tmp_path: Path, temp_root: Path) -> None:
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    result = runner.invoke(
+        cli.app,
+        ["ej200-manuali", str(pdf), "--bucket", "b", "--cerca", "M/raw", "--copia-in", "M/raw/RN"],
+    )
+    assert result.exit_code == 1
+    assert "originali" in result.output
 
 
 def test_the_manuals_command_only_searches_without_a_destination(
@@ -395,18 +419,14 @@ def test_a_manual_is_found_by_its_folder_or_without_the_kind_in_front() -> None:
 
     store = InMemoryObjectStore(
         {
-            "raw/EF/EF12G345/documento.pdf": b"a",
-            "raw/note/EJ-123-4567-02 titolo.pdf": b"b",
-            "raw/note/altro.pdf": b"c",
+            "M/raw/EF/EF12G345/documento.pdf": b"a",
+            "M/raw/note/EJ-123-4567-02 titolo.pdf": b"b",
+            "M/raw/note/altro.pdf": b"c",
         }
     )
     cycle = ej_cycle().model_copy(
         update={"sources": [Source(manual="EF12G345"), Source(manual="RN-EJ-123-4567-02")]}
     )
-    lines = ej200_local.search_manuals([("abcd1234", cycle)], store, ["raw/"], "ing/", None)
-    assert lines[2].startswith("  fonte «EF99G999»: nel catalogo - · su S3 1 file, con la")
-    assert "(cercata senza la sigla davanti), con la stessa issue 1" in lines[3]
-    assert store.list_keys("ing/") == [
-        "ing/EF/EF12G345/documento.pdf",
-        "ing/note/EJ-123-4567-02 titolo.pdf",
-    ]
+    lines = ej200_local.search_manuals([("abcd1234", cycle)], store, ["M/raw/"], None, None)
+    assert lines[3].startswith("  fonte «EF99G999»: nel catalogo - · su S3 1 file, con la")
+    assert "(cercata senza la sigla davanti), con la stessa issue 1" in lines[4]

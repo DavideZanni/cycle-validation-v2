@@ -2341,7 +2341,10 @@ def ej200_manuals(
     ],
     copia_in: Annotated[
         str | None,
-        typer.Option(help="Cartella S3 dell'ingestion militare. Vuoto = solo cercare."),
+        typer.Option(
+            help="Radice del campione QA dell'ingestion militare: ogni file va in "
+            "<radice>/<RDR|RN|RI>/raw/<percorso dopo raw>. Vuoto = solo cercare."
+        ),
     ] = None,
     conoscenza_ej200: Annotated[
         str | None,
@@ -2362,8 +2365,21 @@ def ej200_manuals(
     if copia_in is not None and ("SCRIVI-QUI" in copia_in.upper() or "<" in copia_in):
         raise _fail(
             CycleValidationError(
-                "In --copia-in c'è ancora l'esempio: scrivi il percorso della cartella militare "
-                "dell'ingestion su S3 (la parte dopo il nome del bucket)."
+                "In --copia-in c'è ancora l'esempio: scrivi la radice del campione QA "
+                "dell'ingestion militare su S3 (la parte dopo il nome del bucket)."
+            )
+        )
+    if copia_in is not None and any(
+        copia_in.rstrip("/") + "/" == prefix.rstrip("/") + "/"
+        or (copia_in.rstrip("/") + "/").startswith(prefix.rstrip("/") + "/")
+        for prefix in cerca
+        if prefix
+    ):
+        # 28-11: scrivere sotto raw/ vuol dire toccare gli originali di produzione
+        raise _fail(
+            CycleValidationError(
+                "--copia-in sta dentro un percorso di --cerca: lì ci sono gli originali, che non "
+                "si toccano. Scrivi la radice del campione QA."
             )
         )
     for path in cicli:
