@@ -2211,17 +2211,30 @@ def ej200_trial(
     cycle_json: Annotated[
         Path | None, typer.Option(help="Ciclo già estratto (JSON), per le prove.", hidden=True)
     ] = None,
+    attesi: Annotated[
+        Path | None,
+        typer.Option(help="Errori noti delle stampe EJ200 (come eval/errori-noti.yaml)."),
+    ] = None,
+    diagnosi: Annotated[
+        bool,
+        typer.Option(
+            help="0 $: solo lettura delle stampe e ricerca delle fonti nel catalogo, a forme."
+        ),
+    ] = False,
 ) -> None:
     """Valida cicli EJ200 sul PC senza lasciare tracce: conoscenza letta da S3, testi in una
     cartella temporanea cancellata alla fine, niente runs, a schermo solo esiti e conteggi."""
     import logging
 
     from cycle_validation.evaluation.ej200_local import (
+        catalog_lines,
+        diagnose_pdf,
         remove_leftovers,
         render,
         run_cycles,
         temporary_workdir,
     )
+    from cycle_validation.extract.pvrm320 import parse_pvrm320
     from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
 
     for path in cicli:
@@ -2253,39 +2266,46 @@ def ej200_trial(
         settings = settings.model_copy(
             update={"agent": settings.agent.model_copy(update={"save_transcripts": False})}
         )
+        known = load_known_errors(attesi) if attesi else None
         civil = load_local_knowledge(targhe or _latest_knowledge())
         store = _s3_store(bucket, regione)
         with temporary_workdir() as workdir:
-            kb = Ej200KnowledgeBase(
-                "ej200",
-                Ej200Catalog(store, pointer_key=conoscenza_ej200),
-                workdir,
-                store,
-                tags=civil.machine_tags,
-            )
+            catalog = Ej200Catalog(store, pointer_key=conoscenza_ej200)
+            kb = Ej200KnowledgeBase("ej200", catalog, workdir, store, tags=civil.machine_tags)
             kb.preload()
             typer.echo(
                 f"Conoscenza EJ200 {kb.version}: "
                 + ", ".join(f"{name} {count}" for name, count in kb.stats().items())
             )
-            deps = build_dependencies(
-                settings,
-                "ej200",
-                kb_dir=None,
-                machines_file=machines,
-                extractor=FileCycleExtractor(cycle_json) if cycle_json else None,
-                out_dir=None,
-                kb=kb,
-            )
-            outcomes = run_cycles(
-                pdfs, lambda pdf: run_validation(RunRequest(pdf_path=pdf), deps, None)
-            )
+            if diagnosi:
+                limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
+                lines = catalog_lines(catalog.entries())
+                for pdf in pdfs:
+                    lines += diagnose_pdf(pdf, catalog, limits, parse_pvrm320)
+                for line in lines:
+                    typer.echo(line)
+                outcomes = []
+            else:
+                deps = build_dependencies(
+                    settings,
+                    "ej200",
+                    kb_dir=None,
+                    machines_file=machines,
+                    extractor=FileCycleExtractor(cycle_json) if cycle_json else None,
+                    out_dir=None,
+                    kb=kb,
+                )
+                outcomes = run_cycles(
+                    pdfs,
+                    lambda pdf: run_validation(RunRequest(pdf_path=pdf), deps, None),
+                    known,
+                )
         cleaned = not workdir.exists()
     except Exception as error:  # il messaggio può contenere testo EJ200
         raise _fail(CycleValidationError(f"prova non partita ({type(error).__name__})")) from None
     finally:
         logging.disable(logging.NOTSET)
-    for line in render(outcomes):
+    for line in render(outcomes) if not diagnosi else []:
         typer.echo(line)
     typer.echo(
         "Cartella temporanea cancellata; niente in runs."

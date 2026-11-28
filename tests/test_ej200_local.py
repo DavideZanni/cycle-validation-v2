@@ -43,13 +43,14 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return root
 
 
-def invoke(tmp_path: Path, *pdfs: Path, pointer: str = POINTER) -> Any:
+def invoke(tmp_path: Path, *pdfs: Path, pointer: str = POINTER, extra: tuple[str, ...] = ()) -> Any:
     cycle_json = tmp_path / "ciclo.json"
     cycle_json.write_text(ej_cycle().model_dump_json(), encoding="utf-8")
     return runner.invoke(
         cli.app,
         [
             "prova-ej200",
+            *extra,
             *map(str, pdfs),
             "--bucket",
             "secchio",
@@ -171,3 +172,78 @@ def test_without_config_the_pc_settings_are_used(
     result = invoke(tmp_path, pdf)
     assert result.exit_code == 0, result.output
     assert seen and set(seen) == {"id-completo"}
+
+
+def test_the_known_errors_are_counted_by_operation(tmp_path: Path, temp_root: Path) -> None:
+    """28-11: con --attesi la prova dice trovati, mancati ed ERRATO in più (solo numeri)."""
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    name = ej200_local.fingerprint(pdf)
+    expected = tmp_path / "errori-ej200.yaml"
+    expected.write_text(
+        f"cicli:\n  {name}:\n    errori:\n      '0020': diametro cambiato\n"
+        "      '0030': un'operazione che non c'è\n",
+        "utf-8",
+    )
+    result = invoke(tmp_path, pdf, extra=("--attesi", str(expected)))
+    assert result.exit_code == 0, result.output
+    assert "errori noti: trovati 020 · mancati 030 (niente) · ERRATO in più -" in result.output
+    assert "Errori noti: trovati 1 su 2 · falsi OK 0 · ERRATO in più 0" in result.output
+    assert "diametro" not in result.output
+
+
+def test_the_diagnosis_shows_only_shapes_and_costs_nothing(
+    tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """28-11: la prima prova sul PC dava la fonte assente su tutte le stampe. La diagnosi dice
+    come si trovano le fonti nel catalogo, con le cifre al posto di 9 e senza il modello."""
+
+    def no_model(settings: Any, t: Any) -> Any:
+        raise AssertionError("la diagnosi non chiama il modello")
+
+    monkeypatch.setattr(cli, "make_session", no_model)
+    # il PDF finto non ha il layout PVRM320: il parser dà il ciclo di prova
+    monkeypatch.setattr(
+        "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf, layout=None: ej_cycle()
+    )
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    result = invoke(tmp_path, pdf, extra=("--diagnosi",))
+    assert result.exit_code == 0, result.output
+    out = result.output
+    assert "Catalogo: 8 voci · tipi EF 2 · RDR 3 · RN 3" in out
+    assert "letta dal parser: 2 operazioni, 3 fonti" in out
+    assert "fonte «RN-999» issue «9»: trovata sì «RN-999»" in out
+    assert "Totale" not in out and "Cartella temporanea cancellata" in out
+    for secret in ("RN-100", "EF-200", "RDR-300", "solvente", "DMC-EJ200"):
+        assert secret not in out
+    assert list(temp_root.iterdir()) == []
+
+
+def test_a_source_written_with_other_separators_is_found() -> None:
+    from ej200_fixtures import catalog_entries as entries
+
+    from cycle_validation.kb.ej200 import Ej200Catalog
+
+    store = InMemoryObjectStore({"cat.json": entries()})
+    catalog = Ej200Catalog(store, "cat.json")
+    assert {e.code for e in catalog.find("RN 100")} == {"RN-100"}
+    assert {e.code for e in catalog.find("RDR/300")} == {"RDR-300"}
+    assert catalog.find("RN 1000") == []
+
+
+def test_the_probe_says_which_reading_finds_the_source() -> None:
+    from ej200_fixtures import catalog_entries as entries
+
+    from cycle_validation.kb.ej200 import Ej200Catalog
+
+    catalog = Ej200Catalog(InMemoryObjectStore({"cat.json": entries()}), "cat.json")
+    line = ej200_local.source_probe("RDR 300 ISS 02", None, catalog)
+    assert line.startswith("fonte «RDR 999 ISS 99» issue «-»: trovata no")
+    assert "senza l'ultimo pezzo sì «RDR-999»" in line
+    assert "300" not in line
+
+
+def test_a_message_keeps_no_text_of_the_print() -> None:
+    message = "Stampa PVRM320, pagina 3: blocco senza numero (comincia con «PULIRE RN-100 A»)."
+    assert ej200_local.masked_message(message) == (
+        "Stampa PVRM999, pagina 9: blocco senza numero (comincia con «xxxxxx xx-999 x»)."
+    )

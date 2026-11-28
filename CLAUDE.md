@@ -21,6 +21,9 @@ impari qualcosa di nuovo, aggiungilo lì. Le regole che non si discutono:
   Dal 27-11 l'utente ha l'autorizzazione a provare cicli EJ200 sul suo PC, solo con
   `prova-ej200` (testi in una cartella temporanea cancellata alla fine, niente `runs/`, a
   schermo solo esiti e conteggi). A Claude solo foto dello schermo; Copilot non legge EJ200.
+  Dal 28-11 (detto dall'utente): le stampe EJ200 delle prove sono cicli finti, fatti apposta
+  con errori; l'utente è autorizzato a usarle come le stampe civili (fuori dalle cartelle
+  git; errori noti per impronta e numero di operazione; metriche). Codici veri mai scritti.
 - Prima di ogni commit: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy src`.
 - Si scrive in italiano, in modo molto semplice. In `docs/` restano quattro file:

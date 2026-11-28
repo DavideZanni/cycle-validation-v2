@@ -63,8 +63,9 @@ sezione 1 di `COPILOT.md`):
 | 7e18 | Campagna delle varianti che usano il modello (`diretta`, `testo_comune`, `lingue_insieme`), contro `quasi_finale` (circa 6-7 $; era 12-14 $ con tutte) | COPILOT passo 4j | ✅ 28-11: nella base `lingue_insieme` e MG83 |
 | 7e19 | La base nuova a 0 $, forma dei falsi OK, senza modello e banco con il codice nuovo | COPILOT passi 4k e 4l | ✅ 28-11 pomeriggio: niente rotto; MG87b dalla forma |
 | 7e20 | **Ultimi esperimenti:** MG87b rigiocata, prova di controllo `controllo_finale` (0,60 $). Poi esperimenti chiusi | COPILOT passo 4m | ✅ 28-11 14:30: MG87b nella base; controllo 0 falsi errori, 0,43 $. **Esperimenti finiti** |
-| 7e21 | Aggiornare e salvare la versione finale | COPILOT passo 4n | da fare |
-| 7e22 | EJ200 sul PC con la versione finale (3-5 stampe, solo conteggi) | COPILOT passo 4f | da fare, subito dopo il 4n |
+| 7e21 | Aggiornare e salvare la versione finale | COPILOT passo 4n | ✅ 28-11 14:50 |
+| 7e22 | EJ200 sul PC con la versione finale (3 stampe, solo conteggi) | COPILOT passo 4f | ✅ 28-11 14:55: non controlla niente (fonti assenti) |
+| 7e23 | EJ200: diagnosi delle fonti (0 $), errori noti delle 3 stampe, poi prova con `--attesi` | COPILOT passo 4o | da fare |
 | 7e3 | Claude: comando `prova-ej200` (EJ200 sul PC senza tracce), misura con 2900 documenti (`eval scala`), cache dei codici, file `docs/V1_CONTRO_V2.md` | Claude | ✅ 27-11 notte |
 | 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | da fare |
 | 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | dopo 7d |
@@ -553,6 +554,14 @@ dei cicli in `docs\Esempio ciclo mos\` e `docs\Esempio ciclo dr\` (git li ignora
     testi letti da S3, testi usati in una cartella temporanea cancellata alla fine, niente in
     `runs\`, niente transcript, a schermo e a Claude solo esiti e conteggi; Copilot non legge
     niente di EJ200;
+  - **dal 28-11 (detto dall'utente, da ricordare):** le stampe EJ200 delle prove sono **cicli
+    finti di EJ200**, fatti apposta per le prove (errori messi, condizioni cambiate).
+    L'utente è autorizzato a usarle per le prove come le stampe civili: possono stare sul PC
+    (fuori dalle cartelle git, in `C:\stampe-ej200`), se ne scrivono gli errori noti
+    (impronta, numero di operazione, tipo di errore a parole) e se ne misurano tutte le
+    metriche. Restano le altre regole: i manuali EJ200 (la conoscenza) solo su S3, letti con
+    `prova-ej200`; nel repository e in chat nessun codice vero, neanche delle stampe EJ200
+    (i nomi dei file ne hanno); a schermo solo numeri, motivi e «forme» (cifre → 9);
   - nei documenti non si scrivono contenuti EJ200 visti nelle foto.
 - I dati veri stanno solo in cartelle che git ignora: `data/`, `runs/`, `eval/casi/aziendali/`,
   `docs/Esempio*/`.
@@ -1834,6 +1843,31 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   proprio quelli, dal `current.json` EJ200. Più avanti l'utente dice dove sono gli altri
   documenti EJ200 (per la grande ingestion): a Claude serve solo la parte del percorso dopo il
   bucket.
+- **28-11, 14:50-14:55, passi 4n e 4f.** Salvata la versione finale sul ramo
+  `feature/cycle-validation-v2` (push riuscito, niente `[ahead]`). Prima prova EJ200 sul PC
+  (3 stampe in `C:\stampe-ej200`): la conoscenza si legge (44 pubblicazioni, 44 issue, 104
+  targhe), la cartella temporanea si cancella, ma **non controlla niente**. fbd143b3: 53
+  esiti, 0 corretti, 0 errati, 3 non controllabili (FONTE_ASSENTE su fonte, una operazione e
+  un task), 50 N/A (descrizioni GIA_SEGNALATO 12, targhe CONTROLLO_SPENTO 12, schede
+  CAMPO_ASSENTE 9 e NON_VERIFICATO_PER_PROFILO 4, task CAMPO_ASSENTE 5 e GIA_SEGNALATO 6),
+  0 $, 0 s; 6e57f7ae: uguale (fonte assente 2 volte, 38 N/A); 48474272: non validato
+  (ExtractionError: né il parser né il modello la leggono). Considerazione: le fonti citate
+  dalle stampe non si trovano nel catalogo, quindi MG83 dice «fonte assente» una volta e
+  tutte le descrizioni diventano GIA_SEGNALATO: il modello non è mai chiamato. Le cause
+  possibili: il codice scritto con separatori diversi da quelli del catalogo, la issue
+  attaccata in un altro modo, pubblicazioni non ingestionate, voci non pubblicate. Claude non
+  può vedere i codici: **diagnosi a 0 $** (`prova-ej200 --diagnosi`), che mostra il catalogo
+  e le fonti come «forme» (cifre → 9) e dice con quale lettura la fonte si troverebbe (com'è,
+  senza separatori, senza l'ultimo pezzo, stesse cifre); per la terza stampa il messaggio del
+  parser mascherato. Intanto il catalogo cerca anche il nome con sole lettere e cifre (se il
+  problema sono i separatori, basta questo). `ExtractionError` ora dice lo stato della lettura
+  con il modello. **L'utente (28-11): «è andato malissimo, metti a posto tutto»; le stampe
+  EJ200 sono cicli finti, autorizzati per le prove (sezione 7); vuole una cartella con tutti
+  gli errori e tutte le metriche.** Fatto: `prova-ej200 --attesi <yaml>` (errori noti nello
+  stesso formato di `eval/errori-noti.yaml`: trovati, mancati con il verdetto, falsi OK,
+  ERRATO in più). Gli errori delle 3 stampe li dice l'utente a parole (impronta, numero di
+  operazione, che cosa è cambiato): Claude scrive `eval/errori-ej200.yaml`. Più avanti, se
+  servono più casi: copie cieche anche per EJ200.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

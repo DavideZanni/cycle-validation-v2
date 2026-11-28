@@ -883,7 +883,10 @@ La prepara e la pubblica **knowledge-index** su S3. Il formato completo, con ese
 - **EJ200** (`kb/ej200.py`): catalogo delle pubblicazioni e testi su S3, con cache a tempo. Il
   `code` del catalogo contiene la issue (`EJ00020L-01`): il programma la toglie, così le issue
   della stessa pubblicazione restano una. Un ciclo può citare una issue precisa o solo il
-  codice (vale la più recente). **La conoscenza EJ200 non si scarica mai sul PC**: anche la
+  codice (vale la più recente). Se il nome citato non c'è così com'è, si cerca lo stesso nome
+  con solo lettere e cifre (`RN 100`, `RN/100` → `RN-100`; dal 28-11, dopo la prima prova sul
+  PC con la fonte assente su tutte le stampe): più pubblicazioni con lo stesso nome restano
+  un riferimento ambiguo. **La conoscenza EJ200 non si scarica mai sul PC**: anche la
   prova sul PC (`prova-ej200`, sezione 14.4) legge da S3 e tiene i testi usati solo in una
   cartella temporanea che cancella alla fine.
 - **Fotografia** (`evaluation/snapshot.py`): copia locale datata di alcuni prefissi, per le
@@ -1301,7 +1304,7 @@ opzioni.
 |---|---|
 | `macchine` | scarica le macchine attive da Redshift in `data/macchine_attive.json` (stampa solo il numero) |
 | `qa` | prepara la pubblicazione in QA (sezione 16); `--torna-alla-v1` la annulla |
-| `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (autorizzato dal 27-11): catalogo e testi da S3 (`--conoscenza-ej200`, `--bucket`, `--regione`), testi in una cartella temporanea `cv-ej200-…` cancellata alla fine (quelle rimaste si cancellano alla prova dopo); niente `runs/`, report, transcript, log. Targhe da `--targhe` (vuoto = ultima fotografia), macchine da `--machines`, impostazioni da `--config` (vuoto = `data/settings.yaml` se c'è, come `eval prova`: dal 28-11 la base usa la chiamata diretta, che vuole l'id completo del modello scritto lì; l'alias `haiku` vale solo per l'SDK). Prima di partire controlla i percorsi: se è rimasto l'esempio `<cartella EJ200>` o il percorso non esiste lo dice in chiaro (28-11: prima usciva solo `prova non partita (OSError)`); un PDF che non si legge non ferma gli altri (impronta `????????`). A schermo solo impronta, stato, conteggi, motivi, costo; un errore solo con il tipo (`evaluation/ej200_local.py`) |
+| `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (autorizzato dal 27-11): catalogo e testi da S3 (`--conoscenza-ej200`, `--bucket`, `--regione`), testi in una cartella temporanea `cv-ej200-…` cancellata alla fine (quelle rimaste si cancellano alla prova dopo); niente `runs/`, report, transcript, log. Targhe da `--targhe` (vuoto = ultima fotografia), macchine da `--machines`, impostazioni da `--config` (vuoto = `data/settings.yaml` se c'è, come `eval prova`: dal 28-11 la base usa la chiamata diretta, che vuole l'id completo del modello scritto lì; l'alias `haiku` vale solo per l'SDK). Prima di partire controlla i percorsi: se è rimasto l'esempio `<cartella EJ200>` o il percorso non esiste lo dice in chiaro (28-11: prima usciva solo `prova non partita (OSError)`); un PDF che non si legge non ferma gli altri (impronta `????????`). A schermo solo impronta, stato, conteggi, motivi, costo; un errore solo con il tipo (per la lettura con il modello anche lo stato della sessione) (`evaluation/ej200_local.py`). `--attesi <yaml>` (28-11): errori noti delle stampe EJ200 nello stesso formato di `eval/errori-noti.yaml` (le stampe delle prove sono cicli finti, autorizzati dall'utente); per ciclo `errori noti: trovati … · mancati 010 (CORRETTO) … · ERRATO in più …` e in fondo `Errori noti: trovati N su M · falsi OK · ERRATO in più`. `--diagnosi` (28-11, 0 $, niente modello): il catalogo in numeri e «forme» (cifre → 9: tipi, pubblicate, forme dei codici, delle issue e dei riferimenti) e per ogni stampa se il parser la legge (altrimenti il messaggio con il testo della stampa mascherato), quante operazioni, fonti, task, targhe e schede, e per ogni fonte con quale lettura si trova nel catalogo (com'è, senza separatori, senza l'ultimo pezzo, stesse cifre) |
 
 ---
 

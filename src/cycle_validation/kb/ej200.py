@@ -176,6 +176,7 @@ class Ej200Catalog:
         self._version: str | None = None
         self._entries: list[CatalogEntry] | None = None
         self._by_name: dict[str, list[CatalogEntry]] = {}
+        self._by_compact: dict[str, list[CatalogEntry]] = {}
         self._loaded_at = 0.0
         self._lock = threading.Lock()
 
@@ -209,11 +210,15 @@ class Ej200Catalog:
             # Indice per nome (codice e riferimenti), nell'ordine del catalogo: una ricerca
             # non riscorre tutte le voci. Si ricostruisce solo a ogni ricarica.
             by_name: dict[str, list[CatalogEntry]] = {}
+            by_compact: dict[str, list[CatalogEntry]] = {}
             for entry in entries:
                 names = {normalize_code(entry.code), *map(normalize_code, entry.references)}
                 for name in names:
                     by_name.setdefault(name, []).append(entry)
+                for compact in {compact_code(name) for name in names} - {""}:
+                    by_compact.setdefault(compact, []).append(entry)
             self._entries, self._by_name, self._version = entries, by_name, version
+            self._by_compact = by_compact
             self._loaded_at = self._clock()
         assert self._entries is not None
         return self._entries
@@ -239,9 +244,17 @@ class Ej200Catalog:
             return list(self._current())
 
     def find(self, name: str) -> list[CatalogEntry]:
+        """Le voci con questo nome; se non ce ne sono, quelle con lo stesso nome senza spazi,
+        trattini, barre e punti (28-11: la prima prova EJ200 sul PC dava la fonte assente su
+        tutte le stampe; il ciclo e il catalogo possono scrivere lo stesso codice con
+        separatori diversi). Più pubblicazioni con lo stesso nome restano un riferimento
+        ambiguo, deciso da chi risolve."""
         with self._lock:
             self._current()
-            return list(self._by_name.get(normalize_code(name), ()))
+            found = self._by_name.get(normalize_code(name))
+            if found:
+                return list(found)
+            return list(self._by_compact.get(compact_code(name), ()))
 
 
 class Ej200KnowledgeBase:
@@ -402,6 +415,11 @@ class Ej200KnowledgeBase:
             "issue": len(entries),
             "targhe": len(self._tags()),
         }
+
+
+def compact_code(value: str) -> str:
+    """Il codice con solo lettere e cifre: `RN-100`, `RN 100`, `RN/100` → `RN100`."""
+    return re.sub(r"[^0-9A-Z]", "", normalize_code(value))
 
 
 # `<codice>-<issue>`: la issue è l'ultimo pezzo dopo un trattino, corto (01, 2, A).

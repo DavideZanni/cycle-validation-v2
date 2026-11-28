@@ -105,7 +105,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | | Tappa | Stato |
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: esperimenti finiti. Versione finale `lingue_insieme` + MG83 + MG87b: 0 falsi errori, 42-43/45 e 31/31, falsi OK 0-0,3 a prova, 0,006-0,010 $ e 10-13 s a ciclo |
-| 👉 | 4 · Aggiornare e salvare (passo 4n), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
+| 👉 | 4 · EJ200 (passo 4o), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | più avanti, quando hai tempo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
@@ -119,79 +119,49 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ✅ | 4k · La base nuova a 0 $, perché MG87 non scatta | 28-11: la base tiene; MG87 la riga citata dice «almeno» |
 | ✅ | 4l · Il codice nuovo a 0 $, la forma dei falsi OK | 28-11: niente rotto; il falso OK è «MASSIMO» contro «a minimum of» |
 | ✅ | 4m · Gli ultimi esperimenti: MG87b e la prova di controllo | 28-11 14:30: MG87b nella base, controllo 0 falsi errori, 0,43 $ |
-| 👉 | **4n · Aggiornare e salvare la versione finale** | adesso · 0 $, 10 minuti |
-| ⬜ | **4f · EJ200 sul PC** | subito dopo il 4n · pochi centesimi, 10 minuti |
+| ✅ | 4n · Aggiornare e salvare la versione finale | 28-11 14:50: salvata sul ramo |
+| ✅ | 4f · EJ200 sul PC, prima prova | 28-11 14:55: parte e pulisce, ma fonti assenti: non controlla niente |
+| 👉 | **4o · EJ200: diagnosi delle fonti, errori noti** | adesso · 0 $, 5 minuti |
 | ⬜ | **5 · Grande ingestion e QA** | dopo |
 
 ---
 
-**👉 Passo 4n · Aggiornare e salvare la versione finale** (0 $, 10 minuti)
+**👉 Passo 4o · EJ200: perché le fonti non si trovano** (0 $, 5 minuti)
 
-**Gli esperimenti sui cicli MOS e DR sono finiti** (passo 4m, 28-11 14:30). La prova di
-controllo della versione finale: piccolo 31 su 31 errori noti dei cicli, mai visti 1 su 4,
-grande 31 su 31, 0 falsi errori, 0 da verificare, 0,43 $ in tutto. Rigiocata con MG87b
-(che ora è nel codice): piccolo 42 → 43, falsi OK 1 → 0, avvisi 5,0; grande 31 → 31, avvisi
-5,4. I numeri finali sono in `V1_CONTRO_V2.md`.
+Passo 4f fatto il 28-11 (14:55): la prova parte e lascia tutto pulito, ma **non controlla
+niente**. Su 2 stampe la fonte citata risulta assente dal catalogo EJ200, quindi tutte le
+operazioni finiscono «fonte assente» e il modello non viene mai chiamato (0 $, 0 s); la
+terza stampa non si legge (`ExtractionError`). Le stampe EJ200 delle prove sono cicli finti:
+l'utente è autorizzato a usarle per le prove (MEMORIA, sezione 7).
 
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Salvare nel repository aziendale** (2.2, i due blocchi).
-   - **Deve uscire:** nel blocco 1 righe `M`/`A` solo sotto le cartelle del `git add` (circa
-     50 file: il lavoro del 28-11), niente sotto `data/` o `runs/`; nel blocco 2 la riga del
-     push e `## feature/cycle-validation-v2...origin/feature/cycle-validation-v2` senza
-     `[ahead ...]`.
-   - **Mandami:** la foto della parte finale del blocco 2.
-
-**Subito dopo:** EJ200 (passo 4f, qui sotto). **Poi, nell'ordine che vuoi:** le prove a mano
-dal frontend (sezione 4), la grande ingestion (passo 5), la QA (sezione 7). Per Claude non resta niente
-da provare: lavora solo sulle foto di questi passi.
-
----
-
-**👉 Passo 4f · EJ200 sul PC** (dopo il passo 4n; pochi centesimi, 5-10 minuti)
-
-**In breve:** EJ200 è un motore militare, i suoi manuali non possono restare sul PC. Il
-programma prende i manuali EJ200 da S3, li tiene in una cartella temporanea mentre lavora e la
-cancella alla fine. Per ogni stampa scrive **solo numeri**: quanti OK, avvisi, errori, e il
-costo. Nessun testo, niente in `runs\`. Serve a vedere che la versione finale funziona anche
-su EJ200 (cancello B di `V1_CONTRO_V2.md`).
-
-La conoscenza EJ200 su S3 si legge (28-11: `pubblicazioni 44, issue 44, targhe 104`).
-
-1. **Le stampe EJ200 fuori dalla cartella git.** Le 3 stampe EJ200 sono in `corpus cicli\Cicli
-   EJ200`, dentro la v2: lì Copilot le può leggere e non devono stare in una cartella git.
-   Spostale (non copiarle) in `C:\stampe-ej200`, dalla cartella della v2:
-
-   ```powershell
-   Move-Item "corpus cicli\Cicli EJ200" "C:\stampe-ej200"
-   (Get-ChildItem "C:\stampe-ej200" -Filter *.pdf).Count
-   Test-Path "corpus cicli\Cicli EJ200"
-   ```
-
-   - **Deve uscire:** `3` e poi `False`.
-   - **Mandami:** la foto delle due righe. Non mettere in chat né in foto i nomi dei file:
-     hanno i codici veri.
-2. **La prova.** `--config data/settings.yaml` serve: lì c'è il modello giusto per la chiamata
-   diretta. Se hai scelto un'altra cartella, cambia solo `C:\stampe-ej200`:
+2. **La diagnosi** (0 $, niente modello). A schermo solo numeri e «forme»: le cifre diventano
+   9, le lettere restano (dicono il tipo: RDR, RN, EF); nessun titolo, nessun testo.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 aws sso login
 cls
-uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-   (`cls` pulisce lo schermo dopo il login, così nella foto non c'è l'indirizzo del login.)
-   - **Deve uscire:** `Conoscenza EJ200 ...: pubblicazioni 44, issue 44, targhe 104`, una riga
-     per stampa (impronta, stato, conteggi, motivi, costo), `Totale: N cicli validati su N`,
-     `Cartella temporanea cancellata; niente in runs.`
-   - **Se esce** `non validato (...)` su una stampa o `prova non partita (...)`: foto a Claude,
-     non riprovare con altre opzioni.
-   - **Mandami:** la foto di tutto l'output.
-3. **Alla fine** lascia `C:\stampe-ej200` dov'è (fuori da `ProgettoDocumenti`), per le prove
-   dopo; non rimetterla nella v2.
+   - **Deve uscire:** `Conoscenza EJ200 ...`, `Catalogo: 44 voci · tipi ...`, una riga per tipo
+     con le forme dei codici, poi per ogni stampa `letta dal parser: N operazioni, M fonti ...`
+     e una riga `fonte «...» issue «...»: trovata sì|no · senza separatori ... · stesse cifre
+     ...` (oppure `il parser non la legge (...)`), e `Cartella temporanea cancellata`.
+   - **Mandami:** la foto di tutto l'output (se è lungo, più foto).
+3. **Gli errori delle 3 stampe**, a parole in chat: per ogni impronta (`fbd143b3`, `6e57f7ae`,
+   `48474272`) le operazioni con un errore messo apposta e che cosa è cambiato, **senza
+   codici** (per esempio «0040: un numero cambiato», «0060: una condizione cambiata»). Se
+   una stampa è giusta, scrivi «giusta». Claude ne fa `eval/errori-ej200.yaml` (solo impronte,
+   numeri di operazione e parole): con quello la prova dice trovati, mancati, falsi OK e falsi
+   errori.
+
+Con le foto Claude corregge la ricerca delle fonti (e la lettura della terza stampa); poi
+la prova vera con `--attesi eval/errori-ej200.yaml` (pochi centesimi).
 
 ---
 
