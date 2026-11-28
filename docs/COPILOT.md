@@ -139,29 +139,33 @@ copia nella cartella dell'ingestion militare. A schermo solo forme e conteggi.
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Cercare i manuali** in tutto il bucket (solo cerca, non copia niente).
+2. **Cercare i manuali** nella cartella dove arrivano i documenti nuovi (`raw`, con le sue
+   sottocartelle). Solo cerca, non copia niente. Se il terminale resta fermo più di 2 minuti:
+   Ctrl+C e mandami la foto.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 cls
-uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
 ```
 
    - **Deve uscire:** `File sotto i percorsi di ricerca: N`, poi per ogni stampa righe
      `fonte «…»: nel catalogo no · su S3 N file, con la stessa issue M · da copiare K`, in
      fondo `Manuali: fonti … · trovate su S3 … · non trovate … · niente copiato`.
    - **Mandami:** la foto.
-3. **Copiare i manuali** nella cartella **militare** dell'ingestion. Nella prima riga, al
-   posto di `SCRIVI-QUI`, scrivi il percorso di quella cartella su S3 (la parte dopo il nome
-   del bucket, come nel percorso del `current.json`).
+3. **Copiare i manuali** nella cartella **militare da dove parte l'ingestion** (non `raw`:
+   quella è dove si cerca). Nella prima riga, al posto di `SCRIVI-QUI`, scrivi il percorso di
+   quella cartella su S3 (la parte dopo il nome del bucket, come nel percorso del
+   `current.json`). Le sottocartelle restano uguali: un file in `raw/RN/` va in
+   `<cartella militare>/RN/`.
 
 ```powershell
 $militare = "SCRIVI-QUI"
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 cls
-uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --copia-in $militare
+uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw" --copia-in $militare
 ```
 
    - **Deve uscire:** per ogni fonte `copiati N, già nella cartella M`, in fondo `copiati …`.

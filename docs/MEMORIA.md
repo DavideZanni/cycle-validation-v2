@@ -1909,6 +1909,13 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   mano: comando `ej200-manuali`, che legge le fonti dalle stampe, le cerca per nome su S3 e,
   con `--copia-in`, le copia nella cartella dell'ingestion militare. A schermo solo forme e
   conteggi. Serve all'utente scrivere nel comando il percorso della cartella militare.
+- **28-11, 15:50, `ej200-manuali` fermo.** Senza `--cerca` il comando elencava tutto il bucket
+  (il datalake: troppi file), e restava fermo minuti. Ora `--cerca` è obbligatorio. Copilot
+  (in Ask) ha trovato il percorso dove arrivano i documenti nuovi (`Manufacturing AI/raw`, con
+  sottocartelle per tipo, per esempio `raw/RN`, `raw/EF`): l'utente da lì copia un sottoinsieme
+  nella cartella da dove parte l'ingestion. Quindi `raw` è il percorso dove **cercare**
+  (`--cerca`), non quello dove copiare (`--copia-in` = la cartella militare dell'ingestion).
+  La copia ora tiene le sottocartelle sotto il percorso di ricerca (`raw/RN/x` → `<cartella>/RN/x`).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

@@ -2333,9 +2333,12 @@ def ej200_manuals(
     cicli: Annotated[list[Path], typer.Argument(help="PDF dei cicli EJ200 o cartelle.")],
     bucket: Annotated[str, typer.Option(help="Bucket S3.")],
     cerca: Annotated[
-        list[str] | None,
-        typer.Option(help="Percorso S3 dove cercare i manuali (ripetibile). Vuoto = tutto."),
-    ] = None,
+        list[str],
+        typer.Option(
+            help="Percorso S3 dove cercare i manuali (ripetibile), per esempio la cartella dove "
+            "arrivano i documenti nuovi. Obbligatorio: tutto il bucket è troppo grande."
+        ),
+    ],
     copia_in: Annotated[
         str | None,
         typer.Option(help="Cartella S3 dell'ingestion militare. Vuoto = solo cercare."),
@@ -2383,7 +2386,7 @@ def ej200_manuals(
             except OSError:
                 name = "????????"
             cycles.append((name, read_cycle(pdf, limits, parse_pvrm320)))
-        lines = search_manuals(cycles, store, cerca or [""], copia_in, catalog)
+        lines = search_manuals(cycles, store, cerca, copia_in, catalog)
     except Exception as error:  # il messaggio può contenere un nome di file EJ200
         raise _fail(
             CycleValidationError(f"ricerca non riuscita ({type(error).__name__})")

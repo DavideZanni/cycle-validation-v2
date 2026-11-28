@@ -320,7 +320,7 @@ def test_the_manuals_of_the_prints_are_found_by_name_and_copied() -> None:
             "doc/b/RDR 300-01 titolo.pdf": b"b",
             "doc/b/RDR-3000-01.pdf": b"c",
             "doc/b/EF-200.pdf": b"d",
-            "ing/militare/EF-200.pdf": b"d",
+            "ing/militare/b/EF-200.pdf": b"d",
         }
     )
     cycle = ej_cycle().model_copy(
@@ -337,14 +337,15 @@ def test_the_manuals_of_the_prints_are_found_by_name_and_copied() -> None:
         "  fonte «RDR-999-99»: nel catalogo - · su S3 3 file, con la stessa issue 1 · da copiare 1"
     )
     assert dry[-1].endswith("trovate su S3 2 · non trovate 1 · niente copiato")
-    assert store.list_keys("ing/") == ["ing/militare/EF-200.pdf"]
+    assert store.list_keys("ing/") == ["ing/militare/b/EF-200.pdf"]
 
     done = ej200_local.search_manuals([("abcd1234", cycle)], store, ["doc/"], "ing/militare", None)
     assert done[2].endswith("copiati 1, già nella cartella 0")
     assert done[3].endswith("copiati 0, già nella cartella 1")
+    # le sottocartelle sotto il percorso di ricerca restano (raw/RN/x.pdf → <cartella>/RN/x.pdf)
     assert store.list_keys("ing/") == [
-        "ing/militare/EF-200.pdf",
-        "ing/militare/RDR-300-02 titolo.pdf",
+        "ing/militare/a/RDR-300-02 titolo.pdf",
+        "ing/militare/b/EF-200.pdf",
     ]
     assert "titolo" not in "\n".join(dry + done)
 
@@ -381,7 +382,7 @@ def test_the_example_destination_is_explained(tmp_path: Path, temp_root: Path) -
     pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
     result = runner.invoke(
         cli.app,
-        ["ej200-manuali", str(pdf), "--bucket", "b", "--copia-in", "SCRIVI-QUI"],
+        ["ej200-manuali", str(pdf), "--bucket", "b", "--cerca", "doc/", "--copia-in", "SCRIVI-QUI"],
     )
     assert result.exit_code == 1
     assert "c'è ancora l'esempio" in result.output

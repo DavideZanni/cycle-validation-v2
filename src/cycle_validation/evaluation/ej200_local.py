@@ -475,7 +475,13 @@ def search_manuals(
     """Per ogni stampa e fonte: se è già nel catalogo, quanti file su S3 la contengono nel
     nome e, con `destination`, quanti ne copia nella cartella dell'ingestion (quelli con la
     stessa issue se ci sono, altrimenti tutti; un file già presente non si ricopia)."""
-    keys = sorted({key for prefix in search for key in store.list_keys(prefix)})
+    # il percorso di ogni file dopo il percorso di ricerca: nella cartella dell'ingestion si
+    # ricopia uguale (raw/RN/x.pdf → <cartella>/RN/x.pdf), così le sottocartelle per tipo restano
+    relative: dict[str, str] = {}
+    for prefix in search:
+        for key in store.list_keys(prefix):
+            relative.setdefault(key, key[len(prefix) :].lstrip("/"))
+    keys = sorted(relative)
     lines = [f"File sotto i percorsi di ricerca: {len(keys)}"]
     there: set[str] = set()
     if destination is not None:
@@ -502,7 +508,7 @@ def search_manuals(
             else:
                 copied = 0
                 for key in chosen:
-                    target = destination_key(destination, key)
+                    target = destination + relative[key]
                     if target in there:
                         continue
                     store.put_bytes(target, store.get_bytes(key))
@@ -517,10 +523,6 @@ def search_manuals(
         + (f" · copiati {totals['copiati']}" if destination is not None else " · niente copiato")
     )
     return lines
-
-
-def destination_key(destination: str, key: str) -> str:
-    return destination + key.rsplit("/", 1)[-1]
 
 
 def read_cycle(pdf: Path, limits: FileLimits, parse: Callable[[Any], Cycle]) -> Cycle | None:
