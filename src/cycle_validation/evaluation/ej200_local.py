@@ -19,11 +19,20 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
 from cycle_validation.config import FileLimits
-from cycle_validation.domain.check import Verdict, WarningKind, warning_kind
+from cycle_validation.domain.check import (
+    CheckResult,
+    Target,
+    TargetKind,
+    Verdict,
+    WarningKind,
+    warning_kind,
+)
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import CycleValidationError, ExtractionError, WrongModuleError
@@ -55,6 +64,9 @@ class Ej200Outcome:
     missed: list[str] = field(default_factory=list)  # «010 (CORRETTO)»: l'op e il verdetto
     extra: list[str] = field(default_factory=list)
     false_ok: int = 0
+    # una riga di tabella per esito: dove (numero di operazione, «fonte N», «ciclo»), esito,
+    # controllo, motivo. Mai il messaggio: può citare il manuale EJ200
+    rows: list[str] = field(default_factory=list)
 
     @property
     def validated(self) -> bool:
@@ -86,21 +98,34 @@ def temporary_workdir(root: Path | None = None) -> Iterator[Path]:
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def _label(result: CheckResult) -> str:
+    if result.verdict is not Verdict.WARNING:
+        return result.verdict.value
+    if warning_kind(result.reason) is WarningKind.DA_GUARDARE:
+        return "WARNING da guardare"
+    return "WARNING non controllabile"
+
+
+def _where(target: Target) -> str:
+    """Dove sta l'esito, senza codici: il numero di operazione, «fonte N» o «ciclo»."""
+    if target.kind is TargetKind.OPERATION:
+        return target.label
+    if target.kind is TargetKind.SOURCE:
+        return f"fonte {(target.index or 0) + 1}"
+    return "ciclo"
+
+
 def outcome_of(name: str, report: Report) -> Ej200Outcome:
     counts = report.counts
     reasons: Counter[str] = Counter()
+    rows: list[str] = []
     for result in report.results:
-        if result.verdict is Verdict.CORRETTO:
-            continue
-        label = result.verdict.value
-        if result.verdict is Verdict.WARNING:
-            kind = warning_kind(result.reason)
-            label = (
-                "WARNING da guardare"
-                if kind is WarningKind.DA_GUARDARE
-                else ("WARNING non controllabile")
-            )
-        reasons[f"{label} · {result.check.value} · {result.reason.value}"] += 1
+        label = _label(result)
+        rows.append(
+            f"| {_where(result.target)} | {label} | {result.check.value} | {result.reason.value} |"
+        )
+        if result.verdict is not Verdict.CORRETTO:
+            reasons[f"{label} · {result.check.value} · {result.reason.value}"] += 1
     return Ej200Outcome(
         fingerprint=name,
         status=report.status.value,
@@ -112,6 +137,7 @@ def outcome_of(name: str, report: Report) -> Ej200Outcome:
         cost_usd=report.usage.cost_usd,
         seconds=report.timings_ms.get("total", 0) / 1000,
         reasons=reasons,
+        rows=rows,
     )
 
 
@@ -205,6 +231,43 @@ def render(outcomes: Sequence[Ej200Outcome]) -> list[str]:
     return lines
 
 
+def write_summary(
+    folder: Path, lines: Sequence[str], outcomes: Sequence[Ej200Outcome], when: datetime
+) -> Path:
+    """Il riepilogo della prova in una cartella che resta (28-11 sera, chiesto dall'utente:
+    «come le campagne»): le righe stampate a schermo e, per ogni stampa, una riga per esito.
+    Solo esiti, controlli, motivi e numeri di operazione: i testi dei manuali EJ200 stanno
+    nella cartella temporanea, che si cancella sempre."""
+    out = folder / when.strftime("%Y-%m-%d_%H-%M-%S")
+    out.mkdir(parents=True, exist_ok=True)
+    text = [
+        f"# Prova EJ200 · {when:%d-%m-%Y %H:%M}",
+        "",
+        "Solo esiti, conteggi e numeri di operazione. Nessun testo dei manuali EJ200: quelli",
+        "stavano nella cartella temporanea, cancellata alla fine della prova.",
+        "",
+        "## A schermo",
+        "",
+        "```text",
+        *lines,
+        "```",
+    ]
+    for item in outcomes:
+        if not item.rows:
+            continue
+        text += [
+            "",
+            f"## {item.fingerprint}",
+            "",
+            "| Dove | Esito | Controllo | Motivo |",
+            "|---|---|---|---|",
+            *item.rows,
+        ]
+    target = out / "riepilogo.md"
+    target.write_text("\n".join(text) + "\n", encoding="utf-8")
+    return target
+
+
 # --- Diagnosi a 0 $ (28-11): perché le fonti EJ200 non si trovano nel catalogo ------------
 # A schermo solo la «forma» dei codici: le cifre diventano 9, le lettere restano (dicono il
 # tipo: RDR, RN, EF). Nessun titolo, nessun testo, nessun codice vero.
@@ -221,14 +284,16 @@ def code_shape(value: str | None, limit: int = 40) -> str:
     return shape if len(shape) <= limit else shape[: limit - 1] + "…"
 
 
-def masked_message(text: str) -> str:
+def masked_message(text: str, *, digits_outside: bool = True) -> str:
     """Un messaggio d'errore senza testo della stampa: tra «» lettere → x e cifre → 9, fuori
-    solo le cifre → 9."""
+    solo le cifre → 9 (con `digits_outside=False` fuori resta tutto: numeri di operazione e
+    conteggi)."""
 
     def inner(match: re.Match[str]) -> str:
         return re.sub(r"[^\W\d_]", "x", _DIGIT.sub("9", match.group()))
 
-    return _DIGIT.sub("9", _QUOTED.sub(inner, text))
+    masked = _QUOTED.sub(inner, text)
+    return _DIGIT.sub("9", masked) if digits_outside else masked
 
 
 def _top(counter: Counter[str], n: int = 4) -> str:
@@ -263,6 +328,39 @@ def _digits(value: str) -> str:
     return "".join(ch for ch in value if ch.isdigit())
 
 
+def _one_edit_apart(a: str, b: str) -> bool:
+    """Due codici uguali tranne un carattere cambiato, tolto o aggiunto: dice se la fonte
+    della stampa è un codice cambiato (o scritto male) o una pubblicazione che manca."""
+    if a == b or abs(len(a) - len(b)) > 1 or min(len(a), len(b)) < 4:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b, strict=True)) == 1
+    short, long = sorted((a, b), key=len)
+    return any(long[:i] + long[i + 1 :] == short for i in range(len(long)))
+
+
+_PAGE = re.compile(r"pagina (\d+)")
+
+
+def page_lines(document: Any, message: str) -> list[str]:
+    """La struttura della pagina dove il parser si ferma, senza testo: tipo di riga, numero
+    di operazione, numero di parole (le parole tra «» diventano x). Righe uguali di seguito
+    contate una volta."""
+    from cycle_validation.extract.pvrm320_report import page_structure
+
+    match = _PAGE.search(message)
+    pages = getattr(document, "pages", [])
+    page = next((p for p in pages if match and p.number == int(match[1])), None)
+    if page is None:
+        return []
+    shapes = [masked_message(shape, digits_outside=False) for shape in page_structure(page.text)]
+    lines = []
+    for shape, run in groupby(shapes):
+        count = len(list(run))
+        lines.append(f"    {shape}" + (f" ×{count}" if count > 1 else ""))
+    return [f"  pagina {page.number} ({len(pages)} in tutto), riga per riga:", *lines]
+
+
 def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
     """Una fonte del ciclo: la sua forma e con quale lettura si trova nel catalogo."""
     entries = catalog.entries()
@@ -274,6 +372,16 @@ def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
     by_digits = [e for e in entries if len(digits) >= 3 and _digits(e.code) == digits]
     by_short_digits = [
         e for e in entries if len(_digits(short)) >= 3 and _digits(e.code) == _digits(short)
+    ]
+    wanted = {compact_code(name), compact_code(short)} - {""}
+    similar = [
+        e
+        for e in entries
+        if any(
+            _one_edit_apart(compact_code(have), want)
+            for have in (e.code, *e.references)
+            for want in wanted
+        )
     ]
 
     def said(found: Sequence[CatalogEntry]) -> str:
@@ -287,7 +395,7 @@ def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
         f"fonte «{code_shape(name)}» issue «{code_shape(issue)}»: trovata {said(exact)} · "
         f"senza separatori {said(compact)} · senza l'ultimo pezzo {said(no_issue)} · "
         f"stesse cifre {said(by_digits)} · stesse cifre senza l'ultimo pezzo "
-        f"{said(by_short_digits)}"
+        f"{said(by_short_digits)} · simili (un carattere diverso) {said(similar)}"
     )
 
 
@@ -318,10 +426,14 @@ def diagnose_pdf(
         return [f"????????: il file non si legge ({type(error).__name__})"]
     try:
         document = read_pdf(pdf, limits)
+    except CycleValidationError as error:
+        return [f"{name}: il PDF non si legge ({type(error).__name__})"]
+    try:
         cycle = parse(document)
     except CycleValidationError as error:
         return [
             f"{name}: il parser non la legge ({type(error).__name__}: "
-            f"{masked_message(str(error))[:160]})"
+            f"{masked_message(str(error))[:160]})",
+            *page_lines(document, str(error)),
         ]
     return [f"{name}:", *cycle_lines(cycle, catalog)]

@@ -39,8 +39,8 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | | Cosa | Soglia | Oggi |
 |:-:|---|---|---|
 | ❌ | Cancello A | tutto ✅ | no |
-| ⬜ | `prova-ej200`: stampe validate | tutte | — |
-| ⬜ | `prova-ej200`: cartella temporanea cancellata | sempre | — |
+| ❌ | `prova-ej200`: stampe validate | tutte | 28-11: 2 su 3 lette, ma 0 operazioni controllate (le fonti citate non sono tra le 44 del catalogo); la terza si ferma a pagina 9 |
+| ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì (28-11, 2 prove sul PC) |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
 | ✅ | EJ200 rotta non ferma MOS e DR (MG44) | sì | sì (test) |
 

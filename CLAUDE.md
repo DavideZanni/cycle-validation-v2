@@ -19,8 +19,9 @@ impari qualcosa di nuovo, aggiungilo lì. Le regole che non si discutono:
   codici dai file sul PC. Nelle foto può comparire il nome del bucket: non ripeterlo.
 - Documenti e output EJ200 restano su AWS EU: nessuna copia locale della conoscenza EJ200.
   Dal 27-11 l'utente ha l'autorizzazione a provare cicli EJ200 sul suo PC, solo con
-  `prova-ej200` (testi in una cartella temporanea cancellata alla fine, niente `runs/`, a
-  schermo solo esiti e conteggi). A Claude solo foto dello schermo; Copilot non legge EJ200.
+  `prova-ej200` (testi dei manuali in una cartella temporanea cancellata alla fine; a
+  schermo e nel riepilogo `runs/ej200/<data>/riepilogo.md`, dal 28-11 sera, solo esiti,
+  controlli, motivi, conteggi e numeri di operazione). A Claude solo foto dello schermo; Copilot non legge EJ200.
   Dal 28-11 (detto dall'utente): le stampe EJ200 delle prove sono cicli finti, fatti apposta
   con errori; l'utente è autorizzato a usarle come le stampe civili (fuori dalle cartelle
   git; errori noti per impronta e numero di operazione; metriche). Codici veri mai scritti.

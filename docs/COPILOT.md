@@ -105,7 +105,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | | Tappa | Stato |
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: esperimenti finiti. Versione finale `lingue_insieme` + MG83 + MG87b: 0 falsi errori, 42-43/45 e 31/31, falsi OK 0-0,3 a prova, 0,006-0,010 $ e 10-13 s a ciclo |
-| 👉 | 4 · EJ200 (passo 4o), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
+| 👉 | 4 · EJ200 (passo 4p), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | più avanti, quando hai tempo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
@@ -121,47 +121,57 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ✅ | 4m · Gli ultimi esperimenti: MG87b e la prova di controllo | 28-11 14:30: MG87b nella base, controllo 0 falsi errori, 0,43 $ |
 | ✅ | 4n · Aggiornare e salvare la versione finale | 28-11 14:50: salvata sul ramo |
 | ✅ | 4f · EJ200 sul PC, prima prova | 28-11 14:55: parte e pulisce, ma fonti assenti: non controlla niente |
-| 👉 | **4o · EJ200: diagnosi delle fonti, errori noti** | adesso · 0 $, 5 minuti |
+| ✅ | 4o · EJ200: diagnosi delle fonti | 28-11 15:10: le fonti citate non sono nel catalogo; la terza stampa si ferma a pagina 9 |
+| 👉 | **4p · EJ200: le fonti su S3 a mano, diagnosi più fine, errori noti** | adesso · 0 $, 10 minuti |
 | ⬜ | **5 · Grande ingestion e QA** | dopo |
 
 ---
 
-**👉 Passo 4o · EJ200: perché le fonti non si trovano** (0 $, 5 minuti)
+**👉 Passo 4p · EJ200: le fonti ci sono su S3?** (0 $, 10 minuti)
 
-Passo 4f fatto il 28-11 (14:55): la prova parte e lascia tutto pulito, ma **non controlla
-niente**. Su 2 stampe la fonte citata risulta assente dal catalogo EJ200, quindi tutte le
-operazioni finiscono «fonte assente» e il modello non viene mai chiamato (0 $, 0 s); la
-terza stampa non si legge (`ExtractionError`). Le stampe EJ200 delle prove sono cicli finti:
-l'utente è autorizzato a usarle per le prove (MEMORIA, sezione 7).
+Passo 4o fatto il 28-11 (15:10). Le 2 stampe che si leggono citano fonti (una RDR, un EF) che
+**non sono tra le 44 pubblicazioni** del catalogo EJ200, in nessun modo di scriverle. Il
+programma non sbaglia a cercarle: sembra che quelle pubblicazioni non siano state
+ingestionate. La terza stampa si ferma all'ultima pagina (9 di 9) su un blocco senza numero
+di operazione. AWS è già collegato: nei blocchi non c'è più `aws sso login` (se esce
+`Token has expired`, vedi 0.4).
 
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **La diagnosi** (0 $, niente modello). A schermo solo numeri e «forme»: le cifre diventano
-   9, le lettere restano (dicono il tipo: RDR, RN, EF); nessun titolo, nessun testo.
+2. **La diagnosi, più fine** (0 $, niente modello). Ora dice anche se nel catalogo c'è un
+   codice **simile** (un solo carattere diverso) e, per la terza stampa, com'è fatta la
+   pagina 9 riga per riga, senza testo.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-aws sso login
 cls
 uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-   - **Deve uscire:** `Conoscenza EJ200 ...`, `Catalogo: 44 voci · tipi ...`, una riga per tipo
-     con le forme dei codici, poi per ogni stampa `letta dal parser: N operazioni, M fonti ...`
-     e una riga `fonte «...» issue «...»: trovata sì|no · senza separatori ... · stesse cifre
-     ...` (oppure `il parser non la legge (...)`), e `Cartella temporanea cancellata`.
+   - **Deve uscire:** come la volta scorsa, e in più in fondo a ogni riga `fonte ...`
+     `simili (un carattere diverso) sì|no`; sotto la riga di `48474272` le righe
+     `pagina 9 (9 in tutto), riga per riga:` con `op 010, ...`, `senza numero, testo «xxxx» + N
+     parole`, `TRATTEGGIO`, `piè di pagina` e simili.
+     In fondo `Cartella temporanea dei manuali cancellata.` e `Riepilogo: runs\ej200\<data e
+     ora>\riepilogo.md`: **da adesso il riepilogo resta**, come per le campagne (aprilo da
+     VS Code). La cartella temporanea invece si cancella sempre: ci sono i testi dei manuali
+     EJ200, che restano solo su S3.
    - **Mandami:** la foto di tutto l'output (se è lungo, più foto).
-3. **Gli errori delle 3 stampe**, a parole in chat: per ogni impronta (`fbd143b3`, `6e57f7ae`,
-   `48474272`) le operazioni con un errore messo apposta e che cosa è cambiato, **senza
-   codici** (per esempio «0040: un numero cambiato», «0060: una condizione cambiata»). Se
-   una stampa è giusta, scrivi «giusta». Claude ne fa `eval/errori-ej200.yaml` (solo impronte,
-   numeri di operazione e parole): con quello la prova dice trovati, mancati, falsi OK e falsi
+3. **Le fonti, a mano** (2 minuti, senza scrivermi codici). Apri le stampe `fbd143b3` e
+   `6e57f7ae` (in `C:\stampe-ej200`), guarda i codici RDR ed EF citati nelle descrizioni e
+   cercali nella cartella **militare** su S3 dove hai messo i documenti per l'ingestion.
+   - **Mandami:** per ogni codice solo «c'è» o «non c'è» (per esempio «fbd143b3: la RDR non
+     c'è»). Se non c'è, va caricata e ingestionata (sezione 5), poi si riprova.
+4. **Gli errori delle 3 stampe**, quando li hai (da chi ha fatto i cicli finti o dall'email
+   con cui sono arrivati): per ogni impronta le operazioni con un errore messo apposta e che
+   cosa è cambiato, **senza codici** (per esempio «0040: un numero cambiato»). Claude ne fa
+   `eval/errori-ej200.yaml`; con quello la prova dice trovati, mancati, falsi OK e falsi
    errori.
 
-Con le foto Claude corregge la ricerca delle fonti (e la lettura della terza stampa); poi
-la prova vera con `--attesi eval/errori-ej200.yaml` (pochi centesimi).
+Con le foto Claude corregge la lettura della terza stampa; con le fonti caricate (o trovate)
+si fa la prova vera con `--attesi eval/errori-ej200.yaml` (pochi centesimi).
 
 ---
 

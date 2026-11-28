@@ -2221,10 +2221,18 @@ def ej200_trial(
             help="0 $: solo lettura delle stampe e ricerca delle fonti nel catalogo, a forme."
         ),
     ] = False,
+    cartella: Annotated[
+        Path,
+        typer.Option(
+            help="Dove resta il riepilogo della prova (una sottocartella con data e ora)."
+        ),
+    ] = Path("runs/ej200"),
 ) -> None:
-    """Valida cicli EJ200 sul PC senza lasciare tracce: conoscenza letta da S3, testi in una
-    cartella temporanea cancellata alla fine, niente runs, a schermo solo esiti e conteggi."""
+    """Valida cicli EJ200 sul PC: conoscenza letta da S3, testi dei manuali in una cartella
+    temporanea cancellata alla fine; a schermo e nel riepilogo (`--cartella`) solo esiti,
+    conteggi e numeri di operazione."""
     import logging
+    from datetime import datetime
 
     from cycle_validation.evaluation.ej200_local import (
         catalog_lines,
@@ -2233,6 +2241,7 @@ def ej200_trial(
         render,
         run_cycles,
         temporary_workdir,
+        write_summary,
     )
     from cycle_validation.extract.pvrm320 import parse_pvrm320
     from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
@@ -2273,10 +2282,11 @@ def ej200_trial(
             catalog = Ej200Catalog(store, pointer_key=conoscenza_ej200)
             kb = Ej200KnowledgeBase("ej200", catalog, workdir, store, tags=civil.machine_tags)
             kb.preload()
-            typer.echo(
+            printed = [
                 f"Conoscenza EJ200 {kb.version}: "
                 + ", ".join(f"{name} {count}" for name, count in kb.stats().items())
-            )
+            ]
+            typer.echo(printed[0])
             if diagnosi:
                 limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
                 lines = catalog_lines(catalog.entries())
@@ -2284,6 +2294,7 @@ def ej200_trial(
                     lines += diagnose_pdf(pdf, catalog, limits, parse_pvrm320)
                 for line in lines:
                     typer.echo(line)
+                printed += lines
                 outcomes = []
             else:
                 deps = build_dependencies(
@@ -2307,11 +2318,14 @@ def ej200_trial(
         logging.disable(logging.NOTSET)
     for line in render(outcomes) if not diagnosi else []:
         typer.echo(line)
+        printed.append(line)
+    summary = write_summary(cartella, printed, outcomes, datetime.now())
     typer.echo(
-        "Cartella temporanea cancellata; niente in runs."
+        "Cartella temporanea dei manuali cancellata."
         if cleaned
         else "Attenzione: la cartella temporanea non si è cancellata (vedi DOCUMENTAZIONE)."
     )
+    typer.echo(f"Riepilogo: {summary}")
 
 
 @eval_app.command("scala")

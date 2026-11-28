@@ -62,6 +62,8 @@ def invoke(tmp_path: Path, *pdfs: Path, pointer: str = POINTER, extra: tuple[str
             str(EXAMPLE_DIR / "macchine_attive.json"),
             "--cycle-json",
             str(cycle_json),
+            "--cartella",
+            str(tmp_path / "esiti"),
         ],
     )
 
@@ -78,12 +80,20 @@ def test_prints_only_counts_and_leaves_nothing(tmp_path: Path, temp_root: Path) 
     assert f"{ej200_local.fingerprint(pdf)}: " in result.output
     assert "1 errati" in result.output
     assert "ERRATO · operation_description · CONTRADDIZIONE: 1" in result.output
-    assert "Cartella temporanea cancellata" in result.output
+    assert "Cartella temporanea dei manuali cancellata" in result.output
     # nessun testo, codice o fonte EJ200 a schermo
     for secret in ("RN-100", "EF-200", "RDR-300", "solvente", "45,00", "DMC-"):
         assert secret not in result.output
     assert list(temp_root.iterdir()) == []
     assert files_under(Path("runs")) == runs_before
+    # 28-11 sera: il riepilogo resta, come quello delle campagne, senza testi EJ200
+    [summary] = (tmp_path / "esiti").glob("*/riepilogo.md")
+    assert f"Riepilogo: {summary}" in result.output
+    text = summary.read_text(encoding="utf-8")
+    assert "| 0020 | ERRATO | operation_description | CONTRADDIZIONE |" in text
+    assert "1 errati" in text
+    for secret in ("RN-100", "EF-200", "RDR-300", "solvente", "45,00", "DMC-"):
+        assert secret not in text
 
 
 def test_a_missing_pointer_stops_without_showing_the_key(tmp_path: Path, temp_root: Path) -> None:
@@ -212,7 +222,7 @@ def test_the_diagnosis_shows_only_shapes_and_costs_nothing(
     assert "Catalogo: 8 voci · tipi EF 2 · RDR 3 · RN 3" in out
     assert "letta dal parser: 2 operazioni, 3 fonti" in out
     assert "fonte «RN-999» issue «9»: trovata sì «RN-999»" in out
-    assert "Totale" not in out and "Cartella temporanea cancellata" in out
+    assert "Totale" not in out and "Cartella temporanea dei manuali cancellata" in out
     for secret in ("RN-100", "EF-200", "RDR-300", "solvente", "DMC-EJ200"):
         assert secret not in out
     assert list(temp_root.iterdir()) == []
@@ -247,3 +257,37 @@ def test_a_message_keeps_no_text_of_the_print() -> None:
     assert ej200_local.masked_message(message) == (
         "Stampa PVRM999, pagina 9: blocco senza numero (comincia con «xxxxxx xx-999 x»)."
     )
+
+
+def test_the_probe_finds_a_code_with_one_character_changed() -> None:
+    """28-11 sera: le fonti di due stampe EJ200 non si trovano in nessun modo. «Simili» dice
+    se nel catalogo c'è un codice con un solo carattere diverso (codice cambiato o scritto
+    male) o se la pubblicazione proprio manca."""
+    from ej200_fixtures import catalog_entries as entries
+
+    from cycle_validation.kb.ej200 import Ej200Catalog
+
+    catalog = Ej200Catalog(InMemoryObjectStore({"cat.json": entries()}), "cat.json")
+    changed = ej200_local.source_probe("RN-1000", None, catalog)
+    assert changed.startswith("fonte «RN-9999» issue «-»: trovata no")
+    assert changed.endswith("simili (un carattere diverso) sì «RN-999» (2 voci, pubblicate 2)")
+    assert ej200_local.source_probe("RN-777", None, catalog).endswith(
+        "simili (un carattere diverso) no"
+    )
+
+
+def test_where_the_parser_stops_the_page_is_shown_without_text() -> None:
+    from pvrm320_report_fixtures import SEP, as_document, block, page, row
+
+    from cycle_validation.errors import ExtractionError
+    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
+
+    body = [*block(["QQ/901"], "010", ["PRIMA OPERAZIONE"]), row("", "", "FINE CICLO"), SEP]
+    document = as_document([page(1, body)])
+    with pytest.raises(ExtractionError) as caught:
+        parse_pvrm320_report(document)
+    lines = ej200_local.page_lines(document, str(caught.value))
+    assert lines[0] == "  pagina 1 (1 in tutto), riga per riga:"
+    assert any("op 010" in line for line in lines)
+    assert "    senza numero, testo «xxxx» + 1 parole" in lines
+    assert not any(word in " ".join(lines) for word in ("PRIMA", "FINE", "CICLO", "QQ/901"))

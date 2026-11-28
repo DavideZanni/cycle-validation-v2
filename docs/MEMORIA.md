@@ -65,7 +65,8 @@ sezione 1 di `COPILOT.md`):
 | 7e20 | **Ultimi esperimenti:** MG87b rigiocata, prova di controllo `controllo_finale` (0,60 $). Poi esperimenti chiusi | COPILOT passo 4m | ✅ 28-11 14:30: MG87b nella base; controllo 0 falsi errori, 0,43 $. **Esperimenti finiti** |
 | 7e21 | Aggiornare e salvare la versione finale | COPILOT passo 4n | ✅ 28-11 14:50 |
 | 7e22 | EJ200 sul PC con la versione finale (3 stampe, solo conteggi) | COPILOT passo 4f | ✅ 28-11 14:55: non controlla niente (fonti assenti) |
-| 7e23 | EJ200: diagnosi delle fonti (0 $), errori noti delle 3 stampe, poi prova con `--attesi` | COPILOT passo 4o | da fare |
+| 7e23 | EJ200: diagnosi delle fonti (0 $), errori noti delle 3 stampe, poi prova con `--attesi` | COPILOT passo 4o | ✅ 28-11 15:10: le fonti delle 2 stampe lette non sono nel catalogo in nessuna lettura; la terza si ferma a pagina 9 |
+| 7e24 | EJ200: diagnosi con «simili» e la pagina 9; le fonti cercate a mano su S3; errori noti delle 3 stampe | COPILOT passo 4p | da fare |
 | 7e3 | Claude: comando `prova-ej200` (EJ200 sul PC senza tracce), misura con 2900 documenti (`eval scala`), cache dei codici, file `docs/V1_CONTRO_V2.md` | Claude | ✅ 27-11 notte |
 | 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | da fare |
 | 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | dopo 7d |
@@ -1868,6 +1869,29 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   ERRATO in più). Gli errori delle 3 stampe li dice l'utente a parole (impronta, numero di
   operazione, che cosa è cambiato): Claude scrive `eval/errori-ej200.yaml`. Più avanti, se
   servono più casi: copie cieche anche per EJ200.
+- **28-11, 15:10, la diagnosi EJ200 (passo 4o).** L'utente non sa dove sono gli errori delle
+  3 stampe: non sono scritti nella stampa. Claude: chiederli a chi ha fatto i cicli finti (o
+  guardare l'email con cui sono arrivati), oppure `confronta` con la stampa giusta, se c'è.
+  La diagnosi (foto): catalogo di 44 voci, tutte pubblicate e con issue (EF 6, RDR 19, RN 19;
+  20 parziali). fbd143b3 letta bene (13 operazioni, 1 fonte RDR); 6e57f7ae letta bene (10
+  operazioni, 2 fonti: un EF e una RDR). **Nessuna fonte si trova in nessuna lettura**, nemmeno
+  con le stesse cifre. L'EF ha la stessa forma dei codici EF del catalogo: quella pubblicazione
+  non c'è tra le 44. Le RDR delle stampe hanno una cifra in più delle RDR del catalogo: o
+  mancano anche loro o sono scritte in un altro modo. Quindi non è un problema di separatori:
+  **le pubblicazioni citate non sono state ingestionate** (o i codici sono cambiati apposta
+  nei cicli finti). 48474272: il parser si ferma all'ultima pagina (9 di 9), «blocco senza
+  numero di operazione» che comincia con due parole. Fatto: la diagnosi dice anche «simili»
+  (un codice del catalogo con un solo carattere diverso) e, quando il parser si ferma, la
+  struttura della pagina riga per riga, senza testo. L'utente: AWS è già collegato, `aws sso
+  login` tolto dai blocchi (resta in 0.4, se il token scade). Passo 4p: diagnosi di nuovo e
+  l'utente guarda a mano nella cartella militare su S3 se i codici citati ci sono («c'è / non
+  c'è», senza scriverli).
+- **28-11 sera, il riepilogo EJ200 resta.** L'utente: «lascia la cartella temporanea, così la
+  leggo come le campagne e il riepilogo». La cartella temporanea contiene i testi dei manuali
+  EJ200 (la conoscenza), che restano solo su S3: quella si cancella sempre. Resta invece
+  `runs/ej200/<data e ora>/riepilogo.md` (`--cartella`): le righe a schermo e, per stampa, una
+  riga per esito (operazione, esito, controllo, motivo), senza i messaggi dei controlli e senza
+  i codici delle fonti, che possono citare i manuali. Le stampe sono cicli finti autorizzati.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
