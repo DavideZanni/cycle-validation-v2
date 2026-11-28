@@ -395,18 +395,18 @@ def test_a_manual_is_found_by_its_folder_or_without_the_kind_in_front() -> None:
 
     store = InMemoryObjectStore(
         {
-            "raw/EF/EF123456/documento.pdf": b"a",
+            "raw/EF/EF12G345/documento.pdf": b"a",
             "raw/note/EJ-123-4567-02 titolo.pdf": b"b",
             "raw/note/altro.pdf": b"c",
         }
     )
     cycle = ej_cycle().model_copy(
-        update={"sources": [Source(manual="EF123456"), Source(manual="RN-EJ-123-4567-02")]}
+        update={"sources": [Source(manual="EF12G345"), Source(manual="RN-EJ-123-4567-02")]}
     )
     lines = ej200_local.search_manuals([("abcd1234", cycle)], store, ["raw/"], "ing/", None)
-    assert lines[2].startswith("  fonte «EF999999»: nel catalogo - · su S3 1 file, con la")
+    assert lines[2].startswith("  fonte «EF99G999»: nel catalogo - · su S3 1 file, con la")
     assert "(cercata senza la sigla davanti), con la stessa issue 1" in lines[3]
     assert store.list_keys("ing/") == [
-        "ing/EF/EF123456/documento.pdf",
+        "ing/EF/EF12G345/documento.pdf",
         "ing/note/EJ-123-4567-02 titolo.pdf",
     ]
