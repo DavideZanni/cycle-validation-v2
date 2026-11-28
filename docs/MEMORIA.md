@@ -1924,6 +1924,12 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   parser (da guardare con la stampa davanti). Nessuna è già nel catalogo. Fatto: la ricerca
   guarda tutto il percorso dopo `raw` (anche il nome della cartella) e, se non trova niente,
   il codice senza la sigla RN/EF/RDR davanti.
+- **28-11, 16:04.** Ricerca rifatta: stesso risultato (2 su 6; non è chiaro se il PC era
+  aggiornato: nessuna riga «cercata senza la sigla davanti»). Copilot (Ask) proponeva come
+  cartella dove copiare `Manufacturing AI/raw`: sbagliato, è dove si cerca (copiare lì non fa
+  niente: i file ci sono già). L'utente chiede un prompt per Copilot per il passo dopo:
+  COPILOT 6.4 (da quale prefisso legge l'ingestion militare, sottocartelle per tipo, come
+  riconosce il codice di un documento, se i file EF/RN in `raw` hanno il codice nel nome).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
