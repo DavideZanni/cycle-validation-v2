@@ -1964,6 +1964,14 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   dell'ingestion, non in questo repository: per quella sola modifica Copilot va su Agent, poi
   torna su Ask. Il prompt completo è in COPILOT passo 4q, punto 4 (un solo file, solo righe
   aggiunte, diff alla fine); al punto 5 un prompt in Ask per il comando della run QA EJ200.
+- **28-11 sera, la guida allo studio completa.** L'utente: una guida per chi non sa niente, con
+  tutto quello che è stato fatto e come, in un ordine pulito (non cronologico). Claude ha
+  riscritto l'artifact «Guida di studio Cycle Validation» (stesso link, versione 2): 21
+  capitoli in sei parti (contesto, dati, validazione, servizio, come è stato fatto, EJ200 e
+  produzione), con l'ingestion aggiornata alle risposte di Copilot (originali e campione QA,
+  codice dal contenuto, tetto, `drop_blocked`), le regole finali, il metodo di lavoro, le
+  migliorie per tema, i numeri contro la v1 e lo stato di EJ200. Solo valori inventati.
+  Il prompt COPILOT 6.3 resta: con la risposta di Copilot si correggono i dettagli.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
