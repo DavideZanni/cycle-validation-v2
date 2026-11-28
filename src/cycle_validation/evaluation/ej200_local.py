@@ -448,20 +448,31 @@ def diagnose_pdf(
 _ISSUE_TAIL = re.compile(r"[\s\-/.]+(?:ISS(?:UE)?\.?\s*)?[0-9A-Z]{1,2}$", re.IGNORECASE)
 
 
-def manual_files(name: str, keys: Sequence[str]) -> tuple[list[str], list[str]]:
-    """I file che nel nome hanno il codice della fonte, senza separatori: tutti (ogni issue) e
-    quelli con anche la issue citata. Il codice senza issue toglie solo un pezzo corto dopo un
-    separatore («EJ00010X-01» → «EJ00010X»), mai le ultime cifre di un codice attaccato."""
+_KIND_PREFIX = re.compile(r"^(?:RDR|RN|EF)(?=[A-Z0-9]{6})")
+
+
+def manual_files(
+    name: str,
+    keys: Sequence[str],
+    where: Callable[[str], str] | None = None,
+    *,
+    without_kind: bool = False,
+) -> tuple[list[str], list[str]]:
+    """I file che nel percorso (`where`: di solito quello dopo il percorso di ricerca, così
+    conta anche una cartella che porta il codice) hanno il codice della fonte, senza
+    separatori: tutti (ogni issue) e quelli con anche la issue citata. Il codice senza issue
+    toglie solo un pezzo corto dopo un separatore («EJ00010X-01» → «EJ00010X»), mai le ultime
+    cifre di un codice attaccato. Con `without_kind` il codice si cerca anche senza la sigla
+    davanti (RN, EF, RDR), se resta lungo almeno 6 caratteri: un file può non scriverla."""
+    text = where or (lambda key: key.rsplit("/", 1)[-1])
     full = compact_code(name)
     short = compact_code(_ISSUE_TAIL.sub("", name.strip())) or full
+    if without_kind:
+        full, short = _KIND_PREFIX.sub("", full), _KIND_PREFIX.sub("", short)
     if len(short) < 4:
         return [], []
-    files = [
-        key
-        for key in keys
-        if not key.endswith("/") and short in compact_code(key.rsplit("/", 1)[-1])
-    ]
-    same = [key for key in files if full in compact_code(key.rsplit("/", 1)[-1])]
+    files = [key for key in keys if not key.endswith("/") and short in compact_code(text(key))]
+    same = [key for key in files if full in compact_code(text(key))]
     return files, same
 
 
@@ -494,11 +505,17 @@ def search_manuals(
             continue
         lines.append(f"{name}:")
         for source in cycle.sources:
-            files, same = manual_files(source.manual, keys)
+            files, same = manual_files(source.manual, keys, relative.__getitem__)
+            bare = ""
+            if not files:
+                files, same = manual_files(
+                    source.manual, keys, relative.__getitem__, without_kind=True
+                )
+                bare = " (cercata senza la sigla davanti)" if files else ""
             known = "-" if catalog is None else ("sì" if catalog.find(source.manual) else "no")
             line = (
                 f"  fonte «{code_shape(source.manual)}»: nel catalogo {known} · su S3 "
-                f"{len(files)} file, con la stessa issue {len(same)}"
+                f"{len(files)} file{bare}, con la stessa issue {len(same)}"
             )
             totals["fonti"] += 1
             totals["trovate"] += bool(files)

@@ -136,6 +136,10 @@ copre anche quel numero) su un titolo `* … *`: corretto. Niente Copilot e nien
 mano: il comando `ej200-manuali` legge le fonti dalle stampe, le cerca per nome su S3 e le
 copia nella cartella dell'ingestion militare. A schermo solo forme e conteggi.
 
+Prima ricerca fatta il 28-11 (15:58): 2865 file in `raw`, **2 fonti trovate su 6** (le due
+RDR); non trovati l'EF, una RN e una fonte strana di `48474272`. Ora la ricerca guarda anche
+i nomi delle cartelle e il codice senza la sigla davanti: rifai il punto 2.
+
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.

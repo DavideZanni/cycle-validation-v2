@@ -386,3 +386,27 @@ def test_the_example_destination_is_explained(tmp_path: Path, temp_root: Path) -
     )
     assert result.exit_code == 1
     assert "c'è ancora l'esempio" in result.output
+
+
+def test_a_manual_is_found_by_its_folder_or_without_the_kind_in_front() -> None:
+    """28-11 sera: su 6 fonti delle stampe, 4 non si trovavano tra i 2865 file di S3 per nome.
+    Il codice può stare nel nome della cartella, o il file può non scrivere la sigla RN/EF."""
+    from cycle_validation.domain.cycle import Source
+
+    store = InMemoryObjectStore(
+        {
+            "raw/EF/EF123456/documento.pdf": b"a",
+            "raw/note/EJ-123-4567-02 titolo.pdf": b"b",
+            "raw/note/altro.pdf": b"c",
+        }
+    )
+    cycle = ej_cycle().model_copy(
+        update={"sources": [Source(manual="EF123456"), Source(manual="RN-EJ-123-4567-02")]}
+    )
+    lines = ej200_local.search_manuals([("abcd1234", cycle)], store, ["raw/"], "ing/", None)
+    assert lines[2].startswith("  fonte «EF999999»: nel catalogo - · su S3 1 file, con la")
+    assert "(cercata senza la sigla davanti), con la stessa issue 1" in lines[3]
+    assert store.list_keys("ing/") == [
+        "ing/EF/EF123456/documento.pdf",
+        "ing/note/EJ-123-4567-02 titolo.pdf",
+    ]

@@ -1916,6 +1916,14 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   nella cartella da dove parte l'ingestion. Quindi `raw` è il percorso dove **cercare**
   (`--cerca`), non quello dove copiare (`--copia-in` = la cartella militare dell'ingestion).
   La copia ora tiene le sottocartelle sotto il percorso di ricerca (`raw/RN/x` → `<cartella>/RN/x`).
+- **28-11, 15:58, `ej200-manuali` in `raw` (solo cerca).** 2865 file, finito in pochi secondi. Con
+  la lettura nuova del parser anche 48474272 si legge. 6 fonti: **2 trovate** (le RDR di
+  fbd143b3, 2 file di altre issue, e di 6e57f7ae, 1 file con la stessa issue), **4 no**: l'EF
+  citato da 6e57f7ae e da 48474272 (stessa forma), una RN di 48474272 (la forma RN del catalogo
+  con la issue attaccata), e una fonte «EJ-Z999» di 48474272 che sembra una lettura sbagliata del
+  parser (da guardare con la stampa davanti). Nessuna è già nel catalogo. Fatto: la ricerca
+  guarda tutto il percorso dopo `raw` (anche il nome della cartella) e, se non trova niente,
+  il codice senza la sigla RN/EF/RDR davanti.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
