@@ -13,6 +13,8 @@ docs/*
 data/
 runs/
 .env
+# le stampe vere sul PC (28-11: c'erano anche stampe EJ200): mai in git
+corpus cicli/
 
 # Ambiente e cache
 .venv/

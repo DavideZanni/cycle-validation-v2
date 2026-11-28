@@ -1825,6 +1825,15 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   COPILOT c'è anche `--config data/settings.yaml`. Il passo 4f chiede 3-5 stampe EJ200 (quelle
   già sul PC) in `C:\stampe-ej200`, fuori dalle cartelle git, e a parole le sigle delle fonti
   (la domanda «RI» del 27-11 è ancora aperta).
+- **28-11, 14:50, dove stanno le stampe EJ200.** Dalla foto dell'Explorer: 3 stampe EJ200 in
+  `app_cycle_validation_v2\corpus cicli\Cicli EJ200` (accanto a `cicli DR` e `cicli MOS`),
+  cioè dentro la cartella git, dove Copilot le può leggere (i nomi dei file hanno codici veri:
+  non si scrivono). Passo 4f: spostarle in `C:\stampe-ej200`. Nel `.gitignore` ora anche
+  `corpus cicli/`. L'utente: i manuali EJ200 sono quelli già ingestionati su S3 (la
+  cartella dell'ingestion ha due sottocartelle, civile e militare): `prova-ej200` legge
+  proprio quelli, dal `current.json` EJ200. Più avanti l'utente dice dove sono gli altri
+  documenti EJ200 (per la grande ingestion): a Claude serve solo la parte del percorso dopo il
+  bucket.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

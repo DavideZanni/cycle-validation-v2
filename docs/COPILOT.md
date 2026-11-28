@@ -159,11 +159,19 @@ su EJ200 (cancello B di `V1_CONTRO_V2.md`).
 
 La conoscenza EJ200 su S3 si legge (28-11: `pubblicazioni 44, issue 44, targhe 104`).
 
-1. **Le stampe EJ200.** Crea la cartella `C:\stampe-ej200` (**fuori** da `ProgettoDocumenti` e
-   da ogni cartella git) e copia lì 3-5 PDF di cicli EJ200 (quelli che hai già sul PC). Se ne
-   hai di diversi, prendine almeno uno con fonti RDR, uno RN, uno EF.
-   - **Mandami:** a parole, quante stampe hai messo e se qualcuna cita fonti con una sigla
-     diversa da RDR, RN, EF (per esempio «RI»): solo la sigla, niente codici.
+1. **Le stampe EJ200 fuori dalla cartella git.** Le 3 stampe EJ200 sono in `corpus cicli\Cicli
+   EJ200`, dentro la v2: lì Copilot le può leggere e non devono stare in una cartella git.
+   Spostale (non copiarle) in `C:\stampe-ej200`, dalla cartella della v2:
+
+   ```powershell
+   Move-Item "corpus cicli\Cicli EJ200" "C:\stampe-ej200"
+   (Get-ChildItem "C:\stampe-ej200" -Filter *.pdf).Count
+   Test-Path "corpus cicli\Cicli EJ200"
+   ```
+
+   - **Deve uscire:** `3` e poi `False`.
+   - **Mandami:** la foto delle due righe. Non mettere in chat né in foto i nomi dei file:
+     hanno i codici veri.
 2. **La prova.** `--config data/settings.yaml` serve: lì c'è il modello giusto per la chiamata
    diretta. Se hai scelto un'altra cartella, cambia solo `C:\stampe-ej200`:
 
@@ -182,7 +190,8 @@ uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yam
    - **Se esce** `non validato (...)` su una stampa o `prova non partita (...)`: foto a Claude,
      non riprovare con altre opzioni.
    - **Mandami:** la foto di tutto l'output.
-3. **Alla fine** cancella la cartella `C:\stampe-ej200`.
+3. **Alla fine** lascia `C:\stampe-ej200` dov'è (fuori da `ProgettoDocumenti`), per le prove
+   dopo; non rimetterla nella v2.
 
 ---
 
