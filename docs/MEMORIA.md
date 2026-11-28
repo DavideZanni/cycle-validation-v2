@@ -1951,6 +1951,15 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   nome: o manca, o è tra le 74 con solo un titolo. La fonte «EJ-Z999» di 48474272 sembra una
   lettura sbagliata. Prima dell'ingestion: chiedere a Copilot (Ask) cosa fa l'ingestion con
   più di 20 file per tipo (COPILOT 6.4).
+- **28-11, 16:21, risposta di Copilot sul tetto.** Nel codice dell'ingestion **non c'è nessun
+  tetto**: prende tutti i file sotto ogni prefisso, in ordine alfabetico (anche 23 RDR). Il «20
+  per tipo» è solo una decisione scritta in `stato.yaml` del progetto dell'ingestion
+  (D-129/D-131: quanto si può copiare nel campione QA). Si cambia solo con una nuova decisione
+  dell'utente in `stato.yaml`. Togliere una copia dal campione non tocca gli originali, ma la
+  cancellazione non è nominata in D-129 e, se i documenti scendono più del 10% rispetto alla
+  versione pubblicata, la pubblicazione si ferma (`drop_blocked`). Claude: niente
+  cancellazioni; l'utente scrive una decisione nuova (campione RDR oltre 20 per le prove EJ200
+  della cycle validation), poi l'ingestion militare QA.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

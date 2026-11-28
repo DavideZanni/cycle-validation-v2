@@ -128,7 +128,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ---
 
-**👉 Passo 4q · EJ200: i manuali che mancano, poi la prova** (0 $ fino al punto 6)
+**👉 Passo 4q · EJ200: i manuali che mancano, poi la prova** (0 $ fino al punto 7)
 
 Passo 4p fatto il 28-11 (15:25): le fonti delle stampe **non sono nella conoscenza** (nemmeno
 codici simili): mancano i manuali. La terza stampa si fermava a pagina 2 (non 9: la diagnosi
@@ -176,11 +176,21 @@ uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content da
      `Campione QA (tetto 20 per tipo): RDR … · RN … · RI …`. Se accanto a un tipo c'è
      `(oltre il tetto!)`, **non fare l'ingestion**: mandami la foto e decidiamo cosa togliere.
    - **Mandami:** la foto.
-   Fatto il 28-11 (16:16): copiati 3 file RDR; campione **RDR 23 (oltre il tetto)**, RN 20, RI 6.
-   Prima del punto 4: prompt [6.4](#64-prompt-per-copilot-il-tetto-di-20-file-per-tipo) a Copilot.
-4. **Ingestion militare**, come la fai di solito, **solo dopo la risposta al 6.4** (con i
-   manuali che ti hanno dato e quelli copiati).
-5. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
+   Fatto il 28-11 (16:16): copiati 3 file RDR; campione **RDR 23**, RN 20, RI 6. Copilot
+   (16:21): l'ingestion li prende tutti e 23; il tetto di 20 è solo una decisione scritta in
+   `stato.yaml` (D-129/D-131). Non si cancella niente.
+4. **Una decisione nuova in `stato.yaml`** del progetto dell'ingestion, scritta da te nel
+   formato di D-129/D-131 (Copilot in Ask non la scrive). Il senso, con parole tue:
+   *«Campione QA EJ200: per le prove della cycle validation v2 sui cicli EJ200 di prova si
+   accettano più di 20 copie RDR (oggi 23). Vale solo per gli RDR e sostituisce il tetto di
+   D-129/D-131 per questo tipo. Le copie stanno solo sotto ingestion-v2-test-qa/; gli
+   originali in raw non si toccano.»*
+   - **Mandami:** niente (dimmi solo «fatto»).
+5. **Ingestion militare QA**, come la fai di solito (con i manuali che ti hanno dato e
+   quelli copiati).
+   - **Deve uscire:** la pubblicazione nuova (non `drop_blocked`).
+   - **Mandami:** la foto della fine.
+6. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
 
 ```powershell
 $env:UV_PYTHON = "3.14"
@@ -193,7 +203,7 @@ uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/s
      fonti, e per `48474272` la riga `letta dal parser: N operazioni …` (non più «il parser
      non la legge»). In fondo `Riepilogo: runs\ej200\…\riepilogo.md`.
    - **Mandami:** la foto (o il riepilogo aperto in VS Code).
-6. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
+7. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
    - **Deve uscire:** per ogni stampa `… corretti, … errati, … da guardare … · costo`, poi
      `Totale: …` e `Riepilogo: …`.
    - **Mandami:** la foto e il riepilogo aperto.
@@ -731,26 +741,6 @@ mandarlo, controlla** che non ci siano nomi veri (bucket, persone, codici): se c
 cancellali. Claude aggiorna `DOCUMENTAZIONE.md` e la guida allo studio.
 
 ---
-
-### 6.4 Prompt per Copilot: il tetto di 20 file per tipo
-
-Copilot in **Ask**. Da incollare nella chat di Copilot, con aperta la cartella dell'ingestion.
-
-```text
-Modalità Ask: non modificare file e non lanciare comandi che scrivono su S3. Guarda solo il
-codice e la configurazione dell'ingestion (cartella ingestion_v2), non aprire documenti EJ200 e
-non scrivere codici di pubblicazioni. Rispondi con file e righe.
-
-Nel campione QA EJ200 (Manufacturing AI/ingestion-v2-test-qa/RDR/raw/...) adesso ci sono 23 PDF
-RDR, ma il tetto è 20 per tipo (D-129/D-131 in stato.yaml).
-1. Cosa fa l'ingestion QA con più di 20 file di un tipo: si ferma con un errore, ne prende 20
-   (quali, in che ordine?), oppure li prende tutti?
-2. Il tetto si può alzare per una run (variabile, opzione, configurazione)? Dove?
-3. Un file tolto dal campione QA (non da raw) toglie qualcosa dalla produzione o dagli
-   originali? Basta cancellare la copia sotto ingestion-v2-test-qa?
-```
-
-- **Mandami:** la foto della risposta.
 
 ## 7. QA (più avanti)
 
