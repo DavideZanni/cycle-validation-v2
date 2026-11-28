@@ -179,16 +179,47 @@ uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content da
    Fatto il 28-11 (16:16): copiati 3 file RDR; campione **RDR 23**, RN 20, RI 6. Copilot
    (16:21): l'ingestion li prende tutti e 23; il tetto di 20 è solo una decisione scritta in
    `stato.yaml` (D-129/D-131). Non si cancella niente.
-4. **Una decisione nuova in `stato.yaml`** del progetto dell'ingestion, scritta da te nel
-   formato di D-129/D-131 (Copilot in Ask non la scrive). Il senso, con parole tue:
-   *«Campione QA EJ200: per le prove della cycle validation v2 sui cicli EJ200 di prova si
-   accettano più di 20 copie RDR (oggi 23). Vale solo per gli RDR e sostituisce il tetto di
-   D-129/D-131 per questo tipo. Le copie stanno solo sotto ingestion-v2-test-qa/; gli
-   originali in raw non si toccano.»*
-   - **Mandami:** niente (dimmi solo «fatto»).
+4. **Una decisione nuova in `stato.yaml`** del progetto dell'ingestion: la scrive Copilot
+   (deciso dall'utente il 28-11). Per questa sola modifica Copilot va su **Agent**; subito dopo
+   rimettilo su **Ask**. Prompt da incollare, con aperta la cartella dell'ingestion:
+
+```text
+Modifica un solo file: stato.yaml del progetto dell'ingestion (cartella ingestion_v2). Non
+toccare nessun altro file, non lanciare comandi, non scrivere su S3, non aprire documenti EJ200
+e non scrivere codici di pubblicazioni.
+
+Aggiungi una decisione nuova, con il primo numero D-… libero dopo l'ultimo, nello stesso
+formato e con gli stessi campi di D-129 e D-131 (data 28-11-2026, chi decide: l'utente).
+Il contenuto:
+- Campione QA EJ200, tipo RDR: per le prove della cycle validation v2 sui cicli EJ200 di prova
+  si accettano più di 20 copie RDR nel campione (oggi 23: 3 RDR aggiunte il 28-11 perché
+  citate dalle stampe di prova).
+- Vale solo per gli RDR; per RN ed EF (RI) resta il tetto di D-129/D-131.
+- Sostituisce il tetto di D-129/D-131 solo per gli RDR; se D-129/D-131 hanno un campo per
+  dire che sono superate in parte, scrivilo lì con il numero della decisione nuova.
+- Le copie stanno solo sotto Manufacturing AI/ingestion-v2-test-qa/; gli originali in
+  Manufacturing AI/raw non si toccano e non si cancella nessuna copia.
+- Motivo: il codice dell'ingestion non ha un tetto per numero di file (list_sources prende
+  tutto, in ordine alfabetico); il 20 era solo un'autorizzazione alla copia.
+
+Alla fine mostrami solo il diff di stato.yaml.
+```
+
+   - **Deve uscire:** un diff con **solo** righe aggiunte in `stato.yaml` (una decisione nuova,
+     e al massimo una nota su D-129/D-131).
+   - **Mandami:** la foto del diff. Poi Copilot di nuovo su **Ask**.
 5. **Ingestion militare QA**, come la fai di solito (con i manuali che ti hanno dato e
-   quelli copiati).
-   - **Deve uscire:** la pubblicazione nuova (non `drop_blocked`).
+   quelli copiati). Se non ricordi il comando, chiedilo a Copilot (in **Ask**):
+
+```text
+Modalità Ask: non modificare file e non lanciare comandi. Scrivimi il comando PowerShell, da
+lanciare io nel terminale, per la run QA dell'ingestion EJ200 (--program ej200) che legge il
+campione Manufacturing AI/ingestion-v2-test-qa/ e pubblica in
+Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/. Dimmi da quale cartella
+lanciarlo, quali variabili servono e cosa deve uscire alla fine se va bene.
+```
+
+   - **Deve uscire:** alla fine dell'ingestion la pubblicazione nuova (non `drop_blocked`).
    - **Mandami:** la foto della fine.
 6. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
 

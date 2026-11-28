@@ -1960,6 +1960,10 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   versione pubblicata, la pubblicazione si ferma (`drop_blocked`). Claude: niente
   cancellazioni; l'utente scrive una decisione nuova (campione RDR oltre 20 per le prove EJ200
   della cycle validation), poi l'ingestion militare QA.
+- **28-11, 16:25, l'utente: la decisione in `stato.yaml` la scrive Copilot.** È nel progetto
+  dell'ingestion, non in questo repository: per quella sola modifica Copilot va su Agent, poi
+  torna su Ask. Il prompt completo è in COPILOT passo 4q, punto 4 (un solo file, solo righe
+  aggiunte, diff alla fine); al punto 5 un prompt in Ask per il comando della run QA EJ200.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
