@@ -1,5 +1,6 @@
 """La prova EJ200 sul PC: conoscenza da S3 (qui uno store in memoria), nessuna traccia."""
 
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -146,3 +147,27 @@ def test_an_unreadable_pdf_does_not_stop_the_others(tmp_path: Path) -> None:
     outcomes = ej200_local.run_cycles([missing, good], broken)
     assert [o.problem for o in outcomes] == ["FileNotFoundError", "ValueError"]
     assert outcomes[0].fingerprint == "????????"
+
+
+def test_without_config_the_pc_settings_are_used(
+    tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """28-11: senza --config il modello era l'alias «haiku», che con la chiamata diretta non
+    vale; sul PC l'id completo sta in data/settings.yaml."""
+    work = tmp_path / "pc"
+    (work / "data").mkdir(parents=True)
+    (work / "data" / "settings.yaml").write_text("agent:\n  model: id-completo\n", "utf-8")
+    for folder in ("config", "prompts"):  # le cartelle del progetto, lette da qui (copia:
+        shutil.copytree(folder, work / folder)  # i collegamenti su Windows vogliono permessi)
+    seen: list[str] = []
+
+    def session(settings: Any, t: Any) -> ScriptedSession:
+        seen.append(settings.model)
+        return ScriptedSession(judge)
+
+    monkeypatch.setattr(cli, "make_session", session)
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    monkeypatch.chdir(work)
+    result = invoke(tmp_path, pdf)
+    assert result.exit_code == 0, result.output
+    assert seen and set(seen) == {"id-completo"}

@@ -120,7 +120,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ✅ | 4l · Il codice nuovo a 0 $, la forma dei falsi OK | 28-11: niente rotto; il falso OK è «MASSIMO» contro «a minimum of» |
 | ✅ | 4m · Gli ultimi esperimenti: MG87b e la prova di controllo | 28-11 14:30: MG87b nella base, controllo 0 falsi errori, 0,43 $ |
 | 👉 | **4n · Aggiornare e salvare la versione finale** | adesso · 0 $, 10 minuti |
-| ⬜ | **4f · EJ200 sul PC** (facoltativo) | quando vuoi (conoscenza EJ200 già su S3) · centesimi |
+| ⬜ | **4f · EJ200 sul PC** | subito dopo il 4n · pochi centesimi, 10 minuti |
 | ⬜ | **5 · Grande ingestion e QA** | dopo |
 
 ---
@@ -143,39 +143,46 @@ grande 31 su 31, 0 falsi errori, 0 da verificare, 0,43 $ in tutto. Rigiocata con
      `[ahead ...]`.
    - **Mandami:** la foto della parte finale del blocco 2.
 
-**Dopo, nell'ordine che vuoi:** le prove a mano dal frontend (sezione 4), EJ200 (passo 4f,
-facoltativo), la grande ingestion (passo 5), la QA (sezione 7). Per Claude non resta niente
+**Subito dopo:** EJ200 (passo 4f, qui sotto). **Poi, nell'ordine che vuoi:** le prove a mano
+dal frontend (sezione 4), la grande ingestion (passo 5), la QA (sezione 7). Per Claude non resta niente
 da provare: lavora solo sulle foto di questi passi.
 
 ---
 
-**⬜ Passo 4f · EJ200 sul PC** (centesimi)
+**👉 Passo 4f · EJ200 sul PC** (dopo il passo 4n; pochi centesimi, 5-10 minuti)
 
-Cosa fa, in breve: legge le stampe EJ200 che metti in una cartella, le controlla con i manuali
-EJ200 che stanno su S3 e ti dice per ogni stampa solo numeri (quanti OK, quanti avvisi, quanti
-errori). Non salva niente sul PC: i testi dei manuali stanno in una cartella temporanea che si
-cancella alla fine.
+**In breve:** EJ200 è un motore militare, i suoi manuali non possono restare sul PC. Il
+programma prende i manuali EJ200 da S3, li tiene in una cartella temporanea mentre lavora e la
+cancella alla fine. Per ogni stampa scrive **solo numeri**: quanti OK, avvisi, errori, e il
+costo. Nessun testo, niente in `runs\`. Serve a vedere che la versione finale funziona anche
+su EJ200 (cancello B di `V1_CONTRO_V2.md`).
 
-La conoscenza EJ200 su S3 c'è già (28-11: `Conoscenza EJ200 ...: pubblicazioni 44, issue 44,
-targhe 104`). Il 28-11 la prova si è fermata con `prova non partita (OSError)` perché nel
-comando era rimasto l'esempio `<cartella EJ200>`: lì va il percorso vero. Ora il programma lo
-dice in chiaro.
+La conoscenza EJ200 su S3 si legge (28-11: `pubblicazioni 44, issue 44, targhe 104`).
 
-1. **Le stampe EJ200** in una cartella **fuori** da `ProgettoDocumenti` e da ogni cartella git,
-   per esempio `C:\stampe-ej200` (crea la cartella e copia lì 3-5 PDF di cicli EJ200).
-2. **La prova.** Nel comando cambia solo `C:\stampe-ej200`, se hai scelto un'altra cartella:
+1. **Le stampe EJ200.** Crea la cartella `C:\stampe-ej200` (**fuori** da `ProgettoDocumenti` e
+   da ogni cartella git) e copia lì 3-5 PDF di cicli EJ200 (quelli che hai già sul PC). Se ne
+   hai di diversi, prendine almeno uno con fonti RDR, uno RN, uno EF.
+   - **Mandami:** a parole, quante stampe hai messo e se qualcuna cita fonti con una sigla
+     diversa da RDR, RN, EF (per esempio «RI»): solo la sigla, niente codici.
+2. **La prova.** `--config data/settings.yaml` serve: lì c'è il modello giusto per la chiamata
+   diretta. Se hai scelto un'altra cartella, cambia solo `C:\stampe-ej200`:
 
 ```powershell
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 aws sso login
-uv run cycle-validation prova-ej200 "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+cls
+uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-   - **Deve uscire:** `Conoscenza EJ200 ...`, una riga per stampa (impronta e conteggi),
-     `Totale: ...`, `Cartella temporanea cancellata; niente in runs.`
-   - **Mandami:** la foto dello schermo (senza la riga dell'`aws sso login`, se puoi).
-3. Alla fine cancella la cartella `C:\stampe-ej200`.
+   (`cls` pulisce lo schermo dopo il login, così nella foto non c'è l'indirizzo del login.)
+   - **Deve uscire:** `Conoscenza EJ200 ...: pubblicazioni 44, issue 44, targhe 104`, una riga
+     per stampa (impronta, stato, conteggi, motivi, costo), `Totale: N cicli validati su N`,
+     `Cartella temporanea cancellata; niente in runs.`
+   - **Se esce** `non validato (...)` su una stampa o `prova non partita (...)`: foto a Claude,
+     non riprovare con altre opzioni.
+   - **Mandami:** la foto di tutto l'output.
+3. **Alla fine** cancella la cartella `C:\stampe-ej200`.
 
 ---
 

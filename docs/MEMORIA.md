@@ -63,7 +63,8 @@ sezione 1 di `COPILOT.md`):
 | 7e18 | Campagna delle varianti che usano il modello (`diretta`, `testo_comune`, `lingue_insieme`), contro `quasi_finale` (circa 6-7 $; era 12-14 $ con tutte) | COPILOT passo 4j | ✅ 28-11: nella base `lingue_insieme` e MG83 |
 | 7e19 | La base nuova a 0 $, forma dei falsi OK, senza modello e banco con il codice nuovo | COPILOT passi 4k e 4l | ✅ 28-11 pomeriggio: niente rotto; MG87b dalla forma |
 | 7e20 | **Ultimi esperimenti:** MG87b rigiocata, prova di controllo `controllo_finale` (0,60 $). Poi esperimenti chiusi | COPILOT passo 4m | ✅ 28-11 14:30: MG87b nella base; controllo 0 falsi errori, 0,43 $. **Esperimenti finiti** |
-| 7e21 | Aggiornare e salvare la versione finale; poi prove dal frontend, EJ200 (facoltativo), grande ingestion, QA | COPILOT passo 4n | da fare |
+| 7e21 | Aggiornare e salvare la versione finale | COPILOT passo 4n | da fare |
+| 7e22 | EJ200 sul PC con la versione finale (3-5 stampe, solo conteggi) | COPILOT passo 4f | da fare, subito dopo il 4n |
 | 7e3 | Claude: comando `prova-ej200` (EJ200 sul PC senza tracce), misura con 2900 documenti (`eval scala`), cache dei codici, file `docs/V1_CONTRO_V2.md` | Claude | ✅ 27-11 notte |
 | 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | da fare |
 | 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | dopo 7d |
@@ -1816,6 +1817,14 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   guardare in QA e non con altri esperimenti: il falso OK della copia cieca quando la riga
   citata non ha parole di limite (solo il modello), circa 3 avvisi «evidenza non trovata» per
   ciclo, la classe dell'acido (serve il documento: grande ingestion).
+- **28-11, dopo le 14:30: l'utente vuole fare anche EJ200 (passo 4f, subito dopo il 4n).**
+  Rileggendo il comando: senza `--config` `prova-ej200` usava le impostazioni del codice, con
+  il modello `haiku` (alias): con la chiamata diretta, ora nella base, Bedrock vuole l'id
+  completo, che sul PC sta in `data/settings.yaml`. Ogni stampa sarebbe uscita «non validato».
+  Ora `prova-ej200` prende `data/settings.yaml` se c'è (come `eval prova`), e nel comando di
+  COPILOT c'è anche `--config data/settings.yaml`. Il passo 4f chiede 3-5 stampe EJ200 (quelle
+  già sul PC) in `C:\stampe-ej200`, fuori dalle cartelle git, e a parole le sigle delle fonti
+  (la domanda «RI» del 27-11 è ancora aperta).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

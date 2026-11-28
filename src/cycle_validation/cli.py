@@ -2205,7 +2205,9 @@ def ej200_trial(
         typer.Option(help="Conoscenza civile per le targhe. Vuoto = l'ultima fotografia."),
     ] = None,
     machines: Annotated[Path | None, typer.Option(help="JSON delle macchine attive.")] = None,
-    config: Annotated[Path | None, typer.Option(help="settings.yaml.")] = None,
+    config: Annotated[
+        Path | None, typer.Option(help="settings.yaml. Vuoto = data/settings.yaml se c'è.")
+    ] = None,
     cycle_json: Annotated[
         Path | None, typer.Option(help="Ciclo già estratto (JSON), per le prove.", hidden=True)
     ] = None,
@@ -2243,6 +2245,10 @@ def ej200_trial(
     # i messaggi del log possono citare codici EJ200: spenti durante la prova
     logging.disable(logging.CRITICAL)
     try:
+        # 28-11: senza --config il modello è l'alias «haiku», che vale solo per l'SDK; con la
+        # chiamata diretta (la base) serve l'id completo, che sul PC sta in data/settings.yaml
+        if config is None and Path("data/settings.yaml").is_file():
+            config = Path("data/settings.yaml")
         settings = load_settings(config)
         settings = settings.model_copy(
             update={"agent": settings.agent.model_copy(update={"save_transcripts": False})}
