@@ -176,8 +176,10 @@ uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content da
      `Campione QA (tetto 20 per tipo): RDR … · RN … · RI …`. Se accanto a un tipo c'è
      `(oltre il tetto!)`, **non fare l'ingestion**: mandami la foto e decidiamo cosa togliere.
    - **Mandami:** la foto.
-4. **Ingestion militare**, come la fai di solito (con i manuali che ti hanno dato e quelli
-   copiati).
+   Fatto il 28-11 (16:16): copiati 3 file RDR; campione **RDR 23 (oltre il tetto)**, RN 20, RI 6.
+   Prima del punto 4: prompt [6.4](#64-prompt-per-copilot-il-tetto-di-20-file-per-tipo) a Copilot.
+4. **Ingestion militare**, come la fai di solito, **solo dopo la risposta al 6.4** (con i
+   manuali che ti hanno dato e quelli copiati).
 5. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
 
 ```powershell
@@ -729,6 +731,26 @@ mandarlo, controlla** che non ci siano nomi veri (bucket, persone, codici): se c
 cancellali. Claude aggiorna `DOCUMENTAZIONE.md` e la guida allo studio.
 
 ---
+
+### 6.4 Prompt per Copilot: il tetto di 20 file per tipo
+
+Copilot in **Ask**. Da incollare nella chat di Copilot, con aperta la cartella dell'ingestion.
+
+```text
+Modalità Ask: non modificare file e non lanciare comandi che scrivono su S3. Guarda solo il
+codice e la configurazione dell'ingestion (cartella ingestion_v2), non aprire documenti EJ200 e
+non scrivere codici di pubblicazioni. Rispondi con file e righe.
+
+Nel campione QA EJ200 (Manufacturing AI/ingestion-v2-test-qa/RDR/raw/...) adesso ci sono 23 PDF
+RDR, ma il tetto è 20 per tipo (D-129/D-131 in stato.yaml).
+1. Cosa fa l'ingestion QA con più di 20 file di un tipo: si ferma con un errore, ne prende 20
+   (quali, in che ordine?), oppure li prende tutti?
+2. Il tetto si può alzare per una run (variabile, opzione, configurazione)? Dove?
+3. Un file tolto dal campione QA (non da raw) toglie qualcosa dalla produzione o dagli
+   originali? Basta cancellare la copia sotto ingestion-v2-test-qa?
+```
+
+- **Mandami:** la foto della risposta.
 
 ## 7. QA (più avanti)
 

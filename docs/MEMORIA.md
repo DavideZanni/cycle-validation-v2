@@ -1942,6 +1942,15 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   dentro `--cerca`; stampa quanti file EF/RN in `raw` hanno un codice nel nome e, dopo la
   copia, i PDF per tipo nel campione contro il tetto (RDR era già a 19 pubblicazioni nel
   catalogo: con 2-3 in più si passa 20). Copilot era in Ask (con «Allow all»).
+- **28-11, 16:16, ricerca e copia nel campione QA.** In `raw`: RDR 2314 file, RN 410 (336 con
+  il codice nel nome), EF 6 (3 con il codice nel nome), altro 131. Copiati 3 file RDR nel
+  campione (2 per fbd143b3, di altre issue; 1 per 6e57f7ae, issue giusta). Campione dopo la
+  copia: **RDR 23 (oltre il tetto di 20)**, RN 20, RI 6. Considerazioni: i 6 EF di `raw` sono
+  tutti già nel campione (RI 6) e nel catalogo (EF 6), e l'EF citato da due stampe non è nel
+  catalogo: **quell'EF in `raw` non c'è**. La RN citata non è tra le 336 con il codice nel
+  nome: o manca, o è tra le 74 con solo un titolo. La fonte «EJ-Z999» di 48474272 sembra una
+  lettura sbagliata. Prima dell'ingestion: chiedere a Copilot (Ask) cosa fa l'ingestion con
+  più di 20 file per tipo (COPILOT 6.4).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
