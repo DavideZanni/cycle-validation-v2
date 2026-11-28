@@ -35,6 +35,8 @@ impari qualcosa di nuovo, aggiungilo lì. Le regole che non si discutono:
   `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. E
   `V1_CONTRO_V2.md` (chiesto dall'utente il 27-11): v1 contro v2 aspetto per aspetto ed errore
   per errore, solo impronte e numeri di operazione; Claude lo aggiorna dopo ogni campagna.
+  E `GUIDA_STUDIO.pdf` (chiesto dall'utente il 28-11): la guida allo studio in PDF, fatta
+  dall'artifact «Guida di studio Cycle Validation»; si rifà quando la guida cambia.
 - Quando cambia come funziona il programma (regole, controlli, comandi, impostazioni, rotte),
   si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit.
 - Regole fisse dell'utente (dettagli in `docs/MEMORIA.md`, sezione 7): mai scrivere (repository,

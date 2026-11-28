@@ -8,6 +8,8 @@ docs/*
 !docs/CONFRONTO_V1_14_CICLI.md
 # il confronto v1 contro v2 per aspetto, chiesto dall'utente (27-11): solo impronte e numeri
 !docs/V1_CONTRO_V2.md
+# la guida allo studio in PDF, chiesta dall'utente (28-11): solo valori inventati
+!docs/GUIDA_STUDIO.pdf
 
 # Materiale aziendale: mai in git
 data/

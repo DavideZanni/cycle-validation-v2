@@ -1972,6 +1972,12 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   codice dal contenuto, tetto, `drop_blocked`), le regole finali, il metodo di lavoro, le
   migliorie per tema, i numeri contro la v1 e lo stato di EJ200. Solo valori inventati.
   Il prompt COPILOT 6.3 resta: con la risposta di Copilot si correggono i dettagli.
+- **28-11 sera, la guida in PDF.** L'utente: un PDF in `docs/`, da studiare in un pomeriggio,
+  conciso ma completo, con tutte le migliorie e le cose provate. Fatto `docs/GUIDA_STUDIO.pdf`
+  (25 pagine A4) dalla guida dell'artifact, con un'appendice nuova (anche nell'artifact): tutte
+  le 87 migliorie MG con l'esito (58 tenute, 8 scartate, 3 in prova, 18 da fare). Prima
+  versione 55 pagine (un capitolo per pagina): compattata. Si stampa con Chromium e mermaid
+  da npm (il CDN non è raggiungibile da qui). Con Aggiornare (2.1) arriva sul PC.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
