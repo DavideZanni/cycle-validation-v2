@@ -291,3 +291,97 @@ def test_where_the_parser_stops_the_page_is_shown_without_text() -> None:
     assert any("op 010" in line for line in lines)
     assert "    senza numero, testo «xxxx» + 1 parole" in lines
     assert not any(word in " ".join(lines) for word in ("PRIMA", "FINE", "CICLO", "QQ/901"))
+
+
+def test_a_single_star_title_before_the_page_banner_goes_to_the_next_operation() -> None:
+    """28-11 sera, stampa EJ200 48474272: in fondo alla pagina 2 «* XXXX XXXXXX *» (un
+    asterisco per parte) e poi il banner «continua»: il parser si fermava."""
+    from pvrm320_report_fixtures import FOOTER, as_document, block, page, row
+
+    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
+
+    banner = "            *       *        * C O N T I N U A *"
+    first = [*block(["QQ/901"], "010", ["PRIMA OPERAZIONE"]), row(text="* NOTA BENE *"), banner]
+    second = block(["QQ/902"], "020", ["SECONDA OPERAZIONE"])
+    cycle = parse_pvrm320_report(as_document([page(1, first), page(2, second, FOOTER)]))
+    by_number = {op.operation_number: op for op in cycle.operations}
+    assert by_number["010"].operation_description == "PRIMA OPERAZIONE"
+    assert by_number["020"].operation_description == "* NOTA BENE * SECONDA OPERAZIONE"
+
+
+def test_the_manuals_of_the_prints_are_found_by_name_and_copied() -> None:
+    """28-11 sera: le fonti delle stampe non erano nella conoscenza. Si cercano su S3 per nome
+    e si copiano nella cartella dell'ingestion militare; a schermo mai i nomi dei file."""
+    from cycle_validation.domain.cycle import Source
+
+    store = InMemoryObjectStore(
+        {
+            "doc/a/RDR-300-02 titolo.pdf": b"a",
+            "doc/b/RDR 300-01 titolo.pdf": b"b",
+            "doc/b/RDR-3000-01.pdf": b"c",
+            "doc/b/EF-200.pdf": b"d",
+            "ing/militare/EF-200.pdf": b"d",
+        }
+    )
+    cycle = ej_cycle().model_copy(
+        update={
+            "sources": [Source(manual="RDR-300-02"), Source(manual="EF-200"), Source(manual="RN-9")]
+        }
+    )
+    files, same = ej200_local.manual_files("RDR-300-02", store.list_keys("doc/"))
+    assert len(files) == 3 and same == ["doc/a/RDR-300-02 titolo.pdf"]  # RDR-3000 contiene RDR300
+
+    dry = ej200_local.search_manuals([("abcd1234", cycle)], store, ["doc/"], None, None)
+    assert dry[0] == "File sotto i percorsi di ricerca: 4"
+    assert dry[2] == (
+        "  fonte «RDR-999-99»: nel catalogo - · su S3 3 file, con la stessa issue 1 · da copiare 1"
+    )
+    assert dry[-1].endswith("trovate su S3 2 · non trovate 1 · niente copiato")
+    assert store.list_keys("ing/") == ["ing/militare/EF-200.pdf"]
+
+    done = ej200_local.search_manuals([("abcd1234", cycle)], store, ["doc/"], "ing/militare", None)
+    assert done[2].endswith("copiati 1, già nella cartella 0")
+    assert done[3].endswith("copiati 0, già nella cartella 1")
+    assert store.list_keys("ing/") == [
+        "ing/militare/EF-200.pdf",
+        "ing/militare/RDR-300-02 titolo.pdf",
+    ]
+    assert "titolo" not in "\n".join(dry + done)
+
+
+def test_the_manuals_command_only_searches_without_a_destination(
+    tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf, layout=None: ej_cycle()
+    )
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    result = runner.invoke(
+        cli.app,
+        [
+            "ej200-manuali",
+            str(pdf),
+            "--bucket",
+            "secchio",
+            "--cerca",
+            "k/",
+            "--conoscenza-ej200",
+            POINTER,
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "fonte «RN-999» issue" not in result.output  # le righe della ricerca, non della diagnosi
+    assert "nel catalogo sì" in result.output
+    assert "Manuali: fonti 3 · " in result.output and "niente copiato" in result.output
+    for secret in ("RN-100", "EF-200", "RDR-300"):
+        assert secret not in result.output
+
+
+def test_the_example_destination_is_explained(tmp_path: Path, temp_root: Path) -> None:
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    result = runner.invoke(
+        cli.app,
+        ["ej200-manuali", str(pdf), "--bucket", "b", "--copia-in", "SCRIVI-QUI"],
+    )
+    assert result.exit_code == 1
+    assert "c'è ancora l'esempio" in result.output

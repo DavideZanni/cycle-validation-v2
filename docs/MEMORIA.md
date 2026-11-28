@@ -66,7 +66,8 @@ sezione 1 di `COPILOT.md`):
 | 7e21 | Aggiornare e salvare la versione finale | COPILOT passo 4n | ✅ 28-11 14:50 |
 | 7e22 | EJ200 sul PC con la versione finale (3 stampe, solo conteggi) | COPILOT passo 4f | ✅ 28-11 14:55: non controlla niente (fonti assenti) |
 | 7e23 | EJ200: diagnosi delle fonti (0 $), errori noti delle 3 stampe, poi prova con `--attesi` | COPILOT passo 4o | ✅ 28-11 15:10: le fonti delle 2 stampe lette non sono nel catalogo in nessuna lettura; la terza si ferma a pagina 9 |
-| 7e24 | EJ200: diagnosi con «simili» e la pagina 9; le fonti cercate a mano su S3; errori noti delle 3 stampe | COPILOT passo 4p | da fare |
+| 7e24 | EJ200: diagnosi con «simili» e la pagina dove il parser si ferma | COPILOT passo 4p | ✅ 28-11 15:25: pubblicazioni mancanti; parser corretto (titolo `* … *`) |
+| 7e25 | EJ200: manuali cercati e copiati su S3 con `ej200-manuali`, ingestion, diagnosi, prova vera | COPILOT passo 4q | da fare |
 | 7e3 | Claude: comando `prova-ej200` (EJ200 sul PC senza tracce), misura con 2900 documenti (`eval scala`), cache dei codici, file `docs/V1_CONTRO_V2.md` | Claude | ✅ 27-11 notte |
 | 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | da fare |
 | 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | dopo 7d |
@@ -1892,6 +1893,22 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   `runs/ej200/<data e ora>/riepilogo.md` (`--cartella`): le righe a schermo e, per stampa, una
   riga per esito (operazione, esito, controllo, motivo), senza i messaggi dei controlli e senza
   i codici delle fonti, che possono citare i manuali. Le stampe sono cicli finti autorizzati.
+- **28-11, 15:25, la diagnosi con la pagina (riepilogo fotografato).** La conoscenza era ancora
+  quella di prima (44 pubblicazioni: l'ingestion dei manuali nuovi era in corso). Le fonti
+  restano «simili no»: non sono codici cambiati, sono pubblicazioni che mancano. **Correzione:**
+  la terza stampa non si ferma a pagina 9 di 9 ma a **pagina 2 di 10**: la diagnosi copre ogni
+  cifra con 9, anche il numero di pagina del messaggio (la riga della struttura lo dice giusto).
+  Causa: in fondo alla pagina 2, dopo il tratteggio e prima del banner «continua», un titolo
+  `* XXXX XXXXXX *` con un asterisco solo per parte; il parser toglieva gli asterischi soli
+  (cornici) e il titolo diventava un testo senza numero. Corretto: un titolo tra asterischi,
+  anche uno per parte, passa all'operazione dopo come «OPERAZIONE EVENTUALE». Restano da
+  guardare, a prova fatta: «D.T.» con una data in un'altra forma finisce nella descrizione
+  dell'operazione dopo. L'utente: i manuali che gli hanno dato sono per un ciclo solo; propone
+  di cercare a mano i manuali che mancano e un prompt per Copilot che li cerchi su S3 e li
+  copi nella cartella dell'ingestion. Claude: senza Copilot (non legge EJ200) e senza cercare a
+  mano: comando `ej200-manuali`, che legge le fonti dalle stampe, le cerca per nome su S3 e,
+  con `--copia-in`, le copia nella cartella dell'ingestion militare. A schermo solo forme e
+  conteggi. Serve all'utente scrivere nel comando il percorso della cartella militare.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

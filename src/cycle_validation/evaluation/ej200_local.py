@@ -437,3 +437,97 @@ def diagnose_pdf(
             *page_lines(document, str(error)),
         ]
     return [f"{name}:", *cycle_lines(cycle, catalog)]
+
+
+# --- I manuali delle stampe su S3 (28-11 sera) -------------------------------------------
+# Le fonti citate dalle stampe EJ200 non erano nella conoscenza: questi aiuti le cercano tra i
+# file di S3 per nome e le copiano nella cartella dell'ingestion militare. A schermo solo
+# forme e conteggi; i nomi dei file non si stampano mai.
+
+# la issue in fondo al codice: al più due caratteri dopo un separatore (nelle stampe «-01»)
+_ISSUE_TAIL = re.compile(r"[\s\-/.]+(?:ISS(?:UE)?\.?\s*)?[0-9A-Z]{1,2}$", re.IGNORECASE)
+
+
+def manual_files(name: str, keys: Sequence[str]) -> tuple[list[str], list[str]]:
+    """I file che nel nome hanno il codice della fonte, senza separatori: tutti (ogni issue) e
+    quelli con anche la issue citata. Il codice senza issue toglie solo un pezzo corto dopo un
+    separatore («EJ00010X-01» → «EJ00010X»), mai le ultime cifre di un codice attaccato."""
+    full = compact_code(name)
+    short = compact_code(_ISSUE_TAIL.sub("", name.strip())) or full
+    if len(short) < 4:
+        return [], []
+    files = [
+        key
+        for key in keys
+        if not key.endswith("/") and short in compact_code(key.rsplit("/", 1)[-1])
+    ]
+    same = [key for key in files if full in compact_code(key.rsplit("/", 1)[-1])]
+    return files, same
+
+
+def search_manuals(
+    cycles: Sequence[tuple[str, Cycle | None]],
+    store: Any,
+    search: Sequence[str],
+    destination: str | None,
+    catalog: Ej200Catalog | None,
+) -> list[str]:
+    """Per ogni stampa e fonte: se è già nel catalogo, quanti file su S3 la contengono nel
+    nome e, con `destination`, quanti ne copia nella cartella dell'ingestion (quelli con la
+    stessa issue se ci sono, altrimenti tutti; un file già presente non si ricopia)."""
+    keys = sorted({key for prefix in search for key in store.list_keys(prefix)})
+    lines = [f"File sotto i percorsi di ricerca: {len(keys)}"]
+    there: set[str] = set()
+    if destination is not None:
+        destination = destination.rstrip("/") + "/"
+        there = set(store.list_keys(destination))
+    totals: Counter[str] = Counter()
+    for name, cycle in cycles:
+        if cycle is None:
+            lines.append(f"{name}: la stampa non si legge (vedi --diagnosi in prova-ej200)")
+            continue
+        lines.append(f"{name}:")
+        for source in cycle.sources:
+            files, same = manual_files(source.manual, keys)
+            known = "-" if catalog is None else ("sì" if catalog.find(source.manual) else "no")
+            line = (
+                f"  fonte «{code_shape(source.manual)}»: nel catalogo {known} · su S3 "
+                f"{len(files)} file, con la stessa issue {len(same)}"
+            )
+            totals["fonti"] += 1
+            totals["trovate"] += bool(files)
+            chosen = same or files
+            if destination is None:
+                line += f" · da copiare {len(chosen)}"
+            else:
+                copied = 0
+                for key in chosen:
+                    target = destination_key(destination, key)
+                    if target in there:
+                        continue
+                    store.put_bytes(target, store.get_bytes(key))
+                    there.add(target)
+                    copied += 1
+                totals["copiati"] += copied
+                line += f" · copiati {copied}, già nella cartella {len(chosen) - copied}"
+            lines.append(line)
+    lines.append(
+        f"Manuali: fonti {totals['fonti']} · trovate su S3 {totals['trovate']} · non trovate "
+        f"{totals['fonti'] - totals['trovate']}"
+        + (f" · copiati {totals['copiati']}" if destination is not None else " · niente copiato")
+    )
+    return lines
+
+
+def destination_key(destination: str, key: str) -> str:
+    return destination + key.rsplit("/", 1)[-1]
+
+
+def read_cycle(pdf: Path, limits: FileLimits, parse: Callable[[Any], Cycle]) -> Cycle | None:
+    """La stampa letta dal parser, oppure None (il motivo lo dice --diagnosi)."""
+    from cycle_validation.ingest.pdf import read_pdf
+
+    try:
+        return parse(read_pdf(pdf, limits))
+    except CycleValidationError:
+        return None

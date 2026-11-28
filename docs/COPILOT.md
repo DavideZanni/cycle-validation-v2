@@ -105,7 +105,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | | Tappa | Stato |
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: esperimenti finiti. Versione finale `lingue_insieme` + MG83 + MG87b: 0 falsi errori, 42-43/45 e 31/31, falsi OK 0-0,3 a prova, 0,006-0,010 $ e 10-13 s a ciclo |
-| 👉 | 4 · EJ200 (passo 4p), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
+| 👉 | 4 · EJ200 (passo 4q), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | più avanti, quando hai tempo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
@@ -122,26 +122,54 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ✅ | 4n · Aggiornare e salvare la versione finale | 28-11 14:50: salvata sul ramo |
 | ✅ | 4f · EJ200 sul PC, prima prova | 28-11 14:55: parte e pulisce, ma fonti assenti: non controlla niente |
 | ✅ | 4o · EJ200: diagnosi delle fonti | 28-11 15:10: le fonti citate non sono nel catalogo; la terza stampa si ferma a pagina 9 |
-| 👉 | **4p · EJ200: le fonti su S3 a mano, diagnosi più fine, errori noti** | adesso · 0 $, 10 minuti |
+| ✅ | 4p · EJ200: diagnosi più fine | 28-11 15:25: i manuali citati mancano; terza stampa corretta nel parser |
+| 👉 | **4q · EJ200: cercare e copiare i manuali, ingestion, prova** | adesso · 0 $ fino alla prova vera |
 | ⬜ | **5 · Grande ingestion e QA** | dopo |
 
 ---
 
-**👉 Passo 4p · EJ200: le fonti ci sono su S3?** (0 $, 10 minuti)
+**👉 Passo 4q · EJ200: i manuali che mancano, poi la prova** (0 $ fino al punto 6)
 
-Passo 4o fatto il 28-11 (15:10). Le 2 stampe che si leggono citano fonti (una RDR, un EF) che
-**non sono tra le 44 pubblicazioni** del catalogo EJ200, in nessun modo di scriverle. Il
-programma non sbaglia a cercarle: sembra che quelle pubblicazioni non siano state
-ingestionate. La terza stampa si ferma all'ultima pagina (9 di 9) su un blocco senza numero
-di operazione. AWS è già collegato: nei blocchi non c'è più `aws sso login` (se esce
-`Token has expired`, vedi 0.4).
+Passo 4p fatto il 28-11 (15:25): le fonti delle stampe **non sono nella conoscenza** (nemmeno
+codici simili): mancano i manuali. La terza stampa si fermava a pagina 2 (non 9: la diagnosi
+copre anche quel numero) su un titolo `* … *`: corretto. Niente Copilot e niente ricerca a
+mano: il comando `ej200-manuali` legge le fonti dalle stampe, le cerca per nome su S3 e le
+copia nella cartella dell'ingestion militare. A schermo solo forme e conteggi.
 
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **La diagnosi, più fine** (0 $, niente modello). Ora dice anche se nel catalogo c'è un
-   codice **simile** (un solo carattere diverso) e, per la terza stampa, com'è fatta la
-   pagina 9 riga per riga, senza testo.
+2. **Cercare i manuali** in tutto il bucket (solo cerca, non copia niente).
+
+```powershell
+$env:UV_PYTHON = "3.14"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+cls
+uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+```
+
+   - **Deve uscire:** `File sotto i percorsi di ricerca: N`, poi per ogni stampa righe
+     `fonte «…»: nel catalogo no · su S3 N file, con la stessa issue M · da copiare K`, in
+     fondo `Manuali: fonti … · trovate su S3 … · non trovate … · niente copiato`.
+   - **Mandami:** la foto.
+3. **Copiare i manuali** nella cartella **militare** dell'ingestion. Nella prima riga, al
+   posto di `SCRIVI-QUI`, scrivi il percorso di quella cartella su S3 (la parte dopo il nome
+   del bucket, come nel percorso del `current.json`).
+
+```powershell
+$militare = "SCRIVI-QUI"
+$env:UV_PYTHON = "3.14"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+cls
+uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --copia-in $militare
+```
+
+   - **Deve uscire:** per ogni fonte `copiati N, già nella cartella M`, in fondo `copiati …`.
+     Un file già nella cartella non si ricopia: puoi rilanciarlo senza danni.
+   - **Mandami:** la foto.
+4. **Ingestion militare**, come la fai di solito (con i manuali che ti hanno dato e quelli
+   copiati).
+5. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
 
 ```powershell
 $env:UV_PYTHON = "3.14"
@@ -150,28 +178,18 @@ cls
 uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-   - **Deve uscire:** come la volta scorsa, e in più in fondo a ogni riga `fonte ...`
-     `simili (un carattere diverso) sì|no`; sotto la riga di `48474272` le righe
-     `pagina 9 (9 in tutto), riga per riga:` con `op 010, ...`, `senza numero, testo «xxxx» + N
-     parole`, `TRATTEGGIO`, `piè di pagina` e simili.
-     In fondo `Cartella temporanea dei manuali cancellata.` e `Riepilogo: runs\ej200\<data e
-     ora>\riepilogo.md`: **da adesso il riepilogo resta**, come per le campagne (aprilo da
-     VS Code). La cartella temporanea invece si cancella sempre: ci sono i testi dei manuali
-     EJ200, che restano solo su S3.
-   - **Mandami:** la foto di tutto l'output (se è lungo, più foto).
-3. **Le fonti, a mano** (2 minuti, senza scrivermi codici). Apri le stampe `fbd143b3` e
-   `6e57f7ae` (in `C:\stampe-ej200`), guarda i codici RDR ed EF citati nelle descrizioni e
-   cercali nella cartella **militare** su S3 dove hai messo i documenti per l'ingestion.
-   - **Mandami:** per ogni codice solo «c'è» o «non c'è» (per esempio «fbd143b3: la RDR non
-     c'è»). Se non c'è, va caricata e ingestionata (sezione 5), poi si riprova.
-4. **Gli errori delle 3 stampe**, quando li hai (da chi ha fatto i cicli finti o dall'email
-   con cui sono arrivati): per ogni impronta le operazioni con un errore messo apposta e che
-   cosa è cambiato, **senza codici** (per esempio «0040: un numero cambiato»). Claude ne fa
-   `eval/errori-ej200.yaml`; con quello la prova dice trovati, mancati, falsi OK e falsi
-   errori.
+   - **Deve uscire:** `Conoscenza EJ200 …` con più di 44 pubblicazioni, `trovata sì` sulle
+     fonti, e per `48474272` la riga `letta dal parser: N operazioni …` (non più «il parser
+     non la legge»). In fondo `Riepilogo: runs\ej200\…\riepilogo.md`.
+   - **Mandami:** la foto (o il riepilogo aperto in VS Code).
+6. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
+   - **Deve uscire:** per ogni stampa `… corretti, … errati, … da guardare … · costo`, poi
+     `Totale: …` e `Riepilogo: …`.
+   - **Mandami:** la foto e il riepilogo aperto.
 
-Con le foto Claude corregge la lettura della terza stampa; con le fonti caricate (o trovate)
-si fa la prova vera con `--attesi eval/errori-ej200.yaml` (pochi centesimi).
+Gli errori messi apposta nelle stampe, quando li hai: scrivimeli a parole (impronta, numero di
+operazione, che cosa è cambiato, senza codici). Ne faccio `eval/errori-ej200.yaml` e la prova
+dice anche trovati, mancati e falsi OK.
 
 ---
 

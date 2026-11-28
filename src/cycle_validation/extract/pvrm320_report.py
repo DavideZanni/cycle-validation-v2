@@ -226,12 +226,20 @@ def _add_text(op: _Op, text: str) -> None:
         text = text[: tail.start()]
         if not _HAS_WORD.search(text):
             return
+    if _HEADING.match(text):
+        # un titolo tra asterischi resta com'è: anche con un asterisco solo per parte
+        # («* XXXX XXXXXX *», stampa EJ200 del 28-11), che altrimenti perderebbe gli asterischi
+        # come una cornice e non si riconoscerebbe più come titolo
+        op.text.append(" ".join(text.split()))
+        return
     op.text.append(" ".join(_LONE_STAR.sub(" ", text).split()))
 
 
 # Titolo in un blocco a sé, tra due tratteggi: «***** OPERAZIONE EVENTUALE *****». Riguarda
-# l'operazione che viene dopo (stampe MOS vere, 22-11-2026).
-_HEADING = re.compile(r"^\*{3,}[^*]+\*{3,}$")
+# l'operazione che viene dopo (stampe MOS vere, 22-11-2026). Dal 28-11 sera anche con un
+# asterisco solo per parte: una stampa EJ200 ha «* XXXX XXXXXX *» in fondo alla pagina 2,
+# prima del banner «continua», e il parser si fermava («blocco senza numero di operazione»).
+_HEADING = re.compile(r"^\*+\s*[^*\s][^*]*\*+$")
 
 
 def _is_heading(pending: _Op) -> bool:

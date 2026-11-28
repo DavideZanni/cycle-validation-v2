@@ -2328,6 +2328,70 @@ def ej200_trial(
     typer.echo(f"Riepilogo: {summary}")
 
 
+@app.command("ej200-manuali")
+def ej200_manuals(
+    cicli: Annotated[list[Path], typer.Argument(help="PDF dei cicli EJ200 o cartelle.")],
+    bucket: Annotated[str, typer.Option(help="Bucket S3.")],
+    cerca: Annotated[
+        list[str] | None,
+        typer.Option(help="Percorso S3 dove cercare i manuali (ripetibile). Vuoto = tutto."),
+    ] = None,
+    copia_in: Annotated[
+        str | None,
+        typer.Option(help="Cartella S3 dell'ingestion militare. Vuoto = solo cercare."),
+    ] = None,
+    conoscenza_ej200: Annotated[
+        str | None,
+        typer.Option(help="current.json della conoscenza EJ200, per dire se c'è già."),
+    ] = None,
+    regione: Annotated[str | None, typer.Option(help="Regione AWS. Vuoto = ambiente.")] = None,
+    config: Annotated[
+        Path | None, typer.Option(help="settings.yaml. Vuoto = data/settings.yaml se c'è.")
+    ] = None,
+) -> None:
+    """I manuali citati dalle stampe EJ200, cercati su S3 per nome (0 $, niente modello).
+    Senza `--copia-in` cerca soltanto; con `--copia-in` copia i file trovati nella cartella
+    dell'ingestion militare. A schermo solo forme e conteggi, mai i nomi dei file."""
+    from cycle_validation.evaluation.ej200_local import fingerprint, read_cycle, search_manuals
+    from cycle_validation.extract.pvrm320 import parse_pvrm320
+    from cycle_validation.kb.ej200 import Ej200Catalog
+
+    if copia_in is not None and ("SCRIVI-QUI" in copia_in.upper() or "<" in copia_in):
+        raise _fail(
+            CycleValidationError(
+                "In --copia-in c'è ancora l'esempio: scrivi il percorso della cartella militare "
+                "dell'ingestion su S3 (la parte dopo il nome del bucket)."
+            )
+        )
+    for path in cicli:
+        if not path.exists():
+            raise _fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
+    pdfs = _pdfs_of(cicli)
+    if not pdfs:
+        raise _fail(CycleValidationError("Nessun PDF nei percorsi dati."))
+    try:
+        if config is None and Path("data/settings.yaml").is_file():
+            config = Path("data/settings.yaml")
+        settings = load_settings(config)
+        limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
+        store = _s3_store(bucket, regione)
+        catalog = Ej200Catalog(store, pointer_key=conoscenza_ej200) if conoscenza_ej200 else None
+        cycles = []
+        for pdf in pdfs:
+            try:
+                name = fingerprint(pdf)
+            except OSError:
+                name = "????????"
+            cycles.append((name, read_cycle(pdf, limits, parse_pvrm320)))
+        lines = search_manuals(cycles, store, cerca or [""], copia_in, catalog)
+    except Exception as error:  # il messaggio può contenere un nome di file EJ200
+        raise _fail(
+            CycleValidationError(f"ricerca non riuscita ({type(error).__name__})")
+        ) from None
+    for line in lines:
+        typer.echo(line)
+
+
 @eval_app.command("scala")
 def eval_scale(
     documenti: Annotated[int, typer.Option(help="Documenti della conoscenza finta.")] = 2900,
