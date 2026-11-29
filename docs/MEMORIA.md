@@ -1985,6 +1985,10 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   compare ancora nell'autorizzazione S3 sul campione: Claude, si lascia, D-140 la supera per
   gli RDR. Da cambiare anche la data `aggiornato` del file. Prossimo: Copilot su Agent (senza
   «Allow all») applica il diff, poi di nuovo Ask.
+- **29-11, 19:28, D-140 scritta.** Copilot su Agent: una riga aggiunta (D-140, data 29/11/2026
+  anche nel campo `quando`) e la data `aggiornato` cambiata; nient'altro. L'utente: l'ingestion
+  non è ancora su ECS, si lancia da SageMaker. COPILOT 4q punto 5: prima una domanda a Copilot
+  (Ask) su come lanciare da SageMaker la run QA EJ200, poi la run.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

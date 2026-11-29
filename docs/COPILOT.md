@@ -179,64 +179,22 @@ uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content da
    Fatto il 28-11 (16:16): copiati 3 file RDR; campione **RDR 23**, RN 20, RI 6. Copilot
    (16:21): l'ingestion li prende tutti e 23; il tetto di 20 è solo una decisione scritta in
    `stato.yaml` (D-129/D-131). Non si cancella niente.
-4. **Una decisione nuova in `stato.yaml`** del progetto dell'ingestion: la scrive Copilot
-   (deciso dall'utente il 28-11). Per questa sola modifica Copilot va su **Agent**; subito dopo
-   rimettilo su **Ask**. Prompt da incollare, con aperta la cartella dell'ingestion:
+4. **La decisione D-140 in `stato.yaml`**: fatta il 29-11 (19:28) da Copilot su Agent (una
+   riga aggiunta, D-140, più la data `aggiornato`). Copilot di nuovo su **Ask**.
+5. **Ingestion militare QA, lanciata da SageMaker** (sul servizio ECS non c'è ancora). Prima
+   chiedi a Copilot (in **Ask**) come lanciarla con le copie nuove:
 
 ```text
-Modifica un solo file: stato.yaml del progetto dell'ingestion (cartella ingestion_v2). Non
-toccare nessun altro file, non lanciare comandi, non scrivere su S3, non aprire documenti EJ200
-e non scrivere codici di pubblicazioni.
-
-Aggiungi una decisione nuova, con il primo numero D-… libero dopo l'ultimo, nello stesso
-formato e con gli stessi campi di D-129 e D-131 (data 28-11-2026, chi decide: l'utente).
-Il contenuto:
-- Campione QA EJ200, tipo RDR: per le prove della cycle validation v2 sui cicli EJ200 di prova
-  si accettano più di 20 copie RDR nel campione (oggi 23: 3 RDR aggiunte il 28-11 perché
-  citate dalle stampe di prova).
-- Vale solo per gli RDR; per RN ed EF (RI) resta il tetto di D-129/D-131.
-- Sostituisce il tetto di D-129/D-131 solo per gli RDR; se D-129/D-131 hanno un campo per
-  dire che sono superate in parte, scrivilo lì con il numero della decisione nuova.
-- Le copie stanno solo sotto Manufacturing AI/ingestion-v2-test-qa/; gli originali in
-  Manufacturing AI/raw non si toccano e non si cancella nessuna copia.
-- Motivo: il codice dell'ingestion non ha un tetto per numero di file (list_sources prende
-  tutto, in ordine alfabetico); il 20 era solo un'autorizzazione alla copia.
-
-Alla fine mostrami solo il diff di stato.yaml.
+Modalità Ask: non modificare file e non lanciare comandi. Lancio io l'ingestion da SageMaker
+(non è ancora su ECS). Spiegami passo per passo come lanciare la run QA EJ200 (programma
+ej200) che legge il campione Manufacturing AI/ingestion-v2-test-qa/ (RDR, RN, RI) e pubblica
+in Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/: quale notebook o script,
+quali parametri e variabili, con quale ruolo, e come controllo alla fine che sia uscita una
+pubblicazione nuova (current.json aggiornato) e non drop_blocked. Dimmi anche se la run
+riprende i documenti già fatti o li rifà tutti, e quanto dura più o meno.
 ```
 
-   - **Deve uscire:** un diff con **solo** righe aggiunte in `stato.yaml` (una decisione nuova,
-     e al massimo una nota su D-129/D-131).
-   - **Mandami:** la foto del diff. Poi Copilot di nuovo su **Ask**.
-
-   29-11 (19:23): il prompt è stato dato in **Ask**, quindi Copilot non ha scritto niente, ma
-   ha mostrato il diff giusto: una sola riga aggiunta, **D-140**, in cima alle decisioni (sono
-   in ordine dalla più recente). D-129/D-131 non hanno un campo «superata in parte»: lo dice il
-   testo di D-140, come fa D-127 con D-125. La riga dell'autorizzazione S3 («fino a 20 file
-   distinti per tipo») resta com'è: D-140 la supera per gli RDR. Ora metti Copilot su
-   **Agent**, togli «Allow all» (così approvi tu la modifica) e incolla:
-
-```text
-Applica a stato.yaml esattamente il diff che mi hai mostrato: la sola riga di D-140, in cima a
-decisioni, con la data 29/11/2026 al posto di 28/11/2026. In più cambia solo la data
-aggiornato in "2026-11-29". Non toccare nessun'altra riga (nemmeno l'autorizzazione S3 sul
-campione) né altri file, e non lanciare comandi. Alla fine mostrami il diff di stato.yaml.
-```
-
-   - **Deve uscire:** il diff con la riga di D-140 aggiunta e la data `aggiornato` cambiata,
-     nient'altro.
-   - **Mandami:** la foto del diff. Poi Copilot di nuovo su **Ask**.
-5. **Ingestion militare QA**, come la fai di solito (con i manuali che ti hanno dato e
-   quelli copiati). Se non ricordi il comando, chiedilo a Copilot (in **Ask**):
-
-```text
-Modalità Ask: non modificare file e non lanciare comandi. Scrivimi il comando PowerShell, da
-lanciare io nel terminale, per la run QA dell'ingestion EJ200 (--program ej200) che legge il
-campione Manufacturing AI/ingestion-v2-test-qa/ e pubblica in
-Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/. Dimmi da quale cartella
-lanciarlo, quali variabili servono e cosa deve uscire alla fine se va bene.
-```
-
+   Poi lancia la run come ti dice (senza modificare file del progetto dell'ingestion).
    - **Deve uscire:** alla fine dell'ingestion la pubblicazione nuova (non `drop_blocked`).
    - **Mandami:** la foto della fine.
 6. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
