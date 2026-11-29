@@ -96,30 +96,18 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 **👉 Passo 4q · EJ200: i manuali, l'ingestion, la prova** (0 $ fino al punto 5)
 
 Fatto: ricerca in `raw` e copia nel campione QA (28-11: 2 fonti trovate su 6, copiati 3 file
-RDR, campione RDR 23 · RN 20 · RI 6); decisione D-140 in `stato.yaml` (29-11). Mancano: l'EF
-citato da due stampe (non è in `raw`), una RN, e per fbd143b3 la **issue citata** dell'RDR
-(in `raw` ci sono solo 2 file di altre issue).
+RDR, campione RDR 23 · RN 20 · RI 6); decisione D-140 in `stato.yaml` (29-11). Mancano su S3:
+l'EF citato da due stampe, una RN, e per fbd143b3 la **issue citata** dell'RDR (ci sono solo
+2 file di altre issue).
 
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Ricerca in tutta `Manufacturing AI/`** (non solo `raw`): solo cerca, non copia niente. Il
-   codice lo legge il programma dalle stampe: non devi scrivere niente. Se esce
-   `Token has expired`: `aws sso login` e rilancia. Se resta fermo più di 10 minuti: Ctrl+C e
-   foto.
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-cls
-uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
-```
-
-   - **Deve uscire:** per ogni stampa le righe `fonte «…»: … su S3 N file, con la stessa issue M`
-     e sotto `dove: … · con la stessa issue: …` (`raw`, `campione QA`, `output` o
-     `cartella «…»`). Per fbd143b3 conta la parte **con la stessa issue**: se dice `nessuno`,
-     la issue citata su S3 non c'è.
-   - **Mandami:** la foto.
+2. **Ricerca in tutta `Manufacturing AI/`**: fatta il 29-11 (19:58). I file utili sono **già
+   tutti nel campione QA**: per 6e57f7ae l'RDR con la issue giusta, per fbd143b3 le 2 issue
+   che ci sono. La issue citata da fbd143b3 **non c'è da nessuna parte** (oltre a `raw` e al
+   campione, solo una cartella `exports` con le stesse 2 issue); EF, RN e «EJ-Z999» nemmeno.
+   Niente da copiare.
 3. **Ingestion militare QA, lanciata da SageMaker** (sul servizio ECS non c'è ancora). Se non
    sai come lanciarla con il campione nuovo, chiedilo prima a Copilot (in **Ask**):
 
@@ -154,7 +142,7 @@ uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/s
    - **Mandami:** la foto e il riepilogo aperto.
 
 **Da chiedere a chi ti ha dato le stampe:** l'EF che manca, la RN, la issue citata dell'RDR di
-fbd143b3 (se il punto 2 dice `nessuno`), e gli errori messi apposta nelle 3 stampe. Gli errori
+fbd143b3, e gli errori messi apposta nelle 3 stampe. Gli errori
 scrivimeli a parole (impronta, numero di operazione, che cosa è cambiato, senza codici): ne
 faccio `eval/errori-ej200.yaml` e la prova dice anche trovati, mancati e falsi OK.
 

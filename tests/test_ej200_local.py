@@ -455,3 +455,5 @@ def test_a_wide_search_says_where_the_files_are_without_their_names() -> None:
     )
     assert "titolo" not in "\n".join(lines)
     assert len(store.list_keys("M/")) == 4
+    # in raw per tipo solo gli originali, non le copie del campione QA
+    assert lines[1].startswith("File in raw per tipo: RDR 1 · RN 0")

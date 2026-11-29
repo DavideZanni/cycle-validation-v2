@@ -540,7 +540,9 @@ def raw_lines(keys: Sequence[str]) -> list[str]:
     named: Counter[str] = Counter()
     for key in keys:
         at = key.find(_RAW)
-        if at < 0 or key.endswith("/"):
+        # 29-11: con la ricerca in tutta la cartella anche le copie del campione QA hanno
+        # «/raw/» nel percorso: si contano solo gli originali
+        if at < 0 or key.endswith("/") or _place(key, "") != "raw":
             continue
         folder = _type_folder(key[at + len(_RAW) :]) or "altro"
         counts[folder] += 1

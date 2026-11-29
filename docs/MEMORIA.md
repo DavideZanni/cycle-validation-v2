@@ -2010,6 +2010,14 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   chiuse, i punti fatti del 4q); la sezione 3 ora è 3.1 cicli veri, 3.2 prova a mano, 3.3
   togliere e archiviare; la 6 è 6.1 messaggio al collega, 6.2 prompt della documentazione.
   Le parti tolte restano nella storia di git e qui.
+- **29-11, 19:58, ricerca in tutta `Manufacturing AI/`.** 5716 file. fbd143b3: RDR su S3 6
+  file (campione QA 2, cartella `exports` 2, raw 2), **con la issue citata nessuno**: quella
+  issue su S3 non c'è. 6e57f7ae: RDR 2 file con la issue giusta (campione QA 1, raw 1); EF 0.
+  48474272: «EJ-Z999», EF e RN 0. Quindi i file utili sono già tutti nel campione; niente da
+  copiare. Il conteggio «File in raw per tipo» (RDR 2337, RN 430, EF 12) contava anche le copie
+  del campione (anche loro hanno `/raw/` nel percorso: +23, +20, +6): corretto, ora conta solo
+  gli originali. «da copiare» in una ricerca larga conta anche le copie: non vuol dire niente
+  (si copia solo con `--cerca` su `raw`). Prossimo: ingestion da SageMaker.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
