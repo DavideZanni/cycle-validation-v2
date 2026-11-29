@@ -4,7 +4,7 @@ Qui c'è tutto quello che sappiamo già: com'è il PC aziendale, cosa si può fa
 v2, il frontend, i problemi già visti e le decisioni prese. Serve a non rifare le stesse analisi.
 
 **Claude la legge prima di ogni lavoro sulle prove e la aggiorna quando impara qualcosa di
-nuovo.** Ultimo aggiornamento: 27-11-2026.
+nuovo.** Ultimo aggiornamento: 29-11-2026.
 
 Il repository è pubblico: qui non ci sono mai valori veri (bucket, account, host, matricola,
 codici di manuali, numeri DR, serial number, part number, codici dei cicli, contenuti EJ200).
@@ -67,12 +67,31 @@ sezione 1 di `COPILOT.md`):
 | 7e22 | EJ200 sul PC con la versione finale (3 stampe, solo conteggi) | COPILOT passo 4f | ✅ 28-11 14:55: non controlla niente (fonti assenti) |
 | 7e23 | EJ200: diagnosi delle fonti (0 $), errori noti delle 3 stampe, poi prova con `--attesi` | COPILOT passo 4o | ✅ 28-11 15:10: le fonti delle 2 stampe lette non sono nel catalogo in nessuna lettura; la terza si ferma a pagina 9 |
 | 7e24 | EJ200: diagnosi con «simili» e la pagina dove il parser si ferma | COPILOT passo 4p | ✅ 28-11 15:25: pubblicazioni mancanti; parser corretto (titolo `* … *`) |
-| 7e25 | EJ200: manuali cercati e copiati su S3 con `ej200-manuali`, ingestion, diagnosi, prova vera | COPILOT passo 4q | da fare |
+| 7e25 | EJ200: manuali cercati e copiati su S3 con `ej200-manuali`, ingestion, diagnosi, prova vera | COPILOT passo 4q | ✅ 29-11 20:36: 3 stampe su 3 validate, 0 errati, 11 corretti, 2 da guardare, 24 non controllabili, 0,025 $; mancano 3 fonti e l'elenco degli errori |
+| 7e26 | Prove a mano dal frontend in locale (MOS e DR) e altre prove EJ200 con `prova-ej200` | COPILOT sezione 4 e passo 4q | da fare (30-11 mattina) |
 | 7e3 | Claude: comando `prova-ej200` (EJ200 sul PC senza tracce), misura con 2900 documenti (`eval scala`), cache dei codici, file `docs/V1_CONTRO_V2.md` | Claude | ✅ 27-11 notte |
-| 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | da fare |
+| 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | ✅ 29-11 (vedi 7e25) |
 | 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | dopo 7d |
 | 8 | Le altre prove dal frontend della v2, dopo la campagna (due cicli «con errori», il più lungo con il tempo, DR con e senza serial, file sbagliato, storico, CSV) | COPILOT 4 | A3 e A1 fatte il 27-11 |
 | 9 | Prompt della documentazione completa (quando c'è tempo) | COPILOT 6.3 | da fare |
+
+**Le tre pipeline, a che punto sono (29-11 sera, chiesto dall'utente).** Sono la stessa
+pipeline con tre profili (MOS, DR, EJ200): cambia la conoscenza e qualche regola.
+
+| | MOS | DR | EJ200 |
+|---|---|---|---|
+| Stampe provate | 14 note (9 con errori, 5 giuste) + i cicli veri del grande + copie cieche | dentro gli stessi insiemi (le 3 A6 senza serial, gli altri DR del grande) | 3 stampe finte |
+| Come | campagne (3 prove), prova senza modello, banco (310 errori messi), prova di controllo; 2 prove dal frontend (A3, A1) | come MOS; dal frontend nessuna ancora | solo `prova-ej200` (1 prova vera, 1 diagnosi) |
+| Errori trovati | 42-43 su 45 nel piccolo, 31 su 31 nel grande | (inclusi) | non misurato: manca l'elenco degli errori |
+| Falsi errori | 0 | 0 | 0, ma su poche operazioni controllate (11 corrette, 2 da guardare) |
+| Confronto con la v1 | sì, sui 14 cicli | **no** per le 3 A6 (la v1 si ferma); sì per gli altri | no |
+| Costo, tempo | 0,006-0,010 $, 10-13 s a ciclo | uguale | 0,012 $, 16-22 s a ciclo |
+| Conoscenza | di prova (mancano M4, M5, la classe dell'acido: grande ingestion) | come MOS | campione QA di 47 documenti; 4 fonti su 6 non sono su S3 |
+| Da provare ancora | QA (targhe vere da Redshift), esperto | QA, DR con e senza serial dal frontend | elenco errori, fonti mancanti, codici SP.ORIG, QA, esperto |
+| Giudizio | **funziona e misurata** | **funziona e misurata** (meno confronti con la v1) | **funziona (gira dall'inizio alla fine), non ancora misurata** |
+
+EJ200 dal frontend in locale non si prova: la v2 scaricherebbe i testi EJ200 sul PC (regola:
+nessuna copia locale). Sul PC solo `prova-ej200`; il frontend con EJ200 in QA.
 
 **Cosa fa Claude con i risultati:**
 

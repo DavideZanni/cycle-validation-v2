@@ -87,13 +87,23 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | | Tappa | Stato |
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
-| 👉 | 4 · EJ200 (passo 4q), poi prove dal frontend (sezione 4) | adesso |
+| ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; da misurare quando ci sono gli errori e le fonti |
+| 👉 | 4b · Prove a mano dal frontend (sezione 4), altre prove EJ200 con `prova-ej200` | 30-11 mattina |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
 ---
 
-**👉 Passo 4q · EJ200: i manuali, l'ingestion, la prova** (0 $ fino al punto 5)
+**👉 Domani mattina (30-11)**
+
+1. **Aggiornare** (2.1).
+2. **Prove dal frontend in locale, MOS e DR** (sezione 4, in ordine). EJ200 dal frontend in
+   locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
+3. **EJ200:** di nuovo la prova vera del passo 4q (punto 5), anche su altre stampe finte se ne
+   hai; con l'elenco degli errori messi apposta Claude prepara `--attesi`.
+   - **Mandami:** le foto come dice ogni prova.
+
+**✅ Passo 4q · EJ200: i manuali, l'ingestion, la prova** (fatto il 29-11)
 
 Fatto: ricerca in `raw` e copia nel campione QA (28-11: 2 fonti trovate su 6, copiati 3 file
 RDR, campione RDR 23 · RN 20 · RI 6); decisione D-140 in `stato.yaml` (29-11). Mancano su S3:
