@@ -99,9 +99,24 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 1. **Aggiornare** (2.1).
 2. **Prove dal frontend in locale, MOS e DR** (sezione 4, in ordine). EJ200 dal frontend in
    locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
-3. **EJ200:** di nuovo la prova vera del passo 4q (punto 5), anche su altre stampe finte se ne
-   hai; con l'elenco degli errori messi apposta Claude prepara `--attesi`.
-   - **Mandami:** le foto come dice ogni prova.
+3. **EJ200: la prova vera con le copie cieche (MG92)**, pochi centesimi. Valida le stampe
+   come il 29-11; poi il programma mette da solo un errore (un numero, un «non», massimo ↔
+   minimo) sulle operazioni uscite CORRETTO e conta quanti ne trova la v2. Le copie restano in
+   memoria; a schermo solo conteggi. Se hai altre stampe finte, mettile nella stessa cartella.
+
+```powershell
+$env:UV_PYTHON = "3.14"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+cls
+uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1 --copie-cieche 20 --seme 1
+```
+
+   - **Deve uscire:** le righe delle stampe come il 29-11, poi `Copie cieche (seme 1): … su
+     20 chieste, da … operazioni con la descrizione CORRETTO`, una riga per tipo
+     (`numero_manuale`, `negazione`, `limite_invertito`) e `Totale: trovati … su …`. In fondo
+     `Cartella temporanea dei manuali cancellata.`
+   - **Mandami:** la foto dello schermo dalla riga `Conoscenza EJ200` alla fine.
+   - Con l'elenco degli errori messi apposta nelle stampe Claude prepara anche `--attesi`.
 
 **✅ Passo 4q · EJ200: i manuali, l'ingestion, la prova** (fatto il 29-11)
 

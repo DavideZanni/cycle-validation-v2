@@ -2087,6 +2087,14 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   vicini a 0 come nei civili; errori trovati più bassi dei civili, da misurare. Prove proposte
   senza nuovi dati segreti: MG92 (copie cieche EJ200 dentro `prova-ej200`), MG93 (civili «solo
   italiano»), MG57 (numeri contro il manuale dal codice). L'utente decide dopo le prove a mano.
+- **29-11 notte, MG92 scritta (chiesto dall'utente: «proviamolo con quel metodo anche sulle
+  EJ200»).** `prova-ej200 --copie-cieche N --seme S`: dopo la prova vera, copie con un errore
+  messo dal programma (numero del manuale, «non» tolto, limite invertito) **solo** sulle
+  operazioni la cui descrizione è uscita CORRETTO, così una copia sfuggita è un errore che la
+  v2 non vede e non una fonte che manca. Copie in memoria, a schermo solo conteggi per tipo.
+  Con le 3 stampe di oggi le operazioni CORRETTO sono poche: il numero di copie sarà piccolo
+  (al massimo 3 per operazione), quindi è una prima misura, non una percentuale sicura. Si
+  lancia il 30-11 (COPILOT, «Domani mattina» punto 3).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

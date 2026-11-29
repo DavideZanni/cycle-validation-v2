@@ -482,3 +482,77 @@ def test_the_probe_reads_code_and_issue_like_the_service() -> None:
     )
     line = ej200_local.source_probe("RDR300R-01", None, catalog)  # type: ignore[arg-type]
     assert "trovata no · codice e issue staccati sì «RDR999R» (1 voci, pubblicate 1)" in line
+
+
+def blind_judge(request: Any, attempt: int) -> dict[str, Any]:
+    """Trova il numero cambiato e il limite invertito, non la negazione tolta."""
+    wrong = "90,00" in request.prompt or "diametro 45,00 mm almeno" in request.prompt
+    if request.session_id.endswith("0030"):
+        cited = ("EF-200-1.md", "Rettificare la sede fino al diametro 45,00 mm.")
+    else:
+        cited = ("RN-100-2.md", "Pulire la pala con solvente tipo A.")
+    return {
+        "judgement": "contraddetto" if wrong else "coerente",
+        "rationale": "Il valore è diverso." if wrong else "Corrisponde.",
+        "citations": [{"file": cited[0], "line": 3, "quote": cited[1]}],
+    }
+
+
+def test_blind_copies_count_found_and_missed_without_text(
+    tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MG92 (29-11): copie con un errore messo dal programma, solo sulle descrizioni uscite
+    CORRETTO; a schermo e nel riepilogo solo i conteggi per tipo."""
+    monkeypatch.setattr(cli, "make_session", lambda settings, t: ScriptedSession(blind_judge))
+    base = ej_cycle()
+    grind = base.operations[1].model_copy(
+        update={
+            "operation_number": "0030",
+            "operation_description": (
+                "Rettificare la sede fino al diametro 45,00 mm al massimo, non superare."
+            ),
+            "task_codes": [base.operations[1].task_codes[0]],
+        }
+    )
+    cycle = base.model_copy(update={"operations": [base.operations[0], grind]})
+    cycle_json = tmp_path / "ciclo.json"
+    cycle_json.write_text(cycle.model_dump_json(), encoding="utf-8")
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", cycle)
+    result = runner.invoke(
+        cli.app,
+        [
+            "prova-ej200",
+            str(pdf),
+            "--bucket",
+            "secchio",
+            "--conoscenza-ej200",
+            POINTER,
+            "--targhe",
+            str(EXAMPLE_KB),
+            "--machines",
+            str(EXAMPLE_DIR / "macchine_attive.json"),
+            "--cycle-json",
+            str(cycle_json),
+            "--cartella",
+            str(tmp_path / "esiti"),
+            "--copie-cieche",
+            "10",
+            "--seme",
+            "3",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "Copie cieche (seme 3): 3 su 10 chieste, da 2 operazioni con la descrizione" in (
+        result.output
+    )
+    assert "    numero_manuale: 1 · trovato 1, da guardare 0, sfuggito 0" in result.output
+    assert "    negazione: 1 · trovato 0, da guardare 0, sfuggito 1" in result.output
+    assert "    limite_invertito: 1 · trovato 1, da guardare 0, sfuggito 0" in result.output
+    assert "    Totale: trovati 2 su 3 · da guardare 0 · sfuggiti (CORRETTO) 1" in result.output
+    [summary] = (tmp_path / "esiti").glob("*/riepilogo.md")
+    text = summary.read_text(encoding="utf-8")
+    assert "Totale: trovati 2 su 3" in text
+    for secret in ("90,00", "45,00", "almeno", "superare", "EF-200", "solvente"):
+        assert secret not in result.output
+        assert secret not in text
+    assert list(temp_root.iterdir()) == []

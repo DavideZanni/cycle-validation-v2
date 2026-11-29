@@ -33,3 +33,13 @@ class FileCycleExtractor:
 
     async def extract(self, pdf: PdfDocument) -> tuple[Cycle, Usage]:
         return load_cycle(self._path), Usage()
+
+
+class MemoryCycleExtractor:
+    """Ciclo già in memoria (le copie cieche EJ200 di `prova-ej200`: non vanno su disco)."""
+
+    def __init__(self, cycle: Cycle) -> None:
+        self._cycle = cycle
+
+    async def extract(self, pdf: PdfDocument) -> tuple[Cycle, Usage]:
+        return self._cycle, Usage()

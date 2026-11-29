@@ -2192,6 +2192,37 @@ def _s3_store(bucket: str, region: str | None) -> Any:
     return S3ObjectStore(boto3.client("s3", region_name=region), bucket)
 
 
+def _ej200_copies(
+    reports: dict[Path, Report], deps: Dependencies, kb: KnowledgeBase, count: int, seed: int
+) -> list[str]:
+    """MG92: le copie cieche delle stampe appena validate, in memoria; solo conteggi."""
+    from dataclasses import replace
+
+    from cycle_validation.evaluation.blind_ej200 import (
+        described_ok,
+        ej200_copies,
+        render_copies,
+        run_copies,
+    )
+    from cycle_validation.evaluation.ej200_local import fingerprint
+    from cycle_validation.extract.from_file import MemoryCycleExtractor
+
+    pdf_of = {fingerprint(pdf): pdf for pdf in reports}
+    cycles = [
+        (fingerprint(pdf), report.cycle, described_ok(report)) for pdf, report in reports.items()
+    ]
+    copies = ej200_copies(cycles, kb, deps.profile.document_order, count=count, seed=seed)
+
+    def validate(copy: Any) -> Report:
+        one = replace(deps, extractor=MemoryCycleExtractor(copy.cycle))
+        # il valore cambiato non è nel PDF: il controllo di integrità lo declasserebbe
+        request = RunRequest(pdf_path=pdf_of[copy.source], check_integrity=False)
+        return run_validation(request, one, None)
+
+    eligible = sum(len(ok) for _, _, ok in cycles)
+    return render_copies(run_copies(copies, validate, seed=seed, asked=count, eligible=eligible))
+
+
 @app.command("prova-ej200")
 def ej200_trial(
     cicli: Annotated[list[Path], typer.Argument(help="PDF dei cicli EJ200 o cartelle.")],
@@ -2227,10 +2258,21 @@ def ej200_trial(
             help="Dove resta il riepilogo della prova (una sottocartella con data e ora)."
         ),
     ] = Path("runs/ej200"),
+    copie_cieche: Annotated[
+        int,
+        typer.Option(
+            help="MG92: dopo la prova, copie con un errore messo dal programma sulle "
+            "operazioni uscite CORRETTO (solo conteggi). 0 = nessuna."
+        ),
+    ] = 0,
+    seme: Annotated[
+        int, typer.Option(help="Seme delle copie cieche: uno nuovo dà errori nuovi.")
+    ] = 1,
 ) -> None:
     """Valida cicli EJ200 sul PC: conoscenza letta da S3, testi dei manuali in una cartella
     temporanea cancellata alla fine; a schermo e nel riepilogo (`--cartella`) solo esiti,
-    conteggi e numeri di operazione."""
+    conteggi e numeri di operazione. Con `--copie-cieche` misura anche quanti errori messi
+    dal programma trova (MG92)."""
     import logging
     from datetime import datetime
 
@@ -2264,6 +2306,7 @@ def ej200_trial(
     leftovers = remove_leftovers()
     if leftovers:
         typer.echo(f"Cancellate {leftovers} cartelle temporanee di una prova interrotta.")
+    blind: list[str] = []
     # i messaggi del log possono citare codici EJ200: spenti durante la prova
     logging.disable(logging.CRITICAL)
     try:
@@ -2306,17 +2349,21 @@ def ej200_trial(
                     out_dir=None,
                     kb=kb,
                 )
-                outcomes = run_cycles(
-                    pdfs,
-                    lambda pdf: run_validation(RunRequest(pdf_path=pdf), deps, None),
-                    known,
-                )
+                reports: dict[Path, Report] = {}
+
+                def validate(pdf: Path) -> Report:
+                    reports[pdf] = run_validation(RunRequest(pdf_path=pdf), deps, None)
+                    return reports[pdf]
+
+                outcomes = run_cycles(pdfs, validate, known)
+                if copie_cieche > 0:
+                    blind = _ej200_copies(reports, deps, kb, copie_cieche, seme)
         cleaned = not workdir.exists()
     except Exception as error:  # il messaggio può contenere testo EJ200
         raise _fail(CycleValidationError(f"prova non partita ({type(error).__name__})")) from None
     finally:
         logging.disable(logging.NOTSET)
-    for line in render(outcomes) if not diagnosi else []:
+    for line in [*render(outcomes), *blind] if not diagnosi else []:
         typer.echo(line)
         printed.append(line)
     summary = write_summary(cartella, printed, outcomes, datetime.now())
