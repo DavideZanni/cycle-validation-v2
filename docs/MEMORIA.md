@@ -1989,6 +1989,16 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   anche nel campo `quando`) e la data `aggiornato` cambiata; nient'altro. L'utente: l'ingestion
   non è ancora su ECS, si lancia da SageMaker. COPILOT 4q punto 5: prima una domanda a Copilot
   (Ask) su come lanciare da SageMaker la run QA EJ200, poi la run.
+- **29-11, 19:38, la stampa fbd143b3 in foto (7 pagine).** L'utente chiede di cercare su S3
+  in modo completo i manuali che servono a quel ciclo, con un prompt per Copilot. Claude: il
+  ciclo cita **un solo manuale**, l'RDR dell'op. 005 (con la issue `-NN`; lo stesso codice è
+  la marcatura dell'op. 070); in `raw` ci sono solo 2 file di altre issue. `SP.ORIG.` sono i
+  codici delle parti dell'RDR, le `SCHEDA : PG …` schede di processo, il BQP un modulo
+  qualità, la SD la richiesta: non sono manuali dell'ingestion (RDR/RN/EF). Il codice non si
+  può scrivere nel prompt (regola), quindi COPILOT 4q punto 4b: un blocco PowerShell che chiede
+  il codice con `Read-Host` e cerca nei nomi di tutta `Manufacturing AI/` (con o senza
+  separatori); più una domanda a Copilot (Ask, senza codici) su dove altro stanno gli RDR.
+  Da fare prima dell'ingestion da SageMaker.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

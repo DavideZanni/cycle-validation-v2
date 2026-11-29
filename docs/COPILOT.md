@@ -181,6 +181,44 @@ uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content da
    `stato.yaml` (D-129/D-131). Non si cancella niente.
 4. **La decisione D-140 in `stato.yaml`**: fatta il 29-11 (19:28) da Copilot su Agent (una
    riga aggiunta, D-140, più la data `aggiornato`). Copilot di nuovo su **Ask**.
+4b. **Prima dell'ingestion: ricerca completa dell'RDR di fbd143b3** (29-11). La stampa
+   (13 operazioni) cita **un solo manuale**: l'RDR dell'op. 005, con una issue precisa (lo
+   stesso codice è la marcatura dell'op. 070). In `raw` ci sono solo **2 file di altre issue**
+   (già copiati nel campione): quella citata no. Gli altri codici della stampa non sono
+   manuali da cercare: `SP.ORIG.` sono i codici delle parti dell'RDR (si controllano dentro
+   l'RDR), `SCHEDA : PG …` sono schede di processo, il modulo BQP è un modulo qualità, la
+   SD (in testata e nell'op. 005) è la richiesta da cui nasce il ciclo. Il blocco cerca il
+   codice in **tutta** la cartella `Manufacturing AI/` (non solo in `raw`), con o senza
+   trattini e spazi. Il codice lo scrivi tu quando lo chiede (dall'op. 005, **senza** la issue
+   finale `-NN`): non finisce né nel repository né in Copilot. Solo nomi di file, nessun
+   documento aperto.
+
+```powershell
+$env:UV_PYTHON = "3.14"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+cls
+$bucket = Get-Content data/bucket.txt
+$codice = (Read-Host "Codice RDR dell'op. 005, senza la issue finale") -replace '[^A-Za-z0-9]', ''
+$cerca = ($codice.ToCharArray() | ForEach-Object { [regex]::Escape([string]$_) }) -join '[\s._-]*'
+aws s3 ls "s3://$bucket/Manufacturing AI/" --recursive --region eu-south-1 | Select-String -Pattern $cerca | ForEach-Object { $_.Line }
+"Fine ricerca."
+```
+
+   - **Deve uscire:** righe `data ora dimensione percorso` (anche quelle del campione QA e
+     dell'output, che hanno già i 2 file), poi `Fine ricerca.` Può volerci qualche minuto.
+   - **Mandami:** la foto. Se c'è un PDF con la issue citata, ti dico come copiarlo nel
+     campione prima dell'ingestion. Se non c'è, va chiesta quella issue a chi ti ha dato le
+     stampe (oppure si accetta la prova con le issue che ci sono: la v2 lo segnala).
+   Se vuoi sapere da Copilot dove altro possono stare gli RDR (in **Ask**, senza codici):
+
+```text
+Modalità Ask: non modificare file e non lanciare comandi. Nel bucket S3 dei documenti, in
+quali cartelle (oltre a Manufacturing AI/raw/RDR - <fonte>/) possono trovarsi PDF di
+pubblicazioni RDR EJ200: issue vecchie, archivi, arrivi da elaborare, scarti? Dimmi solo i
+percorsi delle cartelle e da dove lo deduci nel codice o nella documentazione. Non aprire
+documenti e non scrivere codici di pubblicazioni.
+```
+
 5. **Ingestion militare QA, lanciata da SageMaker** (sul servizio ECS non c'è ancora). Prima
    chiedi a Copilot (in **Ask**) come lanciarla con le copie nuove:
 
