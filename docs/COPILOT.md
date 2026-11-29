@@ -121,7 +121,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ✅ | 4m · Gli ultimi esperimenti: MG87b e la prova di controllo | 28-11 14:30: MG87b nella base, controllo 0 falsi errori, 0,43 $ |
 | ✅ | 4n · Aggiornare e salvare la versione finale | 28-11 14:50: salvata sul ramo |
 | ✅ | 4f · EJ200 sul PC, prima prova | 28-11 14:55: parte e pulisce, ma fonti assenti: non controlla niente |
-| ✅ | 4o · EJ200: diagnosi delle fonti | 28-11 15:10: le fonti citate non sono nel catalogo; la terza stampa si ferma a pagina 9 |
+| ✅ | 4o · EJ200: diagnosi delle fonti | 28-11 15:10: le fonti citate non sono nel catalogo; la terza stampa si ferma a pagina 2 (non 9: la diagnosi copre le cifre) |
 | ✅ | 4p · EJ200: diagnosi più fine | 28-11 15:25: i manuali citati mancano; terza stampa corretta nel parser |
 | 👉 | **4q · EJ200: cercare e copiare i manuali, ingestion, prova** | adesso · 0 $ fino alla prova vera |
 | ⬜ | **5 · Grande ingestion e QA** | dopo |
