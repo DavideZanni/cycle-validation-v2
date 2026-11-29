@@ -2110,6 +2110,15 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   avere più copie servono più stampe; nei civili la classe «solo modello» ne trovava 1-2 su 4,
   qui di più: forse perché le descrizioni EJ200 copiano quasi parola per parola il manuale.
   Copilot era su Agent con «Allow all»: ricordato di rimetterlo su Ask.
+- **29-11 notte, Harness² (domanda dell'utente, per curiosità).** Repository
+  `google-research/harness2` (Apache 2.0, «not an officially supported Google product»): migliora
+  istruzioni, regole e strumenti di un agente senza cambiare il modello (propone, prova,
+  combina). Nel progetto **non è mai stato usato**. Così com'è non va: gira solo su Google
+  Cloud (Vertex; Claude solo lì e solo come «miglioratore», Bedrock non c'è), gli esecutori hanno
+  rete libera e una parte gira senza sandbox (no per i dati aziendali, mai per EJ200), lavora sui
+  suoi benchmark e decide senza la risposta giusta, mentre noi abbiamo errori noti e copie
+  cieche. Lo stesso giro lo facciamo già a mano (varianti, `eval campagna`, `eval rigioca`,
+  MEMORIA e MIGLIORIE). L'idea di farlo automatico è MG94, per dopo.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
