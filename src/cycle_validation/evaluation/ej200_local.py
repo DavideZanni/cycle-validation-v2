@@ -16,7 +16,7 @@ import re
 import shutil
 import tempfile
 from collections import Counter
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -510,6 +510,29 @@ def qa_target(sample: str, key: str) -> str | None:
     return f"{sample.rstrip('/')}/{group}/raw/{relative}"
 
 
+def _place(key: str, relative: str) -> str:
+    """Dove sta un file, senza il suo nome: l'output dell'ingestion, il campione QA, gli
+    originali in `raw`, oppure la prima cartella dopo il percorso di ricerca (in forma)."""
+    if "-output/" in key:
+        return "output"
+    if "ingestion-v2-test-qa/" in key:
+        return "campione QA"
+    if _RAW in "/" + key:
+        return "raw"
+    first = relative.split("/", 1)[0] if "/" in relative else ""
+    return f"cartella «{code_shape(first)}»" if first else "cartella di ricerca"
+
+
+def place_line(files: Sequence[str], same: Sequence[str], relative: Mapping[str, str]) -> str:
+    """Una riga con dove stanno i file trovati di una fonte e quelli con la issue citata."""
+
+    def count(keys: Sequence[str]) -> str:
+        where = Counter(_place(key, relative[key]) for key in keys)
+        return ", ".join(f"{name} {n}" for name, n in sorted(where.items())) or "nessuno"
+
+    return f"    dove: {count(files)} · con la stessa issue: {count(same)}"
+
+
 def raw_lines(keys: Sequence[str]) -> list[str]:
     """Quanti file per tipo sotto `raw/` e, per RN ed EF, quanti hanno un codice nel nome
     (l'ingestion legge il codice dal contenuto: il nome può essere solo un titolo)."""
@@ -607,6 +630,8 @@ def search_manuals(
                     f"{len(chosen) - copied - skipped}, fuori dai tipi {skipped}"
                 )
             lines.append(line)
+            if files:
+                lines.append(place_line(files, same, relative))
     lines.append(
         f"Manuali: fonti {totals['fonti']} · trovate su S3 {totals['trovate']} · non trovate "
         f"{totals['fonti'] - totals['trovate']}"

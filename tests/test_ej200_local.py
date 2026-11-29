@@ -340,11 +340,12 @@ def test_the_manuals_of_the_prints_are_found_by_name_and_copied() -> None:
     assert dry[3] == (
         "  fonte «RDR-999-99»: nel catalogo - · su S3 3 file, con la stessa issue 1 · da copiare 1"
     )
+    assert dry[4] == "    dove: raw 3 · con la stessa issue: raw 1"
     assert dry[-1].endswith("trovate su S3 2 · non trovate 1 · niente copiato")
 
     done = ej200_local.search_manuals([("abcd1234", cycle)], store, ["M/raw"], "M/qa", None)
     assert done[3].endswith("copiati 1, già nel campione 0, fuori dai tipi 0")
-    assert done[4].endswith("copiati 0, già nel campione 1, fuori dai tipi 0")
+    assert done[5].endswith("copiati 0, già nel campione 1, fuori dai tipi 0")
     assert done[-1] == "Campione QA (tetto 20 per tipo): RDR 1 · RN 0 · RI 1"
     assert store.list_keys("M/qa/") == [
         "M/qa/RDR/raw/RDR - RDR-300/RDR-300-02 titolo.pdf",
@@ -429,4 +430,28 @@ def test_a_manual_is_found_by_its_folder_or_without_the_kind_in_front() -> None:
     )
     lines = ej200_local.search_manuals([("abcd1234", cycle)], store, ["M/raw/"], None, None)
     assert lines[3].startswith("  fonte «EF99G999»: nel catalogo - · su S3 1 file, con la")
-    assert "(cercata senza la sigla davanti), con la stessa issue 1" in lines[4]
+    assert "(cercata senza la sigla davanti), con la stessa issue 1" in lines[5]
+
+
+def test_a_wide_search_says_where_the_files_are_without_their_names() -> None:
+    """29-11: la issue citata da una stampa non era in raw. La ricerca in tutta la cartella
+    dice dove sta ogni file trovato (originali, campione QA, output, altre cartelle in forma),
+    mai il nome; e non copia niente."""
+    from cycle_validation.domain.cycle import Source
+
+    store = InMemoryObjectStore(
+        {
+            "M/raw/RDR - X/RDR-300-02 titolo.pdf": b"a",
+            "M/ingestion-v2-test-qa/RDR/raw/RDR - X/RDR-300-02 titolo.pdf": b"a",
+            "M/ingestion-v2-test-qa-output/knowledge/ej200/v/RDR-300-02.json": b"b",
+            "M/archivio 2024/RDR-300-01 titolo.pdf": b"c",
+        }
+    )
+    cycle = ej_cycle().model_copy(update={"sources": [Source(manual="RDR-300-01")]})
+    lines = ej200_local.search_manuals([("abcd1234", cycle)], store, ["M"], None, None)
+    assert lines[4] == (
+        "    dove: campione QA 1, cartella «archivio 9999» 1, output 1, raw 1 · con la stessa "
+        "issue: cartella «archivio 9999» 1"
+    )
+    assert "titolo" not in "\n".join(lines)
+    assert len(store.list_keys("M/")) == 4

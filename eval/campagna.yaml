@@ -1,4 +1,4 @@
-# Campagna di prove (`cycle-validation eval campagna`, COPILOT 3.5). Per ogni modello: la
+# Campagna di prove (`cycle-validation eval campagna`; le campagne sono finite il 28-11). Per ogni modello: la
 # base e le varianti sul piccolo, poi sul grande la base e le varianti che si tengono. Le prove
 # già fatte si saltano. Il report finale è runs/campagna.md. Questo file lo aggiorna Claude.
 
@@ -20,7 +20,7 @@
 # configurazione della produzione. `fonte_ispezione` da sola dice quanto vale I8 se `finale`
 # avesse un falso errore per via delle lingue.
 # 27-11 sera: `finale` e i controlli H17, H19 e la 010 sono nella base. Si misura la base
-# nuova da sola (prima si archiviano le prove vecchie, COPILOT 3.8)
+# nuova da sola (prima si archiviano le prove vecchie, COPILOT 3.3)
 # 27-11 sera, dopo: `schede_e_limiti` (H18, la scheda coerente con l'operazione decisa dal
 # codice, e la regola «almeno N contro più di N non è un errore»). La base è già fatta: si
 # fanno solo le 3 prove della variante, sul piccolo e sul grande

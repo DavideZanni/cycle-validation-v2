@@ -1,9 +1,10 @@
 # Lavorare sul PC aziendale
 
-Cosa fare sul PC aziendale, un passo alla volta, con tutti i comandi pronti da copiare.
+Cosa fare sul PC aziendale, un passo alla volta, con i comandi pronti da copiare. Solo quello
+che serve ancora: la storia è in `MEMORIA.md`, come funziona il programma in
+`DOCUMENTAZIONE.md`.
 
-👉 **Cosa fare adesso: [sezione 1](#1-cosa-fare-adesso).** Le altre sezioni si aprono solo
-quando un passo lo dice.
+👉 **Cosa fare adesso: [sezione 1](#1-cosa-fare-adesso).**
 
 | Chi | Cosa fa |
 |---|---|
@@ -11,22 +12,15 @@ quando un passo lo dice.
 | **Claude** | scrive tutto il codice, legge le foto, dice il passo dopo |
 | **Copilot** | sempre in modalità **Ask**: legge i file e lancia i comandi di prova, **non cambia mai il codice** |
 
-Gli altri documenti: `DOCUMENTAZIONE.md` (come funziona il programma), `MIGLIORIE.md` (cosa si
-prova e cosa si è deciso), `MEMORIA.md` (cosa è successo finora).
-
----
-
-## Indice
-
 | Sezione | Cosa c'è |
 |---|---|
 | **0. Prima di iniziare** | parole, come si lancia un blocco, regole, cosa fare se va storto |
-| **1. Cosa fare adesso** | le tappe e i passi di oggi |
+| **1. Cosa fare adesso** | le tappe e i passi |
 | **2. Aggiornare e salvare** | 2.1 Aggiornare il codice · 2.2 Salvare nel repository aziendale |
-| **3. Le prove** | 3.1 Come funzionano · 3.2 Cicli veri · 3.3 Copie cieche · 3.4 Gruppo nascosto · 3.5 Campagna · 3.6 Leggere i risultati · 3.7 Prova a mano · 3.8 Mettere ordine · 3.9 La v1 sugli stessi cicli |
+| **3. Prove sui cicli civili** | 3.1 Scegliere i cicli veri · 3.2 Una prova a mano · 3.3 Togliere e archiviare le prove |
 | **4. Prove dal frontend** | la v2 dalla pagina web |
-| **5. Dopo una nuova ingestion** | fotografia della conoscenza, lista dei manuali, cosa rifare |
-| **6. Le persone** | domande aperte, messaggio per il collega del frontend, prompt per la documentazione completa |
+| **5. Dopo una nuova ingestion** | fotografia della conoscenza, lista dei manuali |
+| **6. Le persone** | messaggio per il collega del frontend, prompt per la documentazione completa |
 | **7. QA** | la pubblicazione nell'ambiente di prova |
 
 ---
@@ -42,17 +36,10 @@ prova e cosa si è deciso), `MEMORIA.md` (cosa è successo finora).
 | **Blocco** | i comandi dentro un riquadro grigio di questo file. Si copia tutto insieme |
 | **Ciclo** (o **stampa**) | il PDF PVRM320 di un ciclo di lavorazione. Tipi: **MOS** (civile), **DR** (civile con Deviation Request), **EJ200** (militare) |
 | **Impronta** | 8 caratteri calcolati dal PDF (es. `aaaa1111`): si usa al posto del nome, così nelle foto non ci sono codici veri |
-| **Conoscenza / fotografia** | i manuali preparati (ingestion) con cui la v2 confronta il ciclo. Sta su AWS; sul PC ce n'è una copia, la fotografia |
+| **Conoscenza / fotografia** | i manuali preparati (ingestion) con cui la v2 confronta il ciclo. Sta su AWS; sul PC ce n'è una copia, la fotografia (solo civile) |
+| **Campione QA** | la cartella S3 da cui parte l'ingestion di prova (`Manufacturing AI/ingestion-v2-test-qa/`); gli originali stanno in `Manufacturing AI/raw/` e non si toccano |
 | **Esiti** | **CORRETTO**, **ERRATO** (c'è un errore), **WARNING** (serve un controllo a mano) |
-| **Modello** | l'IA che confronta i testi: Claude **Haiku** su Amazon Bedrock (dal 25-11 solo Haiku) |
-| **Errori visti** | gli errori noti messi apposta in 9 stampe (`eval/errori-noti.yaml`: dal 26-11 sera 20 che contano). Claude li conosce |
-| **Errori mai visti** | errori che Claude non conosce: **copie cieche** (il programma cambia da solo un'operazione di un ciclo vero) e **gruppo nascosto** (stampe con errori messi a mano da te). Dicono se la v2 funziona anche su errori nuovi |
-| **Stampa giusta / falso errore** | stampa originale senza errori / un ERRATO dove non c'è errore. I falsi errori devono essere **0** |
 | **Prova** | un giro della v2 su un insieme di cicli: conta errori trovati, falsi errori, costo e tempo |
-| **Insieme** | **piccolo** (cicli noti + copie cieche, veloce) o **grande** (cicli noti + tutti i cicli veri) |
-| **Base / variante** | base = la v2 di oggi. Variante = una miglioria da provare (`eval/varianti/<nome>.yaml`), sempre confrontata con la base |
-| **Campagna** | un solo comando che lancia tutte le prove in fila e scrive il report `runs\campagna.md` |
-| **Riepilogo** | `riepilogo.md` di ogni cartella di prove: classifica e decisione |
 | **Modalità Ask** | in basso nella chat di Copilot deve esserci scritto **Ask**, non *Agent* né *Autopilot* |
 
 ### 0.2 Come si lancia un blocco
@@ -70,13 +57,11 @@ La riga `$env:UV_PYTHON = "3.14"` all'inizio dei blocchi serve: non toglierla.
 
 ### 0.3 Le regole
 
-- **Copilot sempre in modalità Ask**, mai Agent o Autopilot: controlla in basso nella chat
-  prima di ogni domanda. Il codice lo cambia solo Claude.
+- **Copilot sempre in modalità Ask**, mai Agent o Autopilot. Il codice lo cambia solo Claude.
 - **Mai foto di:** `runs\mutazioni\errori.yaml`, `data\errori-nascosti.yaml`, le stampe in
-  `data\nascosti\` (Claude non deve conoscere gli errori mai visti); i `report.md`, i
-  `prestazioni.md` interi e i file in `transcripts` (contengono testo dei manuali).
-- **Si possono fotografare:** il terminale, `runs\campagna.md`, i `riepilogo.md`, le tabelle che
-  Claude chiede.
+  `data\nascosti\`, i `report.md`, i `prestazioni.md` interi, i file in `transcripts`,
+  `runs\manuali-da-ingestionare.txt`.
+- **Si possono fotografare:** il terminale, i `riepilogo.md`, le tabelle che Claude chiede.
 - **Niente codici veri nei messaggi** (manuali, DR, serial e part number, cicli, bucket,
   account): usa le impronte o le parole.
 - **Mai `--force`** in git. **Non cambiare i blocchi**, tranne i valori che il testo indica.
@@ -85,14 +70,11 @@ La riga `$env:UV_PYTHON = "3.14"` all'inizio dei blocchi serve: non toglierla.
 
 | Cosa vedi | Cosa vuol dire | Cosa fare |
 |---|---|---|
-| `costo 0.00 $` in una prova, oppure `Campagna fermata: il modello non ha risposto` | l'accesso AWS è scaduto: i cicli girano ma il modello non risponde | Ctrl+C se gira ancora → `aws sso login` → rilancia lo stesso blocco: toglie da solo le prove senza risposte e le rifà |
-| `Token has expired`, `ExpiredToken`, `SSO session` | accesso AWS scaduto | `aws sso login`, accedi dal browser, rilancia il blocco |
-| `Campagna fermata: ...` (altro motivo) | si è fermata da sola (es. tetto di spesa) | leggi il motivo; foto a Claude |
+| `Token has expired`, `ExpiredToken`, `SSO session`, oppure `costo 0.00 $` in una prova | accesso AWS scaduto | `aws sso login`, accedi dal browser, rilancia lo stesso blocco |
 | `SELF_SIGNED_CERT_IN_CHAIN`, `unable to get local issuer certificate`, `certificato (filtro di rete?)` | il filtro di rete (Zscaler) blocca il certificato | lancia la riga qui sotto e rilancia il blocco (vale fino alla chiusura del terminale) |
 | `FERMO: ...` | il blocco si è fermato prima di fare danni: niente è cambiato | leggi il motivo (di solito la cartella del terminale), correggi, rilancia |
 | `failed` nei test o una scritta rossa `Errore` | qualcosa non va | **fermati** e manda la foto a Claude |
-| la campagna non finisce dopo ore | è normale: dura ore | lasciala girare |
-| devi staccarti (rete, PC spento o in sospensione) con la campagna che gira | si può: riparte da dove era | aspetta la riga `Prova «...»`, **Ctrl+C**, poi stacca. Al ritorno: `aws sso login` e lo stesso blocco. Non staccare la rete a prova in corso: una variante buona può risultare scartata |
+| il terminale resta fermo molti minuti | di solito una ricerca su S3 troppo grande | **Ctrl+C** e foto a Claude |
 
 ```powershell
 $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Path; $env:AWS_CA_BUNDLE = $env:NODE_EXTRA_CA_CERTS
@@ -104,123 +86,42 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 | | Tappa | Stato |
 |---|---|---|
-| ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: esperimenti finiti. Versione finale `lingue_insieme` + MG83 + MG87b: 0 falsi errori, 42-43/45 e 31/31, falsi OK 0-0,3 a prova, 0,006-0,010 $ e 10-13 s a ciclo |
-| 👉 | 4 · EJ200 (passo 4q), poi prove dal frontend (sezione 4) | A3 e A1 fatte |
-| ⬜ | 5 · Grande ingestion, prova di controllo, QA | più avanti, quando hai tempo |
+| ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
+| 👉 | 4 · EJ200 (passo 4q), poi prove dal frontend (sezione 4) | adesso |
+| ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
-
-| | Passo | Quando · costo |
-|---|---|---|
-| ✅ | 1-4e · campagne, v1 sugli stessi cicli, base nuova, schede e regole | 27-11 |
-| ✅ | 4g · Domande P13 e P14 | 27-11 notte |
-| ✅ | 4h · Versione quasi finale: senza modello, banco, campagna | 28-11 notte: si tiene |
-| ✅ | 4i · Chiamata diretta, rigioca, tabelle, una prova di `diretta` | 28-11 mattina: `diretta` -37% di costo |
-| ✅ | 4j · Regole MG83 e MG87, campagna delle migliorie che usano il modello | 28-11: `lingue_insieme` e MG83 nella base |
-| ✅ | 4k · La base nuova a 0 $, perché MG87 non scatta | 28-11: la base tiene; MG87 la riga citata dice «almeno» |
-| ✅ | 4l · Il codice nuovo a 0 $, la forma dei falsi OK | 28-11: niente rotto; il falso OK è «MASSIMO» contro «a minimum of» |
-| ✅ | 4m · Gli ultimi esperimenti: MG87b e la prova di controllo | 28-11 14:30: MG87b nella base, controllo 0 falsi errori, 0,43 $ |
-| ✅ | 4n · Aggiornare e salvare la versione finale | 28-11 14:50: salvata sul ramo |
-| ✅ | 4f · EJ200 sul PC, prima prova | 28-11 14:55: parte e pulisce, ma fonti assenti: non controlla niente |
-| ✅ | 4o · EJ200: diagnosi delle fonti | 28-11 15:10: le fonti citate non sono nel catalogo; la terza stampa si ferma a pagina 2 (non 9: la diagnosi copre le cifre) |
-| ✅ | 4p · EJ200: diagnosi più fine | 28-11 15:25: i manuali citati mancano; terza stampa corretta nel parser |
-| 👉 | **4q · EJ200: cercare e copiare i manuali, ingestion, prova** | adesso · 0 $ fino alla prova vera |
-| ⬜ | **5 · Grande ingestion e QA** | dopo |
 
 ---
 
-**👉 Passo 4q · EJ200: i manuali che mancano, poi la prova** (0 $ fino al punto 7)
+**👉 Passo 4q · EJ200: i manuali, l'ingestion, la prova** (0 $ fino al punto 5)
 
-Passo 4p fatto il 28-11 (15:25): le fonti delle stampe **non sono nella conoscenza** (nemmeno
-codici simili): mancano i manuali. La terza stampa si fermava a pagina 2 (non 9: la diagnosi
-copre anche quel numero) su un titolo `* … *`: corretto. Il comando `ej200-manuali` legge le
-fonti dalle stampe, le cerca per nome sotto `raw` e le copia nel campione QA dell'ingestion
-militare. A schermo solo forme e conteggi.
-
-Ricerca del 28-11 (15:58 e 16:04): 2865 file in `raw`, **2 fonti trovate su 6** (le due RDR);
-non trovati l'EF, una RN e una fonte strana di `48474272`. Copilot (16:09): l'ingestion legge
-il codice EF/RN dal contenuto, quindi i file EF/RN in `raw` possono avere nel nome solo un
-titolo. Ora il punto 2 dice anche quanti file EF/RN hanno il codice nel nome.
+Fatto: ricerca in `raw` e copia nel campione QA (28-11: 2 fonti trovate su 6, copiati 3 file
+RDR, campione RDR 23 · RN 20 · RI 6); decisione D-140 in `stato.yaml` (29-11). Mancano: l'EF
+citato da due stampe (non è in `raw`), una RN, e per fbd143b3 la **issue citata** dell'RDR
+(in `raw` ci sono solo 2 file di altre issue).
 
 1. **Aggiornare** (2.1).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Cercare i manuali** nella cartella dove arrivano i documenti nuovi (`raw`, con le sue
-   sottocartelle). Solo cerca, non copia niente. Se il terminale resta fermo più di 2 minuti:
-   Ctrl+C e mandami la foto.
+2. **Ricerca in tutta `Manufacturing AI/`** (non solo `raw`): solo cerca, non copia niente. Il
+   codice lo legge il programma dalle stampe: non devi scrivere niente. Se esce
+   `Token has expired`: `aws sso login` e rilancia. Se resta fermo più di 10 minuti: Ctrl+C e
+   foto.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 cls
-uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
 ```
 
-   - **Deve uscire:** `File sotto i percorsi di ricerca: N`, poi per ogni stampa righe
-     `fonte «…»: nel catalogo no · su S3 N file, con la stessa issue M · da copiare K`, in
-     fondo `Manuali: fonti … · trovate su S3 … · non trovate … · niente copiato`.
+   - **Deve uscire:** per ogni stampa le righe `fonte «…»: … su S3 N file, con la stessa issue M`
+     e sotto `dove: … · con la stessa issue: …` (`raw`, `campione QA`, `output` o
+     `cartella «…»`). Per fbd143b3 conta la parte **con la stessa issue**: se dice `nessuno`,
+     la issue citata su S3 non c'è.
    - **Mandami:** la foto.
-3. **Copiare i manuali nel campione QA** dell'ingestion militare (Copilot, 28-11: la run QA
-   legge `Manufacturing AI/ingestion-v2-test-qa/RDR|RN|RI/raw/…`). Ogni file va da solo nella
-   cartella del suo tipo; gli originali in `raw` non si toccano (il comando rifiuta). Un file già
-   copiato non si ricopia.
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-cls
-uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw" --copia-in "Manufacturing AI/ingestion-v2-test-qa"
-```
-
-   - **Deve uscire:** `File in raw per tipo: RDR … · RN … (con il codice nel nome …) · EF …`,
-     per ogni fonte `copiati N, già nel campione M, fuori dai tipi 0`, in fondo
-     `Campione QA (tetto 20 per tipo): RDR … · RN … · RI …`. Se accanto a un tipo c'è
-     `(oltre il tetto!)`, **non fare l'ingestion**: mandami la foto e decidiamo cosa togliere.
-   - **Mandami:** la foto.
-   Fatto il 28-11 (16:16): copiati 3 file RDR; campione **RDR 23**, RN 20, RI 6. Copilot
-   (16:21): l'ingestion li prende tutti e 23; il tetto di 20 è solo una decisione scritta in
-   `stato.yaml` (D-129/D-131). Non si cancella niente.
-4. **La decisione D-140 in `stato.yaml`**: fatta il 29-11 (19:28) da Copilot su Agent (una
-   riga aggiunta, D-140, più la data `aggiornato`). Copilot di nuovo su **Ask**.
-4b. **Prima dell'ingestion: ricerca completa dell'RDR di fbd143b3** (29-11). La stampa
-   (13 operazioni) cita **un solo manuale**: l'RDR dell'op. 005, con una issue precisa (lo
-   stesso codice è la marcatura dell'op. 070). In `raw` ci sono solo **2 file di altre issue**
-   (già copiati nel campione): quella citata no. Gli altri codici della stampa non sono
-   manuali da cercare: `SP.ORIG.` sono i codici delle parti dell'RDR (si controllano dentro
-   l'RDR), `SCHEDA : PG …` sono schede di processo, il modulo BQP è un modulo qualità, la
-   SD (in testata e nell'op. 005) è la richiesta da cui nasce il ciclo. Il blocco cerca il
-   codice in **tutta** la cartella `Manufacturing AI/` (non solo in `raw`), con o senza
-   trattini e spazi. Il codice lo scrivi tu quando lo chiede (dall'op. 005, **senza** la issue
-   finale `-NN`): non finisce né nel repository né in Copilot. Solo nomi di file, nessun
-   documento aperto.
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
-cls
-$bucket = Get-Content data/bucket.txt
-$codice = (Read-Host "Codice RDR dell'op. 005, senza la issue finale") -replace '[^A-Za-z0-9]', ''
-$cerca = ($codice.ToCharArray() | ForEach-Object { [regex]::Escape([string]$_) }) -join '[\s._-]*'
-aws s3 ls "s3://$bucket/Manufacturing AI/" --recursive --region eu-south-1 | Select-String -Pattern $cerca | ForEach-Object { $_.Line }
-"Fine ricerca."
-```
-
-   - **Deve uscire:** righe `data ora dimensione percorso` (anche quelle del campione QA e
-     dell'output, che hanno già i 2 file), poi `Fine ricerca.` Può volerci qualche minuto.
-   - **Mandami:** la foto. Se c'è un PDF con la issue citata, ti dico come copiarlo nel
-     campione prima dell'ingestion. Se non c'è, va chiesta quella issue a chi ti ha dato le
-     stampe (oppure si accetta la prova con le issue che ci sono: la v2 lo segnala).
-   Se vuoi sapere da Copilot dove altro possono stare gli RDR (in **Ask**, senza codici):
-
-```text
-Modalità Ask: non modificare file e non lanciare comandi. Nel bucket S3 dei documenti, in
-quali cartelle (oltre a Manufacturing AI/raw/RDR - <fonte>/) possono trovarsi PDF di
-pubblicazioni RDR EJ200: issue vecchie, archivi, arrivi da elaborare, scarti? Dimmi solo i
-percorsi delle cartelle e da dove lo deduci nel codice o nella documentazione. Non aprire
-documenti e non scrivere codici di pubblicazioni.
-```
-
-5. **Ingestion militare QA, lanciata da SageMaker** (sul servizio ECS non c'è ancora). Prima
-   chiedi a Copilot (in **Ask**) come lanciarla con le copie nuove:
+3. **Ingestion militare QA, lanciata da SageMaker** (sul servizio ECS non c'è ancora). Se non
+   sai come lanciarla con il campione nuovo, chiedilo prima a Copilot (in **Ask**):
 
 ```text
 Modalità Ask: non modificare file e non lanciare comandi. Lancio io l'ingestion da SageMaker
@@ -232,10 +133,9 @@ pubblicazione nuova (current.json aggiornato) e non drop_blocked. Dimmi anche se
 riprende i documenti già fatti o li rifà tutti, e quanto dura più o meno.
 ```
 
-   Poi lancia la run come ti dice (senza modificare file del progetto dell'ingestion).
    - **Deve uscire:** alla fine dell'ingestion la pubblicazione nuova (non `drop_blocked`).
    - **Mandami:** la foto della fine.
-6. **La diagnosi** (0 $): il blocco del passo 4p di prima, cioè
+4. **La diagnosi** (0 $):
 
 ```powershell
 $env:UV_PYTHON = "3.14"
@@ -245,30 +145,31 @@ uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/s
 ```
 
    - **Deve uscire:** `Conoscenza EJ200 …` con più di 44 pubblicazioni, `trovata sì` sulle
-     fonti, e per `48474272` la riga `letta dal parser: N operazioni …` (non più «il parser
-     non la legge»). In fondo `Riepilogo: runs\ej200\…\riepilogo.md`.
+     fonti, e per `48474272` la riga `letta dal parser: N operazioni …`. In fondo
+     `Riepilogo: runs\ej200\…\riepilogo.md`.
    - **Mandami:** la foto (o il riepilogo aperto in VS Code).
-7. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
+5. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
    - **Deve uscire:** per ogni stampa `… corretti, … errati, … da guardare … · costo`, poi
      `Totale: …` e `Riepilogo: …`.
    - **Mandami:** la foto e il riepilogo aperto.
 
-Gli errori messi apposta nelle stampe, quando li hai: scrivimeli a parole (impronta, numero di
-operazione, che cosa è cambiato, senza codici). Ne faccio `eval/errori-ej200.yaml` e la prova
-dice anche trovati, mancati e falsi OK.
+**Da chiedere a chi ti ha dato le stampe:** l'EF che manca, la RN, la issue citata dell'RDR di
+fbd143b3 (se il punto 2 dice `nessuno`), e gli errori messi apposta nelle 3 stampe. Gli errori
+scrivimeli a parole (impronta, numero di operazione, che cosa è cambiato, senza codici): ne
+faccio `eval/errori-ej200.yaml` e la prova dice anche trovati, mancati e falsi OK.
 
 ---
 
 **⬜ Passo 5 · Grande ingestion e QA**
 
 1. Ingestion di tutti i documenti civili, con le 2 schede LEAP di M5.
-2. Sezione [5](#5-dopo-una-nuova-ingestion) blocco A, cicli veri (3.2) e una prova della base sul
-   grande (3.7, 0,25 $).
+2. Sezione [5](#5-dopo-una-nuova-ingestion): blocchi A e B, archiviare (3.3), cicli veri (3.1)
+   e una prova della base sul grande (3.2, 0,25 $).
    - **Mandami:** riga finale e riepilogo.
 3. Dimmi il puntatore della conoscenza scelta; poi Salvare (2.2) e QA (sezione 7).
 
 **Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word; manda il
-messaggio al collega del frontend (6.2).
+messaggio al collega del frontend (6.1); il prompt della documentazione completa (6.2).
 
 ---
 
@@ -345,60 +246,12 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ---
 
-## 3. Le prove
+## 3. Prove sui cicli civili
 
-### 3.1 Come funzionano
+Servono dopo la grande ingestion (passo 5). Le campagne di prova sono finite il 28-11: come
+funzionano è in `DOCUMENTAZIONE.md`.
 
-**Una prova** fa girare la v2 su un insieme di cicli e conta errori trovati, falsi errori, costo
-e tempo. Più prove con lo stesso nome formano una **variante**; servono almeno 2 prove (oggi 3),
-perché il modello non risponde sempre uguale. Di solito le lancia la **campagna** (3.5).
-
-**Gli errori da trovare**
-
-| Specie | Cosa sono | Cosa dicono |
-|---|---|---|
-| **Visti** | gli errori noti di `eval/errori-noti.yaml` (20 dal 26-11 sera) | se la v2 trova gli errori che conosciamo |
-| **Mai visti: copie cieche** (3.3) | copie di cicli veri con **una** operazione cambiata dal programma | se la v2 trova anche errori nuovi (**generalizza**) |
-| **Mai visti: gruppo nascosto** (3.4) | stampe con errori messi a mano | come sopra, con errori pensati da una persona: la misura migliore |
-
-I sei tipi di copie cieche:
-
-| Tipo | Cosa cambia | Chi lo trova |
-|---|---|---|
-| `numero_una_lingua` | un numero, in una lingua sola | il **codice** (serve solo a vedere che non si è rotto niente) |
-| `task_inesistente` | il codice di un task in uno che non esiste | il **codice** (come sopra) |
-| `numero_manuale` | un numero cambiato nelle due lingue con un valore che il manuale non ha | il **modello** |
-| `negazione_una_lingua` | un «non»/«not» tolto in una lingua | il **modello** |
-| `negazione_due_lingue` | un «non»/«not» tolto in tutte e due le lingue | il **modello**, confrontando con il manuale |
-| `limite_invertito` | minimo ↔ massimo, almeno ↔ al massimo, nelle due lingue | il **modello**, confrontando con il manuale |
-
-I report dicono solo **quanti** errori mai visti ci sono per tipo, mai quali.
-
-**I due insiemi**
-
-| Insieme | Cicli | Quando |
-|---|---|---|
-| **piccolo** | i cicli noti (dal 26-11 sera 14: 9 con errori, 5 giusti), le copie cieche, il gruppo nascosto | ogni variante |
-| **grande** | i cicli noti e tutti i cicli veri civili confrontabili (3.2) | le varianti che si tengono sul piccolo (tutte con `grande: sempre`, come oggi): controlla che sui cicli veri non escano più ERRATO o WARNING |
-
-Le prove si confrontano solo dentro lo stesso insieme e con le stesse copie cieche.
-
-**Dove finiscono i risultati**
-
-| Cosa | Dove |
-|---|---|
-| Prove con Haiku | `runs\prove-piccolo\`, `runs\prove-grande\` (Sonnet, 24-11: `...-sonnet\`) |
-| Report di una prova | `<cartella>\<data>-<nome>\prestazioni.md` (non fotografarlo intero) |
-| Riepilogo di una cartella | `<cartella>\riepilogo.md`: scelta migliore, classifica, tutte le prove, errore per errore |
-| Report della campagna | `runs\campagna.md` |
-
-**Come si decide** (da solo, nel riepilogo; dettagli in `DOCUMENTAZIONE.md` 15.3): una variante
-è **scartata** con un solo falso errore, un ciclo non eseguito, un ciclo oltre 10 minuti o un
-costo oltre il doppio della base. **Si tiene** se trova più errori **stabili** (trovati in tutte
-le prove) della base senza perdere errori mai visti, oppure gli stessi errori con un risparmio
-vero (costo -10%, tempo -20% o 1 WARNING in meno per ciclo).
-
-### 3.2 Scegliere i cicli veri
+### 3.1 Scegliere i cicli veri
 
 **Cosa fa:** sceglie i cicli del grande (i cicli noti e tutti i cicli veri civili con almeno l'80%
 delle operazioni confrontabili). **Quando:** fatto il 24-11; di nuovo dopo una nuova ingestion.
@@ -416,128 +269,11 @@ uv run cycle-validation eval scegli (Resolve-Path "..\..").Path --knowledge $v -
   per ciclo. Se N è più di 100: foto a Claude (si mette `--quanti 100`).
 - **Mandami:** la foto.
 
-### 3.3 Fare le copie cieche
+### 3.2 Una prova a mano
 
-**Cosa fa:** dai cicli scelti fa copie con un errore ciascuna (al massimo 6 per ciclo, 5 per
-ognuno dei due tipi del codice; le copie uguali si saltano). **Quando:** solo quando un passo lo
-dice (nuova ingestion o miglioria nella base), ogni volta con un **seme nuovo**. Usati: 1 il 24-11,
-2 il 26-11; il prossimo è `3`. **Costa:** niente.
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$seme = 3
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-Remove-Item runs/mutazioni -Recurse -ErrorAction SilentlyContinue
-uv run cycle-validation eval muta --lista runs/prove-grande/cicli.txt --knowledge $v --quanti 100 --seme $seme --out runs/mutazioni
-```
-
-- **Deve uscire:** `Copie con un errore cieco: N su 100 chieste, seme ...` e quante copie per
-  tipo.
-- **Non aprire** `runs\mutazioni\errori.yaml`. **Mandami:** la foto (solo i conteggi).
-
-### 3.4 Il gruppo nascosto (facoltativo)
-
-La misura migliore: gli errori li pensa una persona.
-
-1. `code runs/prove-grande/cicli.txt` (non fotografarlo): le prime righe sono i cicli noti
-   (10, o 14 se la lista è stata rifatta dopo il 26-11), dopo ci sono i cicli veri. Non usare
-   895167b9, 22f586bb, 737dec71 e 2d724fba: ora sono cicli noti.
-2. Copia una decina di quelle stampe in `data\nascosti\`.
-3. In ogni copia cambia a mano uno o due punti della descrizione. I più utili: **un numero
-   cambiato in tutte e due le lingue**; parole o frasi cambiate in tutte e due le lingue. Meglio
-   se lo fa un collega.
-4. Lancia il blocco: prepara e apre `data\errori-nascosti.yaml`.
-5. Per ogni stampa scrivi le operazioni cambiate (es. `'030': quantità cambiata in tutte e due
-   le lingue`) e salva.
-6. Scrivi a Claude solo «gruppo nascosto pronto, N stampe». Da lì il piccolo lo comprende.
-
-```powershell
-New-Item -ItemType Directory -Force data/nascosti | Out-Null
-$righe = Get-ChildItem data/nascosti -Filter *.pdf | ForEach-Object { "  '" + (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() + "':  # " + $_.Name + "`n    visto: false`n    errori:`n      '010': cosa hai cambiato (il numero dell'operazione è un esempio)" }
-"cicli:`n" + ($righe -join "`n") | Set-Content data/errori-nascosti.yaml -Encoding utf8; code data/errori-nascosti.yaml
-```
-
-**Mai foto di questo file né delle stampe.**
-
-### 3.5 La campagna: tutte le prove in automatico
-
-**Cosa fa:** lancia da sola le prove di `eval/campagna.yaml` (lo scrive Claude): la base e le
-varianti sul piccolo, poi sul grande la base e le varianti che si tengono. Alla fine scrive
-`runs\campagna.md`.
-
-- **Da sola** trova la conoscenza, i cicli scelti, le copie cieche e il gruppo nascosto, e
-  sceglie MOS o DR per ogni ciclo.
-- **Riprende da dove era:** le prove già fatte non si rifanno. Una prova interrotta con Ctrl+C
-  non conta.
-- **Si ferma da sola:** al tetto di spesa (oggi 10 $) o se il modello non risponde (accesso
-  scaduto: `aws sso login` e rilancia). Le prove senza risposte si tolgono e si rifanno.
-
-**Il piano** (gratis, non lancia niente):
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-uv run cycle-validation eval campagna --piano
-```
-
-- **Deve uscire:** `Piccolo: N cicli e copie; grande: M cicli.` e per ogni insieme una riga per
-  variante: `N da fare` oppure `già fatte`.
-
-**La campagna** (dura ore; costa al massimo il tetto):
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-uv run cycle-validation eval campagna
-code runs/campagna.md
-```
-
-- **Deve uscire:** per ogni prova `=== haiku · <insieme> · <variante> · prova N di 3 · spesa
-  finora ... $`, una riga per ciclo e `Prova «...»: visti ... · mai visti ... · costo ... $`;
-  alla fine `Campagna finita. Prove fatte ora: N · spesa ... $.`
-- **Mandami:** la riga finale e le foto del report che Claude chiede.
-
-**Solo una parte:** aggiungi in fondo alla riga `uv run cycle-validation eval campagna`:
-
-| Aggiunta | Cosa fa |
-|---|---|
-| `--insiemi piccolo` / `--insiemi grande` | solo un insieme (il report diventa `runs\campagna-<insieme>.md`) |
-| `--varianti a,b` | solo queste varianti (la base sempre per prima) |
-| `--ripetizioni 3` | prove per variante |
-| `--grande sempre` / `--grande mai` | sul grande tutte le varianti / nessuna |
-| `--massimo-dollari 10` | tetto di spesa diverso per questa volta |
-| `--modelli haiku` | solo un modello (se nel file ce ne sono due) |
-| `--piano` | mostra cosa farebbe |
-| `--solo-report` | riscrive `runs\campagna.md` con le prove che ci sono, senza lanciare niente |
-
-### 3.6 Leggere i risultati
-
-Gratis. Nei file premi **Ctrl+Shift+V** per la vista impaginata.
-
-| Cosa | Comando |
-|---|---|
-| Report della campagna | `code runs/campagna.md` |
-| Riepilogo del piccolo / del grande | `code runs/prove-piccolo/riepilogo.md` · `code runs/prove-grande/riepilogo.md` |
-| Elenco delle prove fatte | blocco qui sotto |
-
-```powershell
-Get-ChildItem runs/prove-piccolo, runs/prove-grande -Directory -ErrorAction SilentlyContinue | Select-Object Name
-```
-
-Il report di una prova (`prestazioni.md`) contiene testo dei manuali: si fotografano solo le
-tabelle che Claude chiede.
-
-```powershell
-$insieme = "piccolo"; $ultima = Get-ChildItem "runs/prove-$insieme" -Directory | Where-Object Name -match "^\d{8}-" | Sort-Object Name | Select-Object -Last 1; code "$($ultima.FullName)/prestazioni.md"
-```
-
-### 3.7 Una prova a mano
-
-**Quando:** solo se Claude lo chiede (di solito basta la campagna). **Cosa cambiare:** nella terza
+**Quando:** quando un passo lo dice. **Cosa cambiare:** nella terza
 riga `$nome` (`"base"` o il nome di una variante) e `$insieme` (`"piccolo"` o `"grande"`).
-**Costa:** circa 0,17 $ il piccolo con Haiku. La prova conta anche per la campagna.
+**Costa:** circa 0,17 $ il piccolo con Haiku.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
@@ -558,7 +294,7 @@ uv run cycle-validation eval prova @cicli --nome $nome --knowledge $v --config d
   `Prova «...»: visti ... · costo ... $`. Se esce `ATTENZIONE: prova non valida`: sezione 0.4.
 - **Mandami:** la foto della riga finale.
 
-### 3.8 Mettere ordine: togliere, azzerare, archiviare le prove
+### 3.3 Togliere e archiviare le prove
 
 **Togliere una prova:** cancella la sua cartella in `runs\prove-...`, poi rifai il riepilogo
 (gratis):
@@ -567,64 +303,16 @@ uv run cycle-validation eval prova @cicli --nome $nome --knowledge $v --config d
 $env:UV_PYTHON = "3.14"; uv run cycle-validation eval riepilogo --cartella runs/prove-piccolo
 ```
 
-**Archiviare** (quando cambiano copie cieche o conoscenza: le prove vecchie non si confrontano
-più con le nuove). Sposta `runs\prove-piccolo` e `runs\prove-grande` in `runs\archivio-<data>-...`
-(restano da leggere). Dopo: la campagna (le copie cieche 3.3 si rifanno solo se il passo lo dice).
+**Archiviare** (quando cambia la conoscenza: le prove vecchie non si confrontano più con le
+nuove). Sposta `runs\prove-piccolo` e `runs\prove-grande` in `runs\archivio-<data>-...` (restano
+da leggere) e rimette al suo posto la lista dei cicli scelti.
 
 ```powershell
 $d = Get-Date -Format "yyyyMMdd-HHmm"; "piccolo", "grande" | ForEach-Object { if (Test-Path "runs/prove-$_") { Move-Item "runs/prove-$_" "runs/archivio-$d-$_" } }
 New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "runs/archivio-$d-grande/cicli.txt" runs/prove-grande/cicli.txt; Get-ChildItem runs -Directory | Select-Object Name
 ```
 
-La seconda riga rimette al suo posto la lista dei cicli scelti (serve alle copie cieche e al
-grande). Le cartelle `runs\prove-piccolo-sonnet` e `runs\prove-grande-sonnet` si spostano a mano nella
-stessa cartella di archivio.
-
-**Azzerare** (cancella **per sempre** tutte le cartelle `runs\prove-*` e i report della
-campagna; tiene la lista dei cicli scelti; non tocca copie cieche, gruppo nascosto, archivi).
-Di solito meglio archiviare.
-
-```powershell
-$ok = (Split-Path -Leaf (Get-Location).ProviderPath) -eq "app_cycle_validation_v2"; if (-not $ok) { "FERMO: terminale non nella cartella app_cycle_validation_v2. Niente cancellato." }
-if ($ok) { $lista = "runs/prove-grande/cicli.txt"; $copia = Join-Path $env:TEMP "cv2-cicli.txt"; $tieni = Test-Path $lista; if ($tieni) { Copy-Item $lista $copia -Force }; $via = @(Get-ChildItem runs -Directory -Filter "prove-*" -ErrorAction SilentlyContinue); $via | ForEach-Object { "tolta: runs\" + $_.Name }; $via | Remove-Item -Recurse -Force; Remove-Item runs/campagna*.md -ErrorAction SilentlyContinue; if ($tieni) { New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Move-Item $copia $lista -Force; "resta: runs\prove-grande\cicli.txt (la lista dei cicli scelti)" } else { "lista dei cicli scelti assente: rifai 3.2" } }
-```
-
-- **Deve uscire:** `tolta: runs\prove-...` per ogni cartella e `resta: runs\prove-grande\cicli.txt`.
-
 ---
-
-### 3.9 La v1 sugli stessi cicli
-
-**Fatto il 27-11** con la v1 (la versione di prima, in QA come in produzione): risultati e testo
-originale delle stampe in `docs/CONFRONTO_V1_14_CICLI.md`. La v1 ha preso le stampe MOS; le tre
-A6 si sono fermate (chiede serial e condition del DR) e 298bc28e non si è caricata. Il blocco
-resta per ricaricare 298bc28e.
-
-**A cosa serve:** la v2 si misura nelle campagne sulle stampe con errori conosciuti
-(`eval/errori-noti.yaml`); la v1 no. Per dire quale delle due è più giusta servono le stesse
-stampe nella v1 (in QA, uguale alla produzione). **Costa:** niente per noi, circa 1 ora.
-
-**1. Le copie con il nome = impronta** (così nelle foto non ci sono codici veri):
-
-```powershell
-$env:UV_PYTHON = "3.14"
-$noti = @("298bc28e", "c5ff3cd6", "f355dc3c", "38960731", "5ff17062", "22f586bb", "895167b9", "8d3c673c", "e9b74c84", "4e64d49a", "8bdb25d5", "04ecaabe", "737dec71", "2d724fba")
-New-Item -ItemType Directory -Force runs/v1-confronto | Out-Null
-Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | ForEach-Object { $h = (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower(); if ($h -in $noti -and -not (Test-Path "runs/v1-confronto/$h.pdf")) { Copy-Item $_.FullName "runs/v1-confronto/$h.pdf" } }
-$trovate = (Get-ChildItem runs/v1-confronto -Filter "*.pdf").BaseName; "copie: " + $trovate.Count + " su " + $noti.Count; "mancano: " + (($noti | Where-Object { $_ -notin $trovate }) -join ", ")
-```
-
-- **Deve uscire:** `copie: 14 su 14` e `mancano:` vuoto (se ne manca qualcuna, va bene lo
-  stesso: mandami la riga).
-
-**2. Nel frontend della QA**, per ogni file di `runs\v1-confronto` (Nuova validazione, MOS,
-carica il file): se chiede serial number e condition o dice che è un DR, **saltalo** e scrivimi
-l'impronta. **Mandami** per ogni stampa una foto dell'intestazione (si vede il nome del file =
-impronta e il numero di errori) e una foto di **ogni riga con un bollino rosso «Error»**. Non
-servono le righe OK.
-
-**3. Facoltativo, dopo la campagna finale:** lo stesso con la v2 in locale (localhost), con le
-impostazioni scelte per la produzione, così le due tabelle sono fatte nello stesso modo.
 
 ## 4. Prove dal frontend
 
@@ -650,9 +338,9 @@ parole. Se qualcosa non va: foto del frontend e del log di CV v2.
 
 ## 5. Dopo una nuova ingestion
 
-**Quando:** dopo aver caricato manuali nuovi nella conoscenza. **In ordine:** blocco A
-(fotografia), blocco B (lista dei manuali), archiviare le prove (3.8), cicli veri (3.2), copie
-cieche (3.3), campagna (3.5).
+**Quando:** dopo aver caricato manuali nuovi nella conoscenza civile. **In ordine:** blocco A
+(fotografia), blocco B (lista dei manuali), archiviare le prove (3.3), cicli veri (3.1), una
+prova della base sul grande (3.2).
 
 **A. Fotografia della conoscenza** (scarica e controlla la conoscenza civile di prova)
 
@@ -687,14 +375,7 @@ uv run cycle-validation manuali (Resolve-Path "..\..").Path --conoscenza $v --er
 
 ## 6. Le persone
 
-### 6.1 Domande
-
-P1-P9 chiuse il 26-11, P10 e P11 il 27-11 (decise da Copilot sui dati, con la **regola prudente**:
-dove i dati non bastano, WARNING e mai ERRATO). Le risposte e cosa cambiano sono in
-`MEMORIA.md` (note del 26-11 e del 27-11), `MIGLIORIE.md` ed `eval/errori-noti.yaml`. Se una persona che conosce cicli e manuali dice altro, scrivilo
-a Claude a parole, senza codici veri.
-
-### 6.2 Messaggio per il collega del frontend
+### 6.1 Messaggio per il collega del frontend
 
 Da mandare se non l'hai già fatto, così com'è:
 
@@ -714,7 +395,7 @@ stessa risposta.
 
 **Scrivi a Claude** la risposta del collega, a parole.
 
-### 6.3 Prompt per Copilot: la documentazione completa
+### 6.2 Prompt per Copilot: la documentazione completa
 
 **A cosa serve:** Copilot vede sul PC quello che Claude non vede: il codice dell'ingestion,
 la v1, il frontend, il buildspec, le cartelle su S3 (solo i nomi). Con questo prompt confronta
@@ -722,7 +403,7 @@ la v1, il frontend, il buildspec, le cartelle su S3 (solo i nomi). Con questo pr
 com'è fatta l'ingestion. Claude poi lo mette in `DOCUMENTAZIONE.md` e nella guida allo studio,
 così una persona nuova (o un'altra IA) impara tutto da zero leggendo solo quello.
 
-**Quando:** quando hai tempo, non mentre gira una campagna (non costa niente, ma è lungo).
+**Quando:** quando hai tempo (non costa niente, ma è lungo).
 Copilot **in modalità Ask**: non deve modificare niente.
 
 ```text

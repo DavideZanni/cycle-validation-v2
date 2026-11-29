@@ -1999,6 +1999,17 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   il codice con `Read-Host` e cerca nei nomi di tutta `Manufacturing AI/` (con o senza
   separatori); più una domanda a Copilot (Ask, senza codici) su dove altro stanno gli RDR.
   Da fare prima dell'ingestion da SageMaker.
+- **29-11, 19:50, il blocco con `Read-Host` non va; pulizia di COPILOT.** Incollato tutto
+  insieme, `Read-Host` ha preso come risposta una riga vuota: codice vuoto, `Select-String`
+  rifiuta il pattern vuoto; la prima volta anche il token SSO era scaduto. Claude: niente
+  `Read-Host` nei blocchi da incollare. Al suo posto `ej200-manuali` con
+  `--cerca "Manufacturing AI/"` (il codice lo legge dalle stampe) e, nuovo, la riga
+  `dove: … · con la stessa issue: …` (raw, campione QA, output o `cartella «forma»`, mai i
+  nomi). L'utente ha chiesto di tenere in COPILOT.md solo lo stretto necessario: tolte le
+  parti fatte (campagne, copie cieche, gruppo nascosto, v1 sugli stessi cicli, domande
+  chiuse, i punti fatti del 4q); la sezione 3 ora è 3.1 cicli veri, 3.2 prova a mano, 3.3
+  togliere e archiviare; la 6 è 6.1 messaggio al collega, 6.2 prompt della documentazione.
+  Le parti tolte restano nella storia di git e qui.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
