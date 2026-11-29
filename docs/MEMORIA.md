@@ -2018,6 +2018,14 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   del campione (anche loro hanno `/raw/` nel percorso: +23, +20, +6): corretto, ora conta solo
   gli originali. «da copiare» in una ricerca larga conta anche le copie: non vuol dire niente
   (si copia solo con `--cerca` su `raw`). Prossimo: ingestion da SageMaker.
+- **29-11, 20:25, ingestion militare QA da SageMaker (notebook di prova QA).** Programma ej200,
+  sorgente il campione QA (RDR, RN, RI), uscita l'output QA. Giro completo (codice 0), indice
+  `published`, versione nuova al posto di quella del 19-11. Conteggi: 49 file, 45 saltati
+  perché uguali, 3 nuovi (le 3 RDR copiate; nota «solo testo nativo del PDF: figure, tabelle
+  senza bordi e ordine di lettura da verificare sulla sorgente»), 1 duplicato (una RN con lo
+  stesso contenuto di un RI), 0 falliti; `needs_review` 22 (RN e RI con markdown incompleto,
+  come prima). Indice: **47 documenti**, 0 task/targhe/schede/DR (normale per EJ200). Costo
+  0,03 $, 3 chiamate. Prossimo: diagnosi (COPILOT 4q punto 4).
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

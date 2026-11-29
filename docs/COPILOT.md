@@ -108,21 +108,9 @@ l'EF citato da due stampe, una RN, e per fbd143b3 la **issue citata** dell'RDR (
    che ci sono. La issue citata da fbd143b3 **non c'è da nessuna parte** (oltre a `raw` e al
    campione, solo una cartella `exports` con le stesse 2 issue); EF, RN e «EJ-Z999» nemmeno.
    Niente da copiare.
-3. **Ingestion militare QA, lanciata da SageMaker** (sul servizio ECS non c'è ancora). Se non
-   sai come lanciarla con il campione nuovo, chiedilo prima a Copilot (in **Ask**):
-
-```text
-Modalità Ask: non modificare file e non lanciare comandi. Lancio io l'ingestion da SageMaker
-(non è ancora su ECS). Spiegami passo per passo come lanciare la run QA EJ200 (programma
-ej200) che legge il campione Manufacturing AI/ingestion-v2-test-qa/ (RDR, RN, RI) e pubblica
-in Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/: quale notebook o script,
-quali parametri e variabili, con quale ruolo, e come controllo alla fine che sia uscita una
-pubblicazione nuova (current.json aggiornato) e non drop_blocked. Dimmi anche se la run
-riprende i documenti già fatti o li rifà tutti, e quanto dura più o meno.
-```
-
-   - **Deve uscire:** alla fine dell'ingestion la pubblicazione nuova (non `drop_blocked`).
-   - **Mandami:** la foto della fine.
+3. **Ingestion militare QA da SageMaker**: fatta il 29-11 (20:25). Giro completo, versione
+   nuova pubblicata (non `drop_blocked`): 49 file letti, 45 uguali a prima, le 3 RDR nuove
+   lette, 1 duplicato; nell'indice **47 documenti** (prima 44); 0,03 $.
 4. **La diagnosi** (0 $):
 
 ```powershell
@@ -132,8 +120,8 @@ cls
 uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-   - **Deve uscire:** `Conoscenza EJ200 …` con più di 44 pubblicazioni, `trovata sì` sulle
-     fonti, e per `48474272` la riga `letta dal parser: N operazioni …`. In fondo
+   - **Deve uscire:** `Conoscenza EJ200 …` con 47 pubblicazioni, `trovata sì` sulle
+     RDR, e per `48474272` la riga `letta dal parser: N operazioni …`. In fondo
      `Riepilogo: runs\ej200\…\riepilogo.md`.
    - **Mandami:** la foto (o il riepilogo aperto in VS Code).
 5. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
