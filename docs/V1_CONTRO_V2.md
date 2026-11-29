@@ -39,7 +39,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | | Cosa | Soglia | Oggi |
 |:-:|---|---|---|
 | ❌ | Cancello A | tutto ✅ | no |
-| ❌ | `prova-ej200`: stampe validate | tutte | 28-11: 2 su 3 lette, ma 0 operazioni controllate (le fonti citate non sono tra le 44 del catalogo); la terza si ferma a pagina 9 |
+| ❌ | `prova-ej200`: stampe validate | tutte | 29-11 (conoscenza QA con 47 documenti): 3 su 3 lette e validate; 11 corretti, 0 errati, 2 da guardare, 24 non controllabili, 0,025 $. fbd143b3 e 6e57f7ae controllate contro la loro RDR; 48474272 non controllata (le 3 fonti mancano). Errori messi apposta: elenco da avere |
 | ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì (28-11, 2 prove sul PC) |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
 | ✅ | EJ200 rotta non ferma MOS e DR (MG44) | sì | sì (test) |
@@ -88,7 +88,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |
 | Conoscenza rotta all'avvio | ✅ | — | civile: non parte e dice quale file; EJ200: si spegne solo EJ200 (MG44) |
-| EJ200 | ❌ | in produzione | mai provata: la conoscenza su S3 si legge sul PC (44 pubblicazioni), la prova sulle stampe è da fare (passo 4f) |
+| EJ200 | ❌ | in produzione | 29-11: prima prova vera sul PC con la conoscenza QA (47 documenti): 0 errati, 11 corretti, 2 da guardare, 24 non controllabili su 3 stampe finte; mancano 3 fonti e l'elenco degli errori messi apposta |
 
 ## 3. Errore per errore
 

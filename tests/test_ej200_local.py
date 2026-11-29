@@ -457,3 +457,28 @@ def test_a_wide_search_says_where_the_files_are_without_their_names() -> None:
     assert len(store.list_keys("M/")) == 4
     # in raw per tipo solo gli originali, non le copie del campione QA
     assert lines[1].startswith("File in raw per tipo: RDR 1 · RN 0")
+
+
+def test_the_probe_reads_code_and_issue_like_the_service() -> None:
+    """29-11: la diagnosi diceva «trovata no» per una RDR citata con la issue attaccata, ma la
+    prova la trovava (codice e issue staccati, come fa la v2): ora lo dice anche la diagnosi."""
+    from cycle_validation.kb.ej200 import CatalogEntry
+
+    class Catalog:
+        def __init__(self, entries: list[CatalogEntry]) -> None:
+            self._entries = entries
+
+        def entries(self) -> list[CatalogEntry]:
+            return self._entries
+
+        def find(self, name: str) -> list[CatalogEntry]:
+            return [e for e in self._entries if e.code == name]
+
+    catalog = Catalog(
+        [
+            CatalogEntry(code="RDR300R", kind="RDR", issue="01", document_id="a", content_hash="h"),
+            CatalogEntry(code="RDR300R", kind="RDR", issue="02", document_id="b", content_hash="h"),
+        ]
+    )
+    line = ej200_local.source_probe("RDR300R-01", None, catalog)  # type: ignore[arg-type]
+    assert "trovata no · codice e issue staccati sì «RDR999R» (1 voci, pubblicate 1)" in line

@@ -37,7 +37,13 @@ from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import CycleValidationError, ExtractionError, WrongModuleError
 from cycle_validation.evaluation.trials import KnownErrors, score_cycle
-from cycle_validation.kb.ej200 import CatalogEntry, Ej200Catalog, compact_code
+from cycle_validation.kb.ej200 import (
+    _CODE_AND_ISSUE,
+    CatalogEntry,
+    Ej200Catalog,
+    _same_issue,
+    compact_code,
+)
 
 WORKDIR_PREFIX = "cv-ej200-"
 _EXTRACTION_STATUS = re.compile(r"non riuscita \((\w+)\)")
@@ -365,6 +371,15 @@ def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
     """Una fonte del ciclo: la sua forma e con quale lettura si trova nel catalogo."""
     entries = catalog.entries()
     exact = catalog.find(name)
+    # come fa la v2 (`Ej200KnowledgeBase.find_manuals`): codice e issue staccati, solo le voci
+    # di quella issue (29-11: la diagnosi diceva «trovata no», la prova «issue più recente»)
+    split: list[CatalogEntry] = []
+    if (parts := _CODE_AND_ISSUE.fullmatch(name.strip())) is not None:
+        split = [
+            e
+            for e in catalog.find(parts.group("code"))
+            if e.issue is not None and _same_issue(e.issue, parts.group("issue"))
+        ]
     compact = [e for e in entries if compact_code(e.code) == compact_code(name)]
     short = _without_issue(name)
     no_issue = [e for e in entries if short and compact_code(e.code) == compact_code(short)]
@@ -393,7 +408,7 @@ def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
 
     return (
         f"fonte «{code_shape(name)}» issue «{code_shape(issue)}»: trovata {said(exact)} · "
-        f"senza separatori {said(compact)} · senza l'ultimo pezzo {said(no_issue)} · "
+        f"codice e issue staccati {said(split)} · senza separatori {said(compact)} · senza l'ultimo pezzo {said(no_issue)} · "
         f"stesse cifre {said(by_digits)} · stesse cifre senza l'ultimo pezzo "
         f"{said(by_short_digits)} · simili (un carattere diverso) {said(similar)}"
     )

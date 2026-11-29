@@ -2037,6 +2037,23 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   nelle stampe finte o codici diversi, da chiedere. Proposta di Claude (da decidere con
   l'utente): con la issue citata assente, dirlo («ci sono le issue …») e, forse, confrontare
   con l'ultima issue disponibile ma mai ERRATO (solo WARNING). Prossimo: prova vera.
+- **29-11, 20:36, prima prova vera EJ200 sul PC.** 3 stampe su 3 validate, 0,025 $ in tutto.
+  fbd143b3: 7 corretti, 0 errati, 1 da guardare (fonte VERSIONE_DIVERSA: la issue citata **è**
+  nella conoscenza, l'ingestion la legge dal contenuto anche se il nome del file dice un'altra
+  issue, e ce n'è una più recente; il confronto si fa sulla citata), 10 non controllabili
+  (descrizione EVIDENZA_NON_TROVATA 3, codice SP.ORIG EVIDENZA_NON_TROVATA 7), 0,012 $, 22 s.
+  6e57f7ae: 4 corretti, 0 errati, 1 da guardare (CITAZIONE_NON_VERIFICATA), 9 non
+  controllabili (descrizione 4, SP.ORIG 4, fonte EF assente 1), 0,013 $, 16 s. 48474272: niente
+  controllato (3 fonti assenti; le operazioni GIA_SEGNALATO), 0 $. Targhe CONTROLLO_SPENTO dal
+  PC (normale), schede EJ200 non verificate (per profilo). Letture di Claude: (1) la diagnosi
+  diceva «trovata no» per l'RDR di fbd143b3 perché non provava codice e issue staccati come
+  il servizio: corretto (`codice e issue staccati`); quindi la proposta sulla issue assente
+  non serve. (2) Gli SP.ORIG. non sono mai nel testo delle due RDR (0 su 11): non sono parti
+  dell'RDR come Claude aveva detto il 29-11 alle 19:38, ma codici di un altro documento (forse
+  le specifiche di processo): da chiedere. (3) Le descrizioni non trovate sono soprattutto
+  operazioni di processo (lavaggio, penetranti, marcatura), che l'RDR rimanda alle schede: non
+  controllabili è giusto. (4) 0 ERRATO: senza l'elenco degli errori messi apposta non si sa
+  se sono mancati. Da fare con l'utente prima di procedere.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

@@ -115,21 +115,14 @@ l'EF citato da due stampe, una RN, e per fbd143b3 la **issue citata** dell'RDR (
    issue); le 3 stampe si leggono tutte (13, 10 e 26 operazioni). Trovata solo l'RDR di
    6e57f7ae. fbd143b3: l'RDR c'è, ma solo in altre issue. 48474272: EF e RN **simili** a voci
    del catalogo (un carattere diverso): errore messo apposta o codice diverso? Da chiedere.
-5. **La prova vera** (pochi centesimi): lo stesso blocco di prima **senza** `--diagnosi`.
+5. **La prova vera**: fatta il 29-11 (20:36). 3 stampe validate su 3: 11 corretti, **0
+   errati**, 2 da guardare, 24 non controllabili; 0,025 $. 48474272 non controllata (mancano
+   tutte e 3 le sue fonti).
 
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-cls
-uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
-```
-
-   - **Deve uscire:** per ogni stampa `… corretti, … errati, … da guardare … · costo`, poi
-     `Totale: …` e `Riepilogo: …`.
-   - **Mandami:** la foto e il riepilogo aperto.
-
-**Da chiedere a chi ti ha dato le stampe:** l'EF che manca, la RN, la issue citata dell'RDR di
-fbd143b3, e gli errori messi apposta nelle 3 stampe. Gli errori
+**Da chiedere a chi ti ha dato le stampe:** l'EF che manca (6e57f7ae e 48474272), per
+48474272 se l'EF e la RN hanno un carattere sbagliato apposta (sono «simili» a voci del
+catalogo), dove si trovano i codici `SP.ORIG.` (nell'RDR non ci sono), e gli errori messi
+apposta nelle 3 stampe. Gli errori
 scrivimeli a parole (impronta, numero di operazione, che cosa è cambiato, senza codici): ne
 faccio `eval/errori-ej200.yaml` e la prova dice anche trovati, mancati e falsi OK.
 
