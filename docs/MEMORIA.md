@@ -1978,6 +1978,13 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   le 87 migliorie MG con l'esito (58 tenute, 8 scartate, 3 in prova, 18 da fare). Prima
   versione 55 pagine (un capitolo per pagina): compattata. Si stampa con Chromium e mermaid
   da npm (il CDN non è raggiungibile da qui). Con Aggiornare (2.1) arriva sul PC.
+- **29-11, 19:23, la decisione D-140 (COPILOT 4q, punto 4).** Il prompt è stato dato con
+  Copilot in Ask: non ha scritto niente, ma ha mostrato il diff giusto (una sola riga aggiunta,
+  D-140, in cima alle decisioni, che sono in ordine dalla più recente). D-129/D-131 non hanno
+  un campo «superata in parte»: lo dice il testo di D-140, come D-127 con D-125. Il tetto di 20
+  compare ancora nell'autorizzazione S3 sul campione: Claude, si lascia, D-140 la supera per
+  gli RDR. Da cambiare anche la data `aggiornato` del file. Prossimo: Copilot su Agent (senza
+  «Allow all») applica il diff, poi di nuovo Ask.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

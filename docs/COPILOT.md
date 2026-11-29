@@ -208,6 +208,24 @@ Alla fine mostrami solo il diff di stato.yaml.
    - **Deve uscire:** un diff con **solo** righe aggiunte in `stato.yaml` (una decisione nuova,
      e al massimo una nota su D-129/D-131).
    - **Mandami:** la foto del diff. Poi Copilot di nuovo su **Ask**.
+
+   29-11 (19:23): il prompt è stato dato in **Ask**, quindi Copilot non ha scritto niente, ma
+   ha mostrato il diff giusto: una sola riga aggiunta, **D-140**, in cima alle decisioni (sono
+   in ordine dalla più recente). D-129/D-131 non hanno un campo «superata in parte»: lo dice il
+   testo di D-140, come fa D-127 con D-125. La riga dell'autorizzazione S3 («fino a 20 file
+   distinti per tipo») resta com'è: D-140 la supera per gli RDR. Ora metti Copilot su
+   **Agent**, togli «Allow all» (così approvi tu la modifica) e incolla:
+
+```text
+Applica a stato.yaml esattamente il diff che mi hai mostrato: la sola riga di D-140, in cima a
+decisioni, con la data 29/11/2026 al posto di 28/11/2026. In più cambia solo la data
+aggiornato in "2026-11-29". Non toccare nessun'altra riga (nemmeno l'autorizzazione S3 sul
+campione) né altri file, e non lanciare comandi. Alla fine mostrami il diff di stato.yaml.
+```
+
+   - **Deve uscire:** il diff con la riga di D-140 aggiunta e la data `aggiornato` cambiata,
+     nient'altro.
+   - **Mandami:** la foto del diff. Poi Copilot di nuovo su **Ask**.
 5. **Ingestion militare QA**, come la fai di solito (con i manuali che ti hanno dato e
    quelli copiati). Se non ricordi il comando, chiedilo a Copilot (in **Ask**):
 
