@@ -88,7 +88,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |
 | Conoscenza rotta all'avvio | ✅ | — | civile: non parte e dice quale file; EJ200: si spegne solo EJ200 (MG44) |
-| EJ200 | ❌ | in produzione | 29-11: prima prova vera sul PC con la conoscenza QA (47 documenti): 0 errati, 11 corretti, 2 da guardare, 24 non controllabili su 3 stampe finte; mancano 3 fonti e l'elenco degli errori messi apposta |
+| EJ200 | ❌ | in produzione | 29-11: prima prova vera sul PC con la conoscenza QA (47 documenti): 0 errati, 11 corretti, 2 da guardare, 24 non controllabili su 3 stampe finte; mancano 3 fonti e l'elenco degli errori messi apposta. 21:19: di nuovo 0 errati; copie cieche (MG92) 7, trovate 6, 1 da guardare, 0 sfuggite |
 
 ## 3. Errore per errore
 

@@ -81,8 +81,8 @@ pipeline con tre profili (MOS, DR, EJ200): cambia la conoscenza e qualche regola
 | | MOS | DR | EJ200 |
 |---|---|---|---|
 | Stampe provate | 14 note (9 con errori, 5 giuste) + i cicli veri del grande + copie cieche | dentro gli stessi insiemi (le 3 A6 senza serial, gli altri DR del grande) | 3 stampe finte |
-| Come | campagne (3 prove), prova senza modello, banco (310 errori messi), prova di controllo; 2 prove dal frontend (A3, A1) | come MOS; dal frontend nessuna ancora | solo `prova-ej200` (1 prova vera, 1 diagnosi) |
-| Errori trovati | 42-43 su 45 nel piccolo, 31 su 31 nel grande | (inclusi) | non misurato: manca l'elenco degli errori |
+| Come | campagne (3 prove), prova senza modello, banco (310 errori messi), prova di controllo; 2 prove dal frontend (A3, A1) | come MOS; dal frontend nessuna ancora | solo `prova-ej200` (2 prove vere, 1 diagnosi, 7 copie cieche) |
+| Errori trovati | 42-43 su 45 nel piccolo, 31 su 31 nel grande | (inclusi) | copie cieche (MG92, 29-11 21:19): 6 su 7 ERRATO, 1 da guardare, 0 sfuggite (campione piccolo); manca l'elenco degli errori delle stampe |
 | Falsi errori | 0 | 0 | 0, ma su poche operazioni controllate (11 corrette, 2 da guardare) |
 | Confronto con la v1 | sì, sui 14 cicli | **no** per le 3 A6 (la v1 si ferma); sì per gli altri | no |
 | Costo, tempo | 0,006-0,010 $, 10-13 s a ciclo | uguale | 0,012 $, 16-22 s a ciclo |
@@ -2095,6 +2095,21 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   Con le 3 stampe di oggi le operazioni CORRETTO sono poche: il numero di copie sarà piccolo
   (al massimo 3 per operazione), quindi è una prima misura, non una percentuale sicura. Si
   lancia il 30-11 (COPILOT, «Domani mattina» punto 3).
+- **29-11, 21:19, prova EJ200 con le copie cieche (`--copie-cieche 20 --seme 1`, l'utente
+  l'ha anticipata alla sera).** Prova vera: 3 stampe validate su 3, **0 errati**, 12 corretti,
+  1 da guardare (fbd143b3: VERSIONE_DIVERSA, come prima), 23 non controllabili; 0,024 $.
+  Rispetto alle 20:36: 6e57f7ae 5 corretti invece di 4 e nessun da guardare (la
+  CITAZIONE_NON_VERIFICATA è diventata CORRETTO: il modello non risponde sempre uguale).
+  48474272 ancora non controllata (fonti assenti). Copie cieche: 11 operazioni con la
+  descrizione CORRETTO, 7 copie su 20 chieste (`numero_manuale` 1, `negazione` 3,
+  `limite_invertito` 3): **6 trovate (ERRATO), 1 da guardare (un limite invertito), 0 sfuggite**;
+  0,015 $. Lettura di Claude: prima misura di quanti errori trova la v2 su EJ200, ed è buona
+  (tutte e 7 segnalate, nessuna data per giusta). Limiti: 7 copie sono poche; poche operazioni
+  hanno un numero che sta anche nel manuale (1 sola copia di quel tipo); con un seme nuovo
+  cambierebbero solo i numeri, perché negazione e limite toccano sempre la prima parola. Per
+  avere più copie servono più stampe; nei civili la classe «solo modello» ne trovava 1-2 su 4,
+  qui di più: forse perché le descrizioni EJ200 copiano quasi parola per parola il manuale.
+  Copilot era su Agent con «Allow all»: ricordato di rimetterlo su Ask.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

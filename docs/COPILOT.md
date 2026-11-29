@@ -88,7 +88,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
 | ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; da misurare quando ci sono gli errori e le fonti |
-| 👉 | 4b · Prove a mano dal frontend (sezione 4), altre prove EJ200 con `prova-ej200` | 30-11 mattina |
+| 👉 | 4b · Prove a mano dal frontend (sezione 4); EJ200 con le copie cieche fatta il 29-11 sera | 30-11 mattina |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
@@ -99,24 +99,9 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 1. **Aggiornare** (2.1).
 2. **Prove dal frontend in locale, MOS e DR** (sezione 4, in ordine). EJ200 dal frontend in
    locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
-3. **EJ200: la prova vera con le copie cieche (MG92)**, pochi centesimi. Valida le stampe
-   come il 29-11; poi il programma mette da solo un errore (un numero, un «non», massimo ↔
-   minimo) sulle operazioni uscite CORRETTO e conta quanti ne trova la v2. Le copie restano in
-   memoria; a schermo solo conteggi. Se hai altre stampe finte, mettile nella stessa cartella.
-
-```powershell
-$env:UV_PYTHON = "3.14"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-cls
-uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1 --copie-cieche 20 --seme 1
-```
-
-   - **Deve uscire:** le righe delle stampe come il 29-11, poi `Copie cieche (seme 1): … su
-     20 chieste, da … operazioni con la descrizione CORRETTO`, una riga per tipo
-     (`numero_manuale`, `negazione`, `limite_invertito`) e `Totale: trovati … su …`. In fondo
-     `Cartella temporanea dei manuali cancellata.`
-   - **Mandami:** la foto dello schermo dalla riga `Conoscenza EJ200` alla fine.
-   - Con l'elenco degli errori messi apposta nelle stampe Claude prepara anche `--attesi`.
+3. ✅ **EJ200 con le copie cieche (MG92)**: fatta il 29-11 sera (21:19). Prova vera uguale a
+   prima (0 errati); copie cieche: 7 fatte, 6 trovate, 1 da guardare, 0 sfuggite; 0,015 $.
+   Con l'elenco degli errori messi apposta nelle stampe Claude prepara anche `--attesi`.
 
 **✅ Passo 4q · EJ200: i manuali, l'ingestion, la prova** (fatto il 29-11)
 
