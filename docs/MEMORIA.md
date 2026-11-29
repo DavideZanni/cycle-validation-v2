@@ -2073,6 +2073,20 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   operazioni di processo (lavaggio, penetranti, marcatura), che l'RDR rimanda alle schede: non
   controllabili è giusto. (4) 0 ERRATO: senza l'elenco degli errori messi apposta non si sa
   se sono mancati. Da fare con l'utente prima di procedere.
+- **29-11 sera, «se va per MOS e DR, va anche per EJ200?» (domanda dell'utente).** I documenti
+  EJ200 sono segreti: pochi dati per misurare. Ragionamento di Claude: **passa da MOS e DR** la
+  lettura della stampa (stesso modulo PVRM320, 3 su 3 lette), il motore dei controlli, le
+  regole prudenti (niente ERRATO senza la frase del manuale: 0 falsi errori), costo e tempo, la
+  separazione (EJ200 rotta non ferma MOS e DR). **Non passa da sola** la capacità di trovare
+  gli errori: (1) le stampe EJ200 sono **solo in italiano**, mentre nei civili una buona parte
+  degli errori la trovano le regole del codice confrontando italiano e inglese; in EJ200 resta
+  solo il confronto con il manuale, cioè la classe più debole nei civili (copie cieche «per il
+  modello»: 1-2 su 4 nella prova di controllo); (2) il modello riceve la pubblicazione intera
+  (`reference_mode: document`), non il task; (3) la conoscenza è incompleta (1 fonte su 6
+  trovata con la issue giusta) e i codici SP.ORIG. non sono nelle RDR. Stima: falsi errori
+  vicini a 0 come nei civili; errori trovati più bassi dei civili, da misurare. Prove proposte
+  senza nuovi dati segreti: MG92 (copie cieche EJ200 dentro `prova-ej200`), MG93 (civili «solo
+  italiano»), MG57 (numeri contro il manuale dal codice). L'utente decide dopo le prove a mano.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
