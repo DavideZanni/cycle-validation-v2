@@ -2026,6 +2026,17 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   stesso contenuto di un RI), 0 falliti; `needs_review` 22 (RN e RI con markdown incompleto,
   come prima). Indice: **47 documenti**, 0 task/targhe/schede/DR (normale per EJ200). Costo
   0,03 $, 3 chiamate. Prossimo: diagnosi (COPILOT 4q punto 4).
+- **29-11, 20:31, diagnosi sulla conoscenza nuova.** `Conoscenza EJ200`: 46 pubblicazioni,
+  47 issue, 104 targhe; catalogo 47 voci (EF 6, RDR 22, RN 19; parziali 20). Parser: fbd143b3
+  13 operazioni e 1 fonte, 6e57f7ae 10 e 2, **48474272 26 e 3** (il titolo a stelle singole
+  ora si legge). Fonti: 6e57f7ae RDR **trovata sì**; il suo EF no (nemmeno simili).
+  fbd143b3: l'RDR con la issue attaccata (`-NN`, issue «-») non si trova, «senza l'ultimo
+  pezzo» sì (2 voci, le altre issue): oggi esce FONTE_ASSENTE con «non è nella knowledge
+  base», ma la pubblicazione c'è, manca solo la issue citata. 48474272: «EJ-Z999» no; l'EF e
+  la RN hanno **simili con un carattere diverso** (2 voci ciascuno): errore messo apposta
+  nelle stampe finte o codici diversi, da chiedere. Proposta di Claude (da decidere con
+  l'utente): con la issue citata assente, dirlo («ci sono le issue …») e, forse, confrontare
+  con l'ultima issue disponibile ma mai ERRATO (solo WARNING). Prossimo: prova vera.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 

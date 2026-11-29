@@ -111,20 +111,19 @@ l'EF citato da due stampe, una RN, e per fbd143b3 la **issue citata** dell'RDR (
 3. **Ingestion militare QA da SageMaker**: fatta il 29-11 (20:25). Giro completo, versione
    nuova pubblicata (non `drop_blocked`): 49 file letti, 45 uguali a prima, le 3 RDR nuove
    lette, 1 duplicato; nell'indice **47 documenti** (prima 44); 0,03 $.
-4. **La diagnosi** (0 $):
+4. **La diagnosi**: fatta il 29-11 (20:31). Conoscenza nuova letta (46 pubblicazioni, 47
+   issue); le 3 stampe si leggono tutte (13, 10 e 26 operazioni). Trovata solo l'RDR di
+   6e57f7ae. fbd143b3: l'RDR c'è, ma solo in altre issue. 48474272: EF e RN **simili** a voci
+   del catalogo (un carattere diverso): errore messo apposta o codice diverso? Da chiedere.
+5. **La prova vera** (pochi centesimi): lo stesso blocco di prima **senza** `--diagnosi`.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 cls
-uv run cycle-validation prova-ej200 "C:\stampe-ej200" --diagnosi --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-   - **Deve uscire:** `Conoscenza EJ200 …` con 47 pubblicazioni, `trovata sì` sulle
-     RDR, e per `48474272` la riga `letta dal parser: N operazioni …`. In fondo
-     `Riepilogo: runs\ej200\…\riepilogo.md`.
-   - **Mandami:** la foto (o il riepilogo aperto in VS Code).
-5. **La prova vera** (pochi centesimi): lo stesso blocco **senza** `--diagnosi`.
    - **Deve uscire:** per ogni stampa `… corretti, … errati, … da guardare … · costo`, poi
      `Totale: …` e `Riepilogo: …`.
    - **Mandami:** la foto e il riepilogo aperto.
