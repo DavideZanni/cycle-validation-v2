@@ -86,7 +86,7 @@ nelle RDR); gli errori messi apposta, a parole (impronta, operazione, cosa è ca
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
 backend del chatbot, forse frontend; Markdown o Word?); messaggio al collega del frontend
-(COPILOT 6.1); prompt della documentazione completa (COPILOT 6.2).
+(COPILOT 6.1); prompt della guida dell'ingestion e dell'indice (COPILOT 6.2; la validazione è già nella guida).
 
 ---
 

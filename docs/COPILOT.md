@@ -133,7 +133,7 @@ prova con `--attesi`, che dice anche trovati, mancati e falsi OK.
 3. Dimmi il puntatore della conoscenza scelta; poi Salvare (2.2) e QA (sezione 7).
 
 **Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word; manda il
-messaggio al collega del frontend (6.1); il prompt della documentazione completa (6.2).
+messaggio al collega del frontend (6.1); il prompt della guida dell'ingestion e dell'indice (6.2).
 
 ---
 
@@ -373,67 +373,79 @@ Il backend non cambia: stessi indirizzi, stessi campi.
 
 **Scrivi a Claude** la risposta del collega, a parole.
 
-### 6.2 Prompt per Copilot: la documentazione completa
+### 6.2 Prompt per Copilot: la guida dell'ingestion e dell'indice
 
-**A cosa serve:** Copilot vede sul PC quello che Claude non vede: il codice dell'ingestion,
-la v1, il frontend, il buildspec, le cartelle su S3 (solo i nomi). Con questo prompt confronta
-`docs/DOCUMENTAZIONE.md` con tutto quello che c'è e scrive cosa manca, cosa è sbagliato e
-com'è fatta l'ingestion. Claude poi lo mette in `DOCUMENTAZIONE.md` e nella guida allo studio,
-così una persona nuova (o un'altra IA) impara tutto da zero leggendo solo quello.
+**A cosa serve:** la parte della validazione dei cicli è già spiegata tutta in
+`DOCUMENTAZIONE.md` e nella guida allo studio. Manca la parte che Claude non vede:
+**l'ingestion** (il progetto knowledge-index, sul PC), cioè come dai documenti nasce
+**l'indice** (la conoscenza pubblicata su S3 che la v2 legge). Con questo prompt Copilot legge il
+codice dell'ingestion e scrive la guida completa. Claude la mette in `DOCUMENTAZIONE.md`
+(sezione 10, «La conoscenza») e, quando la chiedi, nella guida allo studio.
 
 **Quando:** quando hai tempo (non costa niente, ma è lungo).
-Copilot **in modalità Ask**: non deve modificare niente.
+Copilot **in modalità Ask**: non deve modificare niente. Apri in VS Code la cartella che contiene
+sia l'ingestion sia `app_cycle_validation_v2`.
 
 ```text
 Sei un revisore tecnico. Lavori in sola lettura: NON modificare, creare o cancellare file, NON
 lanciare comandi che scrivono qualcosa. Non leggere la cartella data/ (è esclusa) e non
-aggirare l'esclusione.
+aggirare l'esclusione. Non leggere il contenuto dei documenti EJ200: solo il codice.
 
 OBIETTIVO
-Il file app_cycle_validation_v2/docs/DOCUMENTAZIONE.md deve permettere a una persona nuova, o
-a un'altra intelligenza artificiale, di capire DA ZERO tutto il sistema Cycle Validation v2:
-l'ingestion (come nasce la conoscenza dai documenti) e la validazione dei cicli (come la v2
-controlla una stampa). Deve essere completo, corretto e senza parti nascoste: anche le regole
-implicite nel codice, i valori predefiniti, i casi limite, cosa succede quando qualcosa non va.
+Scrivere una guida completa dell'INGESTION e dell'INDICE, per una persona nuova o un'altra
+intelligenza artificiale che parte da zero. L'ingestion è il progetto knowledge-index (o la
+cartella del workspace che lo contiene): prende i documenti (manuali, TM, schede di processo,
+RDR, RN, EF, documenti EJ200) e pubblica su S3 l'indice, cioè la conoscenza che Cycle
+Validation v2 legge. La validazione dei cicli NON va spiegata: è già documentata.
+Deve essere completa, corretta e senza parti nascoste: anche le regole implicite nel codice, i
+valori predefiniti, i casi limite, cosa succede quando qualcosa non va.
 
 COSA LEGGERE
-1. docs/DOCUMENTAZIONE.md, tutto, poi docs/MEMORIA.md per i fatti da sapere.
-2. Il codice della v2: app_cycle_validation_v2/src, config, prompts, tests, Dockerfile.
-3. Il codice dell'ingestion che pubblica la conoscenza su S3 (knowledge-index o la cartella
-   che nel workspace la contiene): tutti i passi, i file di regole (per esempio regole.json),
-   i comandi, i formati di uscita.
-4. La v1 (app_cycle_validation) e il frontend (la pagina Cycle Validation): solo quello che
-   serve a capire come la v2 li sostituisce o li usa.
-5. buildspec.yml e i file di pubblicazione: come si passa da develop (QA) a main
-   (produzione).
+1. Tutto il codice dell'ingestion: passi, comandi, file di regole (per esempio regole.json),
+   configurazione, stato.yaml e le decisioni (D-...), test, notebook o script per SageMaker.
+2. In app_cycle_validation_v2: docs/DOCUMENTAZIONE.md, solo la sezione 10 «La conoscenza»
+   (come la v2 legge l'indice), e docs/MEMORIA.md, sezione 10 «Da correggere nell'indice».
+   Servono per confrontare: la guida deve dire la stessa cosa del codice dell'ingestion.
 
-COSA SCRIVERE (in italiano molto semplice, frasi corte, termini tecnici spiegati la prima volta)
-Parte A - Errori: ogni punto di DOCUMENTAZIONE.md che il codice smentisce. Per ognuno: sezione,
-  cosa dice il documento, cosa fa davvero il codice (file e funzione), il testo corretto.
-Parte B - Cosa manca: ogni cosa che il codice fa e il documento non dice (regole, soglie,
-  valori predefiniti, rami d'errore, tentativi, tempi massimi, cache, permessi, variabili
-  d'ambiente, formati). Per ognuna: in quale sezione va e il testo da aggiungere.
-Parte C - L'ingestion, dall'inizio alla fine: da dove arrivano i documenti (cartelle S3 solo
-  come forma, per esempio <bucket>/.../landing_area/), quali tipi di documento, come si
-  leggono i PDF, come si trovano task, targhe, schede, recommendation DR, come si scrive
-  ogni file pubblicato (manifest.json, tasks.json, machine_tags.json, process_sheets.json,
-  dr_recommendations.json, uncertainty.json, catalog.json di EJ200, current.json), come si
-  lancia, quanto costa, quanto dura, cosa fa se un file non si legge, come si aggiunge un
-  manuale, come si ripubblica, i limiti noti. Con un diagramma a blocchi in testo (frecce ->).
-Parte D - Il giro completo: dall'utente che carica un PDF nel frontend fino al risultato a
-  schermo, passando per il servizio, la conoscenza, Redshift, Bedrock. Con un diagramma in
-  testo. Dove sta ogni pezzo in AWS (solo il tipo di risorsa e la regione, mai nomi veri).
-Parte E - Cose implicite o nascoste: comportamenti che una persona non si aspetta (valori
-  scritti nel codice, condizioni che saltano un controllo, differenze tra QA e produzione,
-  differenze tra v1 e v2, cose che dipendono dall'ordine dei file).
-Parte F - Domande aperte: quello che non riesci a capire dal codice e va chiesto a una persona.
+COSA SCRIVERE (in italiano molto semplice, frasi corte, ogni termine tecnico spiegato la prima
+volta che compare)
+Parte 1 - In breve: a cosa serve l'ingestion, cosa entra, cosa esce, chi la lancia e quando.
+  Un diagramma a blocchi in testo (frecce ->) dal documento caricato su S3 all'indice
+  pubblicato e letto dalla v2.
+Parte 2 - I documenti in ingresso: da dove arrivano (cartelle S3 solo come forma, per esempio
+  <bucket>/.../landing_area/), quali tipi ci sono, come si decide il tipo (cartella o
+  contenuto), civili ed EJ200, cosa si scarta e perché.
+Parte 3 - I passi, uno per uno, nell'ordine in cui girano. Per ognuno: cosa fa, in quale file e
+  funzione, cosa riceve, cosa produce, le regole e le soglie, cosa succede se fallisce.
+  Dentro: come si leggono i PDF (testo, tabelle, pagine, codifica dei caratteri), come si
+  trovano i task e dove iniziano e finiscono, le targhe e la loro funzione, le schede di
+  processo (edizione, trattamento, famiglie di motore), le recommendation DR, i riferimenti
+  tra documenti, le voci incerte, il catalogo EJ200.
+Parte 4 - L'indice pubblicato, file per file: manifest.json, documents/*.md, tasks.json,
+  machine_tags.json, process_sheets.json, dr_recommendations.json, uncertainty.json,
+  aliases.json se c'è, catalog.json di EJ200, current.json e le versioni. Per ogni file: ogni
+  campo, il tipo, da dove viene il valore, un esempio con valori inventati ma con la forma
+  vera. Come si pubblica una versione nuova, come si torna a una vecchia, quando la
+  pubblicazione si ferma (per esempio se i documenti scendono troppo).
+Parte 5 - Come si usa: come si lancia (SageMaker o altro), i comandi con le opzioni, quanto
+  costa, quanto dura, come si aggiunge un manuale, come si ripubblica un documento solo, come
+  si controlla l'indice prima di pubblicarlo, le variabili d'ambiente e i permessi che servono.
+Parte 6 - Differenze con la sezione 10 di DOCUMENTAZIONE.md: ogni punto in cui quel documento
+  dice una cosa diversa dal codice dell'ingestion (cosa dice, cosa fa il codice, file e
+  funzione, il testo corretto), e cosa la v2 si aspetta e l'ingestion non dà.
+Parte 7 - Cose implicite o nascoste: comportamenti che una persona non si aspetta (valori
+  scritti nel codice, ordine dei file, casi che saltano un passo, differenze tra civili ed
+  EJ200, tra QA e produzione). Poi i limiti noti e i problemi già visti, compresi quelli
+  della sezione 10 di MEMORIA.md: per ognuno, se il codice di oggi li ha già corretti.
+Parte 8 - Domande aperte: quello che non si capisce dal codice e va chiesto a una persona.
 
 REGOLE SUI DATI (obbligatorie: il testo finisce in un repository pubblico)
 Mai scrivere: nomi di bucket, account AWS, ARN, host, nomi o valori di secret, nomi utente,
 matricole, nomi di persone, nome dell'azienda o del repository aziendale, codici veri di
-manuali (chiamali M1, M2...), numeri DR, serial number, part number, codici di ciclo, contenuti
-o codici EJ200. Al loro posto usa segnaposto: <bucket>, <secret di ambiente>, M1, SN-0001.
-Gli esempi di file con valori inventati, la forma deve essere quella vera.
+manuali (chiamali M1, M2...), numeri DR, serial number, part number, codici di ciclo, codici di
+schede o targhe vere, contenuti o codici EJ200. Al loro posto usa segnaposto: <bucket>,
+<secret di ambiente>, M1, SN-0001, SCHEDA-001, A 0100. Gli esempi con valori inventati, la
+forma deve essere quella vera.
 
 FORMATO DELLA RISPOSTA
 Markdown, dentro un unico blocco di codice, così si copia tutto insieme. Se è troppo lungo,
@@ -442,7 +454,8 @@ dividi in parti («Parte 1 di N») e aspetta che io scriva «continua».
 
 **Mandami:** il testo della risposta (copiato e incollato, non in foto: è lungo). **Prima di
 mandarlo, controlla** che non ci siano nomi veri (bucket, persone, codici): se ce ne sono,
-cancellali. Claude aggiorna `DOCUMENTAZIONE.md` e la guida allo studio.
+cancellali. Claude lo mette in `DOCUMENTAZIONE.md`, sezione 10; la guida allo studio si rifà
+quando la chiedi.
 
 ---
 
