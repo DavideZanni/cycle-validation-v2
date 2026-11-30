@@ -23,6 +23,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import Report
+from cycle_validation.report.messages import message
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -36,21 +37,22 @@ _SEVERITY = {Verdict.ERRATO: 0, Verdict.WARNING: 1, Verdict.CORRETTO: 2, Verdict
 
 
 def feedback_text(result: CheckResult | None) -> str:
-    """Traduce un esito tipizzato nelle stringhe a prefisso del sistema attuale."""
+    """Traduce un esito tipizzato nelle stringhe a prefisso del sistema attuale, con il
+    messaggio corto (`messages.message`): il testo intero resta nel report."""
     if result is None or result.reason in _PLAIN_NA:
         return "N/A"
     match result.verdict:
         case Verdict.CORRETTO:
             return "No errors found."
         case Verdict.ERRATO:
-            return f"Error found: {result.rationale}"
+            return f"Error found: {message(result)}"
         case Verdict.WARNING:
             # H15: «Warning:» resta all'inizio, come lo legge il frontend; il tipo subito dopo
             if warning_kind(result.reason) is WarningKind.NON_CONTROLLABILE:
-                return f"Warning: [non controllabile] {result.rationale}"
-            return f"Warning: [da guardare] {result.rationale}"
+                return f"Warning: [non controllabile] {message(result)}"
+            return f"Warning: [da guardare] {message(result)}"
         case Verdict.NON_APPLICABILE:
-            return f"N/A - {result.rationale}"
+            return f"N/A - {message(result)}"
 
 
 def _merged(first: CheckResult, second: CheckResult | None) -> str:

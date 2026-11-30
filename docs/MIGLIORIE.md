@@ -100,6 +100,7 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | MG86 | Date e limiti ripetuti | trovati dal banco | |
 | MG87 | Falsi OK sulle copie cieche | regole finali `limite_contro_citazione` (spenta: non scatta) e MG87b `parola_limite_contro_citazione` (nella base) | falsi OK 0,7 → 0,3 a prova, 0 nella prova di controllo |
 | MG96 | Spiegazione pulita | la spiegazione del modello senza pezzi della chiamata allo strumento né percorsi interi (con la cartella dell'utente); le citazioni scritte lì si recuperano | trovata nella prova dal frontend su c5ff3cd6 005 |
+| MG97 | Messaggi corti nel frontend | titolo per motivo, una frase di perché (prima frase utile del modello, max 220 caratteri), la riga del manuale negli ERRATO, a capo tra le parti; testo intero solo nel report | chiesto dall'utente dopo la prova dal frontend |
 | MG92 | Copie cieche EJ200 | `prova-ej200 --copie-cieche`: numero del manuale, «non» tolto, limite invertito | 7 copie: 6 trovate, 1 da guardare, 0 sfuggite (poche: servono più stampe) |
 
 ## Scartate

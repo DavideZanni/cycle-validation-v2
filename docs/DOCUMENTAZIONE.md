@@ -741,10 +741,24 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 | Esito | Testo | Bollino |
 |---|---|---|
 | CORRETTO | `No errors found.` | OK verde |
-| ERRATO | `Error found: <motivo>` | Error rosso |
-| WARNING | `Warning: [da guardare] …` o `Warning: [non controllabile] …` | Warning giallo |
+| ERRATO | `Error found: <messaggio>` | Error rosso |
+| WARNING | `Warning: [da guardare] <messaggio>` o `Warning: [non controllabile] <messaggio>` | Warning giallo |
 | N/A per campo assente o blocco DR | `N/A` | grigio |
-| altro N/A | `N/A - <motivo>` | Info azzurro |
+| altro N/A | `N/A - <messaggio>` | Info azzurro |
+
+**Il messaggio** (`report/messages.py`) è corto, in italiano, e ha al massimo tre righe:
+
+1. un **titolo** che dice cosa è successo, uno per motivo (`HEADLINES`: «Il manuale dice
+   altro.», «Manca la scheda di processo.», «Il manuale non basta per decidere: controllare a
+   mano.»…);
+2. **il perché**, in una frase di al massimo 220 caratteri. Dal codice è il suo testo, senza
+   attacchi ripetuti («Controllo non eseguito:», «Scheda mancante:»). Dal modello è la prima
+   frase che dice cosa ha trovato: quelle su come ha lavorato («Ho confrontato…») si saltano;
+3. per gli ERRATO con la frase del manuale, **la prova**: `Manuale <documento>, riga N: «…»`.
+
+Le righe sono separate da un a capo: se il frontend non lo mostra, diventa uno spazio. Errori
+tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
+`report.json` e `report.md`.
 
 Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se ci sono ERRATO
 o `_pipeline_errors`; altrimenti «Validation Passed», anche con dei Warning.

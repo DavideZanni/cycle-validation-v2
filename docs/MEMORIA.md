@@ -33,7 +33,7 @@ A3 e A1, 27-11). **30-11, frontend, prova 1, c5ff3cd6:** «Completed with Errors
 operazioni N/A «Niente da confrontare» o WARNING non controllabili. Visti due difetti: la
 spiegazione della 005 conteneva pezzi della risposta del modello e il percorso del file con la
 cartella dell'utente (corretto, MG96: rifatta alle 15:28, spiegazione pulita, stesso risultato); 3 «Scheda mancante» in più (005 riga NOTE, 040, 065 per
-«coatings» in una nota: MG95).
+«coatings» in una nota: MG95). Poi, su richiesta dell'utente, messaggi corti nel frontend (MG97: titolo, perché, prova; italiano; a capo da verificare nella cella e nel CSV).
 
 **Da fare, in ordine:**
 
