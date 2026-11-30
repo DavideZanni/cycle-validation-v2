@@ -41,6 +41,19 @@ tutte gli stessi errori di `quasi_finale` (42 su 45, 31 su 31) con 0 falsi error
 grande, contro 0,0114 $ e 20 s, 0,0188 $ e 30 s) e la regola MG83. Scartata `testo_comune`
 (MG59, nessun risparmio rispetto a `diretta`); MG48 resta spenta (nessuna differenza).
 
+**29-11, EJ200 sul PC (passo 4q):** `prova-ej200` gira dall'inizio alla fine sulle 3 stampe
+finte con la conoscenza QA (47 documenti): 0 errati, 0,025 $. Dalle prove: MG88 (EJ200 dal
+frontend in locale senza tracce), MG89 (codici SP.ORIG.), MG90 (errori noti EJ200), MG91
+(codice quasi uguale), MG92 (copie cieche EJ200: scritta e provata la sera, 6 trovate su 7, 1
+da guardare, 0 sfuggite), MG93 (civili «solo italiano»). Di notte MG94 (giro di miglioramento
+automatico, idea da Harness²), per dopo.
+
+**30-11, a che punto sono le «prossime» qui sotto:** 1, 2 e 3 fatte il 28-11; 4 (MG42) in
+parte: EJ200 gira e le copie cieche la misurano, ma per chiuderla servono l'elenco degli errori
+messi apposta (MG90) e le fonti che mancano su S3. Le prossime adesso: MG90 appena arriva
+l'elenco; poi, quando decide l'utente, MG93 e MG57 (misure in più, senza dati segreti), MG73
+con la grande ingestion, MG88 prima di accendere EJ200 dal frontend in locale.
+
 **Prossime, in ordine (28-11):** solo quelle che si possono fare davvero e che migliorano
 qualcosa di misurabile. L'ingestion si fa più avanti, quando l'utente ha tempo; la conoscenza
 prima di pubblicarla per ora la controlla l'utente a mano.
@@ -113,7 +126,7 @@ introduce).
 | MG39 | Codici e 2900 documenti | cache dei codici per documento; misura `eval scala` | ✅ | 4 | N5 |
 | MG40 | Scheda coerente | scheda di un altro motore o materiale, task della scheda inesistente: ERRATO (campagna 4e: +4 stabili sul piccolo, +5 sul grande) | ✅ | 5 | H18 |
 | MG41 | Regola «almeno N» | «almeno 4» contro «più di 4» non è un errore (toglie gli ultimi 2 falsi errori) | ✅ | 5 | N1, N2 |
-| MG42 | EJ200 sul PC | `prova-ej200`: conoscenza da S3, niente tracce sul PC | 🔶 | 5 | N4 |
+| MG42 | EJ200 sul PC | `prova-ej200`: conoscenza da S3, niente tracce sul PC. 29-11: 3 stampe finte su 3 validate con la conoscenza QA, 0 errati; copie cieche 6 trovate su 7 (MG92). Per chiuderla: l'elenco degli errori messi apposta (MG90) e le fonti che mancano su S3 | 🔶 | 5 | N4 |
 | MG43 | Domanda P13 | 8d3c673c 070 errore vero (targa); 8d3c673c 060 e b1261d11 060 falsi errori del codice, tolti da MG78 | ✅ | 5 | N3 |
 | MG44 | EJ200 rotta non ferma il civile | una conoscenza EJ200 non valida spegne solo EJ200, MOS e DR partono; si riprova alla richiesta dopo | ✅ | 5 | B7 |
 | MG45 | Fuori tema più prudente | mai N/A se la descrizione ha un limite o una negazione: WARNING e seconda ricerca (tocca il modello: si misura con la campagna) | 🔶 | 4 | F3 |

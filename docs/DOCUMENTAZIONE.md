@@ -4,7 +4,7 @@ Questo file spiega **tutto il progetto**: a cosa serve, come è fatto, come funz
 dove sta il codice, come si prova e come si pubblica. È scritto per chi lo legge la prima
 volta e per chi deve ritrovare un dettaglio.
 
-Ultimo aggiornamento: 27-11-2026. Claude lo aggiorna quando cambia il funzionamento del
+Ultimo aggiornamento: 30-11-2026. Claude lo aggiorna quando cambia il funzionamento del
 programma: regole, controlli, comandi, impostazioni.
 
 Gli altri documenti in `docs/`:
@@ -16,6 +16,8 @@ Gli altri documenti in `docs/`:
 | `MEMORIA.md` | la storia: cosa si è visto, i problemi già risolti, le decisioni prese |
 | `MIGLIORIE.md` | tutte le migliorie, provate e da fare, in una tabella (sigle MG01…) |
 | `CONFRONTO_V1_14_CICLI.md` | i risultati della v1 sui 14 cicli con errori noti e il testo originale delle stampe (dati veri: vedi sotto) |
+| `V1_CONTRO_V2.md` | v1 contro v2 aspetto per aspetto ed errore per errore, e i cancelli per QA, EJ200 e produzione |
+| `GUIDA_STUDIO.pdf` | la guida allo studio (ingestion e validazione), con i diagrammi |
 
 Il repository è pubblico: qui ci sono **solo valori inventati**. Unica eccezione:
 `CONFRONTO_V1_14_CICLI.md`, con i codici veri, che il responsabile dell'utente ha permesso di
@@ -1687,7 +1689,7 @@ src/cycle_validation/
 ├── report/                     report.json, report.md, payload, lista dei manuali
 ├── services/                   macchine attive, Redshift
 ├── api/                        servizio FastAPI, accesso, sessioni e feedback su S3
-├── evaluation/                 esperimenti, prove, copie cieche, fotografie
+├── evaluation/                 esperimenti, prove, copie cieche (anche EJ200), fotografie, prova EJ200 sul PC
 └── testing/                    PDF sintetici per i test
 ```
 
@@ -1750,8 +1752,10 @@ in 10-20 secondi; la concordanza del golden set; `1 passed`. Se **tutte** le ope
   WARNING `FONTE_ASSENTE`, ed è giusto;
 - sul PC le macchine attive non si leggono: le targhe escono N/A `CONTROLLO_SPENTO` (dal 27-11;
   prima WARNING e il ciclo `parziale`);
-- EJ200 non è mai stato provato con i servizi veri: si prova sul PC con `prova-ej200` (dal
-  27-11), poi in QA;
+- EJ200 non è ancora provato in QA. Sul PC, con `prova-ej200` e la conoscenza QA (29-11): 3
+  stampe finte su 3 validate, 0 errati, copie cieche 6 trovate su 7 (MG92). Mancano su S3 alcune
+  fonti citate (le righe escono «non controllabile») e l'elenco degli errori messi apposta nelle
+  stampe, per misurare trovati e mancati con `--attesi`;
 - il modello non risponde sempre uguale sullo stesso testo: per questo c'è la conferma degli
   ERRATO e le prove si ripetono almeno 2 volte.
 

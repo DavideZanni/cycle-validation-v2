@@ -87,54 +87,33 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | | Tappa | Stato |
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
-| ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; da misurare quando ci sono gli errori e le fonti |
-| 👉 | 4b · Prove a mano dal frontend (sezione 4); EJ200 con le copie cieche fatta il 29-11 sera | 30-11 mattina |
+| ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; copie cieche (MG92) 6 trovate su 7, 1 da guardare, 0 sfuggite |
+| 👉 | 4b · Prove a mano dal frontend, MOS e DR (sezione 4) | oggi, 30-11 |
+| ⬜ | 4c · EJ200 misurata con gli errori noti (`--attesi`) | quando hai l'elenco degli errori delle stampe |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
 ---
 
-**👉 Domani mattina (30-11)**
+**👉 Oggi (30-11)**
 
-1. **Aggiornare** (2.1).
-2. **Prove dal frontend in locale, MOS e DR** (sezione 4, in ordine). EJ200 dal frontend in
-   locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
-3. ✅ **EJ200 con le copie cieche (MG92)**: fatta il 29-11 sera (21:19). Prova vera uguale a
-   prima (0 errati); copie cieche: 7 fatte, 6 trovate, 1 da guardare, 0 sfuggite; 0,015 $.
-   Con l'elenco degli errori messi apposta nelle stampe Claude prepara anche `--attesi`.
-
-**✅ Passo 4q · EJ200: i manuali, l'ingestion, la prova** (fatto il 29-11)
-
-Fatto: ricerca in `raw` e copia nel campione QA (28-11: 2 fonti trovate su 6, copiati 3 file
-RDR, campione RDR 23 · RN 20 · RI 6); decisione D-140 in `stato.yaml` (29-11). Mancano su S3:
-l'EF citato da due stampe, una RN, e per fbd143b3 la **issue citata** dell'RDR (ci sono solo
-2 file di altre issue).
-
-1. **Aggiornare** (2.1).
+1. **Aggiornare** (2.1): prende i documenti aggiornati del 29-11 notte e del 30-11.
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Ricerca in tutta `Manufacturing AI/`**: fatta il 29-11 (19:58). I file utili sono **già
-   tutti nel campione QA**: per 6e57f7ae l'RDR con la issue giusta, per fbd143b3 le 2 issue
-   che ci sono. La issue citata da fbd143b3 **non c'è da nessuna parte** (oltre a `raw` e al
-   campione, solo una cartella `exports` con le stesse 2 issue); EF, RN e «EJ-Z999» nemmeno.
-   Niente da copiare.
-3. **Ingestion militare QA da SageMaker**: fatta il 29-11 (20:25). Giro completo, versione
-   nuova pubblicata (non `drop_blocked`): 49 file letti, 45 uguali a prima, le 3 RDR nuove
-   lette, 1 duplicato; nell'indice **47 documenti** (prima 44); 0,03 $.
-4. **La diagnosi**: fatta il 29-11 (20:31). Conoscenza nuova letta (46 pubblicazioni, 47
-   issue); le 3 stampe si leggono tutte (13, 10 e 26 operazioni). Trovata solo l'RDR di
-   6e57f7ae. fbd143b3: l'RDR c'è, ma solo in altre issue. 48474272: EF e RN **simili** a voci
-   del catalogo (un carattere diverso): errore messo apposta o codice diverso? Da chiedere.
-5. **La prova vera**: fatta il 29-11 (20:36). 3 stampe validate su 3: 11 corretti, **0
-   errati**, 2 da guardare, 24 non controllabili; 0,025 $. 48474272 non controllata (mancano
-   tutte e 3 le sue fonti).
+2. **Prove dal frontend in locale, MOS e DR** (sezione 4, le 6 prove in ordine). EJ200 dal
+   frontend in locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
+   - **Deve uscire:** quello che dice ogni prova della sezione 4.
+   - **Mandami:** quello che dice la sezione 4 (foto dell'intestazione dei risultati di ogni
+     prova, il tempo della prova 2 a parole).
+
+**⬜ Passo 4c · EJ200 con gli errori noti** (quando hai le risposte)
 
 **Da chiedere a chi ti ha dato le stampe:** l'EF che manca (6e57f7ae e 48474272), per
 48474272 se l'EF e la RN hanno un carattere sbagliato apposta (sono «simili» a voci del
 catalogo), dove si trovano i codici `SP.ORIG.` (nell'RDR non ci sono), e gli errori messi
-apposta nelle 3 stampe. Gli errori
-scrivimeli a parole (impronta, numero di operazione, che cosa è cambiato, senza codici): ne
-faccio `eval/errori-ej200.yaml` e la prova dice anche trovati, mancati e falsi OK.
+apposta nelle 3 stampe. Gli errori scrivimeli a parole (impronta, numero di operazione, che
+cosa è cambiato, senza codici): ne faccio `eval/errori-ej200.yaml` (MG90) e il blocco della
+prova con `--attesi`, che dice anche trovati, mancati e falsi OK.
 
 ---
 

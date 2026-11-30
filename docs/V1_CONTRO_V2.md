@@ -4,11 +4,12 @@ Numeri: v1 da `CONFRONTO_V1_14_CICLI.md`; v2 dalla campagna del 28-11 (passo 4j:
 `lingue_insieme`, 3 prove sul piccolo e 3 sul grande, contro `quasi_finale` del passo 4h), dalla
 prova di controllo della versione finale (passo 4m, una prova per insieme), da
 `eval rigioca` per le regole MG83 e MG87b (passi 4k e 4m) e dalla prova senza modello del 27-11 notte
-(solo i controlli del codice: quello che trovano lo trovano sempre). La v1 ha documenti che la v2 non ha ancora: per ogni errore mancato si dice se
+(solo i controlli del codice: quello che trovano lo trovano sempre); EJ200 da `prova-ej200`
+sul PC del 29-11 (3 stampe finte, conoscenza QA, copie cieche MG92). La v1 ha documenti che la v2 non ha ancora: per ogni errore mancato si dice se
 manca il **documento** o il **controllo**. Claude aggiorna il file dopo ogni campagna.
 
-✅ v2 meglio · ❌ v2 peggio · ➖ pari · 🔶 in prova (atteso con le migliorie del 27-11 notte, da
-misurare al passo 4h) · ⬜ non misurato
+✅ v2 meglio · ❌ v2 peggio · ➖ pari · 🔶 in prova (misurato, ma su un campione troppo piccolo per
+decidere) · ⬜ non misurato
 
 ## 1. Pronti per il passo dopo?
 
@@ -40,6 +41,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 |:-:|---|---|---|
 | ❌ | Cancello A | tutto ✅ | no |
 | ❌ | `prova-ej200`: stampe validate | tutte | 29-11 (conoscenza QA con 47 documenti): 3 su 3 lette e validate; 11 corretti, 0 errati, 2 da guardare, 24 non controllabili, 0,025 $. fbd143b3 e 6e57f7ae controllate contro la loro RDR; 48474272 non controllata (le 3 fonti mancano). Errori messi apposta: elenco da avere |
+| 🔶 | `prova-ej200`: copie cieche EJ200 (MG92) | 0 sfuggite su almeno 30 copie | 29-11 21:19: 7 copie (numero del manuale 1, negazione 3, limite invertito 3): 6 ERRATO, 1 da guardare, **0 sfuggite**, 0,015 $. Poche copie: servono più stampe |
 | ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì (28-11, 2 prove sul PC) |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
 | ✅ | EJ200 rotta non ferma MOS e DR (MG44) | sì | sì (test) |

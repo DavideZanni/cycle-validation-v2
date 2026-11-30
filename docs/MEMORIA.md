@@ -4,7 +4,7 @@ Qui c'è tutto quello che sappiamo già: com'è il PC aziendale, cosa si può fa
 v2, il frontend, i problemi già visti e le decisioni prese. Serve a non rifare le stesse analisi.
 
 **Claude la legge prima di ogni lavoro sulle prove e la aggiorna quando impara qualcosa di
-nuovo.** Ultimo aggiornamento: 29-11-2026.
+nuovo.** Ultimo aggiornamento: 30-11-2026.
 
 Il repository è pubblico: qui non ci sono mai valori veri (bucket, account, host, matricola,
 codici di manuali, numeri DR, serial number, part number, codici dei cicli, contenuti EJ200).
@@ -19,6 +19,8 @@ Gli altri documenti:
 | `docs/MEMORIA.md` | questo file |
 | `docs/MIGLIORIE.md` | cosa migliorare, in che ordine, e il registro delle prove fatte |
 | `docs/CONFRONTO_V1_14_CICLI.md` | la v1 sui 14 cicli con errori noti (in QA) e il testo originale delle stampe: **con i codici veri**, permesso dal responsabile (27-11) |
+| `docs/V1_CONTRO_V2.md` | v1 contro v2 aspetto per aspetto ed errore per errore, e i cancelli (chiesto dall'utente il 27-11) |
+| `docs/GUIDA_STUDIO.pdf` | la guida allo studio in PDF (chiesta dall'utente il 28-11) |
 
 ---
 
@@ -68,12 +70,15 @@ sezione 1 di `COPILOT.md`):
 | 7e23 | EJ200: diagnosi delle fonti (0 $), errori noti delle 3 stampe, poi prova con `--attesi` | COPILOT passo 4o | ✅ 28-11 15:10: le fonti delle 2 stampe lette non sono nel catalogo in nessuna lettura; la terza si ferma a pagina 9 |
 | 7e24 | EJ200: diagnosi con «simili» e la pagina dove il parser si ferma | COPILOT passo 4p | ✅ 28-11 15:25: pubblicazioni mancanti; parser corretto (titolo `* … *`) |
 | 7e25 | EJ200: manuali cercati e copiati su S3 con `ej200-manuali`, ingestion, diagnosi, prova vera | COPILOT passo 4q | ✅ 29-11 20:36: 3 stampe su 3 validate, 0 errati, 11 corretti, 2 da guardare, 24 non controllabili, 0,025 $; mancano 3 fonti e l'elenco degli errori |
-| 7e26 | Prove a mano dal frontend in locale (MOS e DR) e altre prove EJ200 con `prova-ej200` | COPILOT sezione 4 e passo 4q | da fare (30-11 mattina) |
+| 7e26 | Prove a mano dal frontend in locale (MOS e DR) e altre prove EJ200 con `prova-ej200` | COPILOT sezione 4 e passo 4q | EJ200 ✅ 29-11 21:19 (anticipata alla sera, vedi 7e27); frontend da fare il 30-11 (vedi 7e28) |
+| 7e27 | Claude: MG92, copie cieche EJ200 in `prova-ej200`; prova con `--copie-cieche 20 --seme 1` | Claude, poi COPILOT | ✅ 29-11 21:19: 0 errati; 7 copie, 6 trovate, 1 da guardare, 0 sfuggite, 0,015 $ |
+| 7e28 | Aggiornare, poi le 6 prove a mano dal frontend in locale, MOS e DR | COPILOT 2.1 e sezione 4 | 👉 30-11 |
+| 7e29 | EJ200 con gli errori noti (`--attesi`, MG90), quando arriva l'elenco degli errori delle stampe | COPILOT passo 4c | da fare |
 | 7e3 | Claude: comando `prova-ej200` (EJ200 sul PC senza tracce), misura con 2900 documenti (`eval scala`), cache dei codici, file `docs/V1_CONTRO_V2.md` | Claude | ✅ 27-11 notte |
 | 7e4 | Ingestion EJ200 e prova EJ200 sul PC | COPILOT passo 4f | ✅ 29-11 (vedi 7e25) |
-| 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | dopo 7d |
-| 8 | Le altre prove dal frontend della v2, dopo la campagna (due cicli «con errori», il più lungo con il tempo, DR con e senza serial, file sbagliato, storico, CSV) | COPILOT 4 | A3 e A1 fatte il 27-11 |
-| 9 | Prompt della documentazione completa (quando c'è tempo) | COPILOT 6.3 | da fare |
+| 7e | Claude: tabella finale v1 contro v2, cosa deve fare la v2 (sezione 0, sotto), pagina per la presentazione | Claude | tabella ✅ (`V1_CONTRO_V2.md`, dal 27-11, aggiornata a ogni prova); pagina per la presentazione da fare |
+| 8 | Le altre prove dal frontend della v2, dopo la campagna (due cicli «con errori», il più lungo con il tempo, DR con e senza serial, file sbagliato, storico, CSV) | COPILOT 4 | A3 e A1 fatte il 27-11; le altre il 30-11 (7e28) |
+| 9 | Prompt della documentazione completa (quando c'è tempo) | COPILOT 6.2 | da fare |
 
 **Le tre pipeline, a che punto sono (29-11 sera, chiesto dall'utente).** Sono la stessa
 pipeline con tre profili (MOS, DR, EJ200): cambia la conoscenza e qualche regola.
@@ -2119,6 +2124,16 @@ Le risposte già date. Le domande ancora aperte sono in `COPILOT.md` (sezione 6.
   suoi benchmark e decide senza la risposta giusta, mentre noi abbiamo errori noti e copie
   cieche. Lo stesso giro lo facciamo già a mano (varianti, `eval campagna`, `eval rigioca`,
   MEMORIA e MIGLIORIE). L'idea di farlo automatico è MG94, per dopo.
+- **30-11, documenti aggiornati (chiesto dall'utente: «aggiorna tutti i .md nella cartella
+  docs»).** Niente codice cambiato. `COPILOT.md`: tolto il passo 4q (fatto: la storia è nelle
+  note del 29-11 qui sopra), «Domani mattina» diventa «Oggi (30-11)» (Aggiornare, poi le 6
+  prove dal frontend), nuova tappa 4c per EJ200 con gli errori noti, con le domande per chi ha
+  dato le stampe. `MIGLIORIE.md`: riassunto del 29-11 (MG88-MG94) e a che punto sono le
+  «prossime»; MG42 con i risultati del 29-11. `V1_CONTRO_V2.md`: riga delle copie cieche EJ200
+  nel cancello B (🔶: 0 sfuggite ma solo 7 copie). `DOCUMENTAZIONE.md`: data, i due file che
+  mancavano nell'elenco, il limite noto su EJ200. Qui: sezione 0 (7e26-7e29) e registro degli
+  esperimenti (sezione 16) con il 28-11 e EJ200, che mancavano. `GUIDA_STUDIO.pdf` non rifatta:
+  non dice ancora MG92.
 
 ## 13. Da correggere nell'indice (knowledge-index)
 
@@ -2527,3 +2542,26 @@ Le 2 ERRATO da verificare della P13 (8d3c673c 060, b1261d11 060) spariscono (MG7
 (0 su 3 in tutte le varianti, come previsto): 04ecaabe 030, 2d724fba 030, 5ff17062 040, c5ff3cd6
 030, f355dc3c 040. Prossimo: report rifatto (passo 4i), poi MG83 (meno avvisi, soprattutto sul
 grande) e MG87 (i falsi OK delle copie cieche).
+
+**Campagna 4j (28-11, 17 prove, 4,01 $): `diretta`, `testo_comune`, `lingue_insieme` contro
+`quasi_finale`.** Decisione: **nella base `lingue_insieme`** (MG54, MG56, MG55); scartata
+`testo_comune` (MG59). Numeri: tutte trovano gli stessi errori (42 su 45, 31 su 31), 0 falsi
+errori; `lingue_insieme` 0,0064 $ e 10 s a ciclo sul piccolo, 0,0098 $ e 13 s sul grande (prima
+0,0114 $ e 20 s, 0,0188 $ e 30 s). Considerazioni: la chiamata diretta toglie l'avvio di Claude
+Code per ogni sessione; mandare il testo comune una volta sola non risparmia rispetto a
+`diretta`.
+
+**Regole finali rigiocate (28-11, `eval rigioca`, 0 $).** MG83 `fonte_assente_una_volta`:
+grande 8,9 → 5,3 WARNING per ciclo, stessi errori, 0 falsi OK in più: **nella base**. MG87
+`limite_contro_citazione`: non scatta, nessun danno. MG87b `parola_limite_contro_citazione`:
+piccolo falsi OK 0,7 → 0,3 a prova, 0 falsi errori: **nella base** (decisione di Claude: stesse
+risposte del modello, la differenza non è rumore). Prova di controllo (14:30, 0,43 $): falsi OK
+1 → 0, errori 42 → 43, 0 falsi errori. **Esperimenti civili chiusi.**
+
+**EJ200 sul PC (29-11, `prova-ej200`, 3 stampe finte, conoscenza QA di 47 documenti).** Prova
+vera (20:36): 3 su 3 validate, 11 corretti, **0 errati**, 2 da guardare, 24 non controllabili,
+0,025 $; 48474272 non controllata (fonti assenti). Copie cieche MG92 (21:19, seme 1): 11
+operazioni con la descrizione CORRETTO, 7 copie, **6 trovate, 1 da guardare, 0 sfuggite**,
+0,015 $. Decisione: nessuna (non c'è niente da scegliere); resta 🔶 MG42. Considerazioni: prima
+misura buona ma su poche copie; per misurare davvero servono l'elenco degli errori delle stampe
+(MG90) e le fonti che mancano su S3.
