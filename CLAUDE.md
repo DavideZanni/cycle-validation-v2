@@ -1,9 +1,11 @@
 # Istruzioni per Claude
 
-Prima di lavorare con l'utente sulle prove aziendali leggi `docs/MEMORIA.md`: è la memoria del
-progetto (chi fa cosa, PC aziendale, Copilot, pipeline, frontend, stato delle prove, problemi
-già visti, decisioni prese). Prima di analizzare un problema guarda lì se è già risolto; quando
-impari qualcosa di nuovo, aggiungilo lì. Le regole che non si discutono:
+Prima di lavorare con l'utente sulle prove aziendali leggi `docs/MEMORIA.md`: i fatti da sapere
+(dove siamo, PC aziendale, Copilot, servizi, frontend, EJ200, problemi già visti, decisioni
+prese). Prima di analizzare un problema guarda lì se è già risolto; quando impari qualcosa di
+nuovo che serve ancora, aggiungilo lì in poche righe. La storia giorno per giorno non si scrive
+più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle versioni vecchie di
+`MEMORIA.md`). Le regole che non si discutono:
 
 - Si lavora su `main` del repository personale: niente branch.
 - Claude non ha accesso al PC aziendale: l'utente lancia nel terminale di VS Code (PowerShell 7)
@@ -28,17 +30,21 @@ impari qualcosa di nuovo, aggiungilo lì. Le regole che non si discutono:
 - Prima di ogni commit: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy src`.
 - Si scrive in italiano, in modo molto semplice. In `docs/` restano quattro file:
-  `DOCUMENTAZIONE.md` (com'è fatto e come funziona tutto il progetto, anche installare,
-  configurare e avviare il servizio), `COPILOT.md` (lavoro sul PC e domande aperte),
-  `MEMORIA.md` (la storia: non si toglie niente), `MIGLIORIE.md`. Niente file
+  `DOCUMENTAZIONE.md` (com'è fatto e come funziona oggi tutto il progetto, anche installare,
+  configurare e avviare il servizio; niente date né storia), `COPILOT.md` (lavoro sul PC e
+  domande aperte), `MEMORIA.md` (i fatti da sapere, corta), `MIGLIORIE.md` (una riga per
+  miglioria: da fare in ordine, fatte, scartate). Documenti corti, precisi e diretti (deciso
+  dall'utente il 30-11). Niente file
   nuovi in `docs/` senza motivo: si aggiunge a uno di questi. In più c'è
   `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. E
   `V1_CONTRO_V2.md` (chiesto dall'utente il 27-11): v1 contro v2 aspetto per aspetto ed errore
   per errore, solo impronte e numeri di operazione; Claude lo aggiorna dopo ogni campagna.
   E `GUIDA_STUDIO.pdf` (chiesto dall'utente il 28-11): la guida allo studio in PDF, fatta
-  dall'artifact «Guida di studio Cycle Validation»; si rifà quando la guida cambia.
+  dall'artifact «Guida di studio Cycle Validation». È l'unico file che l'utente usa per
+  studiare: deve ripetere tutta `DOCUMENTAZIONE.md` e si rifà (artifact e PDF) ogni volta che
+  la documentazione cambia.
 - Quando cambia come funziona il programma (regole, controlli, comandi, impostazioni, rotte),
-  si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit.
+  si aggiornano `docs/DOCUMENTAZIONE.md` e la guida allo studio nello stesso commit.
 - Regole fisse dell'utente (dettagli in `docs/MEMORIA.md`, sezione 7): mai scrivere (repository,
   documenti, chat) nome utente Windows o matricola, nomi di colleghi, nome dell'azienda o del
   repository aziendale, oltre ai codici veri; i manuali si chiamano M1…M6, le impronte di 8
@@ -50,4 +56,4 @@ impari qualcosa di nuovo, aggiungilo lì. Le regole che non si discutono:
   rimetterlo su **Ask**.
 - Le cose da fare per l'utente si scrivono in ordine, ognuna con il paragrafo di `COPILOT.md`,
   *Deve uscire* e *Mandami*. Lo stato del lavoro e il piano verso la presentazione sono in
-  `docs/MEMORIA.md`, sezione 0.
+  `docs/MEMORIA.md`, sezione 1.

@@ -1,7 +1,6 @@
 # Lavorare sul PC aziendale
 
-Cosa fare sul PC aziendale, un passo alla volta, con i comandi pronti da copiare. Solo quello
-che serve ancora: la storia è in `MEMORIA.md`, come funziona il programma in
+Cosa fare sul PC, un passo alla volta, con i comandi pronti. Come funziona il programma:
 `DOCUMENTAZIONE.md`.
 
 👉 **Cosa fare adesso: [sezione 1](#1-cosa-fare-adesso).**
@@ -10,18 +9,10 @@ che serve ancora: la storia è in `MEMORIA.md`, come funziona il programma in
 |---|---|
 | **Tu** | lanci i blocchi sul PC e mandi a Claude la foto dello schermo |
 | **Claude** | scrive tutto il codice, legge le foto, dice il passo dopo |
-| **Copilot** | sempre in modalità **Ask**: legge i file e lancia i comandi di prova, **non cambia mai il codice** |
+| **Copilot** | sempre in **Ask**: legge e lancia prove, **non cambia mai il codice** |
 
-| Sezione | Cosa c'è |
-|---|---|
-| **0. Prima di iniziare** | parole, come si lancia un blocco, regole, cosa fare se va storto |
-| **1. Cosa fare adesso** | le tappe e i passi |
-| **2. Aggiornare e salvare** | 2.1 Aggiornare il codice · 2.2 Salvare nel repository aziendale |
-| **3. Prove sui cicli civili** | 3.1 Scegliere i cicli veri · 3.2 Una prova a mano · 3.3 Togliere e archiviare le prove |
-| **4. Prove dal frontend** | la v2 dalla pagina web |
-| **5. Dopo una nuova ingestion** | fotografia della conoscenza, lista dei manuali |
-| **6. Le persone** | messaggio per il collega del frontend, prompt per la documentazione completa |
-| **7. QA** | la pubblicazione nell'ambiente di prova |
+Sezioni: 0 prima di iniziare · 1 cosa fare adesso · 2 aggiornare e salvare · 3 prove sui cicli
+civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 le persone · 7 QA.
 
 ---
 
@@ -97,7 +88,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **👉 Oggi (30-11)**
 
-1. **Aggiornare** (2.1): prende i documenti aggiornati del 29-11 notte e del 30-11.
+1. **Aggiornare** (2.1): prende i documenti nuovi.
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
 2. **Prove dal frontend in locale, MOS e DR** (sezione 4, le 6 prove in ordine). EJ200 dal
@@ -205,14 +196,12 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ## 3. Prove sui cicli civili
 
-Servono dopo la grande ingestion (passo 5). Le campagne di prova sono finite il 28-11: come
-funzionano è in `DOCUMENTAZIONE.md`.
+Servono dopo la grande ingestion (passo 5). Come funzionano: `DOCUMENTAZIONE.md` 15.3.
 
 ### 3.1 Scegliere i cicli veri
 
-**Cosa fa:** sceglie i cicli del grande (i cicli noti e tutti i cicli veri civili con almeno l'80%
-delle operazioni confrontabili). **Quando:** fatto il 24-11; di nuovo dopo una nuova ingestion.
-**Costa:** niente. I percorsi restano in `runs\prove-grande\cicli.txt`; a schermo solo impronte.
+**Cosa fa:** sceglie i cicli del grande (i noti e i veri civili con almeno l'80% delle
+operazioni confrontabili). **Quando:** dopo una nuova ingestion. **Costa:** niente. I percorsi restano in `runs\prove-grande\cicli.txt`; a schermo solo impronte.
 
 ```powershell
 $env:UV_PYTHON = "3.14"
@@ -275,8 +264,8 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 
 **Come si avvia:** VS Code → **Run and Debug** → **«CV v2»** → avvia; poi nel browser
 `http://localhost:3000`. **Costa:** qualche centesimo per ciclo. Le targhe escono sempre
-N/A (dal PC il database delle macchine non si raggiunge; prima del 27-11 uscivano WARNING): è
-normale.
+N/A (dal PC il database delle macchine non si raggiunge): è normale. Le righe rosse
+`ECONNREFUSED` nel terminale del frontend (altri progetti spenti) non contano.
 
 Le prove, in ordine:
 
@@ -323,8 +312,8 @@ uv run cycle-validation manuali (Resolve-Path "..\..").Path --conoscenza $v --er
 ```
 
 - **Deve uscire:** `Manuali citati: N; da ingestionare (mancano): M; già dentro ma con task che
-  mancano: K.` e una riga per manuale (`M1: ...`). Il 26-11: M1 con 3 task mancanti, l'SPM con
-  1, M4 e M5 mancano: con i file nuovi devono scendere.
+  mancano: K.` e una riga per manuale (`M1: ...`). Con i file nuovi i numeri devono scendere
+  (prima: M1 con 3 task mancanti, l'SPM con 1, M4 e M5 mancanti).
 - **Mandami:** la foto dello **schermo**. Il file `runs\manuali-da-ingestionare.txt` ha i codici
   veri e i percorsi: serve a te per l'ingestion, **non fotografarlo**.
 
@@ -376,7 +365,7 @@ controlla una stampa). Deve essere completo, corretto e senza parti nascoste: an
 implicite nel codice, i valori predefiniti, i casi limite, cosa succede quando qualcosa non va.
 
 COSA LEGGERE
-1. docs/DOCUMENTAZIONE.md, tutto, poi docs/MEMORIA.md per la storia.
+1. docs/DOCUMENTAZIONE.md, tutto, poi docs/MEMORIA.md per i fatti da sapere.
 2. Il codice della v2: app_cycle_validation_v2/src, config, prompts, tests, Dockerfile.
 3. Il codice dell'ingestion che pubblica la conoscenza su S3 (knowledge-index o la cartella
    che nel workspace la contiene): tutti i passi, i file di regole (per esempio regole.json),

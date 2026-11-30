@@ -1,15 +1,11 @@
 # v1 contro v2
 
-Numeri: v1 da `CONFRONTO_V1_14_CICLI.md`; v2 dalla campagna del 28-11 (passo 4j: la base nuova
-`lingue_insieme`, 3 prove sul piccolo e 3 sul grande, contro `quasi_finale` del passo 4h), dalla
-prova di controllo della versione finale (passo 4m, una prova per insieme), da
-`eval rigioca` per le regole MG83 e MG87b (passi 4k e 4m) e dalla prova senza modello del 27-11 notte
-(solo i controlli del codice: quello che trovano lo trovano sempre); EJ200 da `prova-ej200`
-sul PC del 29-11 (3 stampe finte, conoscenza QA, copie cieche MG92). La v1 ha documenti che la v2 non ha ancora: per ogni errore mancato si dice se
-manca il **documento** o il **controllo**. Claude aggiorna il file dopo ogni campagna.
+Numeri: v1 da `CONFRONTO_V1_14_CICLI.md`; v2 dalla versione finale (campagna e prova di
+controllo sui civili, prova senza modello, `eval rigioca`) e, per EJ200, da `prova-ej200` sul PC
+(3 stampe finte). Per ogni errore mancato si dice se manca il **documento** o il **controllo**.
+Claude aggiorna il file dopo ogni prova.
 
-✅ v2 meglio · ❌ v2 peggio · ➖ pari · 🔶 in prova (misurato, ma su un campione troppo piccolo per
-decidere) · ⬜ non misurato
+✅ v2 meglio · ❌ v2 peggio · ➖ pari · 🔶 misurato su troppo poco · ⬜ non misurato
 
 ## 1. Pronti per il passo dopo?
 
@@ -25,9 +21,9 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | ✅ | Errori stabili, grande | ≥ 60% | 100% (31/31) |
 | ✅ | ERRATO da verificare | 0 | 0 nella campagna, piccolo e grande (e senza modello) |
 | ✅ | Stampe lette | 14/14 | 14/14 |
-| ✅ | Banco di prova: errori messi dal programma sulle 14 stampe, trovati dal codice | ≥ 90% per tipo, 0 falsi allarmi | 290 su 292 (numeri 95%, limiti, massimo/minimo, azioni e DR 100%), 0 falsi allarmi; uguale sul PC con la conoscenza vera, anche con il codice del 28-11 |
+| ✅ | Banco di prova: errori messi dal programma sulle 14 stampe, trovati dal codice | ≥ 90% per tipo, 0 falsi allarmi | 290 su 292 (numeri 95%, limiti, massimo/minimo, azioni e DR 100%), 0 falsi allarmi; uguale sul PC con la conoscenza vera |
 | ✅ | Lettura della stampa contro la v1 | uguale, tranne gli errori noti | operazioni 105 su 105; targhe 104 su 105 e schede 21 su 22: le 2 differenze sono errori noti |
-| ❌ | Falsi OK (errori noti mancati con CORRETTO) | 0 | grande 0; piccolo **0,3 a prova** sulle 3 prove di `lingue_insieme` rigiocate (era 0,7) e **0** nella prova di controllo; sempre la copia cieca con il limite invertito in tutte e due le lingue: MG87b la prende quando la riga citata dice «minimum», non quando la riga citata non ha parole di limite (lì solo il modello) |
+| ❌ | Falsi OK (errori noti mancati con CORRETTO) | 0 | grande 0; piccolo 0,3 a prova (era 0,7), 0 nella prova di controllo. Resta la copia cieca con il limite invertito quando la riga citata non ha parole di limite: solo il modello |
 | ✅ | Costo per ciclo | ≤ 0,05 $ | 0,0064 $ piccolo, 0,0098 $ grande (il più caro 0,022 $); prima 0,011 e 0,019 $ |
 | ✅ | Tempo per ciclo | ≤ 2 min | 10 s piccolo, 13 s grande (il più lento 34 s); prima 20 e 30 s |
 | ✅ | Test | 0 `failed` | 0 |
@@ -40,9 +36,9 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | | Cosa | Soglia | Oggi |
 |:-:|---|---|---|
 | ❌ | Cancello A | tutto ✅ | no |
-| ❌ | `prova-ej200`: stampe validate | tutte | 29-11 (conoscenza QA con 47 documenti): 3 su 3 lette e validate; 11 corretti, 0 errati, 2 da guardare, 24 non controllabili, 0,025 $. fbd143b3 e 6e57f7ae controllate contro la loro RDR; 48474272 non controllata (le 3 fonti mancano). Errori messi apposta: elenco da avere |
-| 🔶 | `prova-ej200`: copie cieche EJ200 (MG92) | 0 sfuggite su almeno 30 copie | 29-11 21:19: 7 copie (numero del manuale 1, negazione 3, limite invertito 3): 6 ERRATO, 1 da guardare, **0 sfuggite**, 0,015 $. Poche copie: servono più stampe |
-| ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì (28-11, 2 prove sul PC) |
+| ❌ | `prova-ej200`: stampe validate | tutte | 3 su 3 validate (conoscenza QA, 47 documenti): 11 corretti, 0 errati, 2 da guardare, 24 non controllabili, 0,025 $; 48474272 non controllata (le sue 3 fonti mancano). Manca l'elenco degli errori |
+| 🔶 | `prova-ej200`: copie cieche EJ200 (MG92) | 0 sfuggite su almeno 30 copie | 7 copie: 6 ERRATO, 1 da guardare, **0 sfuggite**, 0,015 $. Servono più stampe |
+| ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
 | ✅ | EJ200 rotta non ferma MOS e DR (MG44) | sì | sì (test) |
 
@@ -67,7 +63,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Prova di ogni errore | ✅ | testo libero | frase del manuale ritrovata dal programma |
 | «OK» vuol dire | ✅ | nessuna contraddizione vista | controllato con il manuale |
 | Cosa non ha controllato | ✅ | non lo dice | `[non controllabile]` separato da `[da guardare]` |
-| Avvisi per ciclo | ❌ | 1-2 | 4,8 piccolo; grande 8,9 → 5,3 con MG83 (la fonte assente detta una volta, misurata sulla base nuova). Restano «evidenza non trovata» (3,2 per ciclo) e documenti mancanti |
+| Avvisi per ciclo | ❌ | 1-2 | 4,8 piccolo, 5,3 grande (con MG83). Restano «evidenza non trovata» (3,2 per ciclo) e documenti mancanti |
 | Stabilità | ✅ | non misurata | misurata su 3 prove: tutti gli errori noti 3 su 3 |
 | **Codici di task sbagliati** | ✅ | col modello, a volte «incompleto» su codici giusti | dal codice, senza modello: codice assente e fratelli presenti |
 | Task dell'operazione contro la testata | ➖ | sì | sì (MG36) |
@@ -85,12 +81,12 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Lettura della stampa | ✅ | modello | parser, gratis e sempre uguale |
 | Ricerca nel manuale | ✅ | per somiglianza (OpenSearch) | per codice esatto |
 | 2900 documenti | ✅ | non misurato | stesso testo al modello; 4,2 s, 164 MB (finto) |
-| Costo e tempo | ✅ | non misurati | 0,0064-0,0098 $, 10-13 s (chiamata diretta e lingue insieme, 28-11) |
+| Costo e tempo | ✅ | non misurati | 0,0064-0,0098 $, 10-13 s |
 | Prove automatiche e test | ✅ | no | campagne, copie cieche, prova senza modello, banco di prova (310 errori messi sulle 14 stampe), oltre 1000 test |
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |
 | Conoscenza rotta all'avvio | ✅ | — | civile: non parte e dice quale file; EJ200: si spegne solo EJ200 (MG44) |
-| EJ200 | ❌ | in produzione | 29-11: prima prova vera sul PC con la conoscenza QA (47 documenti): 0 errati, 11 corretti, 2 da guardare, 24 non controllabili su 3 stampe finte; mancano 3 fonti e l'elenco degli errori messi apposta. 21:19: di nuovo 0 errati; copie cieche (MG92) 7, trovate 6, 1 da guardare, 0 sfuggite |
+| EJ200 | ❌ | in produzione | sul PC, 3 stampe finte: 0 errati; copie cieche 6 trovate su 7, 0 sfuggite. Mancano 3 fonti e l'elenco degli errori; QA da fare |
 
 ## 3. Errore per errore
 
@@ -146,7 +142,5 @@ Le 6 stampe con errori che la v1 valida. ✔ trovato · — mancato.
 Nella campagna `quasi_finale` (3 prove) tutte le operazioni di questa tabella sono trovate in
 3 prove su 3, e nessun falso errore.
 
-*Aggiornato il 28-11 alle 14:30: esperimenti sui cicli MOS e DR finiti. Versione finale
-(`lingue_insieme`, MG83, MG87b), prova di controllo: piccolo 43 su 45 con MG87b, grande 31 su
-31, 0 falsi errori, 0 da verificare, falsi OK 0, 0,43 $ per le due prove. Prossimo: grande
-ingestion e prova di controllo sul grande, poi QA.*
+*Civili: esperimenti finiti, versione finale nella base. Prossimo: grande ingestion, prova
+di controllo sul grande, QA. EJ200: l'elenco degli errori delle stampe.*

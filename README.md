@@ -27,7 +27,7 @@ Documenti (in `docs/`, scritti in modo semplice):
   (pipeline, controlli, esiti, conoscenza, servizio, comandi, prove, pubblicazione);
 - `docs/COPILOT.md`: il file per lavorare sul PC aziendale: cosa fare adesso, i comandi da
   lanciare, le domande per Copilot e per chi conosce i cicli;
-- `docs/MEMORIA.md`: tutto quello che sappiamo già: PC, regole, come funziona la v2, frontend,
-  problemi già visti, decisioni prese;
-- `docs/MIGLIORIE.md`: tutte le migliorie, provate e da fare, in una tabella;
+- `docs/MEMORIA.md`: i fatti da sapere: dove siamo, PC, servizi, regole, problemi già visti,
+  decisioni prese (la storia completa è nella cronologia di git);
+- `docs/MIGLIORIE.md`: le migliorie: da fare (in ordine), fatte, scartate;
 
