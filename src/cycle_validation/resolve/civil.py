@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from cycle_validation.checks.uncertainty import describe, is_doubtful
-from cycle_validation.domain.check import Reason
+from cycle_validation.domain.check import CheckResult, Reason
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.kb.documents import full_task_codes, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase, TaskLocation
@@ -53,6 +53,24 @@ def version_key(document: DocumentInfo) -> tuple[tuple[int, ...], str]:
     return tuple(int(number) for number in _NUMBERS.findall(version)), version
 
 
+SIMILAR_LEAD = "Forse intendevi"
+
+
+def _similar_hint(name: str, kb: KnowledgeBase) -> str:
+    """MG91: un codice del catalogo a un carattere da quello citato (solo EJ200, che ha
+    `similar_codes`). L'esito resta FONTE_ASSENTE: è un suggerimento, non una prova."""
+    similar = getattr(kb, "similar_codes", None)
+    codes: list[str] = similar(name) if callable(similar) else []
+    if not codes:
+        return ""
+    return f" {SIMILAR_LEAD} {' o '.join(codes)}? Differisce di un carattere: da controllare."
+
+
+def similar_hint(result: CheckResult) -> bool:
+    """La spiegazione contiene il suggerimento di MG91."""
+    return result.reason is Reason.FONTE_ASSENTE and f". {SIMILAR_LEAD} " in result.rationale
+
+
 def resolve_document(name: str, kb: KnowledgeBase, issue: str | None = None) -> DocumentResolution:
     """Sceglie la pubblicazione disponibile più recente e segnala ciò che non torna."""
     candidates = kb.find_manuals(name)
@@ -60,7 +78,9 @@ def resolve_document(name: str, kb: KnowledgeBase, issue: str | None = None) -> 
         candidates = kb.find_manuals(case[1])
     if not candidates:
         return DocumentResolution(
-            None, Reason.FONTE_ASSENTE, f"Il riferimento {name} non è nella knowledge base."
+            None,
+            Reason.FONTE_ASSENTE,
+            f"Il riferimento {name} non è nella knowledge base.{_similar_hint(name, kb)}",
         )
     codes = {document.code or document.key for document in candidates}
     if len(codes) > 1:

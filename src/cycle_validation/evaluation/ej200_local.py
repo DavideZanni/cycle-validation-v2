@@ -43,7 +43,9 @@ from cycle_validation.kb.ej200 import (
     Ej200Catalog,
     _same_issue,
     compact_code,
+    one_edit_apart,
 )
+from cycle_validation.resolve.civil import similar_hint
 
 WORKDIR_PREFIX = "cv-ej200-"
 _EXTRACTION_STATUS = re.compile(r"non riuscita \((\w+)\)")
@@ -107,8 +109,8 @@ def temporary_workdir(root: Path | None = None) -> Iterator[Path]:
 def _label(result: CheckResult) -> str:
     if result.verdict is not Verdict.WARNING:
         return result.verdict.value
-    if warning_kind(result.reason) is WarningKind.DA_GUARDARE:
-        return "WARNING da guardare"
+    if warning_kind(result.reason) is WarningKind.DA_GUARDARE or similar_hint(result):
+        return "WARNING da guardare"  # MG91: come nel frontend
     return "WARNING non controllabile"
 
 
@@ -127,11 +129,11 @@ def outcome_of(name: str, report: Report) -> Ej200Outcome:
     rows: list[str] = []
     for result in report.results:
         label = _label(result)
-        rows.append(
-            f"| {_where(result.target)} | {label} | {result.check.value} | {result.reason.value} |"
-        )
+        # MG91: si dice che c'è un codice simile, mai quale (è un codice EJ200)
+        reason = result.reason.value + (" · codice simile" if similar_hint(result) else "")
+        rows.append(f"| {_where(result.target)} | {label} | {result.check.value} | {reason} |")
         if result.verdict is not Verdict.CORRETTO:
-            reasons[f"{label} · {result.check.value} · {result.reason.value}"] += 1
+            reasons[f"{label} · {result.check.value} · {reason}"] += 1
     return Ej200Outcome(
         fingerprint=name,
         status=report.status.value,
@@ -334,17 +336,6 @@ def _digits(value: str) -> str:
     return "".join(ch for ch in value if ch.isdigit())
 
 
-def _one_edit_apart(a: str, b: str) -> bool:
-    """Due codici uguali tranne un carattere cambiato, tolto o aggiunto: dice se la fonte
-    della stampa è un codice cambiato (o scritto male) o una pubblicazione che manca."""
-    if a == b or abs(len(a) - len(b)) > 1 or min(len(a), len(b)) < 4:
-        return False
-    if len(a) == len(b):
-        return sum(x != y for x, y in zip(a, b, strict=True)) == 1
-    short, long = sorted((a, b), key=len)
-    return any(long[:i] + long[i + 1 :] == short for i in range(len(long)))
-
-
 _PAGE = re.compile(r"pagina (\d+)")
 
 
@@ -393,7 +384,7 @@ def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
         e
         for e in entries
         if any(
-            _one_edit_apart(compact_code(have), want)
+            one_edit_apart(compact_code(have), want)
             for have in (e.code, *e.references)
             for want in wanted
         )

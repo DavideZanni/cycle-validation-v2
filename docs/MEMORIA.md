@@ -85,6 +85,7 @@ ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off pr
 
 1. finire la campagna MG101 e MG102; Aggiornare; Python senza `$env:UV_PYTHON` (MG69);
 2. campagna di MG93 (`solo_italiano`, 6 prove); classifica dei manuali (MG61, COPILOT 5 B);
+   le 3 stampe EJ200 con `prova-ej200` (MG91: «codice simile» su EF e RN della stampa da 26);
 3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
 4. decidere cosa entra nella base (MG101, MG102) e andare in QA: pull request verso `develop`,
    prova dal frontend QA (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima:

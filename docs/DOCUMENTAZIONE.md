@@ -797,6 +797,13 @@ divieto o un limite) ha un titolo suo (MG99): «Il manuale non tratta questa ope
 descrizione ha un divieto o un limite: da guardare.», con il tipo `[da guardare]` invece di
 `[non controllabile]` (solo nel testo per il frontend; motivo ed esito non cambiano).
 
+Una fonte EJ200 che non c'è ma differisce di **un carattere** (cambiato, tolto o aggiunto,
+senza contare spazi e trattini) da un codice del catalogo (MG91) resta WARNING `FONTE_ASSENTE`,
+ma la spiegazione aggiunge «Forse intendevi <codice>? Differisce di un carattere: da
+controllare.» (al massimo 3 codici) e il tipo è `[da guardare]`: è probabilmente un codice
+scritto male. Si cerca solo quando la fonte manca (`Ej200Catalog.similar`), quindi niente tempo
+in più sugli altri cicli. I civili non cambiano.
+
 Le parti sono separate da uno spazio (`LINE_BREAK`): il frontend mostra l'a capo come uno
 spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'a capo,
 `LINE_BREAK` torna `"\n"`. Errori tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
@@ -928,7 +935,8 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 - `--targhe` (vuoto = ultima fotografia), `--machines`, `--config` (vuoto = `data/settings.yaml`);
 - a schermo e in `runs/ej200/<data e ora>/riepilogo.md` (`--cartella`) solo impronta, stato,
   conteggi, motivi, costo e una tabella per stampa (numero di operazione o «fonte N», esito,
-  controllo, motivo); mai messaggi dei controlli né codici delle fonti;
+  controllo, motivo); mai messaggi dei controlli né codici delle fonti (MG91: accanto al
+  motivo solo «codice simile», mai quale);
 - percorsi controllati prima di partire; un PDF illeggibile non ferma gli altri (`????????`);
 - `--attesi <yaml>`: errori noti nel formato di `eval/errori-noti.yaml`; per ciclo trovati,
   mancati, ERRATO in più, e in fondo il totale;

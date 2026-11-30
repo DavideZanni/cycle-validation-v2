@@ -256,6 +256,22 @@ class Ej200Catalog:
                 return list(found)
             return list(self._by_compact.get(compact_code(name), ()))
 
+    def similar(self, name: str) -> list[CatalogEntry]:
+        """MG91: le voci con un codice (o un riferimento) che differisce da `name` di un solo
+        carattere, cambiato, tolto o aggiunto. Si guarda anche il nome senza la issue
+        attaccata. Si chiama solo quando la fonte non c'è: niente tempo in più sugli altri."""
+        wanted = {compact_code(name)}
+        if (parts := _CODE_AND_ISSUE.fullmatch(name.strip())) is not None:
+            wanted.add(compact_code(parts.group("code")))
+        wanted.discard("")
+        with self._lock:
+            self._current()
+            found: list[CatalogEntry] = []
+            for have, entries in self._by_compact.items():
+                if any(one_edit_apart(have, want) for want in wanted):
+                    found.extend(e for e in entries if e not in found)
+            return found
+
 
 class Ej200KnowledgeBase:
     def __init__(
@@ -380,6 +396,12 @@ class Ej200KnowledgeBase:
             if entry.issue is not None and _same_issue(entry.issue, issue)
         ]
 
+    def similar_codes(self, manual: str, limit: int = 3) -> list[str]:
+        """MG91: i codici del catalogo a un carattere da quello citato, per dire «forse
+        intendevi…» quando la fonte non c'è."""
+        codes = dict.fromkeys(entry.code for entry in self._catalog.similar(manual))
+        return sorted(codes)[:limit]
+
     def find_task(self, manual: str, task: str) -> TaskLocation | None:
         return None  # EJ200: i riferimenti sono pubblicazioni intere, non task
 
@@ -415,6 +437,17 @@ class Ej200KnowledgeBase:
             "issue": len(entries),
             "targhe": len(self._tags()),
         }
+
+
+def one_edit_apart(a: str, b: str) -> bool:
+    """Due codici uguali tranne un carattere cambiato, tolto o aggiunto: dice se la fonte
+    della stampa è un codice cambiato (o scritto male) o una pubblicazione che manca."""
+    if a == b or abs(len(a) - len(b)) > 1 or min(len(a), len(b)) < 4:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b, strict=True)) == 1
+    short, long = sorted((a, b), key=len)
+    return any(long[:i] + long[i + 1 :] == short for i in range(len(long)))
 
 
 def compact_code(value: str) -> str:

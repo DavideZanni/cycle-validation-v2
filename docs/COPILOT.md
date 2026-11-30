@@ -105,7 +105,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
      classifica (righe `base_oggi`, `dettagli_officina`, `dettagli_e_valori`, con le colonne
      **Costo** e **Tempo**) e della sezione
      **Metriche di controllo** (colonna **Falsi OK**).
-2. **Aggiornare** (2.1), poi riavvia CV v2. Porta MG99, MG93, MG61 e MG69.
+2. **Aggiornare** (2.1), poi riavvia CV v2. Porta MG99, MG93, MG61, MG69 e MG91.
    - **Deve uscire:** `... passed`, nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
 3. **Python senza la riga `$env:UV_PYTHON`** (MG69, gratis):
@@ -135,7 +135,20 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
      (`M1: ... · N operazioni · ...`).
    - **Mandami:** la foto dello **schermo** (il file `runs\manuali-da-ingestionare.txt` resta a
      te: ha i codici veri).
-6. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+6. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
+   nel catalogo c'è un codice a un carattere di distanza, l'esito lo dice.
+
+   ```powershell
+   $env:UV_PYTHON = "3.14"
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+   ```
+
+   - **Deve uscire:** 3 righe `<impronta>: ...`, **0 errati**; sulla stampa da 26 operazioni
+     una riga `WARNING da guardare · source · FONTE_ASSENTE · codice simile: ...` (EF e RN). Il
+     codice simile non esce a schermo: si vede solo dal frontend su AWS.
+   - **Mandami:** la foto dello schermo.
+7. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.

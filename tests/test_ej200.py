@@ -547,3 +547,39 @@ def test_citing_an_older_issue_is_a_warning_and_the_cited_issue_is_kept(tmp_path
     assert "issue 1 di RN-100" in old.rationale and "issue 2, più recente" in old.rationale
     assert old.evidence[0].document_key == "RN-100-1"
     assert (latest.reason, bare.reason) == (Reason.VERIFICATO, Reason.VERIFICATO)
+
+
+def test_a_source_one_character_away_suggests_the_catalog_code(tmp_path: Path) -> None:
+    """MG91: la fonte che non c'è ma differisce di un carattere da un codice del catalogo
+    resta WARNING FONTE_ASSENTE, e la spiegazione dice «forse intendevi…». `prova-ej200`
+    scrive solo «codice simile», mai il codice."""
+    from cycle_validation.evaluation.ej200_local import outcome_of
+    from cycle_validation.resolve.civil import similar_hint
+
+    cycle = ej_cycle(sources=[Source(manual="RN-1000"), Source(manual="RN-100", issue="2")])
+    deps, _ = ej_deps(tmp_path, judge, cycle)
+    report = run_ej(tmp_path, deps, cycle)
+    first = rows(report, CheckName.SOURCE)[0]
+    assert (first.verdict, first.reason) == (Verdict.WARNING, Reason.FONTE_ASSENTE)
+    assert first.rationale == (
+        "Il riferimento RN-1000 non è nella knowledge base. Forse intendevi RN-100? "
+        "Differisce di un carattere: da controllare."
+    )
+    assert similar_hint(first)
+    screen = outcome_of("abcd1234", report)
+    assert "WARNING da guardare · source · FONTE_ASSENTE · codice simile" in screen.reasons
+    assert not any("RN-100" in line for line in [*screen.rows, *screen.reasons])
+
+    far = ej_cycle(sources=[Source(manual="RN-777"), Source(manual="RN-100", issue="2")])
+    deps, _ = ej_deps(tmp_path, judge, far)
+    alone = rows(run_ej(tmp_path, deps, far), CheckName.SOURCE)[0]
+    assert alone.rationale == "Il riferimento RN-777 non è nella knowledge base."
+    # nel frontend: da guardare (forse un codice scritto male), frasi intere
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    assert feedback_text(first) == (
+        "Warning: [da guardare] Non è nella conoscenza: controllo non possibile. Il riferimento "
+        "RN-1000 non è nella knowledge base. Forse intendevi RN-100? Differisce di un "
+        "carattere: da controllare."
+    )
+    assert feedback_text(alone).startswith("Warning: [non controllabile]")
