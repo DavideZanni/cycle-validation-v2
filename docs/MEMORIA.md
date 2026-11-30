@@ -28,7 +28,12 @@ di scrivere OK.
 
 **Fatto:** esperimenti sui civili finiti, versione finale salvata sul ramo aziendale (28-11);
 EJ200 sul PC con conoscenza QA e copie cieche (29-11); prime prove dal frontend in locale (MOS
-A3 e A1, 27-11).
+A3 e A1, 27-11). **30-11, frontend, prova 1, c5ff3cd6:** «Completed with Errors», 1 errore,
+28 s: 040 ERRATO (38 → 58 tra le lingue) e 030 «Scheda mancante» come previsto; le altre
+operazioni N/A «Niente da confrontare» o WARNING non controllabili. Visti due difetti: la
+spiegazione della 005 conteneva pezzi della risposta del modello e il percorso del file con la
+cartella dell'utente (corretto, MG96); 3 «Scheda mancante» in più (005 riga NOTE, 040, 065 per
+«coatings» in una nota: MG95).
 
 **Da fare, in ordine:**
 

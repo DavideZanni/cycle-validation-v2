@@ -517,6 +517,11 @@ una citazione con file, riga e testo copiato.
 caratteri, spazi e maiuscole non contano) entro `citation_window` (3) righe da quella indicata,
 anche su più righe.
 
+**La spiegazione** del modello va al frontend così com'è, quindi si pulisce
+(`agent/prompt.clean_rationale`): se contiene pezzi della chiamata allo strumento
+(`</rationale>`, `<parameter …>`) si taglia lì, e le citazioni scritte dentro si recuperano (il
+codice le verifica come le altre); un percorso intero di un file diventa il solo nome.
+
 **Esecuzione** (`agent/runner.py`): 6 sessioni insieme per ciclo; un guasto si riprova 2 volte
 (attesa crescente da 2 s), un output storto 1 volta; 90 s per sessione (poi errore tecnico, senza
 riprovare); 480 s per tutte le sessioni di un ciclo (poi si chiude con quello che c'è).

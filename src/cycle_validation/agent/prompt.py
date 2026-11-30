@@ -1,12 +1,14 @@
 """Prompt e schema dell'output per il giudizio su un'operazione."""
 
 import hashlib
+import json
+import re
 from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.cycle import Cycle, Operation
@@ -26,12 +28,67 @@ class Judgement(StrEnum):
     FUORI_TEMA = "fuori_tema"
 
 
+# Il modello a volte scrive dentro `rationale` il resto della chiamata allo strumento
+# («</rationale> <parameter name="citations">[...]»): il testo si taglia lì e le citazioni
+# scritte così si recuperano. Un percorso intero (con la cartella dell'utente) diventa il solo
+# nome del file: la spiegazione va al frontend.
+_LEAKED_MARKUP = re.compile(r"</?\s*(?:rationale|parameter|invoke|function_calls)\b", re.IGNORECASE)
+_LEAKED_CITATIONS = re.compile(r'<parameter\s+name="citations"\s*>\s*(\[.*\])', re.DOTALL)
+_FULL_PATH = re.compile(
+    r"(?:[A-Za-z]:[\\/]|/(?:tmp|home|root|var|opt|app|Users)/)"
+    r"(?:[^\s\"'<>|\\/]+[\\/])*(?P<name>[^\s\"'<>|\\/]+)"
+)
+
+
+def clean_rationale(text: str) -> str:
+    """La spiegazione del modello senza pezzi della chiamata allo strumento né percorsi interi."""
+    cut = _LEAKED_MARKUP.search(text)
+    if cut is not None:
+        text = text[: cut.start()]
+    text = _FULL_PATH.sub(lambda match: match.group("name"), text).strip()
+    return text or "Nessuna spiegazione."
+
+
+def _leaked_citations(text: str) -> list[Any]:
+    found = _LEAKED_CITATIONS.search(text)
+    if found is None:
+        return []
+    raw = found.group(1)
+    for end in range(len(raw), 0, -1):  # fino all'ultima «]» che chiude un JSON valido
+        if raw[end - 1] != "]":
+            continue
+        try:
+            value = json.loads(raw[:end])
+        except json.JSONDecodeError:
+            continue
+        return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+    return []
+
+
 class OperationJudgement(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     judgement: Judgement
     rationale: str = Field(min_length=1)
     citations: list[Citation] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _recover_citations(cls, data: Any) -> Any:
+        if (
+            isinstance(data, dict)
+            and isinstance(data.get("rationale"), str)
+            and not data.get("citations")
+        ):
+            leaked = _leaked_citations(data["rationale"])
+            if leaked:
+                data = {**data, "citations": leaked}
+        return data
+
+    @field_validator("rationale")
+    @classmethod
+    def _clean(cls, value: str) -> str:
+        return clean_rationale(value)
 
 
 def judgement_schema(out_of_scope: bool = False) -> dict[str, Any]:
@@ -74,6 +131,12 @@ class LanguagesJudgement(BaseModel):
 
     languages: LanguagesVerdict
     rationale: str = Field(min_length=1)
+
+    @field_validator("rationale")
+    @classmethod
+    def _clean(cls, value: str) -> str:
+        return clean_rationale(value)
+
     italian_quote: str = ""
     english_quote: str = ""
     # solo nella versione stretta (`agent.compare_languages_strict`)
