@@ -9,6 +9,7 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | Sigla | Miglioria | Cosa fa | Stato | Imp. |
 |---|---|---|:-:|:-:|
 | MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti e meno WARNING | 🔶 | 4 |
+| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO. Variante `dettagli_e_valori`, nella stessa campagna. Rischio alto di falsi OK: si tiene solo con falsi OK non più alti della base e nessun errore vero perso | 🔶 | 3 |
 | MG90 | Errori noti EJ200 | `eval/errori-ej200.yaml` dall'elenco degli errori messi nelle stampe finte: `prova-ej200 --attesi` misura trovati, mancati e falsi OK. Aspetta l'elenco | ⬜ | 5 |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3 validate, 0 errati, copie cieche 6 su 7. Si chiude con MG90 e le fonti che mancano su S3 | 🔶 | 5 |
 | MG73 | Grande ingestion | tutti i documenti civili, anche quelli che ha la v1 (classe dell'acido, schede con materiale, M4, M5) | ⬜ | 5 |

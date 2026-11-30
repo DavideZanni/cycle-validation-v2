@@ -1002,3 +1002,29 @@ def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     # spenta: il campo si ignora e l'OK resta quello di sempre
     result, _ = decide_operation(job_for(op()), outcome(output), SETTINGS)
     assert feedback_text(result) == "No errors found."
+
+
+def test_shop_values_also_give_an_ok_for_a_value_the_manual_does_not_write() -> None:
+    """MG102 (30-11, variante `dettagli_e_valori`): con `shop_values` la nota dice che anche
+    un valore che il manuale non scrive non basta per «non verificabile»; senza, il valore
+    mancante resta «non verificabile». Un valore diverso resta `contraddetto`."""
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    details = SETTINGS.model_copy(update={"shop_details": True})
+    values = SETTINGS.model_copy(update={"shop_details": True, "shop_values": True})
+    prompt = job_for(op(), values).request.prompt
+    assert "raggio massimo 0,5 mm" in prompt and "valore, un limite o un divieto diverso" in prompt
+    assert "un valore, un limite o un divieto della descrizione non è nel testo" not in prompt
+    assert "raggio massimo 0,5 mm" not in job_for(op(), details).request.prompt
+    # da sola non fa niente: serve `shop_details`
+    alone = SETTINGS.model_copy(update={"shop_values": True})
+    assert "dettagli dell'officina" not in job_for(op(), alone).request.prompt
+
+    output = {
+        **answer("coerente", [QUOTE_OK], "Il manuale descrive la raccordatura."),
+        "unchecked": "raggio massimo 0,5 mm",
+    }
+    outcome = SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
+    result, _ = decide_operation(job_for(op(), values), outcome, values)
+    assert result.verdict is Verdict.CORRETTO
+    assert feedback_text(result) == "No errors found. Da guardare a mano: raggio massimo 0,5 mm."

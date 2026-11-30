@@ -138,6 +138,11 @@ class AgentSettings(_Strict):
     # nomina: esito CORRETTO con «Da guardare a mano: ...». Spenta: si prova con la variante
     # `dettagli_officina` (rischio: falsi OK).
     shop_details: bool = False
+    # MG102 (30-11, chiesta dall'utente): con `shop_details`, anche un valore, un limite o un
+    # divieto che il manuale non scrive (il raggio che il manuale non dà) diventa CORRETTO con
+    # «Da guardare a mano: raggio massimo 0,5 mm». Un valore diverso nel manuale resta ERRATO.
+    # Spenta: si prova con la variante `dettagli_e_valori` (rischio più alto di falsi OK).
+    shop_values: bool = False
     # «Almeno N» contro «più di N» (solo il caso uguale a N) non è una contraddizione: una nota
     # nel prompt dell'operazione. Regola decisa dall'utente il 27-11-2026 sera (P12: 04ecaabe
     # 050, l'italiano «almeno 4 volte», l'inglese e il manuale «più di 4»). Variante

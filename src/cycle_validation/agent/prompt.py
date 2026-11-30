@@ -374,6 +374,21 @@ SHOP_DETAILS_NOTE = (
     "è incompatibile con il testo. Se non manca niente, `unchecked` è una stringa vuota."
 )
 
+# MG102 (`agent.shop_values`, insieme a `shop_details`): anche i valori che il testo non ha
+SHOP_VALUES_NOTE = (
+    "Le descrizioni dei cicli hanno spesso **dettagli dell'officina** che il manuale non "
+    "nomina: provini e loro P/N, moduli e checklist, zone da proteggere, prove di collaudo, "
+    "movimentazione del pezzo, e anche valori, limiti o divieti che il testo non scrive (per "
+    "esempio un raggio o una quota). Questi da soli non bastano per `non_verificabile`. Se il "
+    "testo di riferimento sostiene la lavorazione principale (che cosa si fa, su quale parte, "
+    "con quale materiale), rispondi `coerente`, cita la frase che lo dimostra e scrivi in "
+    "`unchecked`, in al massimo 15 parole, che cosa il testo non nomina, con i valori della "
+    "descrizione (per esempio «raggio massimo 0,5 mm»). Resta `non_verificabile` se il testo "
+    "non sostiene la lavorazione principale. Resta `contraddetto` se il testo dà un valore, un "
+    "limite o un divieto diverso, o se un elemento è incompatibile con il testo. Se non manca "
+    "niente, `unchecked` è una stringa vuota."
+)
+
 
 def _header(
     cycle: Cycle,
@@ -388,6 +403,7 @@ def _header(
     out_of_scope: bool = False,
     boundary: bool = False,
     shop_details: bool = False,
+    shop_values: bool = False,
 ) -> list[str]:
     lines = [
         f"Operazione {operation.operation_number}",
@@ -409,7 +425,7 @@ def _header(
     if boundary:
         lines.append(BOUNDARY_NOTE)
     if shop_details:
-        lines.append(SHOP_DETAILS_NOTE)
+        lines.append(SHOP_VALUES_NOTE if shop_values else SHOP_DETAILS_NOTE)
     if operation.task_codes:
         lines.append(f"Task code citati: {', '.join(operation.task_codes)}")
     if missing_tasks:
@@ -486,6 +502,7 @@ def build_operation_prompt(
         out_of_scope=settings.out_of_scope,
         boundary=settings.boundary_limits_note,
         shop_details=settings.shop_details,
+        shop_values=settings.shop_values,
     )
     if second_search:
         lines.append(SECOND_SEARCH_NOTE)

@@ -410,6 +410,11 @@ non le definizioni generali dell'SPM», `agent.inspection_source`).
   `unchecked` (al massimo 15 parole) cosa il manuale non nomina. Resta `non_verificabile` se
   manca un valore, un limite o un divieto. Esito CORRETTO `VERIFICATO` con «Da guardare a mano:
   …» nel testo; senza citazione ritrovata resta WARNING, come sempre.
+- **Dettagli e valori** (`agent.shop_values`, con `shop_details`, spenta; variante
+  `dettagli_e_valori`, MG102): come sopra, e in più un valore, un limite o un divieto della
+  descrizione che il manuale non scrive non basta per `non_verificabile`. Il modello risponde
+  `coerente` e scrive in `unchecked` il valore da guardare («raggio massimo 0,5 mm»). Un valore
+  diverso nel manuale resta `contraddetto`.
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano. Una smentisce: WARNING
   `GIUDIZIO_INSTABILE`; una non si è potuta fare: WARNING `ERRORE_TECNICO`.
@@ -683,6 +688,7 @@ diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore 
 | `agent.inspection_source`, `dr_procedure_always` | `true` | sezione d'ispezione del motore; procedura D.R. sempre |
 | `agent.out_of_scope`, `prudent_out_of_scope` | `true` | `fuori_tema` ammesso, ma non con negazioni o limiti (le precauzioni non contano) |
 | `agent.shop_details` | `false` | dettagli d'officina: OK con «Da guardare a mano» (MG101, in prova) |
+| `agent.shop_values` | `false` | con `shop_details`, anche i valori che il manuale non scrive (MG102, in prova) |
 | `agent.special_process_sheet`, `sheet_consistency` | `true` | scheda mancante e scheda coerente (6.4) |
 | `agent.search_when_unverifiable` | `false` | seconda ricerca dopo un `non_verificabile` (scartata: stessi errori, costo doppio) |
 | `agent.general_definitions_note` | `false` | definizioni generali dell'SPM non come limite (scartata: perde errori) |

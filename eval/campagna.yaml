@@ -46,7 +46,9 @@
 # 30-11 sera: MG101 (`dettagli_officina`: OK con «Da guardare a mano» quando il manuale sostiene
 # la lavorazione principale e mancano solo dettagli d'officina) contro la base di oggi
 # (`base_oggi`, stesso codice). 3 prove ciascuna, piccolo e grande (`--grande sempre`).
-varianti: [base_oggi, dettagli_officina]
+# Con loro MG102 (`dettagli_e_valori`: OK con la nota anche per i valori che il manuale non
+# scrive, idea dell'utente): 18 prove.
+varianti: [base_oggi, dettagli_officina, dettagli_e_valori]
 
 # La variante con cui si confrontano le altre. Vuoto = la base.
 # 28-11, 12:37: campagna 4j finita (17 prove, 4,01 $). Nella base `lingue_insieme` (diretta,

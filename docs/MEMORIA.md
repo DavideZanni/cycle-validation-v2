@@ -52,8 +52,12 @@ L'utente ha scelto (30-11 sera): MG100 fatta (le precauzioni non fanno scattare 
 → N/A); MG101 pronta come variante `dettagli_officina` (OK con la citazione e «Da guardare a
 mano: …»; idea dell'utente, con il limite deciso insieme: OK solo con la frase del manuale
 ritrovata dal programma). **In attesa:** stessa prova dal frontend (MG100) e campagna
-`base_oggi` contro `dettagli_officina` (COPILOT «Oggi», punto 3). MG101 entra nella base solo
-con 0 falsi errori, falsi OK non più alti e meno WARNING.
+`base_oggi` contro `dettagli_officina` e `dettagli_e_valori` (COPILOT «Oggi», punto 3). MG101
+entra nella base solo con 0 falsi errori, falsi OK non più alti e meno WARNING. MG102
+(`dettagli_e_valori`, idea dell'utente: verde con la nota anche quando il manuale non scrive un
+numero, come il raggio) si misura nella stessa campagna; Claude aveva consigliato il giallo con
+la stessa nota per i numeri (nessuno legge le note sui verdi, il ciclo risulta «Passed»), si
+decide con i falsi OK. Un errore vero verde con la nota conta come falso OK.
 Per il collega del frontend (messaggio in COPILOT 6.1): colori diversi per «da guardare» e «non
 controllabile» (MG51), «mostra di più» sulle celle lunghe, «Passed with warnings» quando ci
 sono avvisi, a capo visibile nelle celle.
