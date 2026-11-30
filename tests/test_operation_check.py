@@ -873,6 +873,35 @@ def test_out_of_scope_is_refused_when_the_description_has_a_rule() -> None:
     assert result.reason is Reason.FUORI_TEMA
 
 
+def test_a_precaution_does_not_refuse_out_of_scope() -> None:
+    """MG100 (30-11): il «non» di una precauzione («non danneggiare») o di una frase che dice
+    cosa proteggere («aree che non devono essere verniciate») non è un divieto sulla
+    lavorazione: «fuori tema» vale e l'operazione è N/A. Un divieto vero resta WARNING."""
+
+    def outcome(output: dict[str, Any]) -> SessionOutcome:
+        return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
+
+    on = SETTINGS.model_copy(update={"out_of_scope": True, "prudent_out_of_scope": True})
+    output = answer("fuori_tema", [], "il testo parla dell'applicazione del lubrificante")
+    precautions = [
+        "PROTEGGERE LE AREE DELLA PALA CHE NON DEVONO ESSERE VERNICIATE. / MASK THE AREAS OF "
+        "THE BLADE THAT ARE NOT TO BE PAINTED.",
+        "COLLAUDO VISIVO FINALE. N.B.: PRESTARE ATTENZIONE A NON DANNEGGIARE LA PALA. / CHECK "
+        "OF THE DOCUMENTATION. NOTE: PAY ATTENTION IN ORDER TO NOT DAMAGE THE BLADE.",
+    ]
+    for text in precautions:
+        result, _ = decide_operation(job_for(op(text), on), outcome(output), on)
+        assert result.reason is Reason.FUORI_TEMA, text
+    rules = [
+        "PROTEGGERE LA ZONA. NON RACCORDARE IL BORDO. / MASK THE AREA. DO NOT BLEND THE EDGE.",
+        "N.B.: NON DANNEGGIARE. PROFONDITÀ MASSIMA 0,5 MM / NOTE: DO NOT DAMAGE. MAXIMUM "
+        "DEPTH 0.5 MM",
+    ]
+    for text in rules:
+        result, _ = decide_operation(job_for(op(text), on), outcome(output), on)
+        assert result.reason is Reason.EVIDENZA_NON_TROVATA, text
+
+
 def test_at_least_against_more_than_is_not_a_contradiction_only_with_the_setting() -> None:
     """Regola dell'utente (27-11 sera, P12): «almeno N» contro «più di N» non è un errore."""
     off = SETTINGS.model_copy(update={"boundary_limits_note": False})
@@ -940,3 +969,36 @@ def test_a_mixed_up_or_missing_answer_changes_nothing() -> None:
     items = [{"operation": "0020", **_languages("diverse")}]
     results, _ = asyncio.run(check_operations(ctx(_two_ops()), _batch_script(items), BATCH_ON, "s"))
     assert [r.reason for r in results] == [Reason.VERIFICATO, Reason.VERIFICATO]
+
+
+def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
+    """MG101 (30-11, variante `dettagli_officina`): se il manuale sostiene la lavorazione
+    principale, i dettagli d'officina che non nomina (provini, P/N) non bastano per «non
+    verificabile»: OK con la citazione e «Da guardare a mano: ...». Spenta nella base."""
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    on = SETTINGS.model_copy(update={"shop_details": True})
+    job = job_for(op(), on)
+    assert "dettagli dell'officina" in job.request.prompt
+    assert "dettagli dell'officina" not in job_for(op()).request.prompt
+    assert "unchecked" in judgement_schema(True, True)["required"]
+    assert "unchecked" not in judgement_schema(True)["properties"]
+
+    def outcome(output: dict[str, Any]) -> SessionOutcome:
+        return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
+
+    output = {
+        **answer("coerente", [QUOTE_OK], "Il manuale descrive la pulizia."),
+        "unchecked": "provini P/N e prove di collaudo.",
+    }
+    result, _ = decide_operation(job, outcome(output), on)
+    assert (result.verdict, result.reason) == (Verdict.CORRETTO, Reason.VERIFICATO)
+    assert feedback_text(result) == (
+        "No errors found. Da guardare a mano: provini P/N e prove di collaudo."
+    )
+    # senza citazione ritrovata resta WARNING, come sempre
+    result, _ = decide_operation(job, outcome({**output, "citations": []}), on)
+    assert result.reason is Reason.CITAZIONE_NON_VERIFICATA
+    # spenta: il campo si ignora e l'OK resta quello di sempre
+    result, _ = decide_operation(job_for(op()), outcome(output), SETTINGS)
+    assert feedback_text(result) == "No errors found."

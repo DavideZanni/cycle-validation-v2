@@ -1,0 +1,7 @@
+nome: dettagli_officina
+descrizione: "MG101: i dettagli dell'officina che il manuale non nomina (provini, P/N, moduli, zone da proteggere) non bastano per «non verificabile». Se il manuale sostiene la lavorazione principale, OK con la citazione e «Da guardare a mano: ...»"
+ipotesi: "Molti WARNING «Il manuale non basta» (circa 3 a ciclo) sono operazioni che il manuale tratta, con in più dettagli d'officina (c5ff3cd6 030)"
+atteso: "WARNING per ciclo più bassi, stessi errori stabili, 0 falsi errori, falsi OK non più alti della base. Rischio: un numero o un divieto della descrizione che il manuale non ha preso per «dettaglio» (falso OK)"
+base: baseline
+agent:
+  shop_details: true

@@ -71,6 +71,8 @@ class OperationJudgement(BaseModel):
     judgement: Judgement
     rationale: str = Field(min_length=1)
     citations: list[Citation] = Field(default_factory=list)
+    # MG101 (`agent.shop_details`): i dettagli della descrizione che il testo non nomina
+    unchecked: str = ""
 
     @model_validator(mode="before")
     @classmethod
@@ -91,17 +93,20 @@ class OperationJudgement(BaseModel):
         return clean_rationale(value)
 
 
-def judgement_schema(out_of_scope: bool = False) -> dict[str, Any]:
+def judgement_schema(out_of_scope: bool = False, shop_details: bool = False) -> dict[str, Any]:
     """Schema JSON dell'output: chiuso, senza campi opzionali, adatto all'output strutturato.
-    `fuori_tema` si può rispondere solo con `out_of_scope` (`agent.out_of_scope`, I16)."""
+    `fuori_tema` si può rispondere solo con `out_of_scope` (`agent.out_of_scope`, I16);
+    `unchecked` c'è solo con `shop_details` (MG101)."""
     allowed = [item.value for item in Judgement if out_of_scope or item is not Judgement.FUORI_TEMA]
+    extra: dict[str, Any] = {"unchecked": {"type": "string"}} if shop_details else {}
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["judgement", "rationale", "citations"],
+        "required": ["judgement", "rationale", "citations", *extra],
         "properties": {
             "judgement": {"type": "string", "enum": allowed},
             "rationale": {"type": "string"},
+            **extra,
             "citations": {
                 "type": "array",
                 "items": {
@@ -357,6 +362,19 @@ OUT_OF_SCOPE_NOTE = (
 )
 
 
+SHOP_DETAILS_NOTE = (
+    "Le descrizioni dei cicli hanno spesso **dettagli dell'officina** che il manuale non "
+    "nomina: provini e loro P/N, moduli e checklist, zone da proteggere, prove di collaudo, "
+    "movimentazione del pezzo. Questi dettagli da soli non bastano per `non_verificabile`. Se il "
+    "testo di riferimento sostiene la lavorazione principale (che cosa si fa, su quale parte, "
+    "con quale materiale), rispondi `coerente`, cita la frase che lo dimostra e scrivi in "
+    "`unchecked`, in al massimo 15 parole, i dettagli che il testo non nomina. Resta "
+    "`non_verificabile` se il testo non sostiene la lavorazione principale, o se un valore, un "
+    "limite o un divieto della descrizione non è nel testo. Resta `contraddetto` se un elemento "
+    "è incompatibile con il testo. Se non manca niente, `unchecked` è una stringa vuota."
+)
+
+
 def _header(
     cycle: Cycle,
     operation: Operation,
@@ -369,6 +387,7 @@ def _header(
     inspection: bool = False,
     out_of_scope: bool = False,
     boundary: bool = False,
+    shop_details: bool = False,
 ) -> list[str]:
     lines = [
         f"Operazione {operation.operation_number}",
@@ -389,6 +408,8 @@ def _header(
         lines.append(OUT_OF_SCOPE_NOTE)
     if boundary:
         lines.append(BOUNDARY_NOTE)
+    if shop_details:
+        lines.append(SHOP_DETAILS_NOTE)
     if operation.task_codes:
         lines.append(f"Task code citati: {', '.join(operation.task_codes)}")
     if missing_tasks:
@@ -464,6 +485,7 @@ def build_operation_prompt(
         inspection=inspection,
         out_of_scope=settings.out_of_scope,
         boundary=settings.boundary_limits_note,
+        shop_details=settings.shop_details,
     )
     if second_search:
         lines.append(SECOND_SEARCH_NOTE)

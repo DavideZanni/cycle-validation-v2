@@ -131,6 +131,13 @@ class AgentSettings(_Strict):
     # queste operazioni (MG45, 27-11 notte): una negazione tolta in tutte e due le lingue finiva
     # N/A FUORI_TEMA (copia cieca `negazione_due_lingue`).
     prudent_out_of_scope: bool = True
+    # MG101 (30-11, chiesta dall'utente dopo la prova dal frontend su c5ff3cd6 030): i dettagli
+    # dell'officina che il manuale non nomina (provini, P/N, moduli, zone da proteggere) da soli
+    # non bastano per «non verificabile». Se il manuale sostiene la lavorazione principale il
+    # modello risponde «coerente» con la citazione e scrive in `unchecked` cosa il manuale non
+    # nomina: esito CORRETTO con «Da guardare a mano: ...». Spenta: si prova con la variante
+    # `dettagli_officina` (rischio: falsi OK).
+    shop_details: bool = False
     # «Almeno N» contro «più di N» (solo il caso uguale a N) non è una contraddizione: una nota
     # nel prompt dell'operazione. Regola decisa dall'utente il 27-11-2026 sera (P12: 04ecaabe
     # 050, l'italiano «almeno 4 volte», l'inglese e il manuale «più di 4»). Variante

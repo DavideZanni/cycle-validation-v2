@@ -8,6 +8,7 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 
 | Sigla | Miglioria | Cosa fa | Stato | Imp. |
 |---|---|---|:-:|:-:|
+| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti e meno WARNING | 🔶 | 4 |
 | MG90 | Errori noti EJ200 | `eval/errori-ej200.yaml` dall'elenco degli errori messi nelle stampe finte: `prova-ej200 --attesi` misura trovati, mancati e falsi OK. Aspetta l'elenco | ⬜ | 5 |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3 validate, 0 errati, copie cieche 6 su 7. Si chiude con MG90 e le fonti che mancano su S3 | 🔶 | 5 |
 | MG73 | Grande ingestion | tutti i documenti civili, anche quelli che ha la v1 (classe dell'acido, schede con materiale, M4, M5) | ⬜ | 5 |
@@ -17,6 +18,7 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | MG46 | Materiale tra le lingue | materiale diverso tra italiano e inglese, dal codice (l'unico caso visto lo trova la scheda) | ⬜ | 4 |
 | MG45 | Fuori tema prudente | mai N/A con un limite o una negazione nella descrizione: WARNING e seconda ricerca. Nella base, mai misurata da sola | 🔶 | 4 |
 | MG57 | Numeri contro il manuale | numeri e classi della descrizione confrontati dal codice con il manuale (rischio di falsi errori senza la conoscenza completa) | ⬜ | 3 |
+| MG99 | Messaggio del fuori tema prudente | quando MG45 trasforma un «fuori tema» in WARNING, il titolo lo dice («il manuale non tratta questa operazione, ma la descrizione ha un divieto») invece di «il manuale non basta» | ⬜ | 3 |
 | MG74 | Indice (knowledge-index) | nomi dei manuali (`aliases.json`), titoli dei task, voci RDR «OTHER», targa `90` | ⬜ | 3 |
 | MG89 | Codici SP.ORIG. EJ200 | 0 su 11 nelle RDR: capire in quale documento stanno, o non controllarli | ⬜ | 3 |
 | MG91 | Codice quasi uguale | fonte EJ200 che differisce di un carattere da una voce del catalogo: dirlo nell'esito («forse intendevi…»), sempre WARNING | ⬜ | 3 |
@@ -101,6 +103,7 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | MG96 | Spiegazione pulita | la spiegazione del modello senza pezzi della chiamata allo strumento né percorsi interi (con la cartella dell'utente); le citazioni scritte lì si recuperano | trovata nella prova dal frontend su c5ff3cd6 005 |
 | MG97 | Messaggi corti nel frontend | titolo per motivo, una frase di perché (prima frase utile del modello, max 220 caratteri), la riga del manuale negli ERRATO, separati da uno spazio (il frontend non mostra l'a capo); testo intero solo nel report | prova dal frontend su c5ff3cd6 |
 | MG95 | «Scheda mancante» meno rumorosa | non scatta nella riga NOTE, nelle frasi di precauzione o divieto, e per rivestimento o lubrificante nelle operazioni di controllo | 14 stampe giuste: 7 avvisi → 0; tolta la scheda alle 20 operazioni di processo speciale (tra cui c5ff3cd6 030), 20 avvisi su 20 |
+| MG100 | Fuori tema prudente più stretto | il «non» delle precauzioni («non danneggiare») e delle zone da proteggere («aree che non devono essere verniciate») non fa più scattare MG45 | 14 stampe: 41 → 37 operazioni con la regola, cambiano solo c5ff3cd6 e 8bdb25d5 025 e 065 (nessun errore noto); 025 e 065 diventano N/A «niente da confrontare» |
 | MG92 | Copie cieche EJ200 | `prova-ej200 --copie-cieche`: numero del manuale, «non» tolto, limite invertito | 7 copie: 6 trovate, 1 da guardare, 0 sfuggite (poche: servono più stampe) |
 
 ## Scartate

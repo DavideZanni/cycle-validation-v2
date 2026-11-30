@@ -14,7 +14,7 @@ import pytest
 from kb_fixtures import memory_knowledge, profile
 
 from cycle_validation.checks.base import CheckContext
-from cycle_validation.checks.operation import plan_operation_checks
+from cycle_validation.checks.operation import _has_rule, plan_operation_checks
 from cycle_validation.checks.process_sheet import check_process_sheets, special_process
 from cycle_validation.config import load_settings
 from cycle_validation.domain.check import Reason, Verdict
@@ -140,3 +140,14 @@ def test_every_special_process_without_its_sheet_is_still_seen() -> None:
         assert _missing_sheet_warnings(without) == special, fingerprint
         seen += len(special)
     assert seen == 20
+
+
+def test_precautions_do_not_trigger_the_prudent_rule() -> None:
+    """MG100: sulle 14 stampe la regola prudente (MG45) non scatta più per «non danneggiare»
+    e «aree che non devono essere verniciate» (025 e 065 di c5ff3cd6 e della sua stampa
+    giusta); le altre 37 operazioni con un divieto o un limite restano com'erano."""
+    cycles = _cycles()
+    for fingerprint in ("c5ff3cd6", "8bdb25d5"):
+        ops = {op.operation_number: op for op in cycles[fingerprint].operations}
+        assert not _has_rule(ops["025"]) and not _has_rule(ops["065"]), fingerprint
+    assert sum(_has_rule(op) for cycle in cycles.values() for op in cycle.operations) == 37

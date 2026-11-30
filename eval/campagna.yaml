@@ -43,7 +43,10 @@
 # 28-11 mattina: la prova di `diretta` costa 0,22 $ contro 0,35 $ con gli stessi errori: si
 # fanno le prove che mancano di `diretta`, `testo_comune` e `lingue_insieme` (14 prove).
 # `meno_avvisi` e `limiti_citati` sono regole finali: `eval rigioca`, non stanno qui.
-varianti: [quasi_finale, diretta, testo_comune, lingue_insieme]
+# 30-11 sera: MG101 (`dettagli_officina`: OK con «Da guardare a mano» quando il manuale sostiene
+# la lavorazione principale e mancano solo dettagli d'officina) contro la base di oggi
+# (`base_oggi`, stesso codice). 3 prove ciascuna, piccolo e grande (`--grande sempre`).
+varianti: [base_oggi, dettagli_officina]
 
 # La variante con cui si confrontano le altre. Vuoto = la base.
 # 28-11, 12:37: campagna 4j finita (17 prove, 4,01 $). Nella base `lingue_insieme` (diretta,
@@ -53,7 +56,7 @@ varianti: [quasi_finale, diretta, testo_comune, lingue_insieme]
 # codice): una sul piccolo e una sul grande, con `--varianti controllo_finale --ripetizioni 1`
 # (COPILOT passo 4m). Poi gli esperimenti sui cicli MOS e DR sono chiusi.
 # 28-11, 14:30: fatta (0,43 $, 0 falsi errori, con MG87b falsi OK 0). Esperimenti chiusi.
-riferimento: lingue_insieme
+riferimento: base_oggi
 
 # Prove per variante: tre (le differenze sono di uno o due errori).
 ripetizioni: 3

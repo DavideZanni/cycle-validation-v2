@@ -91,9 +91,32 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 1. **Aggiornare** (2.1), poi riavvia CV v2 (sezione 4, «Come si avvia»).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). Nei risultati i messaggi
-   hanno titolo e perché sulla stessa riga, la descrizione ha di nuovo ` / ` tra italiano e
-   inglese. EJ200 dal frontend in locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
+2. **La stessa stampa dal frontend** (c5ff3cd6, quella con gli errori): prova MG100.
+   - **Deve uscire:** 1 errore (040), una sola «Manca la scheda» (030); la **025** e la **065**
+     in Op. Feedback ora sono **Info** «N/A - Niente da confrontare» (prima Warning). La 030
+     resta Warning «Il manuale non basta» (MG101 nel servizio è spenta: si prova al punto 3).
+   - **Mandami:** la foto dei risultati dalla 025 alla 065.
+3. **Campagna di MG101** (OK con «Da guardare a mano» quando mancano solo dettagli
+   d'officina). Fa 3 prove della base di oggi (`base_oggi`) e 3 di `dettagli_officina`, sul
+   piccolo e sul grande: 12 prove. **Costa** circa 3 $ (tetto 5 $), **dura** circa un'ora. Se
+   il modello non risponde: `aws sso login` e rilancia (riparte da dove era).
+
+   ```powershell
+   $env:UV_PYTHON = "3.14"
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   uv run cycle-validation eval campagna --grande sempre --massimo-dollari 5
+   ```
+
+   - **Deve uscire:** righe `=== haiku · piccolo · base_oggi · prova 1 di 3 ...` e così via, 12
+     righe `Prova «...»: visti ... · falsi errori 0 ...`, poi `Campagna finita. Prove fatte
+     ora: 12 · spesa ... $`. Atteso per `dettagli_officina`: gli stessi errori di `base_oggi`,
+     **falsi errori 0**.
+   - **Mandami:** la foto delle 12 righe `Prova «...»` e della riga `Campagna finita`; poi, in
+     `runs\prove-piccolo\riepilogo.md` e `runs\prove-grande\riepilogo.md`, la foto della
+     classifica (righe `base_oggi` e `dettagli_officina`) e della sezione **Metriche di
+     controllo** (colonna **Falsi OK**).
+4. **Le altre prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in
+   locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** quello che dice la sezione 4.
 

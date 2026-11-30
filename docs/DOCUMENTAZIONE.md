@@ -399,7 +399,17 @@ non le definizioni generali dell'SPM», `agent.inspection_source`).
 
 - **Fuori tema prudente** (`agent.prudent_out_of_scope`): con una negazione, un divieto o un
   limite nella descrizione `fuori_tema` non vale: WARNING e una seconda ricerca in tutti i
-  documenti del ciclo.
+  documenti del ciclo. Non conta il «non» delle frasi di precauzione («non danneggiare»,
+  «attenzione») e delle frasi che dicono cosa proteggere o mascherare («proteggere le aree che
+  non devono essere verniciate»): lì `fuori_tema` vale (MG100). Sulle 14 stampe la regola
+  scatta su 37 operazioni (prima 41: le 025 e 065 di c5ff3cd6 e della sua stampa giusta).
+- **Dettagli d'officina** (`agent.shop_details`, spenta; variante `dettagli_officina`, MG101):
+  una nota dice al modello che i dettagli dell'officina che il manuale non nomina (provini e
+  P/N, moduli, zone da proteggere, collaudo) non bastano per `non_verificabile`. Se il manuale
+  sostiene la lavorazione principale risponde `coerente`, con la citazione, e scrive nel campo
+  `unchecked` (al massimo 15 parole) cosa il manuale non nomina. Resta `non_verificabile` se
+  manca un valore, un limite o un divieto. Esito CORRETTO `VERIFICATO` con «Da guardare a mano:
+  …» nel testo; senza citazione ritrovata resta WARNING, come sempre.
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano. Una smentisce: WARNING
   `GIUDIZIO_INSTABILE`; una non si è potuta fare: WARNING `ERRORE_TECNICO`.
@@ -671,7 +681,8 @@ diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore 
 | `agent.compare_languages`, `compare_languages_strict`, `language_batch_size` | `true`, `true`, 8 | lingue tra loro dal modello, solo negazioni e limiti, 8 operazioni per sessione |
 | `agent.boundary_limits_note` | `true` | «almeno N» contro «più di N» non è errore |
 | `agent.inspection_source`, `dr_procedure_always` | `true` | sezione d'ispezione del motore; procedura D.R. sempre |
-| `agent.out_of_scope`, `prudent_out_of_scope` | `true` | `fuori_tema` ammesso, ma non con negazioni o limiti |
+| `agent.out_of_scope`, `prudent_out_of_scope` | `true` | `fuori_tema` ammesso, ma non con negazioni o limiti (le precauzioni non contano) |
+| `agent.shop_details` | `false` | dettagli d'officina: OK con «Da guardare a mano» (MG101, in prova) |
 | `agent.special_process_sheet`, `sheet_consistency` | `true` | scheda mancante e scheda coerente (6.4) |
 | `agent.search_when_unverifiable` | `false` | seconda ricerca dopo un `non_verificabile` (scartata: stessi errori, costo doppio) |
 | `agent.general_definitions_note` | `false` | definizioni generali dell'SPM non come limite (scartata: perde errori) |
@@ -750,7 +761,7 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.` | OK verde |
+| CORRETTO | `No errors found.` (con `agent.shop_details`: `No errors found. Da guardare a mano: …`) | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] <messaggio>` o `Warning: [non controllabile] <messaggio>` | Warning giallo |
 | N/A per campo assente o blocco DR | `N/A` | grigio |

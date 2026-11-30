@@ -58,10 +58,12 @@ from cycle_validation.checks.languages import (
     limit_mismatches,
     number_mismatches,
     strict_difference,
+    without_precautions,
 )
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
+    MANUAL_CHECK,
     CheckName,
     CheckResult,
     Evidence,
@@ -258,7 +260,7 @@ def plan_operation_checks(
     """Decide per ogni operazione se serve una sessione e come costruirla."""
     jobs: list[OperationJob] = []
     immediate: list[CheckResult] = []
-    schema = judgement_schema(settings.out_of_scope)
+    schema = judgement_schema(settings.out_of_scope, settings.shop_details)
     other_dr = _other_dr(ctx, settings)
     for index, operation in enumerate(ctx.cycle.operations):
         target = Target.operation(index, operation)
@@ -551,11 +553,13 @@ OUT_OF_SCOPE_REFUSED = (
 
 
 def _has_rule(operation: Operation) -> bool:
-    """La descrizione ha una negazione, un divieto o un limite, in una delle due lingue."""
+    """La descrizione ha una negazione, un divieto o un limite, in una delle due lingue. Il
+    «non» delle frasi di precauzione non conta (MG100: «non danneggiare la pala»)."""
     text = operation.operation_description or ""
     parts = language_parts(text) or (text, text)
     return any(
-        has_negation(part, language) or limit_direction(part, language) is not None
+        has_negation(without_precautions(part), language)
+        or limit_direction(part, language) is not None
         for part, language in zip(parts, ("it", "en"), strict=True)
     )
 
@@ -602,6 +606,10 @@ def decide_operation(
         reason = Reason.CONTRADDIZIONE
     else:
         reason = Reason.VERIFICATO
+        unchecked = " ".join(judgement.unchecked.split()).rstrip(".")
+        if settings.shop_details and unchecked:
+            # MG101: OK con la frase del manuale, e i dettagli da guardare a mano
+            rationale = f"{rationale} {MANUAL_CHECK}{unchecked}."
     result = make_result(
         CHECK,
         job.target,

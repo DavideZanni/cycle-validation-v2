@@ -47,8 +47,13 @@ righe: `LINE_BREAK` è diventato uno spazio, la descrizione torna con ` / `, MG9
 mostra il testo intero). Restano 3 WARNING «Il manuale non basta»: 025 e 065 sono «fuori tema»
 del modello trasformati in WARNING da MG45 per un «non» che non è un limite tecnico («non
 devono essere verniciate», «non danneggiare»); 030 è `non_verificabile`: il task tratta la
-stessa lavorazione ma non nomina i dettagli d'officina (provini, facce del dovetail). Proposte
-all'utente: MG99 (messaggio che dice il caso), MG100 (MG45 più stretta), MG101 (prompt).
+stessa lavorazione ma non nomina i dettagli d'officina (provini, facce del dovetail).
+L'utente ha scelto (30-11 sera): MG100 fatta (le precauzioni non fanno scattare MG45: 025 e 065
+→ N/A); MG101 pronta come variante `dettagli_officina` (OK con la citazione e «Da guardare a
+mano: …»; idea dell'utente, con il limite deciso insieme: OK solo con la frase del manuale
+ritrovata dal programma). **In attesa:** stessa prova dal frontend (MG100) e campagna
+`base_oggi` contro `dettagli_officina` (COPILOT «Oggi», punto 3). MG101 entra nella base solo
+con 0 falsi errori, falsi OK non più alti e meno WARNING.
 Per il collega del frontend (messaggio in COPILOT 6.1): colori diversi per «da guardare» e «non
 controllabile» (MG51), «mostra di più» sulle celle lunghe, «Passed with warnings» quando ci
 sono avvisi, a capo visibile nelle celle.

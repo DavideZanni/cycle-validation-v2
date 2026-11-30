@@ -226,6 +226,11 @@ class Usage(BaseModel):
         )
 
 
+# MG101: nel testo di un CORRETTO del modello, dopo queste parole, i dettagli della descrizione
+# che il manuale non nomina (da guardare a mano)
+MANUAL_CHECK = "Da guardare a mano: "
+
+
 class CheckResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 

@@ -13,6 +13,7 @@ Come il frontend legge i testi (risposta di Copilot sul codice del frontend, 22-
 from typing import Any
 
 from cycle_validation.domain.check import (
+    MANUAL_CHECK,
     CheckName,
     CheckResult,
     Reason,
@@ -23,7 +24,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import Report
-from cycle_validation.report.messages import message
+from cycle_validation.report.messages import message, shorten
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -43,7 +44,9 @@ def feedback_text(result: CheckResult | None) -> str:
         return "N/A"
     match result.verdict:
         case Verdict.CORRETTO:
-            return "No errors found."
+            # MG101: l'OK con i dettagli che il manuale non nomina
+            note = result.rationale.partition(MANUAL_CHECK)[2]
+            return f"No errors found. {MANUAL_CHECK}{shorten(note)}" if note else "No errors found."
         case Verdict.ERRATO:
             return f"Error found: {message(result)}"
         case Verdict.WARNING:

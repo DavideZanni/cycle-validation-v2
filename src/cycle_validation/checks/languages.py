@@ -339,6 +339,23 @@ _LIMIT_UP = {
 }
 
 
+# Frasi di precauzione (MG100): «non danneggiare la pala», «pay attention», e le frasi che
+# dicono cosa proteggere o mascherare («proteggere le aree che non devono essere verniciate»).
+# Il loro «non» non è un divieto sulla lavorazione.
+_PRECAUTION = re.compile(
+    r"danneggi\w*|damag\w*|attenzione|attention|^\W*(?:n\.\s*b\.|nota|note)?\W*"
+    r"(?:proteggere|mascherare|coprire|mask|protect|cover)\b",
+    re.IGNORECASE,
+)
+_SENTENCE_END = re.compile(r"(?<=[.!?;])\s+")
+
+
+def without_precautions(text: str) -> str:
+    """Il testo senza le frasi di precauzione e di protezione (MG100)."""
+    sentences = _SENTENCE_END.split(text)
+    return " ".join(item for item in sentences if not _PRECAUTION.search(item))
+
+
 def has_negation(text: str, language: str) -> bool:
     """Nel testo c'è una negazione o un divieto (`language`: `it` o `en`)."""
     return _NEGATION[language].search(text) is not None
