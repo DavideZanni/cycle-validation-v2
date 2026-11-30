@@ -34,12 +34,17 @@ operazioni N/A «Niente da confrontare» o WARNING non controllabili. Visti due 
 spiegazione della 005 conteneva pezzi della risposta del modello e il percorso del file con la
 cartella dell'utente (corretto, MG96: rifatta alle 15:28, spiegazione pulita, stesso risultato); 3 «Scheda mancante» in più (005 riga NOTE, 040, 065 per
 «coatings» in una nota: MG95). Poi, su richiesta dell'utente, messaggi corti nel frontend (MG97: titolo, perché, prova; italiano; a capo da verificare nella cella e nel CSV).
-**In attesa dall'utente:** foto della stessa prova dopo Aggiornare (a capo nella cella? CSV con
-una riga per operazione? se no, `LINE_BREAK` diventa uno spazio) e la scelta tra le migliorie
-di aspetto: A descrizione italiano e inglese su due righe, B task citati uno per riga, C targhe
-sul PC con «N/A» semplice, D MG95. Per il collega del frontend (se l'utente vuole il messaggio):
-colori diversi per «da guardare» e «non controllabile» (MG51), «mostra di più» sulle celle
-lunghe, «Passed with warnings» quando ci sono avvisi.
+Dopo la prova l'utente ha scelto D e A: fatte (30-11 sera). MG95: «Scheda mancante» non scatta
+più nella riga NOTE, nelle precauzioni («non danneggiare i coatings», «not required») e per
+rivestimento o lubrificante nelle ispezioni; sulle 14 stampe giuste 7 avvisi → 0, la 030 resta
+(20 processi speciali su 20 senza scheda danno l'avviso). Gli avvisi per ciclo di
+`V1_CONTRO_V2.md` scendono di circa 0,5 sul piccolo: si misura alla prossima campagna. MG98:
+descrizione con italiano e inglese su due righe. B e C non fatte (scelta dell'utente).
+**In attesa dall'utente:** Aggiornare e la stessa prova su c5ff3cd6: atteso 1 errore (040) e
+una sola «Scheda mancante» (030); a capo nella cella (messaggi e descrizione)? CSV con una riga
+per operazione? (se no, `LINE_BREAK` diventa uno spazio). Per il collega del frontend (se
+l'utente vuole il messaggio): colori diversi per «da guardare» e «non controllabile» (MG51),
+«mostra di più» sulle celle lunghe, «Passed with warnings» quando ci sono avvisi.
 
 **Da fare, in ordine:**
 
@@ -200,9 +205,10 @@ backend del chatbot, forse frontend; Markdown o Word?); messaggio al collega del
 - **`docs/CONFRONTO_V1_14_CICLI.md`** ha i codici veri: il responsabile dell'utente ha permesso di
   tenerlo nel repository pubblico (27-11). È un dato: non si modifica. In tutto quello che scrive
   Claude restano impronte e numeri di operazione.
-- **`DOCUMENTAZIONE.md` e `GUIDA_STUDIO.pdf`** si aggiornano nello stesso commit quando cambia
-  il comportamento. La guida è l'unico file che l'utente usa per studiare: deve ripetere tutta
-  la documentazione.
+- **`DOCUMENTAZIONE.md`** si aggiorna nello stesso commit quando cambia il comportamento.
+  **`GUIDA_STUDIO.pdf`** (e l'artifact) si rifà solo alla fine o quando l'utente la chiede
+  (30-11 sera): è l'unico file che l'utente usa per studiare e deve ripetere tutta la
+  documentazione. Ultima guida: 30-11 con MG97; mancano MG95 e MG98.
 - **Documenti corti e diretti** (deciso il 30-11): niente storia nei file; la storia è in git.
 
 ---
@@ -275,7 +281,7 @@ backend del chatbot, forse frontend; Markdown o Word?); messaggio al collega del
 - Il secret «di ambiente» della v1 si passa con `CV_ENV_SECRET` (in locale da `launch.json`, in
   servizio dal Dockerfile scritto da `qa`).
 - Harness² (Google Research) non si usa così com'è; l'idea è MG94, per dopo.
-- Documenti corti (30-11): la storia sta in git; `GUIDA_STUDIO.pdf` ripete la documentazione.
+- Documenti corti (30-11): la storia sta in git; `GUIDA_STUDIO.pdf` ripete la documentazione e si rifà solo alla fine o a richiesta.
 
 ---
 

@@ -12,6 +12,7 @@ task cambiata.
 import re
 
 from cycle_validation.checks.base import CheckContext, make_result, per_operation
+from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.checks.uncertainty import describe, is_doubtful
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Operation
@@ -55,19 +56,44 @@ def treatment_for_family(treatment: str | None, family: str | None) -> str | Non
 
 
 # Processi speciali (P6, decisa il 26-11): lì la scheda di processo è obbligatoria. Si
-# riconoscono dalla descrizione, in italiano o in inglese.
-_SPECIAL_PROCESS = re.compile(
-    r"lubrificant\w*\s+secc\w*|rivestiment\w*|attacco\s+chimic\w*|liquidi\s+penetranti"
-    r"|penetrant\w*|dry[\s-]+film|dry\s+lubricant\w*|coating\w*|chemical\s+etch\w*"
-    r"|etching|\bFPI\b",
+# riconoscono dalla descrizione, in italiano o in inglese. Attacco chimico e liquidi
+# penetranti contano sempre; rivestimento e lubrificante secco solo se l'operazione non è
+# un'ispezione (MG95: «ispezione visiva dell'area rivestita» non applica un rivestimento).
+_ALWAYS = (
+    r"attacco\s+chimic\w*|liquidi\s+penetranti|penetrant\w*|chemical\s+etch\w*|etching|\bFPI\b"
+)
+_APPLIED = r"lubrificant\w*\s+secc\w*|rivestiment\w*|dry[\s-]+film|dry\s+lubricant\w*|coating\w*"
+_SPECIAL_PROCESS = re.compile(f"{_ALWAYS}|{_APPLIED}", re.IGNORECASE)
+_SPECIAL_IN_INSPECTION = re.compile(_ALWAYS, re.IGNORECASE)
+# Un'operazione che comincia con un controllo (dopo l'eventuale data «D.T. ...» e «eseguire»)
+_INSPECTION = re.compile(
+    r"^(?:D\.T\.\s*[\d-]+\s*)?(?:(?:eseguire|effettuare|perform|do)\s+(?:(?:a|an|the)\s+)?)?"
+    r"(?:ispezion|controll|collaud|verific|inspect|visual|check|examin)",
     re.IGNORECASE,
 )
+# Frasi che nominano il processo per dire di non farlo o di non rovinarlo (MG95): «non
+# danneggiare i coatings», «penetrant inspection is not required»
+_PRECAUTION = re.compile(
+    r"danneggi\w*|damag\w*|attenzione|attention|evitar\w*|avoid\w*|not\s+required"
+    r"|not\s+necessary|non\s+(?:è\s+|sono\s+)?(?:richiest|necessari)\w*",
+    re.IGNORECASE,
+)
+_SENTENCE = re.compile(r"(?<=[.!?;])\s+")
 
 
 def special_process(description: str | None) -> str | None:
-    """La parola del processo speciale nella descrizione, se c'è."""
-    found = _SPECIAL_PROCESS.search(description or "")
-    return found.group(0) if found else None
+    """La parola del processo speciale nella descrizione, se c'è. Non contano le frasi di
+    precauzione né, nelle ispezioni, rivestimento e lubrificante (MG95)."""
+    parts = [part.strip() for part in (description or "").split(LANGUAGE_SEPARATOR)]
+    inspection = any(_INSPECTION.match(part) for part in parts)
+    pattern = _SPECIAL_IN_INSPECTION if inspection else _SPECIAL_PROCESS
+    for part in parts:
+        for sentence in _SENTENCE.split(part):
+            if _PRECAUTION.search(sentence):
+                continue
+            if (found := pattern.search(sentence)) is not None:
+                return found.group(0)
+    return None
 
 
 # Materiali (H18): gruppo → parole in italiano e in inglese. Il gamma TiAl è una lega di
@@ -163,7 +189,8 @@ def _sheet_task(ctx: CheckContext, target: Target, operation: Operation) -> Chec
 def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
     sheet = operation.process_sheet
     if sheet is None:
-        process = special_process(operation.operation_description)
+        # una riga NOTE è una nota sul ciclo, non un'operazione: non chiede la scheda (MG95)
+        process = None if operation.note_row else special_process(operation.operation_description)
         if ctx.agent.special_process_sheet and process is not None:
             # un avviso, mai ERRATO (regola P6, confermata dall'utente il 27-11 sera)
             return make_result(

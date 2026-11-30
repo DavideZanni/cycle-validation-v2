@@ -524,6 +524,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 page=op.page,
                 original_task=op.sp_orig,
                 other_machine_tags=[t for t in op.other_tags if t.upper() != "NOTE"],
+                note_row=(op.tag or "").upper() == "NOTE",
             )
         )
 

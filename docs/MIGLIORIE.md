@@ -17,7 +17,6 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | MG46 | Materiale tra le lingue | materiale diverso tra italiano e inglese, dal codice (l'unico caso visto lo trova la scheda) | ⬜ | 4 |
 | MG45 | Fuori tema prudente | mai N/A con un limite o una negazione nella descrizione: WARNING e seconda ricerca. Nella base, mai misurata da sola | 🔶 | 4 |
 | MG57 | Numeri contro il manuale | numeri e classi della descrizione confrontati dal codice con il manuale (rischio di falsi errori senza la conoscenza completa) | ⬜ | 3 |
-| MG95 | «Scheda mancante» meno rumorosa | la parola del processo speciale scatta anche in una nota («non danneggiare i coatings») o nella riga NOTE con i task: 3 avvisi in più su c5ff3cd6 dal frontend. Da decidere con i cicli veri, senza perdere la 030 | ⬜ | 3 |
 | MG74 | Indice (knowledge-index) | nomi dei manuali (`aliases.json`), titoli dei task, voci RDR «OTHER», targa `90` | ⬜ | 3 |
 | MG89 | Codici SP.ORIG. EJ200 | 0 su 11 nelle RDR: capire in quale documento stanno, o non controllarli | ⬜ | 3 |
 | MG91 | Codice quasi uguale | fonte EJ200 che differisce di un carattere da una voce del catalogo: dirlo nell'esito («forse intendevi…»), sempre WARNING | ⬜ | 3 |
@@ -101,6 +100,8 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | MG87 | Falsi OK sulle copie cieche | regole finali `limite_contro_citazione` (spenta: non scatta) e MG87b `parola_limite_contro_citazione` (nella base) | falsi OK 0,7 → 0,3 a prova, 0 nella prova di controllo |
 | MG96 | Spiegazione pulita | la spiegazione del modello senza pezzi della chiamata allo strumento né percorsi interi (con la cartella dell'utente); le citazioni scritte lì si recuperano | trovata nella prova dal frontend su c5ff3cd6 005 |
 | MG97 | Messaggi corti nel frontend | titolo per motivo, una frase di perché (prima frase utile del modello, max 220 caratteri), la riga del manuale negli ERRATO, a capo tra le parti; testo intero solo nel report | chiesto dall'utente dopo la prova dal frontend |
+| MG95 | «Scheda mancante» meno rumorosa | non scatta nella riga NOTE, nelle frasi di precauzione o divieto, e per rivestimento o lubrificante nelle operazioni di controllo | 14 stampe giuste: 7 avvisi → 0; tolta la scheda alle 20 operazioni di processo speciale (tra cui c5ff3cd6 030), 20 avvisi su 20 |
+| MG98 | Descrizione su due righe | nel frontend italiano e inglese su righe diverse (`operationDescription`) | chiesta dall'utente dopo la prova dal frontend (miglioria A) |
 | MG92 | Copie cieche EJ200 | `prova-ej200 --copie-cieche`: numero del manuale, «non» tolto, limite invertito | 7 copie: 6 trovate, 1 da guardare, 0 sfuggite (poche: servono più stampe) |
 
 ## Scartate

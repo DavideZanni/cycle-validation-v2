@@ -63,6 +63,9 @@ def test_the_target_column_is_the_machine_tag_and_note_rows_have_none() -> None:
     assert by_number["010"].machine_tag == "QQ/901"
     assert by_number["040"].machine_tag == "700001"
     assert by_number["050"].machine_tag == "QQ/902"
+    # la riga NOTE resta riconoscibile: non è un'operazione da fare (MG95)
+    assert by_number["005"].note_row is True
+    assert by_number["010"].note_row is False
 
 
 def test_process_sheet_comes_from_the_scheda_row_even_on_the_continuation_page() -> None:

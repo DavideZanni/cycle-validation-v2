@@ -9,6 +9,7 @@ stesso.
 
 import re
 
+from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.domain.check import CheckName, CheckResult, Reason
 
 LINE_BREAK = "\n"
@@ -138,3 +139,10 @@ def message(result: CheckResult) -> str:
     if where:
         parts.append(where)
     return LINE_BREAK.join(parts) or shorten(result.rationale)
+
+
+def description_lines(description: str) -> str:
+    """La descrizione dell'operazione per il frontend: ogni lingua (le parti che il parser
+    separa con la riga di asterischi) su una riga sua."""
+    parts = [part.strip() for part in description.split(LANGUAGE_SEPARATOR)]
+    return LINE_BREAK.join(part for part in parts if part) or description

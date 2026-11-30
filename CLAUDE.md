@@ -41,10 +41,11 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   per errore, solo impronte e numeri di operazione; Claude lo aggiorna dopo ogni campagna.
   E `GUIDA_STUDIO.pdf` (chiesto dall'utente il 28-11): la guida allo studio in PDF, fatta
   dall'artifact «Guida di studio Cycle Validation». È l'unico file che l'utente usa per
-  studiare: deve ripetere tutta `DOCUMENTAZIONE.md` e si rifà (artifact e PDF) ogni volta che
-  la documentazione cambia.
+  studiare: deve ripetere tutta `DOCUMENTAZIONE.md`. Dal 30-11 sera (deciso dall'utente) la
+  guida (artifact e PDF) si rifà **solo alla fine o quando l'utente la chiede**; nel frattempo
+  si aggiornano solo i file `.md`.
 - Quando cambia come funziona il programma (regole, controlli, comandi, impostazioni, rotte),
-  si aggiornano `docs/DOCUMENTAZIONE.md` e la guida allo studio nello stesso commit.
+  si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit (la guida no: vedi sopra).
 - Regole fisse dell'utente (dettagli in `docs/MEMORIA.md`, sezione 7): mai scrivere (repository,
   documenti, chat) nome utente Windows o matricola, nomi di colleghi, nome dell'azienda o del
   repository aziendale, oltre ai codici veri; i manuali si chiamano M1…M6, le impronte di 8

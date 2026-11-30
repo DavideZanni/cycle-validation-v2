@@ -310,7 +310,16 @@ responsabile.
 
 - Nessuna scheda: N/A `CAMPO_ASSENTE`; ma con un **processo speciale** nella descrizione
   (lubrificante secco, rivestimento, attacco chimico, liquidi penetranti, FPI) WARNING
-  `SCHEDA_FORSE_MANCANTE` «Scheda mancante», mai ERRATO.
+  `SCHEDA_FORSE_MANCANTE` «Scheda mancante», mai ERRATO. Il processo speciale **non conta**:
+  - nella riga con targa `NOTE` (è una nota sul ciclo, non un'operazione);
+  - in una frase di precauzione o di divieto («non danneggiare i riporti», «pay attention»,
+    «penetrant inspection is not required»);
+  - per rivestimento e lubrificante secco, se l'operazione comincia con un controllo
+    («ispezione visiva dell'area rivestita», «collaudo»). Attacco chimico e liquidi penetranti
+    contano anche in un controllo.
+
+  Sulle 14 stampe giuste: nessun avviso; tolta la scheda alle 20 operazioni di processo
+  speciale, l'avviso c'è sempre (`tests/test_real_prints.py`).
 - EJ200: N/A `NON_VERIFICATO_PER_PROFILO`. Prefissi `SWJ`, `SSS`, `SPS`: N/A `ESCLUSO_DA_REGOLA`.
 - Codici confrontati senza spazi, trattini e maiuscole (`CPEC 100-BR` = `CPEC100BR`).
 - Trovata e valida per il motore: CORRETTO (se la scheda non elenca famiglie: «applicabilità non
@@ -737,6 +746,8 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
   `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class` vuoto) e i feedback
   `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`.
+- `operationDescription`: italiano e inglese su due righe (a capo tra le lingue, con lo stesso
+  a capo dei messaggi). Nel report la descrizione resta com'è, con ` / ` tra le lingue.
 
 | Esito | Testo | Bollino |
 |---|---|---|
@@ -756,7 +767,7 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
    frase che dice cosa ha trovato: quelle su come ha lavorato («Ho confrontato…») si saltano;
 3. per gli ERRATO con la frase del manuale, **la prova**: `Manuale <documento>, riga N: «…»`.
 
-Le righe sono separate da un a capo: se il frontend non lo mostra, diventa uno spazio. Errori
+Le righe sono separate da un a capo (`LINE_BREAK`): se il frontend o il CSV non lo reggono, diventa uno spazio, nei messaggi e nella descrizione. Errori
 tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
 `report.json` e `report.md`.
 

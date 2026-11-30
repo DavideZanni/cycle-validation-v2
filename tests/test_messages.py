@@ -4,7 +4,7 @@ from cycle_validation.checks.base import make_result
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.report.legacy_payload import feedback_text
-from cycle_validation.report.messages import HEADLINES, message, shorten
+from cycle_validation.report.messages import HEADLINES, description_lines, message, shorten
 
 TARGET = Target.operation(0, Operation(operation_number="040", operation_description="x"))
 
@@ -112,3 +112,12 @@ def test_technical_error_has_no_technical_detail() -> None:
 def test_shorten_cuts_at_a_word() -> None:
     assert shorten("uno due tre quattro", 9) == "uno due…"
     assert shorten("corto", 20) == "corto"
+
+
+def test_the_description_has_one_line_per_language() -> None:
+    """Miglioria A (30-11): italiano e inglese su due righe nella cella del frontend."""
+    assert description_lines("PULIRE LA PALA. / CLEAN THE BLADE.") == (
+        "PULIRE LA PALA.\nCLEAN THE BLADE."
+    )
+    assert description_lines("SOLO ITALIANO") == "SOLO ITALIANO"
+    assert description_lines("") == ""

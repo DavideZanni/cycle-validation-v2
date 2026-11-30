@@ -245,6 +245,53 @@ def test_a_special_process_without_sheet_is_a_warning_never_an_error() -> None:
     assert _reasons(check_process_sheets(off)) == [Reason.CAMPO_ASSENTE] * 3
 
 
+def test_missing_sheet_is_not_asked_by_notes_precautions_or_inspections() -> None:
+    """MG95: niente «Scheda mancante» nella riga NOTE, nelle frasi che dicono di non rovinare
+    o di non fare il processo, e per rivestimento o lubrificante nelle ispezioni. Liquidi
+    penetranti e attacco chimico contano anche in un controllo."""
+    ops = [
+        ("NOTE", "APPLICAZIONE LUBRIFICANTE SECCO / APPLICATION OF SOLID FILM LUBRICANT", True),
+        (
+            "BAGNO",
+            "COLLAUDO FINALE. N.B.: NON DANNEGGIARE I RIPORTI. / FINAL CHECK. NOTE: "
+            "DO NOT DAMAGE THE COATINGS.",
+            False,
+        ),
+        (
+            "ISP",
+            "D.T. 05-08-25 ISPEZIONE VISIVA DELL'AREA RIVESTITA. VERIFICARE IL "
+            "LUBRIFICANTE SECCO. / VISUAL INSPECTION OF COATED AREA. CHECK THE COATING.",
+            False,
+        ),
+        (
+            "NONRICH",
+            "ISPEZIONE VISIVA. / VISUAL INSPECTION. FLUORESCENT PENETRANT INSPECTION "
+            "IS NOT REQUIRED.",
+            False,
+        ),
+        ("FPI", "ESEGUIRE CONTROLLO CON LIQUIDI PENETRANTI / PERFORM FPI", False),
+        ("ETCH", "D.T. 16-09-25 ESEGUIRE ATTACCO CHIMICO / SWAB ETCH", False),
+        (
+            "APPL",
+            "D.T. 05-08-25 APPLICARE LUBRIFICANTE SECCO. NOTA: I PROVINI DEVONO "
+            "ESEGUIRE LE STESSE OPERAZIONI. / APPLY SOLID FILM LUBRICANT.",
+            False,
+        ),
+    ]
+    cycle = Cycle.model_validate(
+        {
+            "operations": [
+                {"operation_number": n, "operation_description": d, "note_row": note}
+                for n, d, note in ops
+            ]
+        }
+    )
+    assert (
+        _reasons(check_process_sheets(_ctx(cycle)))
+        == [Reason.CAMPO_ASSENTE] * 4 + [Reason.SCHEDA_FORSE_MANCANTE] * 3
+    )
+
+
 def test_a_sheet_is_found_without_hyphens_and_spaces() -> None:
     # come nel servizio precedente: CPEC522-BR = CPEC522BR (e gli spazi non contano)
     kb = IndexedKnowledgeBase(

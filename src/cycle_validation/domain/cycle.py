@@ -102,6 +102,8 @@ class Operation(_Strict):
     original_task: OptionalCode = None
     # le altre targhe scritte per la stessa operazione nelle pagine dopo la prima (H19)
     other_machine_tags: Codes = Field(default_factory=list)
+    # riga con targa NOTE (stampe PVRM320): una nota sul ciclo, non un'operazione da fare
+    note_row: bool = False
 
 
 class Cycle(_Strict):

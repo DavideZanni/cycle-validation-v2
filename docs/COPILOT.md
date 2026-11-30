@@ -88,14 +88,22 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **👉 Oggi (30-11)**
 
-1. **Aggiornare** (2.1): prende i documenti nuovi.
+1. **Aggiornare** (2.1), poi riavvia CV v2 (sezione 4, «Come si avvia»).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Prove dal frontend in locale, MOS e DR** (sezione 4, le 6 prove in ordine). EJ200 dal
-   frontend in locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
+2. **La stessa stampa di prima dal frontend** (c5ff3cd6, quella con gli errori).
+   - **Deve uscire:** «Completed with Errors», 1 errore (040); **una sola** «Manca la scheda di
+     processo» (030; non più 005, 040, 065); la descrizione con l'italiano sopra e l'inglese
+     sotto.
+   - **Guarda:** se titolo, perché e descrizione vanno a capo dentro la cella.
+   - **Mandami:** la foto dei risultati.
+3. **Scarica il CSV** dei risultati e aprilo.
+   - **Deve uscire:** ogni operazione su una riga sola.
+   - **Mandami:** la foto del CSV aperto.
+4. **Le altre prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in
+   locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
-   - **Mandami:** quello che dice la sezione 4 (foto dell'intestazione dei risultati di ogni
-     prova, il tempo della prova 2 a parole).
+   - **Mandami:** quello che dice la sezione 4.
 
 **⬜ Passo 4c · EJ200 con gli errori noti** (quando hai le risposte)
 

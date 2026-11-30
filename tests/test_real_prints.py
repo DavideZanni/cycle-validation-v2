@@ -15,8 +15,9 @@ from kb_fixtures import memory_knowledge, profile
 
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.operation import plan_operation_checks
+from cycle_validation.checks.process_sheet import check_process_sheets, special_process
 from cycle_validation.config import load_settings
-from cycle_validation.domain.check import Verdict
+from cycle_validation.domain.check import Reason, Verdict
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.evaluation.trials import load_known_errors
 from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
@@ -93,3 +94,49 @@ def test_every_errato_of_the_code_is_a_known_error(
 def test_the_code_finds_the_expected_errors(errors_found_by_the_code: dict[str, set[str]]) -> None:
     found = {key: ops for key, ops in errors_found_by_the_code.items() if ops}
     assert found == EXPECTED
+
+
+def _missing_sheet_warnings(cycle: Cycle) -> set[str]:
+    settings = load_settings(None).agent
+    ctx = CheckContext(
+        cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"), agent=settings
+    )
+    return {
+        cycle.operations[r.target.index].operation_number
+        for r in check_process_sheets(ctx)
+        if r.reason is Reason.SCHEDA_FORSE_MANCANTE and r.target.index is not None
+    }
+
+
+def test_no_missing_sheet_warning_on_the_fourteen_prints() -> None:
+    """MG95: sulle stampe giuste nessuna «Scheda mancante». Prima scattava nella riga NOTE
+    (005), nell'ispezione dell'area rivestita (040), in «non danneggiare i coatings» (065) e
+    in «penetrant inspection is not required» (8d3c673c 140)."""
+    for fingerprint, cycle in _cycles().items():
+        assert _missing_sheet_warnings(cycle) == set(), fingerprint
+
+
+def test_every_special_process_without_its_sheet_is_still_seen() -> None:
+    """MG95 senza perdere niente: tolta la scheda alle operazioni di processo speciale delle
+    14 stampe (attacco chimico, liquidi penetranti, lubrificante secco), l'avviso c'è sempre.
+    Tra queste la 030 di c5ff3cd6, la scheda tolta della prova dal frontend."""
+    seen = 0
+    for fingerprint, cycle in _cycles().items():
+        special = {
+            op.operation_number
+            for op in cycle.operations
+            if op.process_sheet is not None and special_process(op.operation_description)
+        }
+        without = cycle.model_copy(
+            update={
+                "operations": [
+                    op.model_copy(update={"process_sheet": None})
+                    if op.operation_number in special
+                    else op
+                    for op in cycle.operations
+                ]
+            }
+        )
+        assert _missing_sheet_warnings(without) == special, fingerprint
+        seen += len(special)
+    assert seen == 20
