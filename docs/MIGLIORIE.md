@@ -19,8 +19,6 @@ serve per partire.
 
 | Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
 |---|---|---|:-:|:-:|---|
-| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti, meno WARNING e tempo per ciclo non più del 10% sopra la base | 🔶 | 4 | subito |
-| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO. Variante `dettagli_e_valori`, nella stessa campagna. Rischio alto di falsi OK: si tiene solo con falsi OK non più alti della base, nessun errore vero perso e tempo per ciclo non più del 10% sopra la base | 🔶 | 3 | subito |
 | MG99 | Messaggio del fuori tema prudente | quando MG45 trasforma un «fuori tema» in WARNING, la cella dice «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare.» con `[da guardare]`, invece di «il manuale non basta» con `[non controllabile]`. Solo il testo, 0 $. Fatta il 30-11 notte: da vedere dal frontend | 🔶 | 3 | subito |
 | MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile anche dal PC: la colonna TM si controlla anche in locale. L'utente guarda S3 dal 1-12; il codice si fa dopo aver visto com'è fatto il file | ⬜ | 4 | subito |
 | MG93 | Civili «solo italiano» | una misura, non un modo di lavorare: variante `solo_italiano` (`agent.italian_only`) che toglie l'inglese dai cicli civili (errori noti) per sapere quanti errori trova la v2 con una lingua sola, come in EJ200. Senza l'elenco degli errori EJ200 è l'unica stima della qualità su EJ200. Pronta: nella campagna del 1-12 (6 prove, circa 1,5 $). Non entra mai nella base | 🔶 | 4 | subito |
@@ -50,6 +48,8 @@ serve per partire.
 
 | Sigla | Miglioria | Cosa fa | Risultato |
 |---|---|---|---|
+| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO | nella base dal 1-12 (campagna del 30-11, 3 prove contro `base_oggi`): piccolo 43 su 45 stabili come la base, grande 31 su 31; 0 falsi errori, falsi OK 0; WARNING per ciclo 2,2 contro 3,7 (piccolo) e 3,4 contro 4,3 (grande); costo +5-6%, tempo uguale (10 e 14 s) |
+| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta» | nella base con MG102; da sola (`dettagli_officina`) non si teneva: 42 stabili contro 43 sul piccolo |
 | MG45 | Fuori tema prudente | mai N/A con un limite o una negazione nella descrizione: WARNING e seconda ricerca (nata da una copia cieca con il «non» tolto in tutte e due le lingue, finita N/A). Con MG100 non conta il «non» delle precauzioni | nella base; segnata fatta il 30-11 sera |
 | MG01 | Ricerca nel manuale sbloccata | il controllo delle sessioni non blocca lo strumento di risposta | |
 | MG02 | Targa sconosciuta | targa che non c'è da nessuna parte: WARNING, non ERRATO | |

@@ -403,19 +403,18 @@ non le definizioni generali dell'SPM», `agent.inspection_source`).
   «attenzione») e delle frasi che dicono cosa proteggere o mascherare («proteggere le aree che
   non devono essere verniciate»): lì `fuori_tema` vale (MG100). Sulle 14 stampe la regola
   scatta su 37 operazioni (prima 41: le 025 e 065 di c5ff3cd6 e della sua stampa giusta).
-- **Dettagli d'officina** (`agent.shop_details`, spenta; variante `dettagli_officina`, MG101):
+- **Dettagli d'officina** (`agent.shop_details`, accesa; MG101):
   una nota dice al modello che i dettagli dell'officina che il manuale non nomina (provini e
   P/N, moduli, zone da proteggere, collaudo) non bastano per `non_verificabile`. Se il manuale
   sostiene la lavorazione principale risponde `coerente`, con la citazione, e scrive nel campo
-  `unchecked` (al massimo 15 parole) cosa il manuale non nomina. Resta `non_verificabile` se
+  `unchecked` (al massimo 15 parole) cosa il manuale non nomina. Senza `shop_values` resta `non_verificabile` se
   manca un valore, un limite o un divieto. Esito CORRETTO `VERIFICATO` con «Da guardare a mano:
   …» nel testo; senza citazione ritrovata resta WARNING, come sempre.
 - **Solo italiano** (`agent.italian_only`, spenta; variante `solo_italiano`, MG93): una misura,
   non un modo di lavorare. Subito dopo la lettura della stampa le descrizioni tengono solo la
   parte italiana (`italian_only` in `checks/languages.py`; se le lingue non si riconoscono resta
   tutto), come i cicli EJ200: dice quanti errori noti la v2 trova con una lingua sola.
-- **Dettagli e valori** (`agent.shop_values`, con `shop_details`, spenta; variante
-  `dettagli_e_valori`, MG102): come sopra, e in più un valore, un limite o un divieto della
+- **Dettagli e valori** (`agent.shop_values`, con `shop_details`, accesa; MG102): come sopra, e in più un valore, un limite o un divieto della
   descrizione che il manuale non scrive non basta per `non_verificabile`. Il modello risponde
   `coerente` e scrive in `unchecked` il valore da guardare («raggio massimo 0,5 mm»). Un valore
   diverso nel manuale resta `contraddetto`.
@@ -691,8 +690,8 @@ diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore 
 | `agent.boundary_limits_note` | `true` | «almeno N» contro «più di N» non è errore |
 | `agent.inspection_source`, `dr_procedure_always` | `true` | sezione d'ispezione del motore; procedura D.R. sempre |
 | `agent.out_of_scope`, `prudent_out_of_scope` | `true` | `fuori_tema` ammesso, ma non con negazioni o limiti (le precauzioni non contano) |
-| `agent.shop_details` | `false` | dettagli d'officina: OK con «Da guardare a mano» (MG101, in prova) |
-| `agent.shop_values` | `false` | con `shop_details`, anche i valori che il manuale non scrive (MG102, in prova) |
+| `agent.shop_details` | `true` | dettagli d'officina: OK con «Da guardare a mano» (MG101) |
+| `agent.shop_values` | `true` | con `shop_details`, anche i valori che il manuale non scrive (MG102) |
 | `agent.italian_only` | `false` | solo la parte italiana delle descrizioni: la misura per EJ200 (MG93) |
 | `agent.special_process_sheet`, `sheet_consistency` | `true` | scheda mancante e scheda coerente (6.4) |
 | `agent.search_when_unverifiable` | `false` | seconda ricerca dopo un `non_verificabile` (scartata: stessi errori, costo doppio) |
@@ -772,7 +771,7 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.` (con `agent.shop_details`: `No errors found. Da guardare a mano: …`) | OK verde |
+| CORRETTO | `No errors found.`, oppure `No errors found. Da guardare a mano: …` (MG101, MG102) | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] <messaggio>` o `Warning: [non controllabile] <messaggio>` | Warning giallo |
 | N/A per campo assente o blocco DR | `N/A` | grigio |

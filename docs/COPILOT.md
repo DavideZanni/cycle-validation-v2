@@ -88,27 +88,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **👉 Domani (1-12), in ordine**
 
-1. **Lascia finire la campagna che sta girando** (MG101 e MG102, 18 prove). **Non fare
-   Aggiornare prima che finisca.** Se il modello non risponde: `aws sso login` e rilancia lo
-   stesso comando (riparte da dove era):
+La campagna di MG101 e MG102 è finita (30-11, 4,23 $): MG102 (`dettagli_e_valori`) entra nella
+base. Stessi errori (43 su 45 e 31 su 31), 0 falsi errori, 0 falsi OK, meno WARNING (2,2
+contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
 
-   ```powershell
-   $env:UV_PYTHON = "3.14"
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   uv run cycle-validation eval campagna --grande sempre --massimo-dollari 7
-   ```
-
-   - **Deve uscire:** 18 righe `Prova «...»: visti ... · falsi errori 0 ...`, poi `Campagna
-     finita. Prove fatte ora: 18 · spesa ... $`.
-   - **Mandami:** la foto delle righe `Prova «...»` e della riga `Campagna finita`; poi, in
-     `runs\prove-piccolo\riepilogo.md` e `runs\prove-grande\riepilogo.md`, la foto della
-     classifica (righe `base_oggi`, `dettagli_officina`, `dettagli_e_valori`, con le colonne
-     **Costo** e **Tempo**) e della sezione
-     **Metriche di controllo** (colonna **Falsi OK**).
-2. **Aggiornare** (2.1), poi riavvia CV v2. Porta MG99, MG93, MG61, MG69 e MG91.
+1. **Aggiornare** (2.1), poi riavvia CV v2. Porta MG102 nella base, MG99, MG93, MG61, MG69 e MG91.
    - **Deve uscire:** `... passed`, nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-3. **Python senza la riga `$env:UV_PYTHON`** (MG69, gratis):
+2. **Python senza la riga `$env:UV_PYTHON`** (MG69, gratis):
 
    ```powershell
    Remove-Item Env:UV_PYTHON -ErrorAction SilentlyContinue
@@ -117,7 +104,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
    - **Deve uscire:** `3.14` e poi `Python 3.14...`. Se esce `No interpreter found`: foto.
    - **Mandami:** la foto.
-4. **Campagna di MG93** (`solo_italiano`: l'inglese tolto, la misura per EJ200). Le prove già
+3. **Campagna di MG93** (`solo_italiano`: l'inglese tolto, la misura per EJ200). Le prove già
    fatte si saltano: restano 6 prove, circa 1,5 $ (tetto 3 $), circa mezz'ora.
 
    ```powershell
@@ -127,15 +114,15 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
    ```
 
    - **Deve uscire:** 6 righe `Prova «solo_italiano»: ...`, poi `Campagna finita. Prove fatte
-     ora: 6`. Atteso: **meno errori** di `base_oggi` (è quello che misura) e **falsi errori 0**.
+     ora: 6`. Atteso: **meno errori** di `dettagli_e_valori` (il riferimento: stesse impostazioni, con l'inglese) e **falsi errori 0**.
    - **Mandami:** la foto delle 6 righe e della riga finale; nei due `riepilogo.md` la classifica
      (riga `solo_italiano`, con **Costo** e **Tempo**) e le **Metriche di controllo**.
-5. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
+4. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
    - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
      (`M1: ... · N operazioni · ...`).
    - **Mandami:** la foto dello **schermo** (il file `runs\manuali-da-ingestionare.txt` resta a
      te: ha i codici veri).
-6. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
+5. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
    nel catalogo c'è un codice a un carattere di distanza, l'esito lo dice.
 
    ```powershell
@@ -148,13 +135,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
      una riga `WARNING da guardare · source · FONTE_ASSENTE · codice simile: ...` (EF e RN). Il
      codice simile non esce a schermo: si vede solo dal frontend su AWS.
    - **Mandami:** la foto dello schermo.
-7. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+6. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
-   questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene.
+   questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
+   verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** le foto dei risultati.
 
-Con i risultati decidiamo cosa entra nella base (MG101, MG102) e se si va in QA.
+Con i risultati sistemiamo i cancelli di `V1_CONTRO_V2.md` e si va in QA.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 

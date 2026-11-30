@@ -974,13 +974,16 @@ def test_a_mixed_up_or_missing_answer_changes_nothing() -> None:
 def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     """MG101 (30-11, variante `dettagli_officina`): se il manuale sostiene la lavorazione
     principale, i dettagli d'officina che non nomina (provini, P/N) non bastano per «non
-    verificabile»: OK con la citazione e «Da guardare a mano: ...». Spenta nella base."""
+    verificabile»: OK con la citazione e «Da guardare a mano: ...». Nella base dal 1-12,
+    insieme a MG102."""
     from cycle_validation.report.legacy_payload import feedback_text
 
-    on = SETTINGS.model_copy(update={"shop_details": True})
+    assert AgentSettings().shop_details and AgentSettings().shop_values
+    off = SETTINGS.model_copy(update={"shop_details": False, "shop_values": False})
+    on = off.model_copy(update={"shop_details": True})
     job = job_for(op(), on)
     assert "dettagli dell'officina" in job.request.prompt
-    assert "dettagli dell'officina" not in job_for(op()).request.prompt
+    assert "dettagli dell'officina" not in job_for(op(), off).request.prompt
     assert "unchecked" in judgement_schema(True, True)["required"]
     assert "unchecked" not in judgement_schema(True)["properties"]
 
@@ -1000,7 +1003,7 @@ def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     result, _ = decide_operation(job, outcome({**output, "citations": []}), on)
     assert result.reason is Reason.CITAZIONE_NON_VERIFICATA
     # spenta: il campo si ignora e l'OK resta quello di sempre
-    result, _ = decide_operation(job_for(op()), outcome(output), SETTINGS)
+    result, _ = decide_operation(job_for(op(), off), outcome(output), off)
     assert feedback_text(result) == "No errors found."
 
 
@@ -1010,14 +1013,14 @@ def test_shop_values_also_give_an_ok_for_a_value_the_manual_does_not_write() -> 
     mancante resta «non verificabile». Un valore diverso resta `contraddetto`."""
     from cycle_validation.report.legacy_payload import feedback_text
 
-    details = SETTINGS.model_copy(update={"shop_details": True})
+    details = SETTINGS.model_copy(update={"shop_details": True, "shop_values": False})
     values = SETTINGS.model_copy(update={"shop_details": True, "shop_values": True})
     prompt = job_for(op(), values).request.prompt
     assert "raggio massimo 0,5 mm" in prompt and "valore, un limite o un divieto diverso" in prompt
     assert "un valore, un limite o un divieto della descrizione non è nel testo" not in prompt
     assert "raggio massimo 0,5 mm" not in job_for(op(), details).request.prompt
     # da sola non fa niente: serve `shop_details`
-    alone = SETTINGS.model_copy(update={"shop_values": True})
+    alone = SETTINGS.model_copy(update={"shop_details": False, "shop_values": True})
     assert "dettagli dell'officina" not in job_for(op(), alone).request.prompt
 
     output = {

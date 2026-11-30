@@ -60,7 +60,12 @@ varianti: [base_oggi, dettagli_officina, dettagli_e_valori, solo_italiano]
 # codice): una sul piccolo e una sul grande, con `--varianti controllo_finale --ripetizioni 1`
 # (COPILOT passo 4m). Poi gli esperimenti sui cicli MOS e DR sono chiusi.
 # 28-11, 14:30: fatta (0,43 $, 0 falsi errori, con MG87b falsi OK 0). Esperimenti chiusi.
-riferimento: base_oggi
+# 1-12, 00:20: campagna MG101/MG102 finita. `dettagli_e_valori` (MG102) nella base: stessi
+# errori, 0 falsi errori, falsi OK 0, WARNING per ciclo -1,5 sul piccolo e -0,9 sul grande,
+# tempo uguale. `dettagli_officina` (MG101 da sola) non si tiene: 42 stabili contro 43.
+# Riferimento ora `dettagli_e_valori`: `solo_italiano` gira con il codice nuovo (MG102 nella
+# base) e si confronta con prove fatte con le stesse impostazioni.
+riferimento: dettagli_e_valori
 
 # Prove per variante: tre (le differenze sono di uno o due errori).
 ripetizioni: 3

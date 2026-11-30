@@ -78,16 +78,24 @@ MG99 (titolo del fuori tema prudente, `[da guardare]`), MG93 (variante `solo_ita
 (classifica nel comando `manuali`), MG69 (Aggiornare scrive `.python-version` 3.14). MG52 non
 fatta: sulle 14 stampe nessuna nota ha più di un task, non si misura (si rivede in QA).
 
+**Campagna MG101/MG102 finita (1-12, 00:20, 18 prove, 4,23 $):** MG102 (`dettagli_e_valori`,
+con MG101) nella base. Piccolo: 43 su 45 stabili come `base_oggi`, 0 falsi errori, falsi OK 0,
+WARNING per ciclo 2,2 contro 3,7, 0,0072 $ contro 0,0068 $, 10 s contro 11 s. Grande: 31 su
+31, 0 falsi, falsi OK 0, WARNING 3,4 contro 4,3, 0,0109 $ contro 0,0104 $, 14 s contro 15 s.
+`dettagli_officina` da sola no (42 contro 43). Una volta su 3 un errore mancato è uscito N/A
+invece di WARNING sul piccolo (base 0): da tenere d'occhio. Riferimento della campagna ora
+`dettagli_e_valori` (MG93 gira sulla base nuova).
+
 **Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
 ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).
 
 **Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
 
-1. finire la campagna MG101 e MG102; Aggiornare; Python senza `$env:UV_PYTHON` (MG69);
+1. Aggiornare (porta MG102 nella base); Python senza `$env:UV_PYTHON` (MG69);
 2. campagna di MG93 (`solo_italiano`, 6 prove); classifica dei manuali (MG61, COPILOT 5 B);
    le 3 stampe EJ200 con `prova-ej200` (MG91: «codice simile» su EF e RN della stampa da 26);
 3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
-4. decidere cosa entra nella base (MG101, MG102) e andare in QA: pull request verso `develop`,
+4. sistemare i cancelli e andare in QA: pull request verso `develop`,
    prova dal frontend QA (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima:
    i cancelli di `V1_CONTRO_V2.md` con la grande ingestion vanno rivisti se si va in QA prima;
 5. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.

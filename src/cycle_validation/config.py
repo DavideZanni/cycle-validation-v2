@@ -135,14 +135,16 @@ class AgentSettings(_Strict):
     # dell'officina che il manuale non nomina (provini, P/N, moduli, zone da proteggere) da soli
     # non bastano per «non verificabile». Se il manuale sostiene la lavorazione principale il
     # modello risponde «coerente» con la citazione e scrive in `unchecked` cosa il manuale non
-    # nomina: esito CORRETTO con «Da guardare a mano: ...». Spenta: si prova con la variante
-    # `dettagli_officina` (rischio: falsi OK).
-    shop_details: bool = False
+    # nomina: esito CORRETTO con «Da guardare a mano: ...». Nella base dal 1-12 con
+    # `shop_values` (campagna del 30-11, variante `dettagli_e_valori`).
+    shop_details: bool = True
     # MG102 (30-11, chiesta dall'utente): con `shop_details`, anche un valore, un limite o un
     # divieto che il manuale non scrive (il raggio che il manuale non dà) diventa CORRETTO con
     # «Da guardare a mano: raggio massimo 0,5 mm». Un valore diverso nel manuale resta ERRATO.
-    # Spenta: si prova con la variante `dettagli_e_valori` (rischio più alto di falsi OK).
-    shop_values: bool = False
+    # Nella base dal 1-12 (campagna del 30-11, `dettagli_e_valori` contro `base_oggi`, 3 prove):
+    # piccolo 43 su 45 stabili come la base, 0 falsi errori, falsi OK 0, WARNING per ciclo 2,2
+    # contro 3,7; grande 31 su 31, WARNING 3,4 contro 4,3; costo +5-6%, tempo uguale.
+    shop_values: bool = True
     # MG93 (30-11, scelta dell'utente): una misura, non un modo di lavorare. Toglie l'inglese
     # dalle descrizioni dei cicli civili prima dei controlli, come se fossero EJ200 (solo
     # italiano): dice quanti errori noti la v2 trova con una lingua sola. Spenta: variante

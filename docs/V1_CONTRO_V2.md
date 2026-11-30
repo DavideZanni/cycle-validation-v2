@@ -17,15 +17,15 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 |:-:|---|---|---|
 | ✅ | Falsi errori sulle stampe giuste | 0 | 0 |
 | ✅ | Errori trovati sulle 19 operazioni della v1 | ≥ 15 | 16, dal solo codice (prova senza modello) |
-| ✅ | Errori stabili, piccolo | ≥ 70% | 93% (42/45): tutti gli errori noti in 3 prove su 3; mancano 3 copie cieche |
+| ✅ | Errori stabili, piccolo | ≥ 70% | 96% (43/45, campagna del 30-11): tutti gli errori noti in 3 prove su 3; mancano 2 copie cieche (negazione in tutte e due le lingue, numero del manuale: WARNING) |
 | ✅ | Errori stabili, grande | ≥ 60% | 100% (31/31) |
 | ✅ | ERRATO da verificare | 0 | 0 nella campagna, piccolo e grande (e senza modello) |
 | ✅ | Stampe lette | 14/14 | 14/14 |
 | ✅ | Banco di prova: errori messi dal programma sulle 14 stampe, trovati dal codice | ≥ 90% per tipo, 0 falsi allarmi | 290 su 292 (numeri 95%, limiti, massimo/minimo, azioni e DR 100%), 0 falsi allarmi; uguale sul PC con la conoscenza vera |
 | ✅ | Lettura della stampa contro la v1 | uguale, tranne gli errori noti | operazioni 105 su 105; targhe 104 su 105 e schede 21 su 22: le 2 differenze sono errori noti |
-| ❌ | Falsi OK (errori noti mancati con CORRETTO) | 0 | grande 0; piccolo 0,3 a prova (era 0,7), 0 nella prova di controllo. Resta la copia cieca con il limite invertito quando la riga citata non ha parole di limite: solo il modello |
-| ✅ | Costo per ciclo | ≤ 0,05 $ | 0,0064 $ piccolo, 0,0098 $ grande (il più caro 0,022 $); prima 0,011 e 0,019 $ |
-| ✅ | Tempo per ciclo | ≤ 2 min | 10 s piccolo, 13 s grande (il più lento 34 s); prima 20 e 30 s |
+| ✅ | Falsi OK (errori noti mancati con CORRETTO) | 0 | 0 nelle 12 prove del 30-11 (`base_oggi` e MG102, piccolo e grande); prima 0,3-1,0 a prova sul piccolo. La copia cieca con il limite invertito è trovata 3 prove su 3 |
+| ✅ | Costo per ciclo | ≤ 0,05 $ | 0,0072 $ piccolo, 0,0109 $ grande con MG102 (il più caro 0,025 $); prima 0,011 e 0,019 $ |
+| ✅ | Tempo per ciclo | ≤ 2 min | 10 s piccolo, 14 s grande con MG102 (il più lento 32 s); prima 20 e 30 s |
 | ✅ | Test | 0 `failed` | 0 |
 | ⬜ | `kb-check` dopo la grande ingestion | nessun `Errore:` | — |
 | ⬜ | Prova di controllo sul grande | 0 falsi errori, errori stabili non in calo | — |
@@ -50,7 +50,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | ⬜ | QA: un MOS e un DR veri, con e senza serial | nessun errore tecnico | — |
 | ⬜ | QA: targhe vere (Redshift) | 0 targhe giuste ERRATO | — |
 | ⬜ | Esperto su 5-10 risultati QA | 0 falsi, ≥ 80% trovati | — |
-| ⬜ | Avvisi per ciclo in QA | ≤ 5, `[da guardare]` ≤ 2 | 4,8-5,0 piccolo, 5,3-5,4 grande (versione finale); restano circa 3 «evidenza non trovata» (il manuale non ne parla), da misurare in QA |
+| ⬜ | Avvisi per ciclo in QA | ≤ 5, `[da guardare]` ≤ 2 | 2,2 piccolo, 3,4 grande con MG102 (prima 3,7 e 4,3); sul grande restano 3,0 «evidenza non trovata» e 0,9 «fonte assente» per ciclo, da misurare in QA |
 | ⬜ | Accessi EJ200 in QA | solo `cv_ej200` e `all` | ok nei test |
 | ⬜ | Ritorno alla v1 (`qa --torna-alla-v1`) | provato | — |
 
@@ -63,7 +63,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Prova di ogni errore | ✅ | testo libero | frase del manuale ritrovata dal programma |
 | «OK» vuol dire | ✅ | nessuna contraddizione vista | controllato con il manuale |
 | Cosa non ha controllato | ✅ | non lo dice | `[non controllabile]` separato da `[da guardare]` |
-| Avvisi per ciclo | ❌ | 1-2 | 4,8 piccolo, 5,3 grande (con MG83). Restano «evidenza non trovata» (3,2 per ciclo) e documenti mancanti |
+| Avvisi per ciclo | ❌ | 1-2 | 2,2 piccolo, 3,4 grande (con MG83 e MG102). Restano «evidenza non trovata» (3,0 per ciclo sul grande) e documenti mancanti |
 | Stabilità | ✅ | non misurata | misurata su 3 prove: tutti gli errori noti 3 su 3 |
 | **Codici di task sbagliati** | ✅ | col modello, a volte «incompleto» su codici giusti | dal codice, senza modello: codice assente e fratelli presenti |
 | Task dell'operazione contro la testata | ➖ | sì | sì (MG36) |
@@ -81,7 +81,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Lettura della stampa | ✅ | modello | parser, gratis e sempre uguale |
 | Ricerca nel manuale | ✅ | per somiglianza (OpenSearch) | per codice esatto |
 | 2900 documenti | ✅ | non misurato | stesso testo al modello; 4,2 s, 164 MB (finto) |
-| Costo e tempo | ✅ | non misurati | 0,0064-0,0098 $, 10-13 s |
+| Costo e tempo | ✅ | non misurati | 0,0072-0,0109 $, 10-14 s |
 | Prove automatiche e test | ✅ | no | campagne, copie cieche, prova senza modello, banco di prova (310 errori messi sulle 14 stampe), oltre 1000 test |
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |
