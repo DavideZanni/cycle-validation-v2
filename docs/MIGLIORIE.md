@@ -9,34 +9,39 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 Ordine deciso con l'utente il 30-11 sera: prima quello che si fa da soli e costa poco, poi EJ200,
 poi l'ingestion; in fondo quello che aspetta altre persone o la QA.
 
-| Sigla | Miglioria | Cosa fa | Stato | Imp. |
-|---|---|---|:-:|:-:|
-| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti e meno WARNING | 🔶 | 4 |
-| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO. Variante `dettagli_e_valori`, nella stessa campagna. Rischio alto di falsi OK: si tiene solo con falsi OK non più alti della base e nessun errore vero perso | 🔶 | 3 |
-| MG99 | Messaggio del fuori tema prudente | quando MG45 trasforma un «fuori tema» in WARNING, la cella dice «il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare» invece di «il manuale non basta». Solo il testo, 0 $ | ⬜ | 3 |
-| MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile anche dal PC: la colonna TM si controlla anche in locale. L'utente guarda S3 dal 1-12 | ⬜ | 4 |
-| MG93 | Civili «solo italiano» | una misura, non un modo di lavorare: variante che toglie l'inglese dai cicli civili (errori noti) per sapere quanti errori trova la v2 con una lingua sola, come in EJ200. Senza l'elenco degli errori EJ200 è l'unica stima della qualità su EJ200. Una campagna piccola, circa 1-2 $ | ⬜ | 4 |
-| MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3 validate, 0 errati, copie cieche 6 su 7. Si chiude con le copie cieche EJ200 (MG92: 0 sfuggite su almeno 30) e le fonti che mancano su S3 | 🔶 | 5 |
-| MG91 | Codice quasi uguale | fonte EJ200 che differisce di un carattere da una voce del catalogo: dirlo nell'esito («forse intendevi…»), sempre WARNING | ⬜ | 3 |
-| MG88 | EJ200 dal frontend in locale | cartella per richiesta cancellata alla fine e niente transcripts, come `prova-ej200`; serve prima di accendere EJ200 in locale | ⬜ | 4 |
-| MG61 | Ingestion guidata | classifica dei manuali più chiesti dai cicli che mancano nella conoscenza: dice cosa caricare prima, prepara la grande ingestion (MG73) | ⬜ | 3 |
-| MG52 | Fonte della nota | la fonte giusta per il task della nota nelle MOS | ⬜ | 3 |
-| MG69 | Python 3.14 nel progetto | niente più `$env:UV_PYTHON` nei blocchi | ⬜ | 1 |
-| MG50 | DR senza serial | procedura DR dal numero «D.R. CASE #» della stampa (fatto); le recommendation restano da decidere con le persone | 🔶 | 3 |
-| MG70 | Casi aziendali rivisti | cicli veri con esito atteso riga per riga | ⬜ | 2 |
-| MG63 | Prova ombra in QA | la v2 riceve una copia delle richieste della v1 e si confrontano | ⬜ | 3 |
-| MG65 | Ciclo dai dati strutturati | il ciclo da una tabella invece che dal PDF | ⬜ | 2 |
+**Quando:** *subito* = sul PC, prima della QA, senza altre persone · *prima della QA, per ultima*
+= l'ultimo passo prima della pull request verso `develop` · *in QA* = servono i dati veri della
+QA (targhe, richieste vere) o una persona che guarda i risultati · *dopo la produzione* = non
+serve per partire.
+
+| Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
+|---|---|---|:-:|:-:|---|
+| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti e meno WARNING | 🔶 | 4 | subito |
+| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO. Variante `dettagli_e_valori`, nella stessa campagna. Rischio alto di falsi OK: si tiene solo con falsi OK non più alti della base e nessun errore vero perso | 🔶 | 3 | subito |
+| MG99 | Messaggio del fuori tema prudente | quando MG45 trasforma un «fuori tema» in WARNING, la cella dice «il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare» invece di «il manuale non basta». Solo il testo, 0 $ | ⬜ | 3 | subito |
+| MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile anche dal PC: la colonna TM si controlla anche in locale. L'utente guarda S3 dal 1-12 | ⬜ | 4 | subito |
+| MG93 | Civili «solo italiano» | una misura, non un modo di lavorare: variante che toglie l'inglese dai cicli civili (errori noti) per sapere quanti errori trova la v2 con una lingua sola, come in EJ200. Senza l'elenco degli errori EJ200 è l'unica stima della qualità su EJ200. Una campagna piccola, circa 1-2 $ | ⬜ | 4 | subito |
+| MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3 validate, 0 errati, copie cieche 6 su 7. Si chiude con le copie cieche EJ200 (MG92: 0 sfuggite su almeno 30) e le fonti che mancano su S3 | 🔶 | 5 | subito |
+| MG91 | Codice quasi uguale | fonte EJ200 che differisce di un carattere da una voce del catalogo: dirlo nell'esito («forse intendevi…»), sempre WARNING | ⬜ | 3 | subito |
+| MG88 | EJ200 dal frontend in locale | cartella per richiesta cancellata alla fine e niente transcripts, come `prova-ej200`; serve prima di accendere EJ200 in locale | ⬜ | 4 | subito |
+| MG61 | Ingestion guidata | classifica dei manuali più chiesti dai cicli che mancano nella conoscenza: dice cosa caricare prima, prepara la grande ingestion (MG73) | ⬜ | 3 | subito |
+| MG52 | Fonte della nota | la fonte giusta per il task della nota nelle MOS | ⬜ | 3 | subito |
+| MG69 | Python 3.14 nel progetto | niente più `$env:UV_PYTHON` nei blocchi | ⬜ | 1 | subito |
+| MG50 | DR senza serial | procedura DR dal numero «D.R. CASE #» della stampa (fatto); le recommendation restano da decidere con le persone | 🔶 | 3 | in QA |
+| MG70 | Casi aziendali rivisti | cicli veri con esito atteso riga per riga | ⬜ | 2 | in QA |
+| MG63 | Prova ombra in QA | la v2 riceve una copia delle richieste della v1 e si confrontano | ⬜ | 3 | in QA |
+| MG65 | Ciclo dai dati strutturati | il ciclo da una tabella invece che dal PDF | ⬜ | 2 | dopo la produzione |
 
 ## Più avanti
 
-| Sigla | Miglioria | Cosa fa | Stato | Imp. |
-|---|---|---|:-:|:-:|
-| MG73 | Grande ingestion, con le correzioni dell'indice | tutti i documenti civili, anche quelli che ha la v1 (classe dell'acido, schede con materiale, M4, M5). Per ultima. Insieme le correzioni del codice dell'ingestion (ex MG74): nomi con cui i cicli citano i manuali (`aliases.json`), titoli dei task «72-00-01 REPAIR 001» (la v2 li trova già nel testo), voci RDR «OTHER», targa `90` con la funzione rovinata (MEMORIA, sezione 10) | ⬜ | 5 |
-| MG57 | Numeri contro il manuale | numeri e classi della descrizione confrontati dal codice (0 $) con il task del manuale: prenderebbe sempre gli errori sui numeri e aiuterebbe i falsi OK. Dopo MG73: con la conoscenza incompleta rischia falsi errori | ⬜ | 3 |
-| MG62 | `kb-check` nell'ingestion | una conoscenza rotta non si pubblica mai. Per ora l'utente la controlla a mano | ⬜ | 4 |
-| MG89 | Codici SP.ORIG. EJ200 | 0 su 11 nelle RDR: capire in quale documento stanno, o non controllarli. Quando si potrà chiedere | ⬜ | 3 |
-| MG94 | Giro di miglioramento automatico | idea da Harness² (Google Research): il modello propone 3-4 varianti di regole (ex MG71), ognuna si prova a 0 $ con `eval rigioca` sui civili, si tiene la migliore, con le copie cieche come guardia. Mai su EJ200. Harness² così com'è non si usa (solo Google Cloud, rete libera). L'anno prossimo | ⬜ | 3 |
-| MG72 | Pulizia | golden in parallelo | ⬜ | 1 |
+| Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
+|---|---|---|:-:|:-:|---|
+| MG73 | Grande ingestion, con le correzioni dell'indice | tutti i documenti civili, anche quelli che ha la v1 (classe dell'acido, schede con materiale, M4, M5). Per ultima. Insieme le correzioni del codice dell'ingestion (ex MG74): nomi con cui i cicli citano i manuali (`aliases.json`), titoli dei task «72-00-01 REPAIR 001» (la v2 li trova già nel testo), voci RDR «OTHER», targa `90` con la funzione rovinata (MEMORIA, sezione 10) | ⬜ | 5 | prima della QA, per ultima |
+| MG57 | Numeri contro il manuale | numeri e classi della descrizione confrontati dal codice (0 $) con il task del manuale: prenderebbe sempre gli errori sui numeri e aiuterebbe i falsi OK. Dopo MG73: con la conoscenza incompleta rischia falsi errori | ⬜ | 3 | in QA |
+| MG62 | `kb-check` nell'ingestion | una conoscenza rotta non si pubblica mai. Per ora l'utente la controlla a mano | ⬜ | 4 | dopo la produzione |
+| MG89 | Codici SP.ORIG. EJ200 | 0 su 11 nelle RDR: capire in quale documento stanno, o non controllarli. Quando si potrà chiedere | ⬜ | 3 | dopo la produzione |
+| MG94 | Giro di miglioramento automatico | idea da Harness² (Google Research): il modello propone 3-4 varianti di regole (ex MG71), ognuna si prova a 0 $ con `eval rigioca` sui civili, si tiene la migliore, con le copie cieche come guardia. Mai su EJ200. Harness² così com'è non si usa (solo Google Cloud, rete libera). L'anno prossimo | ⬜ | 3 | dopo la produzione |
+| MG72 | Pulizia | golden in parallelo | ⬜ | 1 | dopo la produzione |
 
 ## Fatte
 
