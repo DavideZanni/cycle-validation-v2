@@ -34,6 +34,12 @@ operazioni N/A «Niente da confrontare» o WARNING non controllabili. Visti due 
 spiegazione della 005 conteneva pezzi della risposta del modello e il percorso del file con la
 cartella dell'utente (corretto, MG96: rifatta alle 15:28, spiegazione pulita, stesso risultato); 3 «Scheda mancante» in più (005 riga NOTE, 040, 065 per
 «coatings» in una nota: MG95). Poi, su richiesta dell'utente, messaggi corti nel frontend (MG97: titolo, perché, prova; italiano; a capo da verificare nella cella e nel CSV).
+**In attesa dall'utente:** foto della stessa prova dopo Aggiornare (a capo nella cella? CSV con
+una riga per operazione? se no, `LINE_BREAK` diventa uno spazio) e la scelta tra le migliorie
+di aspetto: A descrizione italiano e inglese su due righe, B task citati uno per riga, C targhe
+sul PC con «N/A» semplice, D MG95. Per il collega del frontend (se l'utente vuole il messaggio):
+colori diversi per «da guardare» e «non controllabile» (MG51), «mostra di più» sulle celle
+lunghe, «Passed with warnings» quando ci sono avvisi.
 
 **Da fare, in ordine:**
 
