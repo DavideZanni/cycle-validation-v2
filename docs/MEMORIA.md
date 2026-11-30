@@ -68,25 +68,25 @@ lo stesso testo della cella: l'utente vuole il testo completo e non passa dal co
 (MG100 verificata), niente «…»; 065 ancora WARNING (il modello ha detto «non basta»); 005 e 030
 OK. Gli N/A (Task Code e Scheda vuoti, TM spento in locale, 4 operazioni di logistica
 «Niente da confrontare») vanno bene: l'utente li lascia così.
-Per il collega del frontend (messaggio in COPILOT 6.1): colori diversi per «da guardare» e «non
-controllabile» (MG51), «mostra di più» sulle celle lunghe, «Passed with warnings» quando ci
-sono avvisi, a capo visibile nelle celle.
+**Deciso dall'utente (30-11 sera):** non si chiede niente al collega del frontend né a chi ha dato
+le stampe EJ200; si lavora solo sui nostri file. Niente messaggi al collega, niente elenco degli
+errori EJ200 (MG90 scartata): EJ200 si misura con le copie cieche (MG42) e con MG93. Migliorie
+riordinate (MIGLIORIE.md, con la sezione nuova «Più avanti»); la grande ingestion per ultima.
 
-**Da fare, in ordine:**
+**Da fare, in ordine** (dettagli in MIGLIORIE.md):
 
-1. prove dal frontend in locale, MOS e DR (COPILOT sezione 4);
-2. EJ200 con gli errori noti, appena chi ha fatto le stampe dà l'elenco (MG90, COPILOT 4c);
-3. grande ingestion civile, fotografia, `kb-check`, prova di controllo sul grande;
-4. QA: pull request verso `develop`, prova dal frontend QA (targhe vere), poi EJ200 in QA;
-5. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
-
-**Da chiedere a chi ha dato le stampe EJ200:** l'EF che manca (6e57f7ae, 48474272); se l'EF e
-la RN di 48474272 hanno un carattere sbagliato apposta; dove stanno i codici SP.ORIG. (non
-nelle RDR); gli errori messi apposta, a parole (impronta, operazione, cosa è cambiato).
+1. campagna MG101 e MG102 (COPILOT «Oggi», punto 1), poi MG99 (messaggio del fuori tema
+   prudente) e MG60 (macchine attive su S3: l'utente guarda S3 dal 1-12);
+2. prove dal frontend in locale, MOS e DR (COPILOT sezione 4);
+3. EJ200: MG93 (civili «solo italiano», la stima per EJ200) e copie cieche EJ200 fino a 30 (MG42);
+4. MG61 (manuali che mancano di più), poi la grande ingestion civile per ultima (MG73),
+   fotografia, `kb-check`, prova di controllo sul grande;
+5. QA: pull request verso `develop`, prova dal frontend QA (targhe vere), poi EJ200 in QA;
+6. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
-backend del chatbot, forse frontend; Markdown o Word?); messaggio al collega del frontend
-(COPILOT 6.1); prompt della seconda guida allo studio, ingestion e indice (COPILOT 6.2): la scrive Copilot,
+backend del chatbot, forse frontend; Markdown o Word?); prompt della seconda guida allo studio,
+ingestion e indice (COPILOT 6.1): la scrive Copilot,
 con i valori veri, e resta solo sul PC dell'utente (fuori dalle cartelle git); a Claude arriva solo
 l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 
@@ -166,8 +166,8 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
   alla 8000 e `/cycle_validation/` alla 8003: per provare la v2 basta avviarla sulla 8003 al
   posto della v1 (voce **«CV v2»**, DOCUMENTAZIONE 13.7).
 - **Il percorso:** civile o EJ200 → «è un DR?» → serial e condition → PDF. **Confirm resta spento
-  con serial o condition vuoti**: per toglierlo serve il collega (messaggio in COPILOT 6.1); la
-  v2 accetta già i campi vuoti.
+  con serial o condition vuoti**: per toglierlo servirebbe il collega, che non si chiede (30-11):
+  un DR senza serial non si manda dal frontend (limite noto). La v2 accetta già i campi vuoti.
 - **Il pulsante militare** compare a chi è in `cv_ej200` o `all` di `permissions.json` su S3 (da
   `/login/permissions`). Il frontend manda solo l'header `sso` e il cookie con il token; i
   permessi li controlla il middleware della libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]` (la 0.3.0
@@ -315,6 +315,8 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 
 ## 10. Da correggere nell'indice (knowledge-index)
 
+Si fa insieme alla grande ingestion (MG73, che ora comprende la vecchia MG74).
+
 - **Titoli dei task:** l'indice registra come task solo il codice completo; i titoli
   `72-00-01 REPAIR 001` e `CIR 72-00-01, REPAIR 001` no. La v2 li trova nel testo, ma l'indice
   potrebbe registrarli con la regola di `kb/task_text.py`.
@@ -322,7 +324,7 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
   compare in tre righe (pagine 14, 17, 18 del TM). Correggere: scartare le righe con una frase,
   leggere con la codifica giusta (niente `Ã`, `â€`, `�`), unire le funzioni con `; `. Se non c'è
   tempo: `uncertainty.json` con `{"format": 1, "machine_tags": {"90": ["da_record_parziale"]}}`.
-- **Voci RDR «OTHER»** e nomi dei manuali (`aliases.json`): MG74.
+- **Voci RDR «OTHER»** e nomi dei manuali (`aliases.json`): con la grande ingestion (MG73).
 
 ---
 

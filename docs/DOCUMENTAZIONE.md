@@ -1222,6 +1222,10 @@ qualità dell'ingestion.
 (`module_check.dr_markers`), la query delle macchine (`MACHINES_QUERY`), la colonna TARGA come
 targa da verificare, i nomi con cui i cicli citano i manuali (`aliases.json`, lato indice).
 
+**Frontend:** il pulsante Confirm resta spento con serial o condition vuoti, quindi un DR senza
+serial non si manda dal frontend (la v2 lo accetta, dalla rotta o dalla riga di comando). Il
+frontend mostra l'a capo come uno spazio e un solo colore per i due WARNING.
+
 **Attenzione alle targhe:** una targa non tra le attive è ERRATO; se l'elenco è incompleto escono
 ERRATO falsi. I primi risultati in servizio vanno guardati a mano.
 

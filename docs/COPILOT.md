@@ -12,7 +12,7 @@ Cosa fare sul PC, un passo alla volta, con i comandi pronti. Come funziona il pr
 | **Copilot** | sempre in **Ask**: legge e lancia prove, **non cambia mai il codice** |
 
 Sezioni: 0 prima di iniziare · 1 cosa fare adesso · 2 aggiornare e salvare · 3 prove sui cicli
-civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 le persone · 7 QA.
+civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 la guida dell'ingestion · 7 QA.
 
 ---
 
@@ -80,7 +80,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
 | ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; copie cieche (MG92) 6 trovate su 7, 1 da guardare, 0 sfuggite |
 | 👉 | 4b · Prove a mano dal frontend, MOS e DR (sezione 4) | oggi, 30-11 |
-| ⬜ | 4c · EJ200 misurata con gli errori noti (`--attesi`) | quando hai l'elenco degli errori delle stampe |
+| ⬜ | 4c · EJ200: copie cieche fino a 30 (MG42) e misura «solo italiano» sui civili (MG93) | dopo la campagna di oggi |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
@@ -113,18 +113,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** quello che dice la sezione 4.
 
-**⬜ Passo 4c · EJ200 con gli errori noti** (quando hai le risposte)
-
-**Da chiedere a chi ti ha dato le stampe:** l'EF che manca (6e57f7ae e 48474272), per
-48474272 se l'EF e la RN hanno un carattere sbagliato apposta (sono «simili» a voci del
-catalogo), dove si trovano i codici `SP.ORIG.` (nell'RDR non ci sono), e gli errori messi
-apposta nelle 3 stampe. Gli errori scrivimeli a parole (impronta, numero di operazione, che
-cosa è cambiato, senza codici): ne faccio `eval/errori-ej200.yaml` (MG90) e il blocco della
-prova con `--attesi`, che dice anche trovati, mancati e falsi OK.
-
----
-
-**⬜ Passo 5 · Grande ingestion e QA**
+**⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 
 1. Ingestion di tutti i documenti civili, con le 2 schede LEAP di M5.
 2. Sezione [5](#5-dopo-una-nuova-ingestion): blocchi A e B, archiviare (3.3), cicli veri (3.1)
@@ -132,8 +121,8 @@ prova con `--attesi`, che dice anche trovati, mancati e falsi OK.
    - **Mandami:** riga finale e riepilogo.
 3. Dimmi il puntatore della conoscenza scelta; poi Salvare (2.2) e QA (sezione 7).
 
-**Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word; manda il
-messaggio al collega del frontend (6.1); il prompt della guida allo studio dell'ingestion e dell'indice (6.2).
+**Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word; il prompt
+della guida allo studio dell'ingestion e dell'indice (6.1).
 
 ---
 
@@ -288,7 +277,7 @@ Le prove, in ordine:
 1. **I tre cicli «con errori»** (MOS): gli ERRATO devono essere quelli delle prove.
 2. **Il ciclo MOS più lungo:** tempo fino al risultato sotto i **10 minuti**.
 3. **Un DR con serial number e condition**, poi lo stesso **senza** (se Confirm non si accende,
-   salta).
+   salta: il frontend non si fa cambiare, è un limite noto).
 4. **File sbagliato:** un DR scegliendo MOS → deve uscire «Modulo sbagliato».
 5. **Storico:** riapri una chat, rinominala, cancellala.
 6. **Download** del CSV dei risultati.
@@ -335,45 +324,9 @@ uv run cycle-validation manuali (Resolve-Path "..\..").Path --conoscenza $v --er
 
 ---
 
-## 6. Le persone
+## 6. La guida dell'ingestion
 
-### 6.1 Messaggio per il collega del frontend
-
-Da mandare se non l'hai già fatto, così com'è:
-
-```text
-Ciao! Per la v2 di Cycle Validation il serial number e le DR condition diventano facoltativi
-(il serial number, se manca, si prende dalla stampa del ciclo).
-
-In CycleValidationPage.tsx il pulsante Confirm resta spento se uno dei due campi è vuoto: si
-può lasciarlo attivo anche con i campi vuoti? Le due caselle possono restare, con la scritta
-"facoltativo".
-
-Il backend v2 accetta dr_serial_number e dr_condition vuoti (stringa vuota, null o lista
-vuota) sia in POST /cycle_validation/conversation sia nel form di
-POST /cycle_validation/upload. Tutto il resto resta uguale: stessi indirizzi, stessi campi,
-stessa risposta.
-```
-
-Il secondo messaggio, sui risultati (dalla prova del 30-11):
-
-```text
-Ciao! Quattro piccole cose sulla tabella dei risultati di Cycle Validation, se si possono fare:
-
-1. Due colori diversi per i Warning: il testo comincia con "Warning: [da guardare]" (un dubbio
-   da controllare) o con "Warning: [non controllabile]" (mancava un documento o un servizio).
-2. "Mostra di più" sulle celle lunghe (descrizione e feedback), così le righe restano basse.
-3. Nell'intestazione, "Passed with warnings" quando non ci sono errori ma ci sono Warning
-   (oggi esce "Validation Passed").
-4. Le celle dei feedback e della descrizione potrebbero mostrare gli a capo del testo
-   (per esempio con white-space: pre-line)? Oggi un a capo diventa uno spazio.
-
-Il backend non cambia: stessi indirizzi, stessi campi.
-```
-
-**Scrivi a Claude** la risposta del collega, a parole.
-
-### 6.2 Prompt per Copilot: la guida allo studio dell'ingestion e dell'indice
+### 6.1 Prompt per Copilot: la guida allo studio dell'ingestion e dell'indice
 
 **A cosa serve:** hai già la guida allo studio della Cycle Validation (`GUIDA_STUDIO.pdf`, fatta
 da Claude). Questa è la **seconda guida**, con lo stesso stile, per l'altra metà del sistema:
