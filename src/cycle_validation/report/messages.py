@@ -3,16 +3,17 @@ dice perché (per gli ERRATO del modello anche la riga del manuale). Il testo in
 `report.json` e `report.md`; qui si sceglie solo cosa mostrare nella cella.
 
 Il frontend sceglie il bollino dall'inizio del testo (`legacy_payload.py`): il prefisso non si
-tocca. Se il frontend non mostra l'a capo, l'a capo diventa uno spazio: il testo si legge lo
-stesso.
+tocca. Le parti sono separate da `LINE_BREAK`: uno spazio, perché il frontend non mostra l'a
+capo (ogni parte finisce con il punto, quindi si legge lo stesso).
 """
 
 import re
 
-from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.domain.check import CheckName, CheckResult, Reason
 
-LINE_BREAK = "\n"
+# Il frontend mostra l'a capo come uno spazio e nel CSV lo mette su più righe (prova del
+# 30-11): le parti si separano con uno spazio. Con le celle che mostrano l'a capo, "\n".
+LINE_BREAK = " "
 DETAIL_MAX = 220
 QUOTE_MAX = 160
 
@@ -129,7 +130,7 @@ def proof(result: CheckResult) -> str:
 
 
 def message(result: CheckResult) -> str:
-    """Titolo, poi (a capo) il perché e la prova: il testo dopo il prefisso."""
+    """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
     headline = _BY_CHECK.get((result.reason, result.check)) or HEADLINES.get(result.reason, "")
     parts = [headline] if headline else []
     why = detail(result)
@@ -139,10 +140,3 @@ def message(result: CheckResult) -> str:
     if where:
         parts.append(where)
     return LINE_BREAK.join(parts) or shorten(result.rationale)
-
-
-def description_lines(description: str) -> str:
-    """La descrizione dell'operazione per il frontend: ogni lingua (le parti che il parser
-    separa con la riga di asterischi) su una riga sua."""
-    parts = [part.strip() for part in description.split(LANGUAGE_SEPARATOR)]
-    return LINE_BREAK.join(part for part in parts if part) or description

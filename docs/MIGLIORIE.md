@@ -99,15 +99,15 @@ Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è 
 | MG86 | Date e limiti ripetuti | trovati dal banco | |
 | MG87 | Falsi OK sulle copie cieche | regole finali `limite_contro_citazione` (spenta: non scatta) e MG87b `parola_limite_contro_citazione` (nella base) | falsi OK 0,7 → 0,3 a prova, 0 nella prova di controllo |
 | MG96 | Spiegazione pulita | la spiegazione del modello senza pezzi della chiamata allo strumento né percorsi interi (con la cartella dell'utente); le citazioni scritte lì si recuperano | trovata nella prova dal frontend su c5ff3cd6 005 |
-| MG97 | Messaggi corti nel frontend | titolo per motivo, una frase di perché (prima frase utile del modello, max 220 caratteri), la riga del manuale negli ERRATO, a capo tra le parti; testo intero solo nel report | chiesto dall'utente dopo la prova dal frontend |
+| MG97 | Messaggi corti nel frontend | titolo per motivo, una frase di perché (prima frase utile del modello, max 220 caratteri), la riga del manuale negli ERRATO, separati da uno spazio (il frontend non mostra l'a capo); testo intero solo nel report | prova dal frontend su c5ff3cd6 |
 | MG95 | «Scheda mancante» meno rumorosa | non scatta nella riga NOTE, nelle frasi di precauzione o divieto, e per rivestimento o lubrificante nelle operazioni di controllo | 14 stampe giuste: 7 avvisi → 0; tolta la scheda alle 20 operazioni di processo speciale (tra cui c5ff3cd6 030), 20 avvisi su 20 |
-| MG98 | Descrizione su due righe | nel frontend italiano e inglese su righe diverse (`operationDescription`) | chiesta dall'utente dopo la prova dal frontend (miglioria A) |
 | MG92 | Copie cieche EJ200 | `prova-ej200 --copie-cieche`: numero del manuale, «non» tolto, limite invertito | 7 copie: 6 trovate, 1 da guardare, 0 sfuggite (poche: servono più stampe) |
 
 ## Scartate
 
 | Sigla | Miglioria | Perché |
 |---|---|---|
+| MG98 | Descrizione su due righe (miglioria A) | il frontend mostra l'a capo come uno spazio (sparisce anche ` / ` tra le lingue) e nel CSV lo mette su più righe. Si rifà solo se il collega fa mostrare l'a capo nelle celle |
 | MG21 | Altre impostazioni (più ragionamento, meno conferme, testo più lungo, più concorrenza) | stessi errori, costo più alto |
 | MG22 | Sonnet | stessi errori di Haiku, 12 volte il costo |
 | MG25 | Seconda ricerca | stessi errori, 2 volte il costo |

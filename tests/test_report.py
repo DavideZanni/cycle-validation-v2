@@ -88,14 +88,14 @@ def report(errors: list[PipelineError] | None = None, blocked: bool = False) -> 
 def test_feedback_prefixes() -> None:
     ok = RESULTS[0]
     assert feedback_text(ok) == "No errors found."
-    assert feedback_text(RESULTS[2]) == "Error found: Macchina non attiva.\nTM-1 non attiva"
+    assert feedback_text(RESULTS[2]) == "Error found: Macchina non attiva. TM-1 non attiva"
     assert feedback_text(RESULTS[1]) == (
-        "Warning: [non controllabile] Non è nella conoscenza: controllo non possibile.\nT2 assente"
+        "Warning: [non controllabile] Non è nella conoscenza: controllo non possibile. T2 assente"
     )
     # campo assente: `N/A` esatto (grigio nel frontend, come nella v1)
     assert feedback_text(RESULTS[3]) == "N/A"
     excluded = res(CheckName.PROCESS_SHEET, op(0), Reason.NON_VERIFICATO_PER_PROFILO, "EJ200")
-    assert feedback_text(excluded) == "N/A - Non si controlla per questo tipo di ciclo.\nEJ200"
+    assert feedback_text(excluded) == "N/A - Non si controlla per questo tipo di ciclo. EJ200"
     blocked = res(CheckName.TASK_CODE, op(0), Reason.BLOCCATO_A_MONTE, "DR")
     assert feedback_text(blocked) == "N/A"
     assert feedback_text(None) == "N/A"
@@ -161,7 +161,7 @@ def test_payload_adds_cycle_level_check_feedback_when_present() -> None:
     built = build_report(META, CYCLE, extra, timings_ms={}, pipeline_errors=[], blocked=True)
     payload = build_legacy_payload(built)
     assert payload["drRecommendationFeedback"] == (
-        "Error found: La DR non permette la riparazione.\nReject"
+        "Error found: La DR non permette la riparazione. Reject"
     )
 
 
@@ -186,7 +186,7 @@ def test_dr_outcome_goes_in_the_source_that_cites_the_dr() -> None:
     payload = _dr_payload(Reason.DR_NON_VERIFICATA, "m1")
     (source,) = payload["sources"]  # type: ignore[misc]
     assert source["DRCase"] == "M1" and source["serialNumber"] == "SN-1"
-    assert source["sourceFeedback"] == "Warning: [non controllabile] DR non verificata.\nMotivo DR"
+    assert source["sourceFeedback"] == "Warning: [non controllabile] DR non verificata. Motivo DR"
 
 
 def test_dr_error_comes_first_and_keeps_the_source_warning() -> None:
@@ -205,8 +205,8 @@ def test_dr_error_comes_first_and_keeps_the_source_warning() -> None:
     )
     (source,) = build_legacy_payload(built)["sources"]
     assert source["sourceFeedback"] == (
-        "Error found: La DR non permette la riparazione.\nReject"
-        " | Warning: [non controllabile] Non è nella conoscenza: controllo non possibile.\nManca"
+        "Error found: La DR non permette la riparazione. Reject"
+        " | Warning: [non controllabile] Non è nella conoscenza: controllo non possibile. Manca"
     )
 
 
@@ -215,7 +215,7 @@ def test_dr_outcome_gets_its_own_row_when_no_source_cites_the_dr() -> None:
     first, second = payload["sources"]  # type: ignore[misc]
     assert first["DRCase"] == "DR-999" and first["serialNumber"] == "SN-1"
     assert first["sourceFeedback"] == (
-        "Error found: Nessuna recommendation DR per questo pezzo.\nMotivo DR"
+        "Error found: Nessuna recommendation DR per questo pezzo. Motivo DR"
     )
     assert "DRCase" not in second and second["sourceFeedback"] == "No errors found."
 
@@ -310,7 +310,7 @@ def test_ej200_payload_has_the_columns_of_the_results_table() -> None:
         "operationFeedback": "N/A",
         "targaCRespFeedback": "N/A",
         "taskCodeFeedback": "N/A",
-        "schedaFeedback": "N/A - Non si controlla per questo tipo di ciclo.\nSchede EJ200 non verificate.",
+        "schedaFeedback": "N/A - Non si controlla per questo tipo di ciclo. Schede EJ200 non verificate.",
     }
 
 
@@ -327,7 +327,7 @@ def test_warnings_are_split_in_two_kinds() -> None:
     assert warning_kind(Reason.VERIFICATO) is None
     doubt = res(CheckName.TASK_CODE, op(0), Reason.GIUDIZIO_INSTABILE, "una volta sì")
     assert feedback_text(doubt) == (
-        "Warning: [da guardare] Verifiche in disaccordo: controllare a mano.\nUna volta sì"
+        "Warning: [da guardare] Verifiche in disaccordo: controllare a mano. Una volta sì"
     )
     built = build_report(
         META, CYCLE, [*RESULTS, doubt], timings_ms={}, pipeline_errors=[], blocked=False

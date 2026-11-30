@@ -91,17 +91,9 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 1. **Aggiornare** (2.1), poi riavvia CV v2 (sezione 4, «Come si avvia»).
    - **Deve uscire:** in fondo `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **La stessa stampa di prima dal frontend** (c5ff3cd6, quella con gli errori).
-   - **Deve uscire:** «Completed with Errors», 1 errore (040); **una sola** «Manca la scheda di
-     processo» (030; non più 005, 040, 065); la descrizione con l'italiano sopra e l'inglese
-     sotto.
-   - **Guarda:** se titolo, perché e descrizione vanno a capo dentro la cella.
-   - **Mandami:** la foto dei risultati.
-3. **Scarica il CSV** dei risultati e aprilo.
-   - **Deve uscire:** ogni operazione su una riga sola.
-   - **Mandami:** la foto del CSV aperto.
-4. **Le altre prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in
-   locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
+2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). Nei risultati i messaggi
+   hanno titolo e perché sulla stessa riga, la descrizione ha di nuovo ` / ` tra italiano e
+   inglese. EJ200 dal frontend in locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** quello che dice la sezione 4.
 
@@ -345,6 +337,22 @@ Il backend v2 accetta dr_serial_number e dr_condition vuoti (stringa vuota, null
 vuota) sia in POST /cycle_validation/conversation sia nel form di
 POST /cycle_validation/upload. Tutto il resto resta uguale: stessi indirizzi, stessi campi,
 stessa risposta.
+```
+
+Il secondo messaggio, sui risultati (dalla prova del 30-11):
+
+```text
+Ciao! Quattro piccole cose sulla tabella dei risultati di Cycle Validation, se si possono fare:
+
+1. Due colori diversi per i Warning: il testo comincia con "Warning: [da guardare]" (un dubbio
+   da controllare) o con "Warning: [non controllabile]" (mancava un documento o un servizio).
+2. "Mostra di più" sulle celle lunghe (descrizione e feedback), così le righe restano basse.
+3. Nell'intestazione, "Passed with warnings" quando non ci sono errori ma ci sono Warning
+   (oggi esce "Validation Passed").
+4. Le celle dei feedback e della descrizione potrebbero mostrare gli a capo del testo
+   (per esempio con white-space: pre-line)? Oggi un a capo diventa uno spazio.
+
+Il backend non cambia: stessi indirizzi, stessi campi.
 ```
 
 **Scrivi a Claude** la risposta del collega, a parole.

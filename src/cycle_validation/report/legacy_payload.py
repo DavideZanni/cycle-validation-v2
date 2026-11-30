@@ -23,7 +23,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import Report
-from cycle_validation.report.messages import description_lines, message
+from cycle_validation.report.messages import message
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -149,7 +149,7 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
             {
                 "operationNumber": operation.operation_number,
                 "repairCode": operation.repair_code,
-                "operationDescription": description_lines(operation.operation_description),
+                "operationDescription": operation.operation_description,
                 "targaCResp": operation.machine_tag,
                 "taskCodeCited": ", ".join(operation.task_codes) or None,
                 "scheda": _scheda(operation.process_sheet, ej200),

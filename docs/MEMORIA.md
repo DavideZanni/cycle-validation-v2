@@ -38,13 +38,14 @@ Dopo la prova l'utente ha scelto D e A: fatte (30-11 sera). MG95: «Scheda manca
 più nella riga NOTE, nelle precauzioni («non danneggiare i coatings», «not required») e per
 rivestimento o lubrificante nelle ispezioni; sulle 14 stampe giuste 7 avvisi → 0, la 030 resta
 (20 processi speciali su 20 senza scheda danno l'avviso). Gli avvisi per ciclo di
-`V1_CONTRO_V2.md` scendono di circa 0,5 sul piccolo: si misura alla prossima campagna. MG98:
-descrizione con italiano e inglese su due righe. B e C non fatte (scelta dell'utente).
-**In attesa dall'utente:** Aggiornare e la stessa prova su c5ff3cd6: atteso 1 errore (040) e
-una sola «Scheda mancante» (030); a capo nella cella (messaggi e descrizione)? CSV con una riga
-per operazione? (se no, `LINE_BREAK` diventa uno spazio). Per il collega del frontend (se
-l'utente vuole il messaggio): colori diversi per «da guardare» e «non controllabile» (MG51),
-«mostra di più» sulle celle lunghe, «Passed with warnings» quando ci sono avvisi.
+`V1_CONTRO_V2.md` scendono di circa 0,5 sul piccolo: si misura alla prossima campagna. B e C
+non fatte (scelta dell'utente). **30-11 15:57, frontend, stessa stampa:** 1 errore (040), una
+sola «Manca la scheda» (030): MG95 verificata. Il frontend mostra l'a capo come uno spazio
+(messaggi e descrizione: sparito anche ` / ` tra le lingue) e il CSV mette le celle su più
+righe: `LINE_BREAK` è diventato uno spazio, la descrizione torna con ` / `, MG98 scartata.
+Per il collega del frontend (messaggio in COPILOT 6.1): colori diversi per «da guardare» e «non
+controllabile» (MG51), «mostra di più» sulle celle lunghe, «Passed with warnings» quando ci
+sono avvisi, a capo visibile nelle celle.
 
 **Da fare, in ordine:**
 
@@ -208,7 +209,7 @@ backend del chatbot, forse frontend; Markdown o Word?); messaggio al collega del
 - **`DOCUMENTAZIONE.md`** si aggiorna nello stesso commit quando cambia il comportamento.
   **`GUIDA_STUDIO.pdf`** (e l'artifact) si rifà solo alla fine o quando l'utente la chiede
   (30-11 sera): è l'unico file che l'utente usa per studiare e deve ripetere tutta la
-  documentazione. Ultima guida: 30-11 con MG97; mancano MG95 e MG98.
+  documentazione. Ultima guida: 30-11 con MG97; mancano MG95 e i messaggi con lo spazio al posto dell'a capo.
 - **Documenti corti e diretti** (deciso il 30-11): niente storia nei file; la storia è in git.
 
 ---

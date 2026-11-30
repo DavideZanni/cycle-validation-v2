@@ -746,8 +746,7 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
   `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class` vuoto) e i feedback
   `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`.
-- `operationDescription`: italiano e inglese su due righe (a capo tra le lingue, con lo stesso
-  a capo dei messaggi). Nel report la descrizione resta com'è, con ` / ` tra le lingue.
+- `operationDescription`: la descrizione com'è, con ` / ` tra italiano e inglese.
 
 | Esito | Testo | Bollino |
 |---|---|---|
@@ -757,7 +756,7 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 | N/A per campo assente o blocco DR | `N/A` | grigio |
 | altro N/A | `N/A - <messaggio>` | Info azzurro |
 
-**Il messaggio** (`report/messages.py`) è corto, in italiano, e ha al massimo tre righe:
+**Il messaggio** (`report/messages.py`) è corto, in italiano, e ha al massimo tre parti:
 
 1. un **titolo** che dice cosa è successo, uno per motivo (`HEADLINES`: «Il manuale dice
    altro.», «Manca la scheda di processo.», «Il manuale non basta per decidere: controllare a
@@ -767,8 +766,9 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
    frase che dice cosa ha trovato: quelle su come ha lavorato («Ho confrontato…») si saltano;
 3. per gli ERRATO con la frase del manuale, **la prova**: `Manuale <documento>, riga N: «…»`.
 
-Le righe sono separate da un a capo (`LINE_BREAK`): se il frontend o il CSV non lo reggono, diventa uno spazio, nei messaggi e nella descrizione. Errori
-tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
+Le parti sono separate da uno spazio (`LINE_BREAK`): il frontend mostra l'a capo come uno
+spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'a capo,
+`LINE_BREAK` torna `"\n"`. Errori tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
 `report.json` e `report.md`.
 
 Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se ci sono ERRATO
