@@ -88,16 +88,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **👉 Oggi (30-11)**
 
-1. **Aggiornare** (2.1), poi riavvia CV v2 (sezione 4, «Come si avvia»).
-   - **Deve uscire:** in fondo `... passed` e nessun `failed`.
-   - **Mandami:** la foto dell'ultima riga.
-2. **La stessa stampa dal frontend** (c5ff3cd6, quella con gli errori): prova MG100.
-   - **Deve uscire:** 1 errore (040), una sola «Manca la scheda» (030); la **025** e la **065**
-     in Op. Feedback ora sono **Info** «N/A - Niente da confrontare» (prima Warning). La 030
-     resta Warning «Il manuale non basta» (MG101 nel servizio è spenta: si prova al punto 3).
-     I testi delle celle non finiscono più con «…» a metà frase (anche nella finestra nera).
-   - **Mandami:** la foto dei risultati dalla 025 alla 065.
-3. **Campagna di MG101 e MG102** (OK con «Da guardare a mano» quando mancano solo dettagli
+1. **Campagna di MG101 e MG102** (OK con «Da guardare a mano» quando mancano solo dettagli
    d'officina; MG102 anche quando manca un valore). Fa 3 prove della base di oggi
    (`base_oggi`), 3 di `dettagli_officina` e 3 di `dettagli_e_valori`, sul piccolo e sul
    grande: 18 prove. **Costa** circa 4-5 $ (tetto 7 $), **dura** circa un'ora e mezza. Se
@@ -117,7 +108,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
      `runs\prove-piccolo\riepilogo.md` e `runs\prove-grande\riepilogo.md`, la foto della
      classifica (righe `base_oggi`, `dettagli_officina` e `dettagli_e_valori`) e della sezione **Metriche di
      controllo** (colonna **Falsi OK**).
-4. **Le altre prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in
+2. **Le altre prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in
    locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** quello che dice la sezione 4.
