@@ -42,7 +42,13 @@ rivestimento o lubrificante nelle ispezioni; sulle 14 stampe giuste 7 avvisi →
 non fatte (scelta dell'utente). **30-11 15:57, frontend, stessa stampa:** 1 errore (040), una
 sola «Manca la scheda» (030): MG95 verificata. Il frontend mostra l'a capo come uno spazio
 (messaggi e descrizione: sparito anche ` / ` tra le lingue) e il CSV mette le celle su più
-righe: `LINE_BREAK` è diventato uno spazio, la descrizione torna con ` / `, MG98 scartata.
+righe: `LINE_BREAK` è diventato uno spazio, la descrizione torna con ` / `, MG98 scartata. Rifatta alle
+16:23: va bene (descrizione con ` / `, messaggi su una riga; passando sopra una cella il frontend
+mostra il testo intero). Restano 3 WARNING «Il manuale non basta»: 025 e 065 sono «fuori tema»
+del modello trasformati in WARNING da MG45 per un «non» che non è un limite tecnico («non
+devono essere verniciate», «non danneggiare»); 030 è `non_verificabile`: il task tratta la
+stessa lavorazione ma non nomina i dettagli d'officina (provini, facce del dovetail). Proposte
+all'utente: MG99 (messaggio che dice il caso), MG100 (MG45 più stretta), MG101 (prompt).
 Per il collega del frontend (messaggio in COPILOT 6.1): colori diversi per «da guardare» e «non
 controllabile» (MG51), «mostra di più» sulle celle lunghe, «Passed with warnings» quando ci
 sono avvisi, a capo visibile nelle celle.
