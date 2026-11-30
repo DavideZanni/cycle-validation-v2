@@ -95,6 +95,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
    - **Deve uscire:** 1 errore (040), una sola «Manca la scheda» (030); la **025** e la **065**
      in Op. Feedback ora sono **Info** «N/A - Niente da confrontare» (prima Warning). La 030
      resta Warning «Il manuale non basta» (MG101 nel servizio è spenta: si prova al punto 3).
+     I testi delle celle non finiscono più con «…» a metà frase (anche nella finestra nera).
    - **Mandami:** la foto dei risultati dalla 025 alla 065.
 3. **Campagna di MG101 e MG102** (OK con «Da guardare a mano» quando mancano solo dettagli
    d'officina; MG102 anche quando manca un valore). Fa 3 prove della base di oggi

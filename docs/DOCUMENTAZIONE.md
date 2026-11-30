@@ -778,9 +778,13 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
 1. un **titolo** che dice cosa è successo, uno per motivo (`HEADLINES`: «Il manuale dice
    altro.», «Manca la scheda di processo.», «Il manuale non basta per decidere: controllare a
    mano.»…);
-2. **il perché**, in una frase di al massimo 220 caratteri. Dal codice è il suo testo, senza
-   attacchi ripetuti («Controllo non eseguito:», «Scheda mancante:»). Dal modello è la prima
-   frase che dice cosa ha trovato: quelle su come ha lavorato («Ho confrontato…») si saltano;
+2. **il perché**, sempre con frasi intere, mai tagliate a metà con «…» (`fit`): il frontend
+   mette lo stesso testo nella cella e nella finestra che si apre passando sopra. Si tengono le
+   frasi che stanno in 220 caratteri (`DETAIL_MAX`); una frase sola più lunga resta intera fino
+   a 450 (`SENTENCE_MAX`), oltre si ferma all'ultima virgola e finisce con il punto. Dal codice
+   è il suo testo, senza attacchi ripetuti («Controllo non eseguito:», «Scheda mancante:»). Dal
+   modello è la prima frase che dice cosa ha trovato: quelle su come ha lavorato («Ho
+   confrontato…») si saltano;
 3. per gli ERRATO con la frase del manuale, **la prova**: `Manuale <documento>, riga N: «…»`.
 
 Le parti sono separate da uno spazio (`LINE_BREAK`): il frontend mostra l'a capo come uno

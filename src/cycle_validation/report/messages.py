@@ -14,8 +14,13 @@ from cycle_validation.domain.check import CheckName, CheckResult, Reason
 # Il frontend mostra l'a capo come uno spazio e nel CSV lo mette su più righe (prova del
 # 30-11): le parti si separano con uno spazio. Con le celle che mostrano l'a capo, "\n".
 LINE_BREAK = " "
+# Il frontend mette lo stesso testo nella cella e nella finestra che si apre passando sopra:
+# mai frasi tagliate a metà (scelta dell'utente, 30-11). Frasi intere fino a DETAIL_MAX; una
+# frase sola più lunga resta intera fino a SENTENCE_MAX, poi si ferma a una virgola.
 DETAIL_MAX = 220
+SENTENCE_MAX = 450
 QUOTE_MAX = 160
+_CLAUSE_END = re.compile(r"[,;:](?=\s)|\s(?=\()|\s[-–](?=\s)")
 
 HEADLINES: dict[Reason, str] = {
     Reason.CONTRADDIZIONE: "Il manuale dice altro.",
@@ -88,6 +93,29 @@ def shorten(text: str, limit: int = DETAIL_MAX) -> str:
     return f"{cut}…"
 
 
+def fit(text: str) -> str:
+    """Il perché nella cella: frasi intere, mai tagliate a metà. Si tengono le frasi che stanno
+    in DETAIL_MAX caratteri; la prima resta intera fino a SENTENCE_MAX, oltre si ferma
+    all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce con il punto."""
+    text = " ".join(text.split())
+    if len(text) <= DETAIL_MAX:
+        return text
+    sentences = _sentences(text)
+    first = sentences[0] if sentences else text
+    if len(first) <= SENTENCE_MAX:
+        kept = [first]
+        for item in sentences[1:]:
+            if len(" ".join([*kept, item])) > DETAIL_MAX:
+                break
+            kept.append(item)
+        return " ".join(kept)
+    ends = [match.start() for match in _CLAUSE_END.finditer(first, 0, SENTENCE_MAX)]
+    ends = [end for end in ends if end >= DETAIL_MAX // 2]
+    if not ends:
+        return shorten(first, SENTENCE_MAX)
+    return first[: ends[-1]].rstrip(" ,;:-–") + "."
+
+
 def _sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE_END.split(text) if part.strip()]
 
@@ -107,7 +135,7 @@ def detail(result: CheckResult) -> str:
     text = _MOTIVATION.sub("", text)
     unstable = _UNSTABLE.match(text)
     if unstable is not None:
-        return shorten(unstable.group("what")[:1].upper() + unstable.group("what")[1:] + ".")
+        return fit(unstable.group("what")[:1].upper() + unstable.group("what")[1:] + ".")
     for lead in _DROP_LEADS:
         if text.startswith(lead):
             text = text[len(lead) :]
@@ -115,7 +143,7 @@ def detail(result: CheckResult) -> str:
         text = _model_sentence(text)
     if text:
         text = text[0].upper() + text[1:]
-    return shorten(text)
+    return fit(text)
 
 
 def proof(result: CheckResult) -> str:
@@ -139,4 +167,4 @@ def message(result: CheckResult) -> str:
     where = proof(result)
     if where:
         parts.append(where)
-    return LINE_BREAK.join(parts) or shorten(result.rationale)
+    return LINE_BREAK.join(parts) or fit(result.rationale)

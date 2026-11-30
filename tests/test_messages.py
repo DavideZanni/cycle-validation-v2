@@ -115,3 +115,28 @@ def test_technical_error_has_no_technical_detail() -> None:
 def test_shorten_cuts_at_a_word() -> None:
     assert shorten("uno due tre quattro", 9) == "uno due…"
     assert shorten("corto", 20) == "corto"
+
+
+def test_the_reason_is_never_cut_in_the_middle_of_a_sentence() -> None:
+    """Scelta dell'utente (30-11): il frontend mette lo stesso testo nella cella e nella
+    finestra che si apre passando sopra, quindi niente frasi tagliate con «…»."""
+    from cycle_validation.report.messages import DETAIL_MAX, SENTENCE_MAX, fit
+
+    long_first = (
+        "Il testo del task descrive l'applicazione di un lubrificante secco a film, polimerizzato "
+        "a caldo, con grafite in legante inorganico, e il subtask richiede di applicarlo sulle "
+        "superfici di pressione del dovetail senza dire niente dei provini e delle facce."
+    )
+    assert DETAIL_MAX < len(long_first) <= SENTENCE_MAX
+    # una frase sola più lunga di DETAIL_MAX resta intera; la seconda non ci sta e si toglie
+    assert fit(f"{long_first} Seconda frase.") == long_first
+    # frasi intere finché ci stanno
+    short = "Prima frase corta. Seconda frase corta."
+    assert fit(short) == short
+    many = " ".join(f"Frase numero {n} abbastanza lunga da riempire." for n in range(10))
+    assert fit(many).endswith("riempire.") and len(fit(many)) <= DETAIL_MAX
+    # oltre SENTENCE_MAX si ferma all'ultima virgola e finisce con il punto
+    huge = ", ".join(["parola " * 12] * 8)
+    assert len(huge) > SENTENCE_MAX
+    assert fit(huge).endswith("parola.") and "…" not in fit(huge)
+    assert len(fit(huge)) <= SENTENCE_MAX

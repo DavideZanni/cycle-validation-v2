@@ -58,6 +58,12 @@ entra nella base solo con 0 falsi errori, falsi OK non più alti e meno WARNING.
 numero, come il raggio) si misura nella stessa campagna; Claude aveva consigliato il giallo con
 la stessa nota per i numeri (nessuno legge le note sui verdi, il ciclo risulta «Passed»), si
 decide con i falsi OK. Un errore vero verde con la nota conta come falso OK.
+**16:50, stessa stampa:** 1 errore (040), una «Manca la scheda» (030); 025 e 065 ancora
+WARNING «Il manuale non basta» (da capire se mancava l'aggiornamento o se il modello ha detto
+«non basta» invece di «non tratta»: MG100 copre solo il secondo); 030 OK e 005 WARNING (il
+modello cambia tra una prova e l'altra). La finestra nera del frontend (passando sopra) mostra
+lo stesso testo della cella: l'utente vuole il testo completo e non passa dal collega. Scelta B
+(30-11): il perché sempre con frasi intere, mai «…» (`fit` in `report/messages.py`).
 Per il collega del frontend (messaggio in COPILOT 6.1): colori diversi per «da guardare» e «non
 controllabile» (MG51), «mostra di più» sulle celle lunghe, «Passed with warnings» quando ci
 sono avvisi, a capo visibile nelle celle.
