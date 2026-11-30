@@ -230,6 +230,14 @@ class Usage(BaseModel):
 # che il manuale non nomina (da guardare a mano)
 MANUAL_CHECK = "Da guardare a mano: "
 
+# MG45 (27-11 notte): il modello dice «fuori tema», ma la descrizione ha un limite o un divieto.
+# Non diventa N/A: WARNING con questo testo in testa (e una seconda ricerca). MG99: la cella del
+# frontend lo dice con un titolo suo.
+OUT_OF_SCOPE_REFUSED = (
+    "Il modello dice che il testo non tratta l'operazione, ma la descrizione ha un limite o un "
+    "divieto: da guardare."
+)
+
 
 class CheckResult(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)

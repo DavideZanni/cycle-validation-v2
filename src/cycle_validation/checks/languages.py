@@ -152,6 +152,13 @@ def language_blocks(description: str) -> tuple[str, str] | None:
     return " ".join(blocks[0]), " ".join(blocks[1])
 
 
+def italian_only(description: str) -> str:
+    """Solo la parte italiana della descrizione (MG93: la misura «una lingua sola», come
+    EJ200). Se le due lingue non si riconoscono, la descrizione resta com'è."""
+    blocks = language_blocks(description)
+    return blocks[0].strip() if blocks is not None else description
+
+
 # Rimandi: il numero di un'operazione, di una figura, di una pagina... (MG78, 27-11 notte).
 # «NELLA OPERAZIONE 70 SUCCESSIVA» contro «IN NEXT STEP ... REFER TO FIGURE 903» non è un numero
 # cambiato: i rimandi si confrontano solo con quelli dello stesso tipo dell'altra lingua.

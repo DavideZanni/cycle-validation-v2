@@ -140,3 +140,38 @@ def test_the_reason_is_never_cut_in_the_middle_of_a_sentence() -> None:
     assert len(huge) > SENTENCE_MAX
     assert fit(huge).endswith("parola.") and "…" not in fit(huge)
     assert len(fit(huge)) <= SENTENCE_MAX
+
+
+def test_a_refused_out_of_scope_says_why_it_is_a_warning() -> None:
+    """MG99: quando MG45 non accetta il «fuori tema» del modello, la cella non dice «il
+    manuale non basta» ma che il manuale non tratta l'operazione e c'è un divieto; ed è un
+    dubbio da guardare, non un manuale che manca."""
+    from cycle_validation.domain.check import OUT_OF_SCOPE_REFUSED
+
+    result = _result(
+        Reason.EVIDENZA_NON_TROVATA,
+        f"{OUT_OF_SCOPE_REFUSED} Il testo parla della verniciatura, non della movimentazione.",
+    )
+    assert feedback_text(result) == (
+        "Warning: [da guardare] Il manuale non tratta questa operazione, ma la descrizione ha un "
+        "divieto o un limite: da guardare. Il testo parla della verniciatura, non della "
+        "movimentazione."
+    )
+    plain = _result(Reason.EVIDENZA_NON_TROVATA, "Il testo non basta per il raggio.")
+    assert feedback_text(plain).startswith(
+        "Warning: [non controllabile] Il manuale non basta per decidere"
+    )
+
+
+def test_italian_only_keeps_the_italian_part() -> None:
+    """MG93 (variante `solo_italiano`): la descrizione senza l'inglese, come nei cicli EJ200."""
+    from cycle_validation.checks.languages import italian_only
+    from cycle_validation.domain.cycle import Cycle
+    from cycle_validation.pipeline import _italian_only
+
+    assert italian_only("RACCORDARE IL BORDO / BLEND THE EDGE") == "RACCORDARE IL BORDO"
+    assert italian_only("SOLO TESTO") == "SOLO TESTO"
+    split = "PULIRE LA PALA / NOTA: CON CURA / CLEAN THE BLADE / NOTE: WITH CARE"
+    assert italian_only(split) == "PULIRE LA PALA NOTA: CON CURA"
+    cycle = Cycle(operations=[Operation(operation_number="010", operation_description="UNO / ONE")])
+    assert _italian_only(cycle).operations[0].operation_description == "UNO"

@@ -157,7 +157,12 @@ def test_the_command_reads_the_prints_and_hides_the_codes(tmp_path: Path) -> Non
     assert "Stampe: 6 file, 5 diverse; cicli letti: 3; non lette" in result.output
     for code in ("ABC123456", "MAN-DEMO", "72-00", "ciclo.pdf"):
         assert code not in result.output
-    assert "M1: manca · 1 cicli · 2 task in 2 capitoli · serve per 1 errori" in result.output
+    assert "Classifica:" in result.output
+    # MG61: le operazioni che chiedono il manuale; a pari errori, prima chi ne ha di più
+    assert "M1: manca · 1 cicli · 2 operazioni · 2 task in 2 capitoli · serve per 1 errori" in (
+        result.output
+    )
+    assert "M2: manca · 1 cicli · 5 operazioni" in result.output
     assert "PDF sul PC: 2, dei capitoli citati: 1" in result.output  # i file del manuale
     assert "cicli EJ200 lasciati fuori (conoscenza solo su AWS): 1" in result.output
     assert "da ingestionare (mancano): 3; già dentro ma con task che mancano: 0." in result.output

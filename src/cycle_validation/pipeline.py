@@ -13,6 +13,7 @@ from cycle_validation import __version__
 from cycle_validation.agent.session import AgentSession
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.dr_recommendation import check_dr_recommendation
+from cycle_validation.checks.languages import italian_only
 from cycle_validation.checks.machine_tag import check_machine_tags
 from cycle_validation.checks.operation import check_operations
 from cycle_validation.checks.process_sheet import check_process_sheets
@@ -20,6 +21,7 @@ from cycle_validation.checks.source import check_sources
 from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.config import ModuleCheckSettings, ProfileConfig, Settings
 from cycle_validation.domain.check import CheckName, CheckResult, Usage
+from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import PipelineError, Report, RunMeta
 from cycle_validation.errors import ExtractionError, ProfileUnavailableError
 from cycle_validation.extract.base import CycleExtractor
@@ -127,6 +129,17 @@ async def _run_sync(checks: Collection[CheckName], ctx: CheckContext) -> list[Ch
     return [item for batch in batches for item in batch]
 
 
+def _italian_only(cycle: Cycle) -> Cycle:
+    """MG93: le descrizioni con la sola parte italiana (variante `solo_italiano`)."""
+    operations = [
+        operation.model_copy(
+            update={"operation_description": italian_only(operation.operation_description)}
+        )
+        for operation in cycle.operations
+    ]
+    return cycle.model_copy(update={"operations": operations})
+
+
 async def arun_validation(
     request: RunRequest, deps: Dependencies, run_dir: Path | None = None
 ) -> Report:
@@ -169,6 +182,8 @@ async def arun_validation(
         )
         record = {**(cycle.dr_record or {}), **_selector_fields(selectors)}
         cycle = cycle.model_copy(update={"dr_record": record})
+    if deps.settings.agent.italian_only:
+        cycle = _italian_only(cycle)
     timings["extract"] = _ms(mark)
 
     integrity = (

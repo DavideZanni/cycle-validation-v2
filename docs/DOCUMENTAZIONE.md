@@ -116,8 +116,8 @@ Differenze dalla v1:
   `main` = produzione.
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
-- **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14 (`$env:UV_PYTHON = "3.14"` in ogni
-  blocco), AWS con SSO.
+- **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14 (`.python-version` scritto da
+  Aggiornare; nei blocchi resta `$env:UV_PYTHON = "3.14"` finché non si è provato senza), AWS con SSO.
 
 ---
 
@@ -410,6 +410,10 @@ non le definizioni generali dell'SPM», `agent.inspection_source`).
   `unchecked` (al massimo 15 parole) cosa il manuale non nomina. Resta `non_verificabile` se
   manca un valore, un limite o un divieto. Esito CORRETTO `VERIFICATO` con «Da guardare a mano:
   …» nel testo; senza citazione ritrovata resta WARNING, come sempre.
+- **Solo italiano** (`agent.italian_only`, spenta; variante `solo_italiano`, MG93): una misura,
+  non un modo di lavorare. Subito dopo la lettura della stampa le descrizioni tengono solo la
+  parte italiana (`italian_only` in `checks/languages.py`; se le lingue non si riconoscono resta
+  tutto), come i cicli EJ200: dice quanti errori noti la v2 trova con una lingua sola.
 - **Dettagli e valori** (`agent.shop_values`, con `shop_details`, spenta; variante
   `dettagli_e_valori`, MG102): come sopra, e in più un valore, un limite o un divieto della
   descrizione che il manuale non scrive non basta per `non_verificabile`. Il modello risponde
@@ -689,6 +693,7 @@ diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore 
 | `agent.out_of_scope`, `prudent_out_of_scope` | `true` | `fuori_tema` ammesso, ma non con negazioni o limiti (le precauzioni non contano) |
 | `agent.shop_details` | `false` | dettagli d'officina: OK con «Da guardare a mano» (MG101, in prova) |
 | `agent.shop_values` | `false` | con `shop_details`, anche i valori che il manuale non scrive (MG102, in prova) |
+| `agent.italian_only` | `false` | solo la parte italiana delle descrizioni: la misura per EJ200 (MG93) |
 | `agent.special_process_sheet`, `sheet_consistency` | `true` | scheda mancante e scheda coerente (6.4) |
 | `agent.search_when_unverifiable` | `false` | seconda ricerca dopo un `non_verificabile` (scartata: stessi errori, costo doppio) |
 | `agent.general_definitions_note` | `false` | definizioni generali dell'SPM non come limite (scartata: perde errori) |
@@ -787,6 +792,11 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
    confrontato…») si saltano;
 3. per gli ERRATO con la frase del manuale, **la prova**: `Manuale <documento>, riga N: «…»`.
 
+Il WARNING del fuori tema prudente (MG45: il modello dice «fuori tema» ma la descrizione ha un
+divieto o un limite) ha un titolo suo (MG99): «Il manuale non tratta questa operazione, ma la
+descrizione ha un divieto o un limite: da guardare.», con il tipo `[da guardare]` invece di
+`[non controllabile]` (solo nel testo per il frontend; motivo ed esito non cambiano).
+
 Le parti sono separate da uno spazio (`LINE_BREAK`): il frontend mostra l'a capo come uno
 spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'a capo,
 `LINE_BREAK` torna `"\n"`. Errori tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
@@ -876,7 +886,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `leggi <pdf>…` | legge con il parser: riparazione, fonti, task (`--pagina N`, `--struttura N`, `--lingue`, `--fonti`, `--cerca`, `--breve`) | no |
 | `confronta <giusta> <con errori>` | in quali operazioni e campi due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
-| `manuali <percorsi>…` | i manuali che servono ai cicli; con `--conoscenza` quali mancano (del tutto o con task mancanti); a schermo M1, M2…, i codici solo nel file `--out` | no |
+| `manuali <percorsi>…` | i manuali che servono ai cicli; con `--conoscenza` quali mancano (del tutto o con task mancanti). In classifica (MG61): prima quelli degli errori noti (`--errori`), poi quelli che mancano, per numero di operazioni che li chiedono, poi di cicli. A schermo M1, M2…, i codici solo nel file `--out` | no |
 | `golden <cartella>` | golden set: concordanza riga per riga | sì |
 
 ### 14.2 Prove sui cicli veri (sezione 15.3)
@@ -1166,8 +1176,10 @@ di esempio in `docs/Esempio*/`. Test da conoscere:
   quello che serve;
 - `test_hooks.py` (GRASP), `test_eval_guasti.py` (un guasto non diventa mai ERRATO).
 
-Python: il progetto chiede 3.12 o più, `.python-version` 3.13, sul PC 3.14 con
-`$env:UV_PYTHON = "3.14"` (senza: `No interpreter found for Python 3.13`).
+Python: il progetto chiede 3.12 o più. Il repository personale non fissa la versione (niente
+`.python-version`, MG69): `uv` usa quella che trova. Sul PC Aggiornare (COPILOT 2.1) scrive
+`.python-version` con `3.14`, così `uv` usa 3.14 senza `$env:UV_PYTHON` (prima il file diceva 3.13
+e senza la variabile usciva `No interpreter found for Python 3.13`).
 
 **Prima prova con Bedrock, sui dati inventati:**
 

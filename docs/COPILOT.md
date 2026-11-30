@@ -86,13 +86,11 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ---
 
-**👉 Oggi (30-11)**
+**👉 Domani (1-12), in ordine**
 
-1. **Campagna di MG101 e MG102** (OK con «Da guardare a mano» quando mancano solo dettagli
-   d'officina; MG102 anche quando manca un valore). Fa 3 prove della base di oggi
-   (`base_oggi`), 3 di `dettagli_officina` e 3 di `dettagli_e_valori`, sul piccolo e sul
-   grande: 18 prove. **Costa** circa 4-5 $ (tetto 7 $), **dura** circa un'ora e mezza. Se
-   il modello non risponde: `aws sso login` e rilancia (riparte da dove era).
+1. **Lascia finire la campagna che sta girando** (MG101 e MG102, 18 prove). **Non fare
+   Aggiornare prima che finisca.** Se il modello non risponde: `aws sso login` e rilancia lo
+   stesso comando (riparte da dove era):
 
    ```powershell
    $env:UV_PYTHON = "3.14"
@@ -100,18 +98,50 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
    uv run cycle-validation eval campagna --grande sempre --massimo-dollari 7
    ```
 
-   - **Deve uscire:** righe `=== haiku · piccolo · base_oggi · prova 1 di 3 ...` e così via, 18
-     righe `Prova «...»: visti ... · falsi errori 0 ...`, poi `Campagna finita. Prove fatte
-     ora: 18 · spesa ... $`. Atteso per le due varianti: gli stessi errori di `base_oggi`,
-     **falsi errori 0**.
-   - **Mandami:** la foto delle 18 righe `Prova «...»` e della riga `Campagna finita`; poi, in
+   - **Deve uscire:** 18 righe `Prova «...»: visti ... · falsi errori 0 ...`, poi `Campagna
+     finita. Prove fatte ora: 18 · spesa ... $`.
+   - **Mandami:** la foto delle righe `Prova «...»` e della riga `Campagna finita`; poi, in
      `runs\prove-piccolo\riepilogo.md` e `runs\prove-grande\riepilogo.md`, la foto della
-     classifica (righe `base_oggi`, `dettagli_officina` e `dettagli_e_valori`) e della sezione **Metriche di
-     controllo** (colonna **Falsi OK**).
-2. **Le altre prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in
-   locale **no**: la v2 scaricherebbe i testi EJ200 sul PC.
+     classifica (righe `base_oggi`, `dettagli_officina`, `dettagli_e_valori`, con le colonne
+     **Costo** e **Tempo**) e della sezione
+     **Metriche di controllo** (colonna **Falsi OK**).
+2. **Aggiornare** (2.1), poi riavvia CV v2. Porta MG99, MG93, MG61 e MG69.
+   - **Deve uscire:** `... passed`, nessun `failed`.
+   - **Mandami:** la foto dell'ultima riga.
+3. **Python senza la riga `$env:UV_PYTHON`** (MG69, gratis):
+
+   ```powershell
+   Remove-Item Env:UV_PYTHON -ErrorAction SilentlyContinue
+   Get-Content .python-version; uv run python --version
+   ```
+
+   - **Deve uscire:** `3.14` e poi `Python 3.14...`. Se esce `No interpreter found`: foto.
+   - **Mandami:** la foto.
+4. **Campagna di MG93** (`solo_italiano`: l'inglese tolto, la misura per EJ200). Le prove già
+   fatte si saltano: restano 6 prove, circa 1,5 $ (tetto 3 $), circa mezz'ora.
+
+   ```powershell
+   $env:UV_PYTHON = "3.14"
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   uv run cycle-validation eval campagna --grande sempre --massimo-dollari 3
+   ```
+
+   - **Deve uscire:** 6 righe `Prova «solo_italiano»: ...`, poi `Campagna finita. Prove fatte
+     ora: 6`. Atteso: **meno errori** di `base_oggi` (è quello che misura) e **falsi errori 0**.
+   - **Mandami:** la foto delle 6 righe e della riga finale; nei due `riepilogo.md` la classifica
+     (riga `solo_italiano`, con **Costo** e **Tempo**) e le **Metriche di controllo**.
+5. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
+   - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
+     (`M1: ... · N operazioni · ...`).
+   - **Mandami:** la foto dello **schermo** (il file `runs\manuali-da-ingestionare.txt` resta a
+     te: ha i codici veri).
+6. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+   **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
+   questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
-   - **Mandami:** quello che dice la sezione 4.
+   - **Mandami:** le foto dei risultati.
+
+Con i risultati decidiamo cosa entra nella base (MG101, MG102) e se si va in QA.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 
@@ -148,6 +178,7 @@ if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildIte
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config", "eval\modelli") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$tmp\pyproject.toml", "$tmp\uv.lock", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
 if ($ok) { Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
+if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 uv run pytest -q
 ```
@@ -167,7 +198,7 @@ fuori (git li ignora). Due blocchi: commit, poi push.
 **Blocco 1: commit**
 
 ```powershell
-git add src tests docs examples eval/errori-noti.yaml eval/campagna.yaml eval/casi/sintetici eval/varianti eval/modelli config prompts pyproject.toml uv.lock README.md .gitignore Dockerfile ../buildspec.yml
+git add src tests docs examples eval/errori-noti.yaml eval/campagna.yaml eval/casi/sintetici eval/varianti eval/modelli config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
 if (Test-Path vendor) { git add vendor }
 git status --short
 git commit -m "v2: aggiornamento dal repository personale"

@@ -9,7 +9,12 @@ capo (ogni parte finisce con il punto, quindi si legge lo stesso).
 
 import re
 
-from cycle_validation.domain.check import CheckName, CheckResult, Reason
+from cycle_validation.domain.check import (
+    OUT_OF_SCOPE_REFUSED,
+    CheckName,
+    CheckResult,
+    Reason,
+)
 
 # Il frontend mostra l'a capo come uno spazio e nel CSV lo mette su più righe (prova del
 # 30-11): le parti si separano con uno spazio. Con le celle che mostrano l'a capo, "\n".
@@ -69,9 +74,22 @@ _DROP_LEADS = (
     "Controllo non eseguito: ",
     "Scheda mancante: ",
     "Niente da confrontare: ",
-    "Il modello dice che il testo non tratta l'operazione, ma la descrizione ha un limite o un "
-    "divieto: da guardare. ",
+    f"{OUT_OF_SCOPE_REFUSED} ",
 )
+# MG99: il fuori tema non accettato (MG45) ha un titolo suo, non «il manuale non basta»
+OUT_OF_SCOPE_HEADLINE = (
+    "Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: "
+    "da guardare."
+)
+
+
+def out_of_scope_refused(result: CheckResult) -> bool:
+    """Il WARNING di MG45: il modello ha detto «fuori tema» ma la descrizione ha una regola."""
+    return result.reason is Reason.EVIDENZA_NON_TROVATA and result.rationale.startswith(
+        OUT_OF_SCOPE_REFUSED
+    )
+
+
 _MODEL_SAID = re.compile(r"\s*\(Il modello aveva detto:.*$", re.DOTALL)
 _MOTIVATION = re.compile(r"^L'agente ha giudicato .*?Motivazione:\s*", re.DOTALL)
 _UNSTABLE = re.compile(r"^Giudizio non stabile:\s*(?P<what>[^.]*)\..*$", re.DOTALL)
@@ -159,7 +177,10 @@ def proof(result: CheckResult) -> str:
 
 def message(result: CheckResult) -> str:
     """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
-    headline = _BY_CHECK.get((result.reason, result.check)) or HEADLINES.get(result.reason, "")
+    if out_of_scope_refused(result):
+        headline = OUT_OF_SCOPE_HEADLINE
+    else:
+        headline = _BY_CHECK.get((result.reason, result.check)) or HEADLINES.get(result.reason, "")
     parts = [headline] if headline else []
     why = detail(result)
     if why and why != headline:

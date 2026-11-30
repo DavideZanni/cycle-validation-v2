@@ -48,7 +48,9 @@
 # (`base_oggi`, stesso codice). 3 prove ciascuna, piccolo e grande (`--grande sempre`).
 # Con loro MG102 (`dettagli_e_valori`: OK con la nota anche per i valori che il manuale non
 # scrive, idea dell'utente): 18 prove.
-varianti: [base_oggi, dettagli_officina, dettagli_e_valori]
+# 30-11 notte: in più MG93 (`solo_italiano`: l'inglese tolto, la misura per EJ200). Le prove già
+# fatte (base_oggi, dettagli_officina, dettagli_e_valori) si saltano: restano 6 prove.
+varianti: [base_oggi, dettagli_officina, dettagli_e_valori, solo_italiano]
 
 # La variante con cui si confrontano le altre. Vuoto = la base.
 # 28-11, 12:37: campagna 4j finita (17 prove, 4,01 $). Nella base `lingue_insieme` (diretta,

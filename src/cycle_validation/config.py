@@ -143,6 +143,11 @@ class AgentSettings(_Strict):
     # «Da guardare a mano: raggio massimo 0,5 mm». Un valore diverso nel manuale resta ERRATO.
     # Spenta: si prova con la variante `dettagli_e_valori` (rischio più alto di falsi OK).
     shop_values: bool = False
+    # MG93 (30-11, scelta dell'utente): una misura, non un modo di lavorare. Toglie l'inglese
+    # dalle descrizioni dei cicli civili prima dei controlli, come se fossero EJ200 (solo
+    # italiano): dice quanti errori noti la v2 trova con una lingua sola. Spenta: variante
+    # `solo_italiano`.
+    italian_only: bool = False
     # «Almeno N» contro «più di N» (solo il caso uguale a N) non è una contraddizione: una nota
     # nel prompt dell'operazione. Regola decisa dall'utente il 27-11-2026 sera (P12: 04ecaabe
     # 050, l'italiano «almeno 4 volte», l'inglese e il manuale «più di 4»). Variante

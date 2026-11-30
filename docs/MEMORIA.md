@@ -52,7 +52,7 @@ L'utente ha scelto (30-11 sera): MG100 fatta (le precauzioni non fanno scattare 
 → N/A); MG101 pronta come variante `dettagli_officina` (OK con la citazione e «Da guardare a
 mano: …»; idea dell'utente, con il limite deciso insieme: OK solo con la frase del manuale
 ritrovata dal programma). **In attesa:** stessa prova dal frontend (MG100) e campagna
-`base_oggi` contro `dettagli_officina` e `dettagli_e_valori` (COPILOT «Oggi», punto 1). MG101
+`base_oggi` contro `dettagli_officina` e `dettagli_e_valori` (COPILOT «Domani», punto 1). MG101
 entra nella base solo con 0 falsi errori, falsi OK non più alti e meno WARNING. MG102
 (`dettagli_e_valori`, idea dell'utente: verde con la nota anche quando il manuale non scrive un
 numero, come il raggio) si misura nella stessa campagna; Claude aveva consigliato il giallo con
@@ -73,16 +73,23 @@ le stampe EJ200; si lavora solo sui nostri file. Niente messaggi al collega, nie
 errori EJ200 (MG90 scartata): EJ200 si misura con le copie cieche (MG42) e con MG93. Migliorie
 riordinate (MIGLIORIE.md, con la sezione nuova «Più avanti»); la grande ingestion per ultima.
 
-**Da fare, in ordine** (dettagli in MIGLIORIE.md):
+**30-11 notte, fatte per la campagna del 1-12** (scelta dell'utente: tutto insieme, poi QA):
+MG99 (titolo del fuori tema prudente, `[da guardare]`), MG93 (variante `solo_italiano`), MG61
+(classifica nel comando `manuali`), MG69 (Aggiornare scrive `.python-version` 3.14). MG52 non
+fatta: sulle 14 stampe nessuna nota ha più di un task, non si misura (si rivede in QA).
 
-1. campagna MG101 e MG102 (COPILOT «Oggi», punto 1), poi MG99 (messaggio del fuori tema
-   prudente) e MG60 (macchine attive su S3: l'utente guarda S3 dal 1-12);
-2. prove dal frontend in locale, MOS e DR (COPILOT sezione 4);
-3. EJ200: MG93 (civili «solo italiano», la stima per EJ200) e copie cieche EJ200 fino a 30 (MG42);
-4. MG61 (manuali che mancano di più), poi la grande ingestion civile per ultima (MG73),
-   fotografia, `kb-check`, prova di controllo sul grande;
-5. QA: pull request verso `develop`, prova dal frontend QA (targhe vere), poi EJ200 in QA;
-6. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
+**Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
+ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).
+
+**Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
+
+1. finire la campagna MG101 e MG102; Aggiornare; Python senza `$env:UV_PYTHON` (MG69);
+2. campagna di MG93 (`solo_italiano`, 6 prove); classifica dei manuali (MG61, COPILOT 5 B);
+3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
+4. decidere cosa entra nella base (MG101, MG102) e andare in QA: pull request verso `develop`,
+   prova dal frontend QA (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima:
+   i cancelli di `V1_CONTRO_V2.md` con la grande ingestion vanno rivisti se si va in QA prima;
+5. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
 backend del chatbot, forse frontend; Markdown o Word?); prompt della seconda guida allo studio,
@@ -116,8 +123,9 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 
 ## 3. Il PC aziendale e Copilot
 
-- Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14 (il progetto chiede 3.13: da qui
-  `$env:UV_PYTHON`). Il terminale deve finire con `app_cycle_validation_v2>`.
+- Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14. Il `.python-version` del PC diceva
+  3.13, da qui `$env:UV_PYTHON`; dal 30-11 sera (MG69) Aggiornare lo scrive con `3.14`: provato
+  senza la variabile, la riga si toglie dai blocchi. Il terminale deve finire con `app_cycle_validation_v2>`.
 - AWS con SSO, `eu-south-1`; se il token scade: `aws sso login`. Proxy Zscaler: la riga per i
   certificati è in COPILOT 0.4.
 - **Incollando un blocco le righe partono una alla volta:** in un `if` su più righe,

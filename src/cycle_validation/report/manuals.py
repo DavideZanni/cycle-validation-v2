@@ -132,6 +132,8 @@ class ManualNeed:
     tasks: set[str] = field(default_factory=set)
     reasons: Counter[str] = field(default_factory=Counter)
     error_ops: dict[str, set[str]] = field(default_factory=dict)
+    # MG61: quante operazioni dei cicli si confrontano con questo manuale (la classifica)
+    operations: int = 0
     in_knowledge: bool | None = None  # None: nessuna conoscenza locale data
     missing_tasks: set[str] = field(default_factory=set)
     standard_practices: bool = False  # i task 70- (manuale SPM)
@@ -265,10 +267,12 @@ def needed_manuals(
                     own.update(linked)
                 else:
                     loose.setdefault(task, set()).add(seen.name)
+            targets = own or set(linked)
+            for code in targets:
+                found[code].operations += 1
             number = _op(operation.get("operation_number"))
             if number not in wanted:
                 continue
-            targets = own or set(linked)
             if not targets:
                 unmatched.append(f"{seen.name} op {number}: il ciclo non cita nessun manuale")
             for code in targets:
@@ -288,7 +292,7 @@ def needed_manuals(
                 }
     manuals = sorted(
         found.values(),
-        key=lambda m: (-m.error_count, not m.needed, -len(m.cycles), m.code),
+        key=lambda m: (-m.error_count, not m.needed, -m.operations, -len(m.cycles), m.code),
     )
     return ManualsFound(
         manuals=manuals,
@@ -380,12 +384,16 @@ def _ops(need: ManualNeed) -> str:
 
 
 def screen_lines(result: ManualsFound) -> list[str]:
-    """Righe senza codici veri: i manuali sono M1, M2, ..."""
-    lines = []
+    """Righe senza codici veri: i manuali sono M1, M2, ... in classifica (MG61): prima quelli
+    che servono per più errori noti, poi quelli che mancano, per numero di operazioni."""
+    lines = [
+        "Classifica: prima i manuali degli errori noti, poi quelli che mancano, per numero di "
+        "operazioni che li chiedono."
+    ]
     for number, need in enumerate(result.manuals, start=1):
         line = (
-            f"M{number}: {need.state} · {len(need.cycles)} cicli · {len(need.tasks)} task in "
-            f"{len(need.chapters)} capitoli"
+            f"M{number}: {need.state} · {len(need.cycles)} cicli · {need.operations} operazioni · "
+            f"{len(need.tasks)} task in {len(need.chapters)} capitoli"
         )
         if need.standard_practices:
             line += " (SPM)"

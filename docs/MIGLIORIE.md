@@ -3,6 +3,9 @@
 **Stato:** ✅ nella v2 · ❌ scartata · 🔶 in prova · ⬜ da fare.
 **Importanza:** 5 serve per la produzione · 4 molto utile · 3 utile · 2 poco · 1 forse.
 Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è in git.
+**Latenza (regola dell'utente, 30-11):** una miglioria non deve aggiungere troppo tempo: si
+confronta sempre il tempo per ciclo con la base; più del 10% in più si tiene solo se trova
+errori in più (oggi 10-13 s a ciclo, soglia 2 minuti).
 
 ## Da fare, in ordine
 
@@ -16,17 +19,17 @@ serve per partire.
 
 | Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
 |---|---|---|:-:|:-:|---|
-| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti e meno WARNING | 🔶 | 4 | subito |
-| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO. Variante `dettagli_e_valori`, nella stessa campagna. Rischio alto di falsi OK: si tiene solo con falsi OK non più alti della base e nessun errore vero perso | 🔶 | 3 | subito |
-| MG99 | Messaggio del fuori tema prudente | quando MG45 trasforma un «fuori tema» in WARNING, la cella dice «il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare» invece di «il manuale non basta». Solo il testo, 0 $ | ⬜ | 3 | subito |
+| MG101 | Dettagli d'officina | se il manuale sostiene la lavorazione principale e mancano solo dettagli d'officina (provini, P/N, moduli), OK con la citazione e «Da guardare a mano: …» invece di WARNING «il manuale non basta». Variante `dettagli_officina` contro `base_oggi` (COPILOT, oggi). Si tiene con 0 falsi errori, falsi OK non più alti, meno WARNING e tempo per ciclo non più del 10% sopra la base | 🔶 | 4 | subito |
+| MG102 | Dettagli e valori | come MG101, e in più un valore, un limite o un divieto che il manuale non scrive: OK con «Da guardare a mano: raggio massimo 0,5 mm» (idea dell'utente). Un valore diverso nel manuale resta ERRATO. Variante `dettagli_e_valori`, nella stessa campagna. Rischio alto di falsi OK: si tiene solo con falsi OK non più alti della base, nessun errore vero perso e tempo per ciclo non più del 10% sopra la base | 🔶 | 3 | subito |
+| MG99 | Messaggio del fuori tema prudente | quando MG45 trasforma un «fuori tema» in WARNING, la cella dice «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare.» con `[da guardare]`, invece di «il manuale non basta» con `[non controllabile]`. Solo il testo, 0 $. Fatta il 30-11 notte: da vedere dal frontend | 🔶 | 3 | subito |
 | MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile anche dal PC: la colonna TM si controlla anche in locale. L'utente guarda S3 dal 1-12 | ⬜ | 4 | subito |
-| MG93 | Civili «solo italiano» | una misura, non un modo di lavorare: variante che toglie l'inglese dai cicli civili (errori noti) per sapere quanti errori trova la v2 con una lingua sola, come in EJ200. Senza l'elenco degli errori EJ200 è l'unica stima della qualità su EJ200. Una campagna piccola, circa 1-2 $ | ⬜ | 4 | subito |
+| MG93 | Civili «solo italiano» | una misura, non un modo di lavorare: variante `solo_italiano` (`agent.italian_only`) che toglie l'inglese dai cicli civili (errori noti) per sapere quanti errori trova la v2 con una lingua sola, come in EJ200. Senza l'elenco degli errori EJ200 è l'unica stima della qualità su EJ200. Pronta: nella campagna del 1-12 (6 prove, circa 1,5 $). Non entra mai nella base | 🔶 | 4 | subito |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3 validate, 0 errati, copie cieche 6 su 7. Si chiude con le copie cieche EJ200 (MG92: 0 sfuggite su almeno 30) e le fonti che mancano su S3 | 🔶 | 5 | subito |
 | MG91 | Codice quasi uguale | fonte EJ200 che differisce di un carattere da una voce del catalogo: dirlo nell'esito («forse intendevi…»), sempre WARNING | ⬜ | 3 | subito |
 | MG88 | EJ200 dal frontend in locale | cartella per richiesta cancellata alla fine e niente transcripts, come `prova-ej200`; serve prima di accendere EJ200 in locale | ⬜ | 4 | subito |
-| MG61 | Ingestion guidata | classifica dei manuali più chiesti dai cicli che mancano nella conoscenza: dice cosa caricare prima, prepara la grande ingestion (MG73) | ⬜ | 3 | subito |
-| MG52 | Fonte della nota | la fonte giusta per il task della nota nelle MOS | ⬜ | 3 | subito |
-| MG69 | Python 3.14 nel progetto | niente più `$env:UV_PYTHON` nei blocchi | ⬜ | 1 | subito |
+| MG61 | Ingestion guidata | il comando `manuali` mette i manuali in classifica: prima quelli degli errori noti, poi quelli che mancano, per numero di operazioni che li chiedono (nuovo), poi di cicli. Si lancia con COPILOT 5 B su tutte le stampe del PC, 0 $. Prepara la grande ingestion (MG73) | 🔶 | 3 | subito |
+| MG69 | Python 3.14 nel progetto | niente `.python-version` nel repository personale; Aggiornare scrive sul PC `.python-version` con `3.14` (e Salvare lo porta nel repository aziendale). Da provare: un comando senza `$env:UV_PYTHON`; se va, la riga si toglie dai blocchi | 🔶 | 1 | subito |
+| MG52 | Fonte della nota | una fonte per ogni coppia manuale-task della nota in testata, come la v1 (oggi una sola, con il primo task). Sulle 14 stampe nessuna nota ha più di un task e la parte delle ispezioni la copre già I8 (`inspection_source`): non si può misurare sui cicli di prova. Si rivede con i cicli veri della QA | ⬜ | 3 | in QA |
 | MG50 | DR senza serial | procedura DR dal numero «D.R. CASE #» della stampa (fatto); le recommendation restano da decidere con le persone | 🔶 | 3 | in QA |
 | MG70 | Casi aziendali rivisti | cicli veri con esito atteso riga per riga | ⬜ | 2 | in QA |
 | MG63 | Prova ombra in QA | la v2 riceve una copia delle richieste della v1 e si confrontano | ⬜ | 3 | in QA |

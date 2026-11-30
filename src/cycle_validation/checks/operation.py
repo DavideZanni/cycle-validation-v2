@@ -64,6 +64,7 @@ from cycle_validation.checks.process_sheet import engine_family, treatment_for_f
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
+    OUT_OF_SCOPE_REFUSED,
     CheckName,
     CheckResult,
     Evidence,
@@ -542,14 +543,6 @@ def _failure(
     )
     detail = f"{outcome.status.value} dopo {outcome.attempts} tentativi: {outcome.error}"
     return result, PipelineError(stage=STAGE, target=job.target.label, message=detail)
-
-
-# MG45 (27-11 notte): il modello dice «fuori tema», ma la descrizione ha un limite o un divieto.
-# Non diventa N/A: WARNING, e una seconda ricerca in tutti i documenti del ciclo.
-OUT_OF_SCOPE_REFUSED = (
-    "Il modello dice che il testo non tratta l'operazione, ma la descrizione ha un limite o un "
-    "divieto: da guardare."
-)
 
 
 def _has_rule(operation: Operation) -> bool:
