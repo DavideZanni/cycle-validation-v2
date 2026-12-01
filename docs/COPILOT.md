@@ -90,17 +90,13 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 Fatti oggi: `prova-ej200` (MG91 vista), classifica dei manuali (MG61), campagna di MG93 (0
 falsi errori), MG103 nella base, pulizia del codice (MG104), revisione del codice, EJ200 dal
-frontend in locale (MG88, da provare).
+frontend in locale (MG88, da provare); Aggiornare e Salvare (push riuscito, 16:06); le due righe
+EJ200 in `launch.json`.
 
-1. **Aggiornare (2.1)**: dopo la pulizia e MG88 (1-12 pomeriggio). Il blocco è cambiato: copia
-   il blocco nuovo, non uno vecchio dalla cronologia.
-   - **Deve uscire:** forse molte righe `tolto: ...` (file vecchi: `cli.py`, varianti finite,
-     casi sintetici spostati in `tests`), poi `... passed` e **nessun** `failed`.
-   - **Mandami:** la foto dell'ultima riga.
-2. **Accendere EJ200 in locale** (sezione 4, «Prima volta con EJ200»): due righe di
-   `launch.json`, a mano, poi riavvia «CV v2».
-   - **Deve uscire:** «CV v2» riparte senza errori nel terminale.
-3. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
+1. **Riavviare «CV v2»** (Run and Debug: ferma e avvia di nuovo), così legge le righe nuove di
+   `launch.json`.
+   - **Deve uscire:** nel terminale della v2 `Application startup complete.` e nessun errore.
+2. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
    Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
    limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6
    030) è MG102: va bene.

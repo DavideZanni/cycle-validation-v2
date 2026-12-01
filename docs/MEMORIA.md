@@ -50,7 +50,8 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 
 **Da fare, in ordine** (COPILOT «Adesso»; dettagli in MIGLIORIE.md):
 
-1. Aggiornare dopo la pulizia (MG104) e MG88;
+1. ✅ Aggiornare dopo la pulizia (MG104) e MG88, Salvare (push riuscito, 1-12 16:06), righe EJ200
+   in `launch.json`;
 2. prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4, con le due righe di
    `launch.json` per EJ200; si vedono anche MG99 e MG102);
 3. sistemare i cancelli e andare in QA: pull request verso `develop`, prova dal frontend QA
