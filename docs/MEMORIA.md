@@ -61,9 +61,10 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
 backend del chatbot, forse frontend; Markdown o Word?).
-**Ingestion e indice qui (dal 1-12, COPILOT 7):** Claude ricopia il codice di knowledge-index
-dalle foto, fedele riga per riga, nel repository privato `Knowledge-ingestion-index` (il
-permesso del responsabile lo chiede l'utente). I valori veri diventano `VALORE_SUL_PC`; il
+**Ingestion e indice (dal 1-12):** Claude ricopia il codice di knowledge-index dalle catture,
+fedele riga per riga, nel repository privato `Knowledge-ingestion-index` (il permesso del
+responsabile lo chiede l'utente). I passi per il PC sono in `docs/COPILOT.md` di quel
+repository, non qui. I valori veri diventano `VALORE_SUL_PC`; il
 confronto sul PC mostra solo numeri di riga. La parte dell'indice parte dal repository personale
 `knowledge-index`, che l'utente cancella quando la copia è completa. Poi pulizia e migliorie
 come per la v2.
