@@ -1,7 +1,0 @@
-nome: limiti_citati_oggi
-descrizione: "MG87 sulla base di oggi (con MG102): le prove di dettagli_e_valori rigiocate (0 $) con la regola finale `limite_contro_citazione` accesa"
-ipotesi: "Controllo di sicurezza per solo_italiano_limiti: la regola non deve dare falsi errori sui cicli civili con le due lingue"
-atteso: "rigiocata su dettagli_e_valori: stessi errori stabili, 0 falsi errori, 0 da verificare in più"
-base: dettagli_e_valori
-agent:
-  final_rules: [fonte_assente_una_volta, parola_limite_contro_citazione, limite_contro_citazione]

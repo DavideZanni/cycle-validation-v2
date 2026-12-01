@@ -1,7 +1,0 @@
-nome: solo_italiano_limiti
-descrizione: "MG87 su MG93: le prove di solo_italiano rigiocate (0 $) con la regola finale `limite_contro_citazione` accesa. Un CORRETTO diventa ERRATO se la riga del manuale citata dal modello dà lo stesso valore con il limite al contrario"
-ipotesi: "Con l'inglese tolto, le 060 di 737dec71, 477abec8 e ffadfe16 escono CORRETTO: l'italiano dice «superiore a 4X», il manuale «not to exceed 4X». Con l'inglese le trova il confronto tra le lingue; su EJ200 (solo italiano) le può trovare solo il confronto con la riga del manuale. La regola esiste dal 28-11 ma è spenta perché sui civili non scattava mai"
-atteso: "rigiocata su solo_italiano: falsi OK in calo (fino a 3 a prova sul piccolo) solo se il modello cita la riga del limite; 0 falsi errori in più"
-base: solo_italiano
-agent:
-  final_rules: [fonte_assente_una_volta, parola_limite_contro_citazione, limite_contro_citazione]

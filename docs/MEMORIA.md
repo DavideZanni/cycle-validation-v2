@@ -90,10 +90,9 @@ invece di WARNING sul piccolo (base 0): da tenere d'occhio. Riferimento della ca
 0 falsi errori, stesso tempo. 5 errori del piccolo sono solo nell'inglese (l'OK è giusto); 5
 falsi OK veri a prova: le 060 «superiore a 4X» contro «not to exceed 4X» (737dec71, 477abec8,
 ffadfe16) e le 010 con tre numeri cambiati nell'italiano (5ff17062, f355dc3c). Su EJ200 la v2
-trova circa 6 errori su 10 di quelli visibili in italiano. MG103 rigiocata (1-12): sulla base
-niente cambia; su solo italiano qualche falso OK in meno ma 3 falsi errori nei cicli giusti
-(scartata così); il modello spesso non cita la riga del 4X. I 3 falsi errori: «SINO 4X» non letto come
-limite (corretto il 1-12, da rigiocare).
+trova circa 6 errori su 10 di quelli visibili in italiano. MG103 nella base (1-12): sulla base
+niente cambia; su solo italiano falsi OK a prova 11,0 → 9,7, 0 falsi errori (dopo aver letto
+«sino» come massimo). Il modello spesso non cita la riga del 4X: lì non scatta.
 
 **`prova-ej200` (1-12, 0,028 $):** 3 su 3 validate, 15 corretti, 0 errati; sulla stampa da 26
 operazioni 2 fonti con «codice simile» (MG91). L'intestazione le contava tra i «non
@@ -112,7 +111,7 @@ ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off pr
 **Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
 
 1. ✅ Aggiornare (MG102 nella base); ✅ Python senza `$env:UV_PYTHON` (MG69: 3.14 e Python 3.14.10);
-2. ✅ campagna di MG93; ✅ classifica dei manuali (MG61); MG103 (3 falsi errori da capire);
+2. ✅ campagna di MG93; ✅ classifica dei manuali (MG61); ✅ MG103 nella base;
    ✅ le 3 stampe EJ200 con `prova-ej200` (MG91 vista: «codice simile» su 2 fonti della stampa da 26);
 3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
 4. sistemare i cancelli e andare in QA: pull request verso `develop`,

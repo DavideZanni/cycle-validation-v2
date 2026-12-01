@@ -225,7 +225,11 @@ class AgentSettings(_Strict):
     # (MG87b, rigiocata sulle prove di `lingue_insieme`: falsi OK sul piccolo 0,7 → 0,3 a
     # prova, 0 falsi errori in più sul piccolo e sul grande).
     final_rules: list[str] = Field(
-        default_factory=lambda: ["fonte_assente_una_volta", "parola_limite_contro_citazione"]
+        default_factory=lambda: [
+            "fonte_assente_una_volta",
+            "parola_limite_contro_citazione",
+            "limite_contro_citazione",
+        ]
     )
 
     @field_validator("final_rules")
