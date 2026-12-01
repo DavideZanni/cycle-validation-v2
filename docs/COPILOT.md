@@ -92,11 +92,15 @@ La campagna di MG101 e MG102 è finita (30-11, 4,23 $): MG102 (`dettagli_e_valor
 base. Stessi errori (43 su 45 e 31 su 31), 0 falsi errori, 0 falsi OK, meno WARNING (2,2
 contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
 
-Fatti (1-12 mattina): `prova-ej200` (MG91 vista), classifica dei manuali (MG61), Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
+Fatti (1-12): pulizia del codice (MG104), MG103 nella base, `prova-ej200` (MG91 vista), classifica dei manuali (MG61), Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
-1. **Aggiornare (2.1)**: MG103 è nella base e il codice è stato riordinato.
+1. **Aggiornare (2.1)**: MG103 è nella base e il codice è stato pulito e riordinato (1-12
+   pomeriggio). Il blocco è cambiato: copia il blocco nuovo, non uno vecchio dalla cronologia.
+   - **Deve uscire:** forse molte righe `tolto: ...` (file vecchi: `cli.py`, varianti finite,
+     casi sintetici spostati in `tests`), poi `... passed` e **nessun** `failed`.
+   - **Mandami:** la foto dell'ultima riga.
 2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
@@ -138,7 +142,7 @@ documenti; lancia i test. **Non tocca** `data/`, `runs/`, `eval/casi/aziendali/`
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 git clone --quiet --depth 1 https://github.com/DavideZanni/cycle-validation-v2.git $tmp
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\varianti", "examples"
-$ok = (Test-Path "$tmp\src\cycle_validation\cli.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
+$ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$tmp\pyproject.toml", "$tmp\uv.lock", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }

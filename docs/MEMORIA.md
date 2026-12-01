@@ -108,6 +108,12 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 **Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
 ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).
 
+**Pulizia del codice (MG104, 1-12 pomeriggio):** via SDK, esperimenti a casi rivisti, conoscenza
+remota, impostazioni delle prove finite (ora codice fisso o tolte; le chiavi vecchie si ignorano,
+`RETIRED_AGENT_KEYS`), varianti finite. Comandi in `src/cycle_validation/cli/` (un file per
+gruppo). Casi sintetici in `tests/fixtures/casi`. Aggiornare controlla `pipeline.py` (non più
+`cli.py`): un blocco Aggiornare vecchio dà `FERMO`.
+
 **Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
 
 1. ✅ Aggiornare (MG102 nella base); ✅ Python senza `$env:UV_PYTHON` (MG69: 3.14 e Python 3.14.10);

@@ -14,12 +14,12 @@ uv run ruff check .
 uv run cycle-validation kb-check examples/sintetico/knowledge
 uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/sintetico/ciclo.json \
     --knowledge examples/sintetico/knowledge --machines examples/sintetico/macchine_attive.json
-uv run cycle-validation golden eval/casi/sintetici/mos --knowledge examples/sintetico/knowledge \
-    --machines examples/sintetico/macchine_attive.json
 ```
 
-`run` senza `--cycle-json` estrae il ciclo con il modello (serve Bedrock). Gli smoke test reali
-vanno eseguiti dove ci sono le credenziali.
+`run` senza `--cycle-json` legge il ciclo con il parser o con il modello (serve Bedrock).
+
+Il codice è in `src/cycle_validation/`: ogni cartella dice nel suo `__init__.py` che cosa
+contiene, file per file.
 
 Documenti (in `docs/`, scritti in modo semplice):
 

@@ -46,3 +46,13 @@ def test_the_save_block_commits_everything_the_tests_need() -> None:
     block = _block("### 2.2 Salvare")
     for path in NEEDED:
         assert path in block, f"Salvare non mette in git {path}"
+
+
+def test_the_update_block_checks_files_that_exist() -> None:
+    """Aggiornare controlla un file del download prima di copiare: se il file non c'è più nel
+    repository (per esempio dopo uno spostamento) il blocco si ferma sempre con «FERMO»."""
+    block = _block("### 2.1 Aggiornare")
+    checked = re.findall(r'Test-Path "\$tmp/([^"]+)"', block)
+    assert checked, "il blocco non controlla più nessun file"
+    for path in checked:
+        assert (ROOT / path).is_file(), f"Aggiornare controlla {path}, che non c'è"

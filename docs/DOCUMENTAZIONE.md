@@ -273,15 +273,13 @@ In ordine:
 1. **Task contro testata** (MOS e DR): il task SP.ORIG. accanto all'operazione è della stessa
    famiglia del task della testata ma diverso: ERRATO `TASK_DIVERSO_DALLA_TESTATA`. Famiglie
    diverse (altro processo) o testata senza task: non si confronta.
-2. **Altro stadio** (solo con `agent.task_stage_check`, spento): lo stadio del titolo del ciclo
-   contro gli stadi scritti nelle prime 6 righe del task: ERRATO `TASK_ALTRO_STADIO`.
-3. Nessun task: N/A `CAMPO_ASSENTE`.
-4. **MOS e DR:** ogni task si cerca nei manuali delle fonti con lo stesso repair code (se
+2. Nessun task: N/A `CAMPO_ASSENTE`.
+3. **MOS e DR:** ogni task si cerca nei manuali delle fonti con lo stesso repair code (se
    nessuna, in tutte); il capitolo 70 prima nell'SPM. Tutti trovati: CORRETTO. Un codice
    completo che non c'è da nessuna parte mentre ci sono i fratelli della stessa famiglia:
    ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli). Altrimenti WARNING
    `FONTE_ASSENTE`.
-5. **EJ200:** ogni codice deve comparire intero nel testo delle pubblicazioni citate; se no
+4. **EJ200:** ogni codice deve comparire intero nel testo delle pubblicazioni citate; se no
    WARNING `EVIDENZA_NON_TROVATA`.
 
 **Come si trova un task nel testo** (`kb/task_text.py`, se l'indice non lo ha): una riga apre il
@@ -325,7 +323,7 @@ responsabile.
 - Trovata e valida per il motore: CORRETTO (se la scheda non elenca famiglie: «applicabilità non
   verificata»).
 
-**Scheda coerente** (`agent.sheet_consistency`, accesa), dal codice, in quest'ordine:
+**Scheda coerente**, dal codice, in quest'ordine:
 
 1. task SP.ORIG. inesistente tra fratelli presenti: ERRATO `TASK_INESISTENTE`;
 2. scheda non nell'indice, che ha altre schede con le stesse lettere: ERRATO
@@ -343,7 +341,7 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 
 1. descrizione vuota: N/A `CAMPO_ASSENTE`;
 2. non confermata dal PDF: WARNING `ESTRAZIONE_NON_CONFERMATA`;
-3. **le due lingue, dal codice** (`checks/languages.py`, `agent.languages_from_code`):
+3. **le due lingue, dal codice** (`checks/languages.py`):
    ERRATO `INCOERENZA_LINGUE` se nello stesso punto italiano e inglese hanno
    - **numeri diversi** (una sostituzione; non contano un numero in una lingua sola, le
      conversioni mm ↔ in al 2% e °C ↔ °F ±1, una conversione scritta in una lingua sola);
@@ -362,7 +360,7 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
    ripetuto si conta per verso. Limite noto: un numero in più in una lingua sola disallinea e un
    numero cambiato vicino può sfuggire.
 
-   **Lo stesso DR** (`agent.dr_consistency`): ogni «D.R. CASE #…» citato deve essere quello del
+   **Lo stesso DR**: ogni «D.R. CASE #…» citato deve essere quello del
    ciclo (della recommendation o il primo citato): se no ERRATO `DR_DIVERSO`;
 4. si cercano i **testi di riferimento** (sotto); sorgente che non risponde: WARNING
    `ERRORE_TECNICO`;
@@ -379,10 +377,10 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 4. la procedura DR intera (`DR_PROC`);
 5. senza task citati: i task di al massimo 4 operazioni della stessa riparazione.
 
-In più, sempre: per i DR la **procedura D.R.** con una nota («la deroga vale più del manuale»,
-`agent.dr_procedure_always`); nelle **ispezioni** la sezione `INSPECTION` del manuale del motore
-e i task d'ispezione (gruppo 2xx) citati nel ciclo, con una nota («per i criteri vale il motore,
-non le definizioni generali dell'SPM», `agent.inspection_source`).
+In più, sempre: per i DR la **procedura D.R.** con una nota («la deroga vale più del
+manuale»); nelle **ispezioni** la sezione `INSPECTION` del manuale del motore e i task
+d'ispezione (gruppo 2xx) citati nel ciclo, con una nota («per i criteri vale il motore, non le
+definizioni generali dell'SPM»).
 **EJ200:** i documenti citati interi, in ordine RDR, EF, RN.
 
 **Dal giudizio all'esito** (`decide_operation`):
@@ -397,41 +395,36 @@ non le definizioni generali dell'SPM», `agent.inspection_source`).
 | passi finiti | — | WARNING `BUDGET_ESAURITO` |
 | errore, tempo scaduto, risposta storta | — | WARNING `ERRORE_TECNICO` |
 
-- **Fuori tema prudente** (`agent.prudent_out_of_scope`): con una negazione, un divieto o un
+- **Fuori tema prudente** (MG45): con una negazione, un divieto o un
   limite nella descrizione `fuori_tema` non vale: WARNING e una seconda ricerca in tutti i
   documenti del ciclo. Non conta il «non» delle frasi di precauzione («non danneggiare»,
   «attenzione») e delle frasi che dicono cosa proteggere o mascherare («proteggere le aree che
   non devono essere verniciate»): lì `fuori_tema` vale (MG100). Sulle 14 stampe la regola
   scatta su 37 operazioni (prima 41: le 025 e 065 di c5ff3cd6 e della sua stampa giusta).
-- **Dettagli d'officina** (`agent.shop_details`, accesa; MG101):
-  una nota dice al modello che i dettagli dell'officina che il manuale non nomina (provini e
-  P/N, moduli, zone da proteggere, collaudo) non bastano per `non_verificabile`. Se il manuale
-  sostiene la lavorazione principale risponde `coerente`, con la citazione, e scrive nel campo
-  `unchecked` (al massimo 15 parole) cosa il manuale non nomina. Senza `shop_values` resta `non_verificabile` se
-  manca un valore, un limite o un divieto. Esito CORRETTO `VERIFICATO` con «Da guardare a mano:
-  …» nel testo; senza citazione ritrovata resta WARNING, come sempre.
+- **Dettagli d'officina e valori** (MG101, MG102): una nota dice al modello che i dettagli
+  dell'officina che il manuale non nomina (provini e P/N, moduli, zone da proteggere, collaudo)
+  e i valori, limiti o divieti che il manuale non scrive non bastano per `non_verificabile`. Se
+  il manuale sostiene la lavorazione principale risponde `coerente`, con la citazione, e scrive
+  nel campo `unchecked` (al massimo 15 parole) cosa il manuale non nomina («raggio massimo
+  0,5 mm»). Esito CORRETTO `VERIFICATO` con «Da guardare a mano: …» nel testo; senza citazione
+  ritrovata resta WARNING, come sempre. Un valore diverso nel manuale resta `contraddetto`.
 - **Solo italiano** (`agent.italian_only`, spenta; variante `solo_italiano`, MG93): una misura,
   non un modo di lavorare. Subito dopo la lettura della stampa le descrizioni tengono solo la
   parte italiana (`italian_only` in `checks/languages.py`; se le lingue non si riconoscono resta
   tutto), come i cicli EJ200: dice quanti errori noti la v2 trova con una lingua sola.
-- **Dettagli e valori** (`agent.shop_values`, con `shop_details`, accesa; MG102): come sopra, e in più un valore, un limite o un divieto della
-  descrizione che il manuale non scrive non basta per `non_verificabile`. Il modello risponde
-  `coerente` e scrive in `unchecked` il valore da guardare («raggio massimo 0,5 mm»). Un valore
-  diverso nel manuale resta `contraddetto`.
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano. Una smentisce: WARNING
   `GIUDIZIO_INSTABILE`; una non si è potuta fare: WARNING `ERRORE_TECNICO`.
-- **Le lingue viste dal modello** (`agent.compare_languages` + `compare_languages_strict`): per
+- **Le lingue viste dal modello**: per
   ogni operazione in due lingue una sessione corta, senza manuale, cerca solo una **negazione**
   in una lingua sola o un **limite** al contrario; il codice deve ritrovare la differenza nelle
   parole copiate, poi la conferma come sopra. Risultato: ERRATO `INCOERENZA_LINGUE` al posto
   dell'esito del manuale, anche dove il manuale manca. Fino a 8 operazioni per sessione
   (`language_batch_size`).
-- **Nella domanda al modello** ci sono già: le due lingue da confrontare ognuna con il manuale
-  (`separate_languages`), la descrizione da scomporre in elementi (valori, limiti, divieti,
-  materiali: `itemized_check`), «almeno N» contro «più di N» non è un errore
-  (`boundary_limits_note`), e i fatti già risolti dal codice (sezioni, funzione della macchina,
-  trattamento della scheda).
+- **Nella domanda al modello** ci sono già: le due lingue da confrontare ognuna con il manuale,
+  la descrizione da scomporre in elementi (valori, limiti, divieti, materiali), «almeno N»
+  contro «più di N» non è un errore, e i fatti già risolti dal codice (sezioni, funzione della
+  macchina, trattamento della scheda).
 
 ### 6.6 `dr_recommendation`: la DR permette la riparazione
 
@@ -464,7 +457,6 @@ Le parole si riconoscono senza maiuscole, trattini e punto finale; le condition 
 | | `LIMITE_CONTRO_CITAZIONE` | la riga citata ha il limite al contrario (regola finale) |
 | | `TASK_INESISTENTE` | codice che non c'è, tra fratelli presenti |
 | | `TASK_DIVERSO_DALLA_TESTATA` | task accanto all'operazione diverso da quello della testata |
-| | `TASK_ALTRO_STADIO` | task di un altro stadio (spento) |
 | | `MACCHINA_NON_ATTIVA` | targa nei dati TM ma non attiva |
 | | `MACCHINE_DIVERSE` | due targhe per la stessa operazione |
 | | `SCHEDA_INESISTENTE`, `SCHEDA_ALTRO_MOTORE`, `SCHEDA_MATERIALE_DIVERSO` | scheda non coerente (6.4) |
@@ -517,16 +509,13 @@ conteggi del ciclo (`warning_da_guardare`, `warning_non_controllabili`), report 
 `eu.` è in `data/settings.yaml` sul PC. Il resto del codice parla con la porta `AgentSession`
 (`agent/session.py`) e si prova senza rete.
 
-**Due modi di chiamarlo** (`agent.session_backend`):
-
-- `diretta` (**la base**): l'SDK `anthropic` chiama Bedrock da `agent/direct_session.py`, senza
-  avviare niente. Read e Grep li esegue la v2 con le regole GRASP; la risposta arriva con lo
-  strumento `StructuredOutput`. Trasporto `agent.direct_transport`: `boto3` (predefinito, usa la
-  rete di boto3 che sul PC già funziona) o `httpx`. Cache di Bedrock su istruzioni, strumenti e
-  storia (`direct_cache`). Costo dai token, con i prezzi `direct_input_price` e
-  `direct_output_price` (scrittura in cache ×1,25, lettura ×0,1). Un errore dice tipi, codice
-  AWS e causa probabile, mai il messaggio. Prova dell'accesso: `eval chiamata-diretta`.
-- `sdk`: il Claude Agent SDK avvia Claude Code per ogni sessione (3-5 s in più ciascuna).
+**Come si chiama** (`agent/direct_session.py`): l'API Messages di Bedrock con `invoke_model` di
+boto3, la stessa rete (proxy, certificati, credenziali) che sul PC funziona per S3. Read e Grep
+li esegue la v2 con le regole GRASP; la risposta arriva con lo strumento `StructuredOutput`.
+Cache di Bedrock su istruzioni, strumenti e storia della sessione. Costo dai token, con i prezzi
+`direct_input_price` e `direct_output_price` (scrittura in cache ×1,25, lettura ×0,1). Un errore
+dice tipi, codice AWS e causa probabile, mai il messaggio. Prova dell'accesso: `eval
+chiamata-diretta`.
 
 **Ogni sessione è isolata:** niente impostazioni dell'utente né server MCP; solo **Read** e
 **Grep** sui file ammessi (nelle sessioni in linea nessun tool); output con schema JSON chiuso;
@@ -536,7 +525,7 @@ nessuna chat salvata; credenziali AWS dell'ambiente.
 messaggio con i numeri di riga, al massimo 3 passi; altrimenti il modello usa Grep e Read, al
 massimo 10 passi.
 
-**GRASP** (`agent/hooks.py`): ogni chiamata ai tool si controlla prima che parta. Read solo su un
+**GRASP** (`agent/tool_policy.py`): ogni chiamata ai tool si controlla prima che parta. Read solo su un
 file ammesso e con `limit` ≤ 40 (altrimenti rifiutata con le istruzioni: `offset` = riga − 15,
 `limit` = 30); Grep solo su file ammessi, contesto ≤ 10 righe; ogni altro tool rifiutato.
 
@@ -618,7 +607,7 @@ La prepara e pubblica **knowledge-index** su S3:
 | codice sbagliato o documento mancante | sbagliato se non c'è da nessuna parte e ci sono i fratelli |
 
 Con molti documenti: la ricerca dei task è un dizionario; le ricerche nel testo hanno una cache
-per documento (righe 256, codici 512, testo pulito 512). Misura: `eval scala` (sezione 20).
+per documento (righe 256, codici 512, testo pulito 512). Misura: sezione 20.
 
 ### 10.4 Il formato, con esempi inventati
 
@@ -673,12 +662,14 @@ Nel servizio l'elenco si rilegge ogni 15 minuti (`MACHINES_TTL_S`).
 
 Sul PC le impostazioni vere sono in `data/settings.yaml` (con l'id del modello); nell'immagine
 diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore dice file e campo.
+Le chiavi delle prove finite (le regole ora sempre accese o scartate, elenco `RETIRED_AGENT_KEYS`
+in `config.py`) si ignorano: un file vecchio si carica ancora.
 
 | Voce | Base | Cosa fa |
 |---|---|---|
-| `agent.model` | `haiku` | alias o id del profilo Bedrock |
+| `agent.model`, `direct_model` | `haiku`, vuoto | id del modello o del profilo Bedrock (`direct_model`, se c'è, lo sostituisce) |
 | `agent.effort` / `extraction_effort` | `low` / `high` | ragionamento nei controlli / nella lettura |
-| `agent.use_bedrock`, `aws_region` | `true`, vuoto | Bedrock e regione (vuoto = dell'ambiente) |
+| `agent.aws_region` | vuoto | regione Bedrock (vuoto = dell'ambiente) |
 | `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni |
 | `agent.max_turns` / `inline_max_turns` / `extraction_max_turns` | 10 / 3 / 3 | passi massimi |
 | `agent.concurrency` | 6 | sessioni insieme per ciclo |
@@ -687,25 +678,9 @@ diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore 
 | `agent.read_limit`, `read_window`, `read_before`, `grep_max_context` | 40, 30, 15, 10 | GRASP |
 | `agent.inline_max_lines`, `citation_window` | 150, 3 | testo in linea, tolleranza delle citazioni |
 | `agent.confirm_contradiction` | 2 | conferme per ogni ERRATO del modello |
-| `agent.skip_missing_task` | `true` | task mancante: WARNING senza modello |
-| `agent.missing_task_note` | `false` | (con lo skip spento) dirlo al modello |
-| `agent.separate_languages`, `itemized_check` | `true` | lingue confrontate ognuna col manuale; descrizione in elementi |
-| `agent.languages_from_code`, `dr_consistency` | `true` | regole del codice sulle lingue e sullo stesso DR (6.5) |
-| `agent.compare_languages`, `compare_languages_strict`, `language_batch_size` | `true`, `true`, 8 | lingue tra loro dal modello, solo negazioni e limiti, 8 operazioni per sessione |
-| `agent.boundary_limits_note` | `true` | «almeno N» contro «più di N» non è errore |
-| `agent.inspection_source`, `dr_procedure_always` | `true` | sezione d'ispezione del motore; procedura D.R. sempre |
-| `agent.out_of_scope`, `prudent_out_of_scope` | `true` | `fuori_tema` ammesso, ma non con negazioni o limiti (le precauzioni non contano) |
-| `agent.shop_details` | `true` | dettagli d'officina: OK con «Da guardare a mano» (MG101) |
-| `agent.shop_values` | `true` | con `shop_details`, anche i valori che il manuale non scrive (MG102) |
+| `agent.language_batch_size` | 8 | confronti tra le lingue di più operazioni in una sessione |
 | `agent.italian_only` | `false` | solo la parte italiana delle descrizioni: la misura per EJ200 (MG93) |
-| `agent.special_process_sheet`, `sheet_consistency` | `true` | scheda mancante e scheda coerente (6.4) |
-| `agent.search_when_unverifiable` | `false` | seconda ricerca dopo un `non_verificabile` (scartata: stessi errori, costo doppio) |
-| `agent.general_definitions_note` | `false` | definizioni generali dell'SPM non come limite (scartata: perde errori) |
-| `agent.task_stage_check` | `false` | task di un altro stadio (nessun caso nei cicli provati) |
-| `agent.session_backend`, `direct_transport`, `direct_model` | `diretta`, `boto3`, vuoto | come si chiama il modello (sezione 9) |
 | `agent.direct_input_price`, `direct_output_price` | 0,10 e 0,50 | $ per milione di token |
-| `agent.direct_cache` | `true` | cache di Bedrock |
-| `agent.shared_reference_first` | `false` | testo del manuale in un blocco a sé (scartata: nessun risparmio) |
 | `agent.final_rules` | `[fonte_assente_una_volta, parola_limite_contro_citazione, limite_contro_citazione]` | regole finali (5.7) |
 | `agent.save_transcripts` | `false` | testo delle sessioni su disco |
 | `paths.*` | `config/profiles`, `prompts`, `data/knowledge`, `runs` | cartelle; `paths.machines_file` le macchine |
@@ -887,7 +862,10 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 
 ## 14. I comandi (CLI)
 
-`uv run cycle-validation <comando>` dalla cartella della v2; `--help` mostra le opzioni.
+`uv run cycle-validation <comando>` dalla cartella della v2; `--help` mostra le opzioni. Il codice
+è in `src/cycle_validation/cli/`, un file per gruppo: `validate.py` (`run`, `kb-check`),
+`prints.py` (`leggi`, `confronta`, `manuali`), `trials.py` (`eval …`), `company.py` (`qa`,
+`macchine`), `ej200.py` (`prova-ej200`, `ej200-manuali`), `common.py` (le parti comuni).
 
 ### 14.1 Validare e guardare le stampe
 
@@ -898,9 +876,8 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `confronta <giusta> <con errori>` | in quali operazioni e campi due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
 | `manuali <percorsi>…` | i manuali che servono ai cicli; con `--conoscenza` quali mancano (del tutto o con task mancanti). In classifica (MG61): prima quelli degli errori noti (`--errori`), poi quelli che mancano, per numero di operazioni che li chiedono, poi di cicli. A schermo M1, M2…, i codici solo nel file `--out` | no |
-| `golden <cartella>` | golden set: concordanza riga per riga | sì |
 
-### 14.2 Prove sui cicli veri (sezione 15.3)
+### 14.2 Prove sui cicli veri (sezione 15.2)
 
 | Comando | Cosa fa | $ |
 |---|---|:-:|
@@ -912,17 +889,10 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `eval rigioca` | una variante che cambia solo `agent.final_rules` sulle prove del riferimento; per ogni falso OK la **forma** della riga citata (lettere → x, cifre → 9); riepilogo in `runs/rigioca-<variante>-<insieme>` | no |
 | `eval banco` | sulle 14 stampe vere mette un errore alla volta (numero, limite, massimo/minimo, azione, DR) e conta quanti ne trova il codice e i falsi allarmi; poi la lettura contro la v1 (`--giri` 5) | no |
 | `eval riepilogo` | riscrive `riepilogo.md`; con `--attesi` ricalcola le prove con gli errori noti di adesso | no |
-| `eval chiamata-diretta` | una domanda finta a Bedrock: dice se modello, regione e accesso funzionano (`--trasporto`) | < 1 cent |
+| `eval chiamata-diretta` | una domanda finta a Bedrock: dice se modello, regione e accesso funzionano | < 1 cent |
+| `eval fotografia` | copia la conoscenza da S3 in una cartella datata | no |
 
-### 14.3 Altri esperimenti
-
-| Comando | Cosa fa |
-|---|---|
-| `eval fotografia` | copia la conoscenza da S3 in una cartella datata |
-| `eval scala` | conoscenza finta di 2900 documenti: avvio, disco, memoria, ricerche; poi la cancella |
-| `eval prepara`, `esegui`, `classifica`, `mutazioni`, `pipeline` | esperimenti con casi rivisti riga per riga (15.2) |
-
-### 14.4 Azienda
+### 14.3 Azienda
 
 | Comando | Cosa fa |
 |---|---|
@@ -971,24 +941,15 @@ tutti; un file già copiato non si ricopia. A schermo solo forme e conteggi, una
 
 | Modo | Cosa misura | Quando |
 |---|---|---|
-| golden set sintetico (15.1) | che il modello risponda e niente si sia rotto | dopo un cambio del modello |
-| casi rivisti (15.2) | concordanza riga per riga | quando ci saranno casi rivisti da un esperto |
-| prove sui cicli veri (15.3) | errori trovati, falsi errori, costo, tempo | il sistema usato |
+| casi sintetici (15.1) | che niente si sia rotto, esito per esito | a ogni `pytest` |
+| prove sui cicli veri (15.2) | errori trovati, falsi errori, costo, tempo | dopo ogni cambio che conta |
 
-### 15.1 Golden set sintetico (`golden.py`, `eval/casi/sintetici/`)
+### 15.1 Casi sintetici (`tests/fixtures/casi/`, `tests/golden_support.py`)
 
-Cicli inventati con l'esito atteso per ogni riga; `golden` stampa concordanza, costo, tempi.
+Cicli inventati (MOS, DR, EJ200) con l'esito atteso per ogni riga; i test li validano con un
+modello finto e controllano che ogni esito sia quello atteso.
 
-### 15.2 Casi rivisti (`evaluation/run.py`, `metrics.py`, `leaderboard.py`)
-
-Cicli veri con l'esito giusto riga per riga, rivisti da chi conosce il ciclo (`"rivisto": true`).
-`eval prepara` scrive la bozza `expected.json`, la persona la corregge, `eval pipeline` fa
-verifiche del codice, base, varianti e classifica (`eval/risultati/classifica.md`). Una variante
-è scartata se ha più ERRATO falsi, più errori mancati, concordanza più bassa, più righe instabili
-o più esiti tecnici; tra le ammesse vince la più veloce. La variante `guasti` deve **reggere**:
-nessun guasto diventa ERRATO. Oggi non ci sono casi rivisti.
-
-### 15.3 Prove sui cicli veri (`evaluation/trials.py`, `blind.py`, `campaign.py`)
+### 15.2 Prove sui cicli veri (`evaluation/trials.py`, `blind.py`, `campaign.py`)
 
 Si conoscono solo gli **errori** di alcuni cicli (`eval/errori-noti.yaml`, per impronta).
 
@@ -1136,30 +1097,28 @@ config/profiles/                mos.yaml, dr.yaml, ej200.yaml
 prompts/                        operation_check.md, extract_cycle.md, extract_cycle_ej200.md
 eval/errori-noti.yaml           errori noti dei cicli di prova, per impronta
 eval/campagna.yaml              l'elenco della campagna
-eval/varianti/                  le varianti
-eval/casi/sintetici/            golden set inventato
-eval/modelli/aziendali/         modelli per i casi rivisti
+eval/varianti/                  baseline (la base delle prove) e solo_italiano (la misura per EJ200)
 examples/sintetico/             ciclo e conoscenza inventati, per provare tutto offline
 tests/                          la suite (offline), con un finto per ogni servizio
-src/cycle_validation/
-├── cli.py                      i comandi (sezione 14)
+tests/fixtures/casi/            cicli inventati con l'esito atteso (MOS, DR, EJ200)
+src/cycle_validation/           ogni cartella ha in `__init__.py` l'elenco dei suoi file
 ├── pipeline.py                 la pipeline (sezione 5)
 ├── config.py, errors.py        impostazioni e profili; errori leggibili
-├── module_kind.py, selection.py  MOS, DR o militare
-├── golden.py, deploy.py, text.py  golden set; comando qa; normalizzazione dei testi
+├── module_kind.py, selection.py  MOS, DR o militare; il ciclo scelto nel frontend
+├── deploy.py, text.py          Dockerfile per la QA; normalizzazione dei testi
 ├── domain/                     ciclo, esiti e motivi, report
 ├── ingest/                     PDF (PDFium), immagini e scansioni
-├── extract/                    parser PVRM320, estrazione con il modello, integrità
+├── extract/                    parser PVRM320, lettura con il modello, integrità
 ├── resolve/                    dove stanno documenti e task
 ├── kb/                         conoscenza: porta, locale, pubblicata, EJ200, testo dei task
 ├── checks/                     i controlli (sezione 6)
-├── agent/                      sessioni (diretta, SDK), runner, hook GRASP, prompt
-├── verdict/                    citazioni, consolidamento, regole finali
+├── agent/                      sessione con Bedrock, runner, regole GRASP, prompt
+├── verdict/                    citazioni, regole finali, consolidamento
 ├── report/                     report.json, report.md, payload, lista dei manuali
 ├── services/                   macchine attive, Redshift
 ├── api/                        servizio FastAPI, accesso, sessioni e feedback su S3
-├── evaluation/                 prove, copie cieche (anche EJ200), campagna, banco, fotografie, prova EJ200
-└── testing/                    PDF sintetici per i test
+├── cli/                        i comandi (sezione 14), un file per gruppo
+└── evaluation/                 prove, copie cieche (anche EJ200), campagna, banco, fotografie, prova EJ200
 ```
 
 Sul PC, fuori da git: `data/` (impostazioni vere, conoscenza, macchine, gruppo nascosto) e
@@ -1178,15 +1137,14 @@ uv run mypy src               # tipi (strict)
 ```
 
 Tutte e quattro prima di ogni commit. La suite non usa rete né credenziali (`tests/fakes.py`).
-Si saltano da soli: `pytest -m live` (il modello vero, dove ci sono le credenziali) e le stampe
-di esempio in `docs/Esempio*/`. Test da conoscere:
+Si saltano da soli le stampe di esempio in `docs/Esempio*/`. Test da conoscere:
 
 - `test_kb_contract.py`: ogni adattatore della conoscenza rispetta la porta;
 - `test_e2e_formato_reale.py`, `test_e2e_mos.py`, `test_e2e_dr.py`: dal PDF al payload;
 - `test_real_prints.py`: le regole del codice sul testo delle 14 stampe vere;
 - `test_copilot_blocks.py`: *Aggiornare* e *Salvare* di `COPILOT.md` portano e salvano tutto
   quello che serve;
-- `test_hooks.py` (GRASP), `test_eval_guasti.py` (un guasto non diventa mai ERRATO).
+- `test_tool_policy.py` (GRASP), `test_golden.py`, `test_e2e_dr.py` (i casi sintetici).
 
 Python: il progetto chiede 3.12 o più. Il repository personale non fissa la versione (niente
 `.python-version`, MG69): `uv` usa quella che trova. Sul PC Aggiornare (COPILOT 2.1) scrive
@@ -1198,7 +1156,6 @@ e senza la variabile usciva `No interpreter found for Python 3.13`).
 ```bash
 uv run cycle-validation kb-check examples/sintetico/knowledge
 uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/sintetico/ciclo.json --knowledge examples/sintetico/knowledge --machines examples/sintetico/macchine_attive.json --config config/settings.yaml
-uv run pytest -m live
 ```
 
 Se **tutte** le operazioni escono «errore tecnico», il modello non risponde: accesso AWS,
@@ -1217,7 +1174,7 @@ regione, `agent.model`.
   errori messi apposta nelle stampe;
 - il modello non risponde sempre uguale: per questo la conferma degli ERRATO e le prove ripetute.
 
-**Con 2900 documenti** (`eval scala`, conoscenza finta): avvio 4,2 s (7,7 s senza righe nel
+**Con 2900 documenti** (conoscenza finta): avvio 4,2 s (7,7 s senza righe nel
 manifest), riavvio 1,0 s, disco 559 MB, memoria 164 MB, task dell'indice 6-9 µs, task nel testo
 25 ms, fratelli nel capitolo 70 0,7 s la prima volta. Non misurati: il download da S3 e la
 qualità dell'ingestion.
@@ -1269,7 +1226,6 @@ ERRATO falsi. I primi risultati in servizio vanno guardati a mano.
 | molte targhe ERRATO | elenco macchine incompleto | sezione 20 |
 | targhe WARNING «registro non raggiungibile» | Redshift non risponde | secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
 | `ATTENZIONE: prova non valida` | il modello non ha risposto | `aws sso login`, poi di nuovo la prova |
-| `NON regge` sotto i guasti | un guasto è diventato ERRATO | difetto del codice |
 
 Gli errori visti sul PC, con la soluzione: `MEMORIA.md`, sezione «Problemi già visti».
 
