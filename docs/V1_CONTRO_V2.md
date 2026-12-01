@@ -36,7 +36,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | | Cosa | Soglia | Oggi |
 |:-:|---|---|---|
 | ❌ | Cancello A | tutto ✅ | no |
-| ❌ | `prova-ej200`: stampe validate | tutte | 3 su 3 validate (conoscenza QA, 47 documenti): 11 corretti, 0 errati, 2 da guardare, 24 non controllabili, 0,025 $; 48474272 non controllata (le sue 3 fonti mancano). L'elenco degli errori non si può chiedere: la misura sono le copie cieche (sotto) e MG93 (1-12: i civili con l'inglese tolto, 22 su 45 e 15 su 31 stabili, 0 falsi errori, 5 falsi OK veri a prova sul piccolo) |
+| ❌ | `prova-ej200`: stampe validate | tutte | 3 su 3 validate (conoscenza QA, 47 documenti): 11 corretti, 0 errati, 2 da guardare, 24 non controllabili, 0,025 $; la stampa da 26 operazioni non controllata (le sue 3 fonti mancano). L'elenco degli errori non si può chiedere: la misura sono le copie cieche (sotto) e MG93 (1-12: i civili con l'inglese tolto, 22 su 45 e 15 su 31 stabili, 0 falsi errori, 5 falsi OK veri a prova sul piccolo) |
 | 🔶 | `prova-ej200`: copie cieche EJ200 (MG92) | 0 sfuggite su almeno 30 copie | 7 copie: 6 ERRATO, 1 da guardare, **0 sfuggite**, 0,015 $. Servono più stampe |
 | ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
