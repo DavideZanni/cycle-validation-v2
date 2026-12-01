@@ -1069,7 +1069,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
 - Il Dockerfile del repository personale è generico (Python 3.14, gunicorn, extra `aws` e
   `redshift`): in azienda vale quello di `qa`.
 
-I passi sono in `COPILOT.md`, sezione 7.
+I passi sono in `COPILOT.md`, sezione 6.
 
 ---
 

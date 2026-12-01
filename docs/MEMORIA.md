@@ -60,10 +60,12 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 4. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
-backend del chatbot, forse frontend; Markdown o Word?); prompt della seconda guida allo studio,
-ingestion e indice (COPILOT 6.1): la scrive Copilot, con i valori veri, e resta solo sul PC
-dell'utente (fuori dalle cartelle git); a Claude arriva solo l'appendice senza valori veri, per
-la sezione 10 di DOCUMENTAZIONE.md.
+backend del chatbot, forse frontend; Markdown o Word?); portare qui il codice di ingestion e
+indice (servono il permesso scritto del responsabile e un repository privato nuovo: questo è
+pubblico; i valori veri restano in un file solo sul PC; altrimenti Copilot ne scrive una
+descrizione senza codice e Claude la riscrive da zero).
+Fatte dall'utente il 1-12: la guida allo studio di ingestion e indice (resta sul PC, con i valori
+veri) e la pulizia del codice di ingestion e indice con Copilot (prompt tolto da COPILOT).
 
 ---
 
@@ -99,8 +101,8 @@ Le regole sono in `CLAUDE.md`. In più:
   Allega da solo il file aperto: un file con password va tolto dalla chat. Le domande vanno
   scritte chiare («rispondi solo leggendo il codice, senza modificare niente», poi la domanda).
   Eccezioni, solo nel progetto dell'ingestion e con «Allow all» spento: una riga in
-  `stato.yaml` (D-140) e la pulizia del codice di ingestion e indice (COPILOT 6.2, chiesta
-  dall'utente il 1-12, su un ramo suo, senza push). Poi di nuovo Ask.
+  `stato.yaml` (D-140) e la pulizia del codice di ingestion e indice (1-12, su un ramo suo,
+  senza push). Poi di nuovo Ask.
 - Sul PC: stampe civili in `ProgettoDocumenti` (corpus), stampe EJ200 in `C:\stampe-ej200` (fuori
   da git), fotografie in `eval/casi/aziendali/conoscenza/foto-*`, bucket in `data/bucket.txt`.
 
