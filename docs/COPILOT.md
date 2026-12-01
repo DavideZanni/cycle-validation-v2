@@ -12,7 +12,8 @@ Cosa fare sul PC, un passo alla volta, con i comandi pronti. Come funziona il pr
 | **Copilot** | sempre in **Ask**: legge e lancia prove, **non cambia mai il codice** |
 
 Sezioni: 0 prima di iniziare · 1 cosa fare adesso · 2 aggiornare e salvare · 3 prove sui cicli
-civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 la guida dell'ingestion · 7 QA.
+civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 ingestion e indice (guida e pulizia) · 7
+QA.
 
 ---
 
@@ -124,7 +125,8 @@ Con i risultati sistemiamo i cancelli di `V1_CONTRO_V2.md` e si va in QA.
 3. Dimmi il puntatore della conoscenza scelta; poi Salvare (2.2) e QA (sezione 7).
 
 **Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word; il prompt
-della guida allo studio dell'ingestion e dell'indice (6.1).
+della guida allo studio dell'ingestion e dell'indice (6.1); la pulizia del codice di ingestion e
+indice (6.2, prima della grande ingestion: Copilot su Agent solo lì).
 
 ---
 
@@ -337,7 +339,7 @@ uv run cycle-validation manuali (Resolve-Path "..\..").Path --conoscenza $v --er
 
 ---
 
-## 6. La guida dell'ingestion
+## 6. Ingestion e indice: guida e pulizia
 
 ### 6.1 Prompt per Copilot: la guida allo studio dell'ingestion e dell'indice
 
@@ -463,6 +465,110 @@ parte è l'appendice per Claude.
 **Mandami:** solo l'**appendice per Claude**, copiata e incollata. **Prima di mandarla
 controlla** che non ci siano nomi o codici veri: se ce ne sono, cancellali. La guida intera
 resta sul tuo PC.
+
+### 6.2 Prompt per Copilot: pulizia del codice di ingestion e indice
+
+**A cosa serve:** la stessa pulizia fatta il 1-12 sulla v2 (MG104), ma sul progetto
+knowledge-index: l'**ingestion** (dai documenti al testo e ai dati) e l'**indice** (il codice che
+costruisce, controlla e pubblica `tasks.json`, `machine_tags.json`, `current.json`…). Resta solo
+la pipeline che serve, pulita, commentata e funzionante; l'indice prodotto deve restare uguale.
+
+**Prima di iniziare:**
+
+1. Qui Copilot deve **modificare file**: per questo lavoro, e solo nella cartella del progetto
+   knowledge-index, mettilo su **Agent** con **«Allow all» spento** (ogni comando lo approvi
+   tu). Finito il lavoro, di nuovo **Ask**.
+2. Copilot lavora su un ramo nuovo (`pulizia-ingestion`) e **non fa mai push**: il risultato lo
+   guardi tu prima di unirlo.
+3. Va a fasi e **si ferma dopo ognuna**: scrivi «vai» solo dopo aver letto cosa propone.
+
+```text
+Lavori nel progetto knowledge-index aperto in VS Code: l'INGESTION (dai documenti al testo e
+ai dati) e l'INDICE (il codice che costruisce, controlla e pubblica la conoscenza che Cycle
+Validation v2 legge). Obiettivo: una pulizia completa del codice, come una code review
+estrema. Deve restare solo quello che serve davvero alla pipeline di oggi, pulito, ordinato,
+commentato e funzionante. Il comportamento NON deve cambiare: stessi documenti in ingresso →
+stesso indice in uscita.
+
+REGOLE (sempre)
+- Lavora solo su un ramo nuovo `pulizia-ingestion`. Mai push, mai merge, mai `--force`.
+- Non leggere la cartella data/ (è esclusa) e non leggere il contenuto dei documenti EJ200.
+- Mai scrivere su S3, mai pubblicare una versione, mai cambiare current.json, mai toccare
+  `raw/` o il campione QA. Le prove solo in locale, su una cartella di output temporanea.
+- Non cambiare le regole decise in stato.yaml (le decisioni D-...) né il formato dei file
+  dell'indice (manifest.json, documents/*.md, tasks.json, machine_tags.json,
+  process_sheets.json, dr_recommendations.json, uncertainty.json, aliases.json, catalog.json,
+  current.json): la v2 li legge così.
+- Niente password, token o secret nei file o nella chat.
+- Ogni comando che lanci lo devo approvare io: spiegalo in una riga prima.
+- Alla fine di ogni fase FERMATI e aspetta che io scriva «vai».
+
+FASE 1 · Inventario (non modificare niente)
+1. Elenca le cartelle e i file con una riga ciascuno: a cosa servono, se sono ingestion o
+   indice.
+2. Trova i punti di ingresso (comandi, notebook o script per SageMaker) e disegna i passi in
+   ordine, dall'arrivo dei documenti alla pubblicazione dell'indice (diagramma con ->).
+3. Elenca le cose che sembrano in più, ognuna con la prova del perché:
+   - codice mai chiamato (funzioni, classi, file, comandi);
+   - opzioni o impostazioni sempre uguali (sempre accese o sempre spente) e i rami di codice
+     che non partono mai;
+   - esperimenti finiti, prove vecchie, script usati una volta sola, copie di file, codice
+     commentato;
+   - duplicati (la stessa cosa fatta in due posti, per esempio tra ingestion e indice);
+   - dipendenze in pyproject/requirements non usate;
+   - test che provano cose che non esistono più.
+4. Elenca i problemi di una code review: bug possibili, errori ignorati in silenzio, nomi poco
+   chiari, file troppo lunghi, parti difficili da capire.
+5. Elenca a parte, senza correggerli, i difetti dell'indice che cambiano i dati (titoli dei
+   task «72-00-01 REPAIR 001», funzioni delle targhe con caratteri rovinati, voci RDR «OTHER»,
+   alias dei manuali): quelli si correggono dopo, con la grande ingestion, non in questa
+   pulizia.
+6. Dimmi come si lanciano i test e come lanciare la pipeline in locale su un campione piccolo
+   SENZA pubblicare. Lancia i test e dimmi quanti passano.
+7. Proponi il piano della pulizia, in passi piccoli, ognuno con: cosa togli o sposti, perché,
+   rischio (basso/medio/alto). Poi FERMATI.
+
+FASE 2 · Il riferimento (prima di toccare il codice)
+Lancia la pipeline in locale sul campione piccolo e salva l'indice prodotto in una cartella
+fuori dal repository (`riferimento-prima`). Servirà a confrontare. FERMATI.
+
+FASE 3 · La pulizia, un passo alla volta
+Per ogni passo del piano approvato:
+- fai la modifica;
+- le impostazioni sempre accese diventano codice fisso; quelle mai usate si tolgono. Se un
+  file di configurazione vecchio può ancora avere una chiave tolta, ignorala con un avviso nel
+  log invece di fermare l'avvio;
+- i file troppo lunghi si dividono per argomento; ingestion e indice in cartelle separate se
+  oggi sono mescolati;
+- lancia i test: devono passare tutti;
+- un commit per passo, con un messaggio che dice cosa e perché.
+Se un test fallisce o non sei sicuro che una cosa sia inutile: NON toglierla, chiedimelo.
+
+FASE 4 · Commenti e ordine
+- In cima a ogni file: una riga che dice cosa fa.
+- Ogni cartella ha un file (README.md o __init__.py) che elenca i suoi file con una riga
+  ciascuno, così basta aprire le cartelle per capire tutto.
+- Ogni funzione e classe pubblica ha una docstring breve: cosa fa, cosa riceve, cosa
+  restituisce. Commenti solo dove il codice non si spiega da solo, in italiano semplice.
+- Niente date né storia nei commenti (quella sta in git).
+- Lancia i test e un controllo di stile se il progetto lo ha (ruff, flake8, mypy...).
+
+FASE 5 · Verifica e riepilogo
+1. Rilancia la pipeline sullo stesso campione in `riferimento-dopo` e confronta file per file
+   con `riferimento-prima`: devono essere uguali (se cambia solo un orario o un id, dimmelo).
+   Se c'è una differenza vera, fermati e spiegamela.
+2. Riepilogo finale: righe e file prima e dopo, cosa è stato tolto, spostato, unito, i problemi
+   della code review (corretti o lasciati, con il perché), i difetti dell'indice del punto 1.5,
+   i test, il confronto.
+3. Aggiorna il README del progetto con la struttura nuova e come si lancia.
+NON fare push: il ramo lo controllo io.
+```
+
+- **Deve uscire:** dopo la fase 1 l'inventario e il piano, poi Copilot si ferma; alla fine il
+  riepilogo con il confronto «prima/dopo uguale».
+- **Mandami:** i titoli dei passi del piano (senza valori veri), prima di scrivere «vai»; alla
+  fine la riga del confronto e il riepilogo (righe e file prima e dopo). Non mandare nomi di
+  bucket, percorsi veri o codici dei manuali.
 
 ---
 

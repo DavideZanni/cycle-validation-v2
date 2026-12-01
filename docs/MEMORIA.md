@@ -98,8 +98,9 @@ Le regole sono in `CLAUDE.md`. In più:
   all'utente ogni volta. Non legge `data/` (esclusione dell'organizzazione: non si aggira).
   Allega da solo il file aperto: un file con password va tolto dalla chat. Le domande vanno
   scritte chiare («rispondi solo leggendo il codice, senza modificare niente», poi la domanda).
-  Unica eccezione: una riga in `stato.yaml` del progetto dell'ingestion (D-140) scritta da
-  Copilot su Agent, poi di nuovo Ask.
+  Eccezioni, solo nel progetto dell'ingestion e con «Allow all» spento: una riga in
+  `stato.yaml` (D-140) e la pulizia del codice di ingestion e indice (COPILOT 6.2, chiesta
+  dall'utente il 1-12, su un ramo suo, senza push). Poi di nuovo Ask.
 - Sul PC: stampe civili in `ProgettoDocumenti` (corpus), stampe EJ200 in `C:\stampe-ej200` (fuori
   da git), fotografie in `eval/casi/aziendali/conoscenza/foto-*`, bucket in `data/bucket.txt`.
 
