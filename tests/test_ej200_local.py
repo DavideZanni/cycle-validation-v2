@@ -38,8 +38,8 @@ def temp_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     root = tmp_path / "temp"
     root.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(root))
-    monkeypatch.setattr(cli, "make_session", lambda settings, t: ScriptedSession(judge))
-    monkeypatch.setattr(cli, "_s3_store", lambda bucket, region: published_store())
+    monkeypatch.setattr(cli.common, "make_session", lambda settings, t: ScriptedSession(judge))
+    monkeypatch.setattr(cli.ej200, "_s3_store", lambda bucket, region: published_store())
     return root
 
 
@@ -176,7 +176,7 @@ def test_without_config_the_pc_settings_are_used(
         seen.append(settings.model)
         return ScriptedSession(judge)
 
-    monkeypatch.setattr(cli, "make_session", session)
+    monkeypatch.setattr(cli.common, "make_session", session)
     pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
     monkeypatch.chdir(work)
     result = invoke(tmp_path, pdf)
@@ -210,7 +210,7 @@ def test_the_diagnosis_shows_only_shapes_and_costs_nothing(
     def no_model(settings: Any, t: Any) -> Any:
         raise AssertionError("la diagnosi non chiama il modello")
 
-    monkeypatch.setattr(cli, "make_session", no_model)
+    monkeypatch.setattr(cli.common, "make_session", no_model)
     # il PDF finto non ha il layout PVRM320: il parser dà il ciclo di prova
     monkeypatch.setattr(
         "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf, layout=None: ej_cycle()
@@ -503,7 +503,7 @@ def test_blind_copies_count_found_and_missed_without_text(
 ) -> None:
     """MG92 (29-11): copie con un errore messo dal programma, solo sulle descrizioni uscite
     CORRETTO; a schermo e nel riepilogo solo i conteggi per tipo."""
-    monkeypatch.setattr(cli, "make_session", lambda settings, t: ScriptedSession(blind_judge))
+    monkeypatch.setattr(cli.common, "make_session", lambda settings, t: ScriptedSession(blind_judge))
     base = ej_cycle()
     grind = base.operations[1].model_copy(
         update={

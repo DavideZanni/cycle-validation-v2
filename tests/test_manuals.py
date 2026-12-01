@@ -330,9 +330,9 @@ def test_trials_pick_mos_or_dr_from_the_header(tmp_path: Path) -> None:
     (tmp_path / "mos.pdf").write_bytes(build_pdf(mos))
     (tmp_path / "dr.pdf").write_bytes(build_pdf(dr))
     seen: dict[Path, str] = {}
-    assert cli._trial_profile(tmp_path / "mos.pdf", settings, seen) == "mos"
-    assert cli._trial_profile(tmp_path / "dr.pdf", settings, seen) == "dr"
-    assert cli._trial_profile(tmp_path / "manca.pdf", settings, seen) == "mos"
+    assert cli.common.trial_profile(tmp_path / "mos.pdf", settings, seen) == "mos"
+    assert cli.common.trial_profile(tmp_path / "dr.pdf", settings, seen) == "dr"
+    assert cli.common.trial_profile(tmp_path / "manca.pdf", settings, seen) == "mos"
     attesi = tmp_path / "attesi.yaml"
     attesi.write_text("cicli: {}\n")
     args = ["eval", "scegli", str(tmp_path), "--knowledge", str(KNOWLEDGE), "--attesi", str(attesi)]

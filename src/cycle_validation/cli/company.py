@@ -1,0 +1,314 @@
+"""Comandi per l'azienda: `qa` (prepara la pubblicazione della v2 in QA, Dockerfile e
+buildspec) e `macchine` (le macchine attive da Redshift in un file)."""
+
+import json
+import os
+import re
+import shutil
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+
+from cycle_validation.cli.common import (
+    app,
+    fail,
+)
+from cycle_validation.config import load_settings
+from cycle_validation.errors import CycleValidationError
+
+
+def _aws_client(service: str, region: str | None) -> Any:
+    """Punto di sostituzione per i test."""
+    import boto3
+
+    return boto3.client(service, region_name=region)
+
+
+def _aws_error(error: Exception) -> str:
+    """Solo il codice dell'errore AWS: il messaggio può contenere ARN e numero di account."""
+    response = getattr(error, "response", None)
+    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    return code or type(error).__name__
+
+
+def _field_names(values: dict[str, Any]) -> str:
+    return ", ".join(sorted(key for key in values if not key.startswith("__"))) or "nessuno"
+
+
+def _redshift_connector() -> Any:
+    try:
+        import redshift_connector  # type: ignore[import-not-found]
+    except ImportError as error:
+        raise CycleValidationError(
+            "Per --diretto serve redshift_connector: lancia il comando con "
+            "`uv run --with redshift_connector cycle-validation macchine ...`."
+        ) from error
+    return redshift_connector
+
+
+def _direct_fetch(values: dict[str, Any], database: str | None, query: str) -> list[str]:
+    """Come la v1 (`RedshiftConnector`): host, porta, utente e password dal secret."""
+    from cycle_validation.services.redshift import fetch_active_machines, secret_connection
+
+    if not database:
+        raise CycleValidationError("Manca il nome del database: indicalo con --database.")
+    return fetch_active_machines(
+        secret_connection(lambda: values, _redshift_connector(), database), query
+    )
+
+
+_COMPANY_ENV = ("CV_ENV_SECRET", "REDSHIFT_DATABASE", "MACHINES_QUERY")
+
+
+@app.command("qa")
+def prepare_qa(
+    conoscenza_civile: Annotated[
+        str | None, typer.Option(help="current.json della conoscenza civile su S3.")
+    ] = None,
+    v1: Annotated[Path, typer.Option(help="Cartella della v1.")] = Path("../app_cycle_validation"),
+    impostazioni: Annotated[
+        Path, typer.Option(help="Impostazioni provate in locale (copiate nell'immagine).")
+    ] = Path("data/settings.yaml"),
+    ej200: Annotated[bool, typer.Option(help="Cicli militari accesi nel servizio.")] = False,
+    conoscenza_ej200: Annotated[
+        str | None, typer.Option(help="current.json della conoscenza EJ200 su S3 (con --ej200).")
+    ] = None,
+    buildspec: Annotated[Path, typer.Option(help="buildspec.yml del repository aziendale.")] = Path(
+        "../buildspec.yml"
+    ),
+    torna_alla_v1: Annotated[
+        bool, typer.Option(help="Rimette nel buildspec la cartella della v1 e basta.")
+    ] = False,
+) -> None:
+    """Prepara la v2 per QA sul PC aziendale: Dockerfile dalla v1 con i valori aziendali,
+    libreria di accesso in vendor/, impostazioni nell'immagine, buildspec sulla v2."""
+    from cycle_validation.deploy import (
+        SETTINGS_FILE,
+        V1_FOLDER,
+        read_v1_image,
+        read_v1_wheel,
+        render_dockerfile,
+        service_settings,
+        switch_buildspec,
+    )
+    from cycle_validation.deploy import mentions as lines_with
+    from cycle_validation.services.redshift import find_in_v1, machines_query
+
+    try:
+        if not buildspec.is_file():
+            raise CycleValidationError(f"buildspec non trovato: {buildspec}")
+        spec = buildspec.read_text(encoding="utf-8")
+        if torna_alla_v1:
+            back, count = switch_buildspec(spec, to_v2=False)
+            if count:
+                buildspec.write_text(back, encoding="utf-8")
+            typer.echo(f"buildspec: percorsi rimessi sulla v1: {count}.")
+            for line in lines_with(back, V1_FOLDER):
+                typer.echo(f"  {line}")
+            return
+        if not conoscenza_civile:
+            raise CycleValidationError("Manca --conoscenza-civile (current.json su S3).")
+        if ej200 and not conoscenza_ej200:
+            raise CycleValidationError("Con --ej200 serve anche --conoscenza-ej200.")
+        image = read_v1_image((v1 / "Dockerfile").read_text(encoding="utf-8"))
+        requirements = "\n".join(
+            path.read_text(encoding="utf-8") for path in sorted(v1.glob("requirements*.txt"))
+        )
+        wheel, extras = read_v1_wheel(requirements)
+        found = find_in_v1(v1)
+        missing = [
+            name
+            for name, value in (
+                ("secret di ambiente", found.env_secret),
+                ("database", found.database),
+                ("tabella delle macchine", found.table),
+            )
+            if not value
+        ]
+        if missing:
+            raise CycleValidationError("Nel codice della v1 non trovo: " + ", ".join(missing) + ".")
+        settings_text = service_settings(impostazioni.read_text(encoding="utf-8"))
+        Path(SETTINGS_FILE).parent.mkdir(parents=True, exist_ok=True)
+        Path(SETTINGS_FILE).write_text(settings_text, encoding="utf-8")
+        settings = load_settings(Path(SETTINGS_FILE))
+        env = {
+            "CV_ENV_SECRET": str(found.env_secret),
+            "MACHINES_SOURCE": "diretta",
+            "REDSHIFT_DATABASE": str(found.database),
+            "MACHINES_QUERY": machines_query(str(found.table)),
+            "CYCLE_VALIDATION_CONFIG": SETTINGS_FILE,
+            "CIVIL_KNOWLEDGE_POINTER": conoscenza_civile,
+            "EJ200_VALIDATION_ENABLED": "true" if ej200 else "false",
+            **({"EJ200_KNOWLEDGE_POINTER": conoscenza_ej200} if conoscenza_ej200 else {}),
+            "API_INCLUDE_TRACEBACK": "false",
+        }
+        dockerfile = render_dockerfile(image, wheel, extras, env)
+        source = v1 / "vendor" / wheel
+        if not source.is_file():
+            raise CycleValidationError(f"Il .whl dei requirements non è in {v1 / 'vendor'}.")
+        switched, count = switch_buildspec(spec)
+        if not count and f"cd {V1_FOLDER}_v2" not in spec:
+            raise CycleValidationError("Nel buildspec non trovo `cd app_cycle_validation`.")
+    except (CycleValidationError, OSError) as error:
+        raise fail(error) from error
+    Path("vendor").mkdir(exist_ok=True)
+    shutil.copyfile(source, Path("vendor") / wheel)
+    Path("Dockerfile").write_text(dockerfile, encoding="utf-8")
+    if count:
+        buildspec.write_text(switched, encoding="utf-8")
+    typer.echo(
+        f"Dalla v1: base e {len(image.certificates)} istruzioni sui certificati; libreria "
+        f"{wheel}{extras} copiata in vendor; secret di ambiente, database e tabella trovati."
+    )
+    typer.echo(
+        f"Impostazioni: {impostazioni} -> {SETTINGS_FILE} (modello {settings.agent.model}, "
+        "testi delle sessioni su disco spenti)."
+    )
+    typer.echo(f"buildspec: percorsi spostati sulla v2: {count}.")
+    for line in lines_with(switched, V1_FOLDER) + lines_with(switched, "ca-certificates"):
+        typer.echo(f"  {line}")
+    typer.echo("Dockerfile scritto (valori aziendali coperti):")
+    shown = dockerfile
+    for name in _COMPANY_ENV:
+        shown = re.sub(rf'({name}=)"(?:[^"\\]|\\.)*"', r'\1"…"', shown)
+    for line in shown.splitlines():
+        typer.echo(f"  {line}")
+
+
+@app.command("macchine")
+def export_machines(
+    v1: Annotated[
+        Path | None,
+        typer.Option(help="Cartella della v1: da lì si prendono nome del secret e tabella."),
+    ] = None,
+    secret: Annotated[str | None, typer.Option(help="Nome o ARN del secret di Redshift.")] = None,
+    tabella: Annotated[str | None, typer.Option(help="Tabella delle macchine.")] = None,
+    regione: Annotated[
+        str | None, typer.Option(help="Regione del secret. Vuoto = ambiente.")
+    ] = None,
+    database: Annotated[
+        str | None, typer.Option(help="Database di Redshift. Vuoto = dalla v1 o dal secret.")
+    ] = None,
+    diretto: Annotated[
+        bool,
+        typer.Option(
+            help="Connessione diretta come la v1 (redshift_connector, porta del secret) invece "
+            "della Data API."
+        ),
+    ] = False,
+    out: Annotated[Path, typer.Option(help="File da scrivere.")] = Path(
+        "data/macchine_attive.json"
+    ),
+) -> None:
+    """Scarica da Redshift l'elenco delle macchine attive (come la v1: `work_center_usage_cd =
+    'TO'`) e lo scrive in un file JSON da passare a `run --machines`. Stampa solo il numero di
+    macchine: niente nomi, host o valori del secret."""
+    from cycle_validation.services.redshift import (
+        cluster_database,
+        data_api_target,
+        fetch_with_data_api,
+        find_in_v1,
+        host_region,
+        machines_query,
+        secret_database,
+    )
+
+    found = find_in_v1(v1) if v1 is not None else None
+    if found is not None:
+        typer.echo(
+            f"Dalla v1: nome del secret {'trovato' if found.secret else 'NON trovato'} nel "
+            f"codice, secret di ambiente {'trovato' if found.env_secret else 'NON trovato'}, "
+            f"tabella {'trovata' if found.table else 'NON trovata'}, database "
+            + (
+                f"letto dalla chiave {found.database_key} con {found.database_read}"
+                if found.database_key
+                else "scritto nel codice"
+                if found.database
+                else "NON trovato"
+            )
+            + "."
+        )
+    secrets = _aws_client("secretsmanager", regione)
+
+    def read(name: str, what: str) -> dict[str, Any]:
+        try:
+            reply = secrets.get_secret_value(SecretId=name)
+            values = json.loads(reply["SecretString"])
+        except Exception as error:  # qualunque errore AWS diventa un messaggio corto
+            raise fail(CycleValidationError(f"{what} non letto: {_aws_error(error)}.")) from error
+        if not isinstance(values, dict):
+            raise fail(CycleValidationError(f"{what}: non è un elenco di campi."))
+        values["__arn__"] = reply.get("ARN", name)
+        return values
+
+    environment: dict[str, Any] = {}
+    if (
+        found is not None
+        and found.env_secret
+        and not (secret and (database or (found.database and not found.database_key)))
+    ):
+        # come la v1: SECRET_NAME (e a volte il database) stanno nel secret di ambiente
+        environment = read(found.env_secret, "Secret di ambiente della v1")
+    secret = secret or (found.secret if found else None)
+    if not secret and environment:
+        secret = str(environment.get("SECRET_NAME") or "") or None
+        typer.echo(
+            "Nel secret di ambiente: SECRET_NAME "
+            + ("trovato." if secret else "NON trovato. Campi: " + _field_names(environment))
+        )
+    tabella = tabella or (found.table if found else None)
+    if not secret or not tabella:
+        raise fail(CycleValidationError("Servono il nome del secret e la tabella delle macchine."))
+    values = read(secret, "Secret di Redshift")
+    arn = str(values.pop("__arn__"))
+    if not database and found is not None:
+        key = found.database_key
+        from_key = (
+            str(values.get(key) or environment.get(key) or os.environ.get(key) or "") or None
+            if key
+            else None
+        )
+        database = from_key or found.database
+        if key:
+            typer.echo(
+                f"Chiave {key} del database: "
+                + ("trovata." if from_key else "NON trovata nei due secret né nell'ambiente.")
+                + (
+                    " Uso il valore predefinito scritto nel codice."
+                    if not from_key and database
+                    else ""
+                )
+            )
+    database = database or secret_database(values)
+    host = str(values.get("host") or "")
+    cluster = values.get("dbClusterIdentifier") or (
+        host.split(".")[0] if host and "redshift-serverless" not in host else None
+    )
+    if not database and cluster:
+        # la v1 non trova il database nei secret: si usa quello creato con il cluster
+        try:
+            client = _aws_client("redshift", host_region(host) or regione)
+            database = cluster_database(client, str(cluster))
+        except Exception as error:
+            typer.echo(f"Database del cluster non letto: {_aws_error(error)}.")
+        else:
+            typer.echo("Database del cluster: " + ("trovato." if database else "NON trovato."))
+    try:
+        if diretto:
+            kind = "connessione diretta"
+            tags = sorted(set(_direct_fetch(values, database, machines_query(tabella))))
+        else:
+            region, parameters = data_api_target(values, arn, database)
+            client = _aws_client("redshift-data", region or regione)
+            tags = sorted(set(fetch_with_data_api(client, parameters, machines_query(tabella))))
+            kind = "serverless" if "WorkgroupName" in parameters else "cluster"
+    except CycleValidationError as error:
+        raise fail(error) from error
+    except Exception as error:
+        raise fail(CycleValidationError(f"Redshift non letto: {_aws_error(error)}.")) from error
+    if not tags:
+        raise fail(CycleValidationError("La query non ha restituito nessuna macchina attiva."))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(tags, indent=0), encoding="utf-8")
+    typer.echo(f"Macchine attive: {len(tags)} (Redshift {kind}). Scritte in {out}.")

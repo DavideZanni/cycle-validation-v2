@@ -94,7 +94,7 @@ def test_macchine_writes_the_active_machines_and_prints_only_the_count(
 ) -> None:
     data_api = FakeDataApi()
     clients: dict[str, Any] = {"secretsmanager": FakeSecrets(), "redshift-data": data_api}
-    monkeypatch.setattr(cli, "_aws_client", lambda service, region: clients[service])
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: clients[service])
     out = tmp_path / "data" / "macchine_attive.json"
     result = CliRunner().invoke(
         cli.app, ["macchine", "--v1", str(_v1(tmp_path)), "--out", str(out)]
@@ -118,7 +118,7 @@ def test_macchine_prints_only_the_aws_error_code(
         def get_secret_value(self, SecretId: str) -> None:
             raise Denied("arn:aws:iam::123:x")
 
-    monkeypatch.setattr(cli, "_aws_client", lambda service, region: NoSecrets())
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: NoSecrets())
     result = CliRunner().invoke(cli.app, ["macchine", "--v1", str(_v1(tmp_path))])
     assert result.exit_code != 0
     assert "AccessDeniedException" in result.output
@@ -144,7 +144,7 @@ def test_the_redshift_secret_name_can_come_from_the_v1_environment_secret(
             return FakeSecrets().get_secret_value(SecretId)
 
     clients: dict[str, Any] = {"secretsmanager": Secrets(), "redshift-data": FakeDataApi()}
-    monkeypatch.setattr(cli, "_aws_client", lambda service, region: clients[service])
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: clients[service])
     out = tmp_path / "m.json"
     result = CliRunner().invoke(cli.app, ["macchine", "--v1", str(tmp_path), "--out", str(out)])
     assert result.exit_code == 0, result.output
@@ -215,7 +215,7 @@ def test_secret_without_database_takes_it_from_the_v1_environment_secret(
 
     data_api = FakeDataApi()
     clients: dict[str, Any] = {"secretsmanager": Secrets(), "redshift-data": data_api}
-    monkeypatch.setattr(cli, "_aws_client", lambda service, region: clients[service])
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: clients[service])
     out = tmp_path / "m.json"
     result = CliRunner().invoke(cli.app, ["macchine", "--v1", str(tmp_path), "--out", str(out)])
     assert result.exit_code == 0, result.output
@@ -288,7 +288,7 @@ def test_without_the_key_the_database_comes_from_the_cluster(
         "redshift": Redshift(),
         "redshift-data": DataApi(),
     }
-    monkeypatch.setattr(cli, "_aws_client", lambda service, region: clients[service])
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: clients[service])
     out = tmp_path / "m.json"
     result = CliRunner().invoke(cli.app, ["macchine", "--v1", str(tmp_path), "--out", str(out)])
     assert result.exit_code == 0, result.output
@@ -362,8 +362,8 @@ def test_direct_connection_like_the_v1(tmp_path: Path, monkeypatch: pytest.Monke
             seen.update(kwargs)
             return Connection()
 
-    monkeypatch.setattr(cli, "_redshift_connector", lambda: Connector)
-    monkeypatch.setattr(cli, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: Connector)
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
     out = tmp_path / "m.json"
     result = CliRunner().invoke(
         cli.app, ["macchine", "--v1", str(_v1(tmp_path)), "--out", str(out), "--diretto"]

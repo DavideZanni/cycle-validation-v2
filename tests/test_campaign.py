@@ -48,7 +48,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         models.append(settings.model)
         return ScriptedSession(scripted_judge)
 
-    monkeypatch.setattr(cli, "make_session", session)
+    monkeypatch.setattr(cli.common, "make_session", session)
     monkeypatch.setattr(cli, "_test_models", models, raising=False)
     # copie, non collegamenti: su Windows un collegamento simbolico chiede permessi da
     # amministratore (WinError 1314, 24-11)
@@ -147,14 +147,14 @@ def test_two_models_can_run_together_in_two_terminals(project: Path) -> None:
 def test_the_campaign_stops_at_the_spending_cap(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real_trial = cli._run_trial
+    real_trial = cli.trials._run_trial
 
     def costly(*args, **kwargs):  # type: ignore[no-untyped-def]
         trial, folder = real_trial(*args, **kwargs)
         trial.cycles[0].cost_usd = 1.0  # le sessioni finte non costano: un dollaro a prova
         return trial, folder
 
-    monkeypatch.setattr(cli, "_run_trial", costly)
+    monkeypatch.setattr(cli.trials, "_run_trial", costly)
     result = _campaign("--massimo-dollari", "1.5")
     assert result.exit_code == 0, result.output
     assert "fermata: raggiunto il tetto" in result.output
@@ -217,7 +217,7 @@ def _no_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     from cycle_validation.domain.report import PipelineError
     from cycle_validation.evaluation.trials import technical_message
 
-    real_trial = cli._run_trial
+    real_trial = cli.trials._run_trial
 
     def expired(*args, **kwargs):  # type: ignore[no-untyped-def]
         trial, folder = real_trial(*args, **kwargs)
@@ -228,7 +228,7 @@ def _no_answer(monkeypatch: pytest.MonkeyPatch) -> None:
             )
         return trial, folder
 
-    monkeypatch.setattr(cli, "_run_trial", expired)
+    monkeypatch.setattr(cli.trials, "_run_trial", expired)
 
 
 def test_a_trial_without_answers_does_not_count_and_stops_the_campaign(

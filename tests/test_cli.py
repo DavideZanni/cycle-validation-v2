@@ -16,7 +16,7 @@ runner = CliRunner()
 @pytest.fixture(autouse=True)
 def fake_session(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        cli, "make_session", lambda settings, transcripts: ScriptedSession(scripted_judge)
+        cli.common, "make_session", lambda settings, transcripts: ScriptedSession(scripted_judge)
     )
 
 
@@ -131,7 +131,7 @@ def test_run_without_cycle_json_extracts_with_the_model(
             return cycle
         return scripted_judge(request, attempt)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(cli, "make_session", lambda settings, transcripts: ScriptedSession(script))
+    monkeypatch.setattr(cli.common, "make_session", lambda settings, transcripts: ScriptedSession(script))
     out = tmp_path / "o"
     args = [
         "run",
@@ -306,7 +306,7 @@ def test_confronta_on_the_same_print_finds_no_difference(tmp_path: Path) -> None
 
 
 def test_word_changes_show_only_the_changed_pieces_masked() -> None:
-    changes = cli._word_changes("SERRARE A 25 NM CON CHIAVE", "SERRARE A 30 NM CON PINZA")
+    changes = cli.prints._word_changes("SERRARE A 25 NM CON CHIAVE", "SERRARE A 30 NM CON PINZA")
     assert changes == [
         "«99» → «99» (stessa forma: cambia qualche lettera o cifra)",
         "«CHIAVE» → «PINZA»",
