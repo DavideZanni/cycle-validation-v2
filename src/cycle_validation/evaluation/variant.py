@@ -31,6 +31,8 @@ DEFAULT_CONFIG = Path("config/settings.yaml")
 
 
 class VariantFile(BaseModel):
+    """Il file di una variante (`eval/varianti/<nome>.yaml`) così come è scritto."""
+
     model_config = ConfigDict(extra="forbid")
 
     nome: str = Field(min_length=1)
@@ -50,6 +52,8 @@ class VariantFile(BaseModel):
 
 @dataclass(frozen=True)
 class Variant:
+    """Una variante pronta: le impostazioni complete e la proposta (cosa, perché, atteso)."""
+
     name: str
     description: str
     path: Path

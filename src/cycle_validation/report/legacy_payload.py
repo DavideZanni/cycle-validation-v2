@@ -103,6 +103,7 @@ def _scheda(operation_sheet: Any, ej200: bool) -> dict[str, Any] | None:
 
 
 def build_legacy_payload(report: Report) -> dict[str, Any]:
+    """Il JSON per il frontend, nel formato della v1: una riga per operazione."""
     found = _index(report)
     cycle = report.cycle
 

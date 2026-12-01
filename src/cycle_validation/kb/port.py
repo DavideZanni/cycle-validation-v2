@@ -53,12 +53,16 @@ class TaskLocation(_Entry):
 
 
 class MachineTagEntry(_Entry):
+    """Una targa: codice, funzione, dubbi dell'ingestion."""
+
     tag: str
     function: str | None = None
     uncertain: tuple[str, ...] = ()
 
 
 class ProcessSheetEntry(_Entry):
+    """Una scheda di processo: codice, edizione, trattamento, famiglie di motore."""
+
     code: str
     edition: str | None = None
     treatment: str | None = None
@@ -67,6 +71,8 @@ class ProcessSheetEntry(_Entry):
 
 
 class DrRecommendation(_Entry):
+    """Una recommendation DR: serial number, condizioni, procedura, documento."""
+
     serial_number: str
     conditions: tuple[int, ...]
     procedure: str

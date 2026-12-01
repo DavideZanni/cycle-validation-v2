@@ -26,6 +26,8 @@ from cycle_validation.services.machines import MachineRegistry
 
 @dataclass(frozen=True)
 class CheckContext:
+    """Quello che serve a un controllo: il ciclo, la conoscenza, le macchine, il profilo, i dati DR."""
+
     cycle: Cycle
     kb: KnowledgeBase
     machines: MachineRegistry
@@ -60,6 +62,7 @@ def make_result(
 
 
 def evidence_at(document: DocumentInfo, line: int) -> Evidence:
+    """La prova di un esito: la riga del documento, con pagina e testo."""
     lines = read_lines(document.path)
     quote = lines[line - 1].strip() if 1 <= line <= len(lines) else ""
     return Evidence(

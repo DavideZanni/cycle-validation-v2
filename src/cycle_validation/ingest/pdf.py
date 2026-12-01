@@ -26,6 +26,8 @@ class NoTextLayerError(IngestError):
 
 
 class PdfPage(BaseModel):
+    """Una pagina del PDF: numero e testo."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     number: int
@@ -35,6 +37,8 @@ class PdfPage(BaseModel):
 
 
 class PdfDocument(BaseModel):
+    """Il PDF letto: nome, impronta, pagine e testo."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     name: str
@@ -156,6 +160,7 @@ def is_pdf(data: bytes) -> bool:
 
 
 def check_size(data: bytes, name: str, limits: FileLimits) -> None:
+    """Il file non supera la dimensione massima del profilo."""
     if limits.max_bytes is not None and len(data) > limits.max_bytes:
         megabytes = limits.max_bytes / (1024 * 1024)
         raise IngestError(f"Il file {name} supera il limite di {megabytes:.0f} MB.", 413)
@@ -204,6 +209,7 @@ def read_pdf_bytes(
 
 
 def check_required_text(document: PdfDocument, limits: FileLimits) -> None:
+    """Il testo contiene le parole obbligatorie del profilo (per EJ200: «EJ200»)."""
     haystack = squash(document.text)
     missing = [marker for marker in limits.required_text if squash(marker) not in haystack]
     if missing:
@@ -214,6 +220,7 @@ def check_required_text(document: PdfDocument, limits: FileLimits) -> None:
 
 
 def read_pdf(path: Path, limits: FileLimits, *, reorder: bool = True) -> PdfDocument:
+    """Legge un PDF dal disco, con i controlli del profilo."""
     try:
         data = path.read_bytes()
     except OSError as exc:

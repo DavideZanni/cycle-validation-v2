@@ -136,8 +136,10 @@ def _procedure(recommendation: DrRecommendation) -> str:
 
 
 def is_reject(recommendation: DrRecommendation) -> bool:
+    """La recommendation manda a scartare il pezzo."""
     return _procedure(recommendation) in REJECT_PROCEDURES
 
 
 def is_accept_as_is(recommendation: DrRecommendation) -> bool:
+    """La recommendation accetta il pezzo così com'è."""
     return _procedure(recommendation) in ACCEPT_AS_IS_PROCEDURES

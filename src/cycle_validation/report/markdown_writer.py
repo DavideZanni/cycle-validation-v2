@@ -48,6 +48,7 @@ def _escape(text: str) -> str:
 
 
 def render_markdown(report: Report) -> str:
+    """Il report leggibile (`report.md`): intestazione e una riga per operazione."""
     meta, counts = report.meta, report.counts
     by_key = {(r.check, r.target.kind.value, r.target.index): r for r in report.results}
     lines = [

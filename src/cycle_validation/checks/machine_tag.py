@@ -67,4 +67,5 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
 
 
 def check_machine_tags(ctx: CheckContext) -> list[CheckResult]:
+    """Il controllo delle targhe: una riga per operazione."""
     return per_operation(ctx, CHECK, _check_one)

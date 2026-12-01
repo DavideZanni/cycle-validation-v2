@@ -88,6 +88,8 @@ def read_prints(path: Path = PRINTS) -> dict[str, Cycle]:
 
 @dataclass(frozen=True)
 class V1Row:
+    """Un'operazione come la legge la v1: targa e scheda."""
+
     op: str
     machine: str | None
     sheet: str | None
@@ -421,6 +423,8 @@ def _replace(cycle: Cycle, index: int, description: str) -> Cycle:
 
 @dataclass
 class KindResult:
+    """Per un tipo di errore messo: quante copie, quante trovate, falsi allarmi."""
+
     kind: str
     copies: int = 0
     found: int = 0
@@ -430,6 +434,8 @@ class KindResult:
 
 @dataclass
 class ReadingResult:
+    """La lettura delle stampe contro la v1: operazioni, targhe e schede uguali."""
+
     cycles: int = 0
     operations_v1: int = 0
     operations_same: int = 0
@@ -444,6 +450,8 @@ class ReadingResult:
 
 @dataclass
 class BenchResult:
+    """Il risultato del banco: per tipo di errore e la lettura contro la v1."""
+
     kinds: dict[str, KindResult]
     reading: ReadingResult
 

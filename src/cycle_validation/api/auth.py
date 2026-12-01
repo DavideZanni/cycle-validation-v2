@@ -36,6 +36,8 @@ _USER = re.compile(r"[A-Za-z0-9._@-]{1,128}")
 
 @dataclass(frozen=True)
 class Identity:
+    """Chi chiama l'API: l'utente (SSO) e i servizi a cui ha accesso."""
+
     sso: str
     services: frozenset[str]
 
@@ -74,6 +76,8 @@ def required_services(path: str) -> frozenset[str]:
 
 
 class IdentityMiddleware(BaseHTTPMiddleware):
+    """Legge utente e servizi dagli header (accesso `header`, senza la libreria della v1)."""
+
     def __init__(self, app: object, user_header: str, services_header: str) -> None:
         super().__init__(app)  # type: ignore[arg-type]
         self._user_header = user_header

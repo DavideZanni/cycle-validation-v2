@@ -18,6 +18,8 @@ MIN_QUOTE_CHARS = 8
 
 
 class Citation(BaseModel):
+    """Una citazione del modello: file, riga e frase."""
+
     model_config = ConfigDict(extra="ignore")
 
     file: str

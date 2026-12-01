@@ -219,6 +219,7 @@ def read_document(
     *,
     concurrency: int = 1,
 ) -> tuple[PdfDocument, Usage]:
+    """Legge un file caricato (PDF o immagine): testo, trascrivendo le pagine senza testo."""
     try:
         data = path.read_bytes()
     except OSError as exc:

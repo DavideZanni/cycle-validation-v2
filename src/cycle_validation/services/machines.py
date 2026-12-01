@@ -13,12 +13,16 @@ from cycle_validation.text import normalize_code
 
 
 class MachineRegistry(Protocol):
+    """La porta del registro delle macchine attive."""
+
     def is_active(self, tag: str) -> bool:
         """True se la macchina è attiva. Solleva SourceUnavailableError se non si può sapere."""
         ...
 
 
 class StaticMachineRegistry:
+    """Un elenco fisso di macchine attive (file JSON o test)."""
+
     def __init__(self, active: Iterable[str]) -> None:
         self._active = frozenset(normalize_code(tag) for tag in active)
 

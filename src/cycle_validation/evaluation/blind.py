@@ -101,6 +101,8 @@ CODE_KIND_MAX = 5
 
 @dataclass(frozen=True)
 class Mutation:
+    """Una copia cieca: quale errore, su quale ciclo e quale operazione."""
+
     kind: str
     source: str  # impronta del ciclo vero
     operation: str  # numero dell'operazione cambiata

@@ -78,6 +78,8 @@ NO_MACHINES = (
 
 @dataclass(frozen=True)
 class RedshiftTarget:
+    """Dove leggere le macchine attive su Redshift (Data API) e ogni quanto rileggerle."""
+
     database: str
     workgroup: str | None = None
     cluster: str | None = None
@@ -110,6 +112,8 @@ class DirectRedshift:
 
 @dataclass(frozen=True)
 class ProductionConfig:
+    """La configurazione del servizio in azienda, dalle variabili d'ambiente."""
+
     settings_file: Path | None = Path("config/settings.yaml")
     knowledge_workdir: Path = Path(tempfile.gettempdir()) / "cycle-validation" / "knowledge"
     machines_file: Path | None = None

@@ -18,6 +18,8 @@ _REQUIRED = ("BUCKETNAME", "REGION_NAME", "FRONTEND_URL")
 
 @dataclass(frozen=True)
 class AppConfig:
+    """La configurazione dell'API: bucket, regione, frontend, EJ200, conoscenza."""
+
     bucket: str
     region: str
     frontend_url: str

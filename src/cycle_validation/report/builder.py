@@ -23,6 +23,7 @@ def build_report(
     extra_usage: Usage | None = None,
     session_modes: Mapping[str, int] | None = None,
 ) -> Report:
+    """Il report dagli esiti: conteggi, stato, tempi e costi."""
     usage = extra_usage or Usage()
     for item in results:
         usage = usage + item.usage
@@ -40,6 +41,7 @@ def build_report(
 
 
 def write_outputs(report: Report, run_dir: Path) -> None:
+    """Scrive `cycle.json`, `report.json` e `report.md` nella cartella della validazione."""
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "cycle.json").write_text(
         report.cycle.model_dump_json(indent=2, exclude_none=True), encoding="utf-8"

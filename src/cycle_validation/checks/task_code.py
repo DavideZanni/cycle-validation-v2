@@ -155,4 +155,5 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
 
 
 def check_task_codes(ctx: CheckContext) -> list[CheckResult]:
+    """Il controllo dei codici dei task: una riga per operazione."""
     return per_operation(ctx, CHECK, _check_one)

@@ -18,6 +18,8 @@ _GREP_CONTEXT_KEYS = ("-A", "-B", "-C", "context")
 
 @dataclass(frozen=True)
 class ToolPolicy:
+    """Le regole di una sessione: i file ammessi e i limiti di Read e Grep."""
+
     allowed_files: frozenset[Path]
     base_dir: Path
     read_limit: int = 40
@@ -32,6 +34,8 @@ class ToolPolicy:
 
 @dataclass(frozen=True)
 class Decision:
+    """Ammessa o no una chiamata a uno strumento, e perché."""
+
     allowed: bool
     reason: str = ""
 

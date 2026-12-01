@@ -47,6 +47,8 @@ def _error_code(error: Exception) -> str:
 
 
 class PageTranscriber(Protocol):
+    """La porta del trascrittore: il testo di una pagina fotografata."""
+
     def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]: ...
 
 

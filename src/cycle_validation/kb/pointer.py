@@ -26,6 +26,8 @@ _VERSION = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 @dataclass(frozen=True)
 class Pointer:
+    """Il puntatore `current.json`: quale versione della conoscenza e dove sta."""
+
     version: str
     prefix: str  # chiave della cartella della versione, con la barra finale
 

@@ -85,6 +85,7 @@ def price_of(usage: Usage, settings: AgentSettings) -> float:
 
 
 def run_read(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
+    """Esegue Read per il modello: le righe chieste del file, con il loro numero."""
     path = Path(str(tool_input["file_path"]))
     resolved = (path if path.is_absolute() else policy.base_dir / path).resolve()
     lines = read_lines(resolved)
@@ -96,6 +97,7 @@ def run_read(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
 
 
 def run_grep(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
+    """Esegue Grep per il modello: le righe che corrispondono, con il loro numero."""
     path = Path(str(tool_input["path"]))
     resolved = (path if path.is_absolute() else policy.base_dir / path).resolve()
     flags = re.IGNORECASE if tool_input.get("-i") else 0
@@ -206,6 +208,7 @@ class BotoBedrockClient:
 
 
 def default_client(settings: AgentSettings) -> Any:
+    """Il client di Bedrock usato dalle sessioni (i test lo sostituiscono)."""
     return BotoBedrockClient(settings)
 
 

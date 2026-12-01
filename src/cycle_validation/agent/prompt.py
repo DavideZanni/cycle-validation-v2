@@ -21,6 +21,8 @@ OPERATION_PROMPT_FILE = "operation_check.md"
 
 
 class Judgement(StrEnum):
+    """La risposta del modello su un'operazione: coerente, contraddetto, non verificabile, fuori tema."""
+
     COERENTE = "coerente"
     CONTRADDETTO = "contraddetto"
     NON_VERIFICABILE = "non_verificabile"
@@ -66,6 +68,8 @@ def _leaked_citations(text: str) -> list[Any]:
 
 
 class OperationJudgement(BaseModel):
+    """Il giudizio del modello su un'operazione, come arriva dallo strumento di risposta."""
+
     model_config = ConfigDict(extra="ignore")
 
     judgement: Judgement
@@ -122,6 +126,8 @@ def judgement_schema() -> dict[str, Any]:
 
 
 class LanguagesVerdict(StrEnum):
+    """Le due lingue della descrizione dicono la stessa cosa (uguali) o no (diverse)."""
+
     UGUALI = "uguali"
     DIVERSE = "diverse"
 
@@ -241,6 +247,7 @@ def build_batch_languages_prompt(items: Sequence[tuple[str, str, str]]) -> str:
 
 
 def load_prompt(prompts_dir: Path, name: str) -> str:
+    """Il testo di un prompt della cartella `prompts/`."""
     path = prompts_dir / name
     try:
         return path.read_text(encoding="utf-8").strip()

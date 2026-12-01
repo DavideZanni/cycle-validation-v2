@@ -11,6 +11,8 @@ from cycle_validation.domain.check import Usage
 
 
 class SessionStatus(StrEnum):
+    """Come è finita una sessione: risposta, passi finiti, errore, risposta fuori schema."""
+
     OK = "ok"
     MAX_TURNS = "max_turns"
     ERROR = "error"
@@ -34,6 +36,8 @@ class SessionRequest(BaseModel):
 
 
 class SessionOutcome(BaseModel):
+    """L'esito di una sessione: la risposta (se c'è), l'errore, i costi, i tentativi."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     status: SessionStatus
@@ -44,4 +48,6 @@ class SessionOutcome(BaseModel):
 
 
 class AgentSession(Protocol):
+    """La porta verso il modello: una richiesta, un esito (`direct_session.py`, finti nei test)."""
+
     async def run(self, request: SessionRequest) -> SessionOutcome: ...

@@ -53,6 +53,8 @@ class KnownCycle(_Strict):
 
 
 class KnownErrors(_Strict):
+    """Gli errori noti per impronta (`eval/errori-noti.yaml`)."""
+
     cicli: dict[str, KnownCycle]
 
     def cycle(self, fingerprint: str) -> KnownCycle | None:
@@ -107,6 +109,8 @@ class Missed(_Strict):
 
 
 class CycleScore(_Strict):
+    """Un ciclo di una prova: errori trovati, mancati, in più, WARNING, costo, tempo."""
+
     fingerprint: str
     kind: str  # "errori" | "giusto" | "vero"
     status: str
@@ -152,6 +156,8 @@ class Proposal(_Strict):
 
 
 class Trial(_Strict):
+    """Una prova: la variante, i cicli e i loro punteggi."""
+
     name: str
     started_at: datetime
     proposal: Proposal = Field(default_factory=Proposal)
@@ -897,6 +903,8 @@ BASE_NAME = "base"
 
 
 class Variant(_Strict):
+    """Le prove di una variante messe insieme, per la classifica e la decisione."""
+
     name: str
     repetitions: int
     known_total: int
@@ -1371,6 +1379,7 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
 
 
 def write_summary(root: Path) -> Path:
+    """Riscrive `riepilogo.md` con tutte le prove della cartella."""
     path = root / SUMMARY_REPORT
     root.mkdir(parents=True, exist_ok=True)
     path.write_text(render_summary(load_trials(root), load_reference(root)), "utf-8")

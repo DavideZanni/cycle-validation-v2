@@ -82,6 +82,7 @@ class Ej200Outcome:
 
 
 def fingerprint(pdf: Path) -> str:
+    """L'impronta di un PDF: i primi 8 caratteri dello SHA-256."""
     return hashlib.sha256(pdf.read_bytes()).hexdigest()[:8]
 
 
@@ -124,6 +125,7 @@ def _where(target: Target) -> str:
 
 
 def outcome_of(name: str, report: Report) -> Ej200Outcome:
+    """L'esito di una stampa EJ200 per lo schermo: conteggi e motivi, mai codici."""
     counts = report.counts
     reasons: Counter[str] = Counter()
     rows: list[str] = []
@@ -406,6 +408,7 @@ def source_probe(name: str, issue: str | None, catalog: Ej200Catalog) -> str:
 
 
 def cycle_lines(cycle: Cycle, catalog: Ej200Catalog) -> list[str]:
+    """La diagnosi di una stampa EJ200: forme dei codici e fonti, senza i codici veri."""
     ops = cycle.operations
     codes = Counter(code_shape(code) for op in ops for code in op.task_codes)
     lines = [

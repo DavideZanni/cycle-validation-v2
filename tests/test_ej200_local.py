@@ -503,7 +503,9 @@ def test_blind_copies_count_found_and_missed_without_text(
 ) -> None:
     """MG92 (29-11): copie con un errore messo dal programma, solo sulle descrizioni uscite
     CORRETTO; a schermo e nel riepilogo solo i conteggi per tipo."""
-    monkeypatch.setattr(cli.common, "make_session", lambda settings, t: ScriptedSession(blind_judge))
+    monkeypatch.setattr(
+        cli.common, "make_session", lambda settings, t: ScriptedSession(blind_judge)
+    )
     base = ej_cycle()
     grind = base.operations[1].model_copy(
         update={

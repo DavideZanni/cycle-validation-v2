@@ -10,4 +10,5 @@ from cycle_validation.config import AgentSettings
 def make_agent_session(
     settings: AgentSettings, transcripts_dir: Path | None = None
 ) -> AgentSession:
+    """La sessione del modello per le impostazioni date."""
     return DirectBedrockSession(settings, transcripts_dir)

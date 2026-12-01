@@ -283,4 +283,5 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
 
 
 def check_process_sheets(ctx: CheckContext) -> list[CheckResult]:
+    """Il controllo delle schede di processo: una riga per operazione."""
     return per_operation(ctx, CHECK, _check_one)

@@ -55,6 +55,8 @@ def _default_sets() -> list[Literal["piccolo", "grande"]]:
 
 
 class CampaignFile(BaseModel):
+    """Il file `eval/campagna.yaml`: varianti, prove per variante, modelli, insiemi, tetto di spesa."""
+
     model_config = ConfigDict(extra="forbid")
 
     varianti: list[str] = Field(default_factory=list)
@@ -69,6 +71,7 @@ class CampaignFile(BaseModel):
 
 
 def load_campaign(path: Path) -> CampaignFile:
+    """Legge e controlla `eval/campagna.yaml`."""
     try:
         raw = yaml.safe_load(path.read_text("utf-8")) or {}
         return CampaignFile.model_validate(raw)
@@ -103,6 +106,8 @@ def kept_on(folder: Path) -> set[str]:
 
 @dataclass
 class Step:
+    """Una prova della campagna: modello, insieme, variante, numero."""
+
     model: str
     set_name: str
     name: str
@@ -112,6 +117,8 @@ class Step:
 
 @dataclass
 class Outcome:
+    """Come è andata la campagna: spesa, prove fatte, motivo dell'arresto."""
+
     spent: float = 0.0
     run: int = 0
     stopped: str = ""  # motivo dell'arresto, vuoto se finita

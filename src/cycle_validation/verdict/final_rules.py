@@ -389,6 +389,7 @@ RULES: dict[str, FinalRule] = {
 
 
 def check_rule_names(names: Sequence[str]) -> None:
+    """Ferma con un errore chiaro se una regola finale non esiste."""
     unknown = [name for name in names if name not in RULES]
     if unknown:
         known = ", ".join(sorted(RULES)) or "nessuna"

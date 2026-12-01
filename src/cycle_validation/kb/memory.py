@@ -16,6 +16,8 @@ from cycle_validation.text import normalize_code, sheet_key
 
 
 class IndexedKnowledgeBase:
+    """Una conoscenza già in memoria, con gli indici per cercare manuali, task, targhe, schede, DR."""
+
     def __init__(
         self,
         version: str,

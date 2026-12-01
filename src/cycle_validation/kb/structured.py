@@ -17,6 +17,8 @@ from cycle_validation.kb.stores import ObjectNotFoundError, ObjectStore
 
 @dataclass(frozen=True)
 class FieldMap:
+    """I nomi dei campi accettati nei JSON di targhe, schede e DR."""
+
     tag: Sequence[str] = ("tag", "machine_tag", "targa", "code")
     tag_function: Sequence[str] = ("function", "funzione", "description")
     sheet_code: Sequence[str] = ("code", "sheet", "scheda", "process_sheet")
@@ -43,6 +45,8 @@ class StructuredLayout:
 
 @dataclass(frozen=True)
 class StructuredData:
+    """Targhe, schede e recommendation DR lette dai JSON."""
+
     machine_tags: tuple[MachineTagEntry, ...] = ()
     process_sheets: tuple[ProcessSheetEntry, ...] = ()
     dr_recommendations: tuple[DrRecommendation, ...] = ()

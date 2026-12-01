@@ -186,12 +186,16 @@ class ModuleCheckSettings(_Strict):
 
 
 class Settings(_Strict):
+    """Tutte le impostazioni: modello (`agent`), percorsi (`paths`), riconoscimento del tipo di ciclo."""
+
     agent: AgentSettings = Field(default_factory=AgentSettings)
     paths: PathSettings = Field(default_factory=PathSettings)
     module_check: ModuleCheckSettings = Field(default_factory=ModuleCheckSettings)
 
 
 class FileLimits(_Strict):
+    """I limiti sul file caricato (dimensione, pagine, testo minimo, parole obbligatorie)."""
+
     require_pdf_header: bool = True
     max_bytes: int | None = Field(default=None, ge=1)
     max_pages: int | None = Field(default=None, ge=1)
@@ -256,10 +260,12 @@ def load_settings(path: Path | None = None) -> Settings:
 
 
 def available_profiles(profiles_dir: Path) -> list[str]:
+    """I nomi dei profili della cartella (mos, dr, ej200)."""
     return sorted(item.stem for item in profiles_dir.glob("*.yaml"))
 
 
 def load_profile(name: str, profiles_dir: Path) -> ProfileConfig:
+    """Un profilo (`config/profiles/<nome>.yaml`), con i controlli e le loro regole."""
     path = profiles_dir / f"{name}.yaml"
     if not path.is_file():
         known = ", ".join(available_profiles(profiles_dir)) or "nessuno"

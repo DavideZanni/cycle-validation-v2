@@ -18,6 +18,8 @@ class ObjectNotFoundError(KeyError):
 
 
 class ObjectStore(Protocol):
+    """La porta di un archivio di oggetti (S3, cartella, memoria)."""
+
     def get_bytes(self, key: str) -> bytes:
         """Solleva ObjectNotFoundError se manca, SourceUnavailableError se lo store non risponde."""
         ...
@@ -36,6 +38,8 @@ class WritableObjectStore(ObjectStore, Protocol):
 
 
 class InMemoryObjectStore:
+    """Un archivio in memoria (test)."""
+
     def __init__(self, objects: Mapping[str, bytes | str | Any] | None = None) -> None:
         self._objects: dict[str, bytes] = {}
         for key, value in (objects or {}).items():

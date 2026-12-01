@@ -55,14 +55,20 @@ EJ200_START = "Ok. Carica il ciclo EJ200."
 
 
 class ValidationRunner(Protocol):
+    """Chi esegue una validazione per l'API (in produzione `production.py`)."""
+
     async def run(self, profile: str, request: RunRequest) -> Report: ...
 
 
 class MetricsSink(Protocol):
+    """Dove vanno le metriche del servizio (CloudWatch in produzione)."""
+
     def llm_cost(self, usd: float) -> None: ...
 
 
 class NullMetrics:
+    """Metriche spente (test e PC)."""
+
     def llm_cost(self, usd: float) -> None:
         return None
 
@@ -76,6 +82,8 @@ def _first_error(errors: Sequence[Any]) -> str:
 
 @dataclass
 class ApiServices:
+    """Tutto quello che serve all'API: configurazione, archivio, validazione, metriche, orologio."""
+
     config: AppConfig
     store: WritableObjectStore
     runner: ValidationRunner
@@ -91,6 +99,8 @@ class ApiServices:
 
 
 class ApiError(Exception):
+    """Un errore con il suo codice HTTP e un messaggio per il frontend."""
+
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
@@ -308,6 +318,8 @@ def _sessions_router(
 
 
 def create_app(services: ApiServices) -> FastAPI:
+    """L'applicazione FastAPI con le rotte del frontend (le stesse della v1)."""
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if services.warmup is not None:

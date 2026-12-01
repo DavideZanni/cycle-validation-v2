@@ -42,6 +42,7 @@ def make_session(settings: AgentSettings, transcripts_dir: Path | None) -> Agent
 
 
 def fail(error: Exception) -> typer.Exit:
+    """Scrive l'errore e chiude il comando con codice 1."""
     typer.echo(f"Errore: {error}")
     return typer.Exit(code=1)
 

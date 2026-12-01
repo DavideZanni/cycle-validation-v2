@@ -131,7 +131,9 @@ def test_run_without_cycle_json_extracts_with_the_model(
             return cycle
         return scripted_judge(request, attempt)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(cli.common, "make_session", lambda settings, transcripts: ScriptedSession(script))
+    monkeypatch.setattr(
+        cli.common, "make_session", lambda settings, transcripts: ScriptedSession(script)
+    )
     out = tmp_path / "o"
     args = [
         "run",

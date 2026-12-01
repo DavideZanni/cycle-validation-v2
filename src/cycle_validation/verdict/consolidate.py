@@ -67,6 +67,7 @@ _NOT_BLOCKING = (Reason.DR_NON_VERIFICATA,)
 
 
 def is_blocking_failure(result: CheckResult) -> bool:
+    """L'esito di un controllo bloccante che ferma gli altri controlli."""
     if result.reason in _NOT_BLOCKING:
         return False
     return result.verdict not in (Verdict.CORRETTO, Verdict.NON_APPLICABILE)
@@ -84,6 +85,7 @@ def blocked_results(
 
 
 def compute_counts(results: Sequence[CheckResult]) -> Counts:
+    """I conteggi degli esiti per l'intestazione del report."""
     rows = [item for item in results if item.check is not CheckName.EXTRACTION_INTEGRITY]
     tally = {verdict: sum(1 for item in rows if item.verdict is verdict) for verdict in Verdict}
     applicable = len(rows) - tally[Verdict.NON_APPLICABILE]
@@ -105,6 +107,7 @@ def compute_counts(results: Sequence[CheckResult]) -> Counts:
 def cycle_status(
     results: Sequence[CheckResult], *, blocked: bool, pipeline_errors: Sequence[PipelineError]
 ) -> CycleStatus:
+    """Lo stato della validazione: bloccata, parziale o completa."""
     if blocked:
         return CycleStatus.BLOCCATO
     if pipeline_errors or any(item.reason in _PARTIAL_REASONS for item in results):

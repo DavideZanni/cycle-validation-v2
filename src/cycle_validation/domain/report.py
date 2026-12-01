@@ -11,6 +11,8 @@ from cycle_validation.domain.cycle import Cycle
 
 
 class CycleStatus(StrEnum):
+    """Lo stato della validazione: completa, bloccata da un controllo, parziale (guasti)."""
+
     COMPLETO = "completo"
     BLOCCATO = "bloccato"
     PARZIALE = "parziale"
@@ -29,6 +31,8 @@ class PipelineError(_Strict):
 
 
 class RunMeta(_Strict):
+    """I dati della validazione: quando, quale PDF, profilo, conoscenza, modello, prompt."""
+
     run_id: str
     started_at: datetime
     pdf_name: str
@@ -42,6 +46,8 @@ class RunMeta(_Strict):
 
 
 class Counts(_Strict):
+    """Quanti esiti per tipo, per l'intestazione del report."""
+
     total: int = 0
     corretto: int = 0
     warning: int = 0
@@ -54,6 +60,8 @@ class Counts(_Strict):
 
 
 class Report(_Strict):
+    """Il risultato di una validazione: ciclo, esiti, conteggi, tempi, costi, guasti."""
+
     meta: RunMeta
     status: CycleStatus
     cycle: Cycle

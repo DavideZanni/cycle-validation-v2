@@ -27,6 +27,8 @@ _MISPLACED_TOLERATED = 0.25
 
 @dataclass(frozen=True)
 class IntegrityOutcome:
+    """Gli esiti del controllo di lettura e i valori che il PDF non conferma."""
+
     results: tuple[CheckResult, ...]
     unconfirmed: frozenset[UnconfirmedKey]
 
@@ -115,6 +117,7 @@ def _misplaced(
 
 
 def check_extraction_integrity(cycle: Cycle, pdf: PdfDocument) -> IntegrityOutcome:
+    """Controlla che i valori letti (targhe, task, schede) ci siano davvero nel PDF."""
     haystack = squash(pdf.text)
     misplaced = _misplaced(cycle, pdf, haystack)
 

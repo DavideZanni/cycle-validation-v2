@@ -69,6 +69,8 @@ class RunRequest:
 
 @dataclass(frozen=True)
 class Dependencies:
+    """Tutto quello che serve a una validazione: impostazioni, profilo, conoscenza, macchine, lettura, modello."""
+
     settings: Settings
     profile: ProfileConfig
     kb: KnowledgeBase
@@ -143,6 +145,7 @@ def _italian_only(cycle: Cycle) -> Cycle:
 async def arun_validation(
     request: RunRequest, deps: Dependencies, run_dir: Path | None = None
 ) -> Report:
+    """Una validazione completa: lettura, controlli, regole finali, report."""
     started = datetime.now(UTC)
     began = perf_counter()
     timings: dict[str, int] = {}

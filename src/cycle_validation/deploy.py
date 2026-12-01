@@ -41,6 +41,8 @@ CMD = (
 
 @dataclass(frozen=True)
 class V1Image:
+    """Dal Dockerfile della v1: la riga FROM e le istruzioni sui certificati."""
+
     base: str  # la riga FROM della v1
     certificates: list[str]  # istruzioni della v1 sui certificati, come sono scritte
 
@@ -62,6 +64,7 @@ def instructions(dockerfile: str) -> list[str]:
 
 
 def read_v1_image(dockerfile: str) -> V1Image:
+    """Legge dal Dockerfile della v1 la base e i certificati da riusare."""
     steps = instructions(dockerfile)
     bases = [step for step in steps if step.split(None, 1)[0].upper() == "FROM"]
     if not bases:
@@ -86,6 +89,7 @@ def read_v1_wheel(requirements: str) -> tuple[str, str]:
 
 
 def render_dockerfile(image: V1Image, wheel: str, extras: str, env: dict[str, str]) -> str:
+    """Il Dockerfile della v2: base e certificati della v1, libreria di accesso, valori aziendali."""
     certificates = "\n".join(image.certificates)
     variables = " \\\n    ".join(f"{name}={json.dumps(value)}" for name, value in env.items())
     parts = [

@@ -58,6 +58,8 @@ OUTCOMES = ("trovato", "da guardare", "sfuggito", "non controllato")
 
 @dataclass(frozen=True)
 class Ej200Copy:
+    """Una copia cieca di una stampa EJ200, solo in memoria."""
+
     kind: str
     source: str  # impronta della stampa vera
     operation: str
@@ -128,6 +130,7 @@ def _inverted_limit(operation: Operation) -> Operation | None:
 def mutate(
     operation: Operation, kind: str, manual: set[Decimal], rng: random.Random
 ) -> Operation | None:
+    """L'operazione con un errore del tipo `kind`; None se non si può mettere."""
     if kind == "numero_manuale":
         return _manual_number(operation, manual, rng)
     if kind == "negazione":
@@ -203,6 +206,8 @@ def copy_outcome(report: Report, operation: str) -> str:
 
 @dataclass
 class CopiesResult:
+    """Il risultato delle copie cieche EJ200, solo conteggi."""
+
     seed: int
     asked: int
     eligible: int  # operazioni con la descrizione CORRETTO nella prova vera
@@ -219,6 +224,7 @@ def run_copies(
     asked: int,
     eligible: int,
 ) -> CopiesResult:
+    """Valida le copie cieche e conta trovate, da guardare, sfuggite."""
     result = CopiesResult(seed, asked, eligible, {kind: Counter() for kind in KINDS})
     for copy in copies:
         try:

@@ -93,6 +93,7 @@ def _newer_issue(ctx: CheckContext, document: DocumentInfo) -> DocumentInfo | No
 
 
 def check_sources(ctx: CheckContext) -> list[CheckResult]:
+    """Il controllo delle fonti del ciclo: una riga per fonte."""
     results: list[CheckResult] = []
     for index, source in enumerate(ctx.cycle.sources):
         target = Target.source(index, source)

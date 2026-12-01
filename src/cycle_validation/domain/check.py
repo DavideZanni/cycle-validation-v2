@@ -9,6 +9,8 @@ from cycle_validation.domain.cycle import Operation, Source
 
 
 class Verdict(StrEnum):
+    """L'esito di un controllo: CORRETTO, WARNING, ERRATO, NON_APPLICABILE."""
+
     CORRETTO = "CORRETTO"
     WARNING = "WARNING"
     ERRATO = "ERRATO"
@@ -16,6 +18,8 @@ class Verdict(StrEnum):
 
 
 class Reason(StrEnum):
+    """Il motivo preciso dell'esito; ogni motivo appartiene a un solo esito (`REASON_VERDICT`)."""
+
     VERIFICATO = "VERIFICATO"
 
     CONTRADDIZIONE = "CONTRADDIZIONE"
@@ -142,6 +146,8 @@ def warning_kind(reason: Reason) -> WarningKind | None:
 
 
 class CheckName(StrEnum):
+    """I controlli, uno per colonna del frontend."""
+
     EXTRACTION_INTEGRITY = "extraction_integrity"
     DR_RECOMMENDATION = "dr_recommendation"
     SOURCE = "source"
@@ -152,6 +158,8 @@ class CheckName(StrEnum):
 
 
 class TargetKind(StrEnum):
+    """Su che cosa è un esito: il ciclo, una fonte, un'operazione."""
+
     CYCLE = "cycle"
     SOURCE = "source"
     OPERATION = "operation"
@@ -181,6 +189,8 @@ class Target(BaseModel):
 
 
 class Evidence(BaseModel):
+    """La prova di un esito: documento, versione, pagina, riga e frase citata."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     document_key: str
@@ -237,6 +247,8 @@ OUT_OF_SCOPE_REFUSED = (
 
 
 class CheckResult(BaseModel):
+    """Un esito: controllo, oggetto, esito, motivo, spiegazione, prove e costo."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     check: CheckName

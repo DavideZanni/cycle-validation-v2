@@ -67,11 +67,14 @@ def cycle_schema() -> dict[str, Any]:
 
 
 def pdf_prompt(pdf: PdfDocument) -> str:
+    """Il testo del PDF, pagina per pagina, per il modello che legge il ciclo."""
     pages = "\n".join(f"<!-- page {page.number} -->\n{page.text}" for page in pdf.pages)
     return f"Testo del PDF {pdf.name}:\n\n{pages}"
 
 
 class LlmCycleExtractor:
+    """Legge il ciclo con il modello, quando il parser non riconosce la stampa."""
+
     def __init__(self, session: AgentSession, settings: AgentSettings, system_prompt: str) -> None:
         self._session = session
         self._settings = settings

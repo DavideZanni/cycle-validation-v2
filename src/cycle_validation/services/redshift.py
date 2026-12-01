@@ -183,6 +183,8 @@ _DB_ARGS = {"database", "dbname", "db_name"}
 
 @dataclass(frozen=True)
 class V1Redshift:
+    """Come la v1 legge le macchine: secret, tabella, secret d'ambiente."""
+
     secret: str | None
     table: str | None
     env_secret: str | None = None
@@ -344,11 +346,13 @@ def secret_database(values: Mapping[str, Any]) -> str | None:
 
 
 def host_region(host: str) -> str | None:
+    """La regione AWS scritta nel nome dell'host Redshift."""
     match = re.search(r"\.([a-z]{2}(?:-[a-z]+)+-\d)\.redshift", host)
     return match[1] if match else None
 
 
 def machines_query(table: str) -> str:
+    """La query delle macchine attive, sulla tabella indicata."""
     if not _TABLE.fullmatch(table):
         raise CycleValidationError("Nome della tabella delle macchine non valido.")
     return f"SELECT DISTINCT work_center_cd FROM {table} WHERE work_center_usage_cd = 'TO'"

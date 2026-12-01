@@ -9,6 +9,8 @@ from cycle_validation.ingest.pdf import PdfDocument
 
 
 class FallbackCycleExtractor:
+    """Prova il parser; se non legge la stampa, usa il secondo estrattore."""
+
     def __init__(self, primary: CycleExtractor, fallback: CycleExtractor) -> None:
         self._primary = primary
         self._fallback = fallback

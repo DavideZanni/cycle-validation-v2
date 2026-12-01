@@ -93,6 +93,7 @@ class CatalogEntry(BaseModel):
 
 
 def parse_catalog(raw: bytes) -> list[CatalogEntry]:
+    """Legge il catalogo EJ200 (JSON) nelle sue voci."""
     try:
         loaded = json.loads(raw)
         if isinstance(loaded, dict):
@@ -274,6 +275,8 @@ class Ej200Catalog:
 
 
 class Ej200KnowledgeBase:
+    """La conoscenza EJ200: catalogo e testi delle pubblicazioni su S3, targhe dalla civile."""
+
     def __init__(
         self,
         version: str,

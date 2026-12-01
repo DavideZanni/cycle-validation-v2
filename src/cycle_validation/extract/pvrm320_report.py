@@ -172,6 +172,7 @@ def _section_near(text: str, start: int, end: int) -> str | None:
 
 
 def is_pvrm320_report(pdf: PdfDocument) -> bool:
+    """La stampa ha il layout PVRM320 a colonne TARGA / NUM. OPER."""
     text = pdf.text
     return bool(
         re.search(r"PVRM320", text, re.IGNORECASE)
@@ -400,6 +401,7 @@ def _header_fields(pdf: PdfDocument) -> dict[str, str]:
 
 
 def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
+    """Legge la stampa PVRM320 a colonne: testata, fonti e operazioni."""
     if not is_pvrm320_report(pdf):
         raise ExtractionError("Il PDF non ha il layout PVRM320 a colonne TARGA / NUM. OPER.")
     operations: dict[str, _Op] = {}

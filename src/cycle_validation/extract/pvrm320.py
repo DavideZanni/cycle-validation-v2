@@ -30,6 +30,8 @@ _PAGE_MARKER_LINE = re.compile(r"^PVRM320\b", re.IGNORECASE)
 
 @dataclass(frozen=True)
 class Pvrm320Layout:
+    """Le espressioni del layout PVRM320 semplice (righe con etichette)."""
+
     marker: re.Pattern[str] = re.compile(r"PVRM320", re.IGNORECASE)
     cycle_code: re.Pattern[str] = re.compile(r"^CYCLE:\s*(.+)$", re.IGNORECASE)
     description: re.Pattern[str] = re.compile(r"^DESCRIPTION:\s*(.+)$", re.IGNORECASE)
@@ -70,6 +72,7 @@ def _sources(raw: str, layout: Pvrm320Layout) -> list[Source]:
 
 
 def parse_pvrm320(pdf: PdfDocument, layout: Pvrm320Layout | None = None) -> Cycle:
+    """Legge una stampa PVRM320, nel layout a colonne (il vero) o in quello semplice."""
     if layout is None and is_pvrm320_report(pdf):
         return parse_pvrm320_report(pdf)
     layout = layout or Pvrm320Layout()
@@ -130,6 +133,8 @@ def parse_pvrm320(pdf: PdfDocument, layout: Pvrm320Layout | None = None) -> Cycl
 
 
 class Pvrm320LayoutExtractor:
+    """L'estrattore con il parser PVRM320, senza modello."""
+
     def __init__(self, layout: Pvrm320Layout | None = None) -> None:
         self._layout = layout
 

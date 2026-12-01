@@ -95,6 +95,8 @@ STAGE = "operation_description"
 
 @dataclass(frozen=True)
 class OperationJob:
+    """Una sessione da fare per un'operazione: i testi di riferimento e la richiesta al modello."""
+
     index: int
     operation: Operation
     locations: tuple[TaskLocation, ...]
@@ -383,6 +385,7 @@ class LanguageBatch:
 def batch_language_jobs(
     ctx: CheckContext, jobs: Sequence[LanguageJob], settings: AgentSettings
 ) -> list[LanguageBatch]:
+    """MG55: i confronti tra le lingue raggruppati, `language_batch_size` per sessione."""
     size = settings.language_batch_size
     batches: list[LanguageBatch] = []
     for start in range(0, len(jobs), size):

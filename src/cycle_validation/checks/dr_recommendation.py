@@ -268,5 +268,6 @@ def _check(ctx: CheckContext, target: Target) -> CheckResult:
 
 
 def check_dr_recommendation(ctx: CheckContext) -> list[CheckResult]:
+    """Il controllo della recommendation DR (una riga per il ciclo)."""
     target = Target.cycle()
     return [guarded(CHECK, target, lambda: _check(ctx, target))]

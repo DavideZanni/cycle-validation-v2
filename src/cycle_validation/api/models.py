@@ -79,6 +79,8 @@ class Ej200Session(BaseModel):
 
 
 class Ej200Feedback(BaseModel):
+    """Il voto (su/giù) dell'utente su una validazione EJ200."""
+
     model_config = ConfigDict(extra="allow")
 
     sessionId: str = Field(pattern=SESSION_ID.pattern)

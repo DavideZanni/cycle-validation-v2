@@ -62,6 +62,8 @@ def rename_when_free(
 
 
 class PublishedKnowledgeBase:
+    """La conoscenza pubblicata su S3 dal puntatore: scaricata una volta, riletta quando cambia versione."""
+
     def __init__(
         self,
         store: ObjectStore,

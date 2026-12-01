@@ -13,6 +13,7 @@ from cycle_validation.ingest.pdf import PdfDocument
 
 
 def load_cycle(path: Path) -> Cycle:
+    """Un ciclo da un file JSON (test e `run --cycle-json`)."""
     try:
         return Cycle.model_validate(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError) as exc:
@@ -28,6 +29,8 @@ def load_cycle(path: Path) -> Cycle:
 
 
 class FileCycleExtractor:
+    """Dà sempre il ciclo del file JSON, senza leggere il PDF."""
+
     def __init__(self, path: Path) -> None:
         self._path = path
 

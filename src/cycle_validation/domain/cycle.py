@@ -90,6 +90,8 @@ class ProcessSheet(BaseModel):
 
 
 class Operation(_Strict):
+    """Un'operazione del ciclo: numero, descrizione, targa, task citati, scheda di processo."""
+
     operation_number: Text = Field(min_length=1)
     operation_description: Text = ""
     repair_code: OptionalCode = None
@@ -107,6 +109,8 @@ class Operation(_Strict):
 
 
 class Cycle(_Strict):
+    """Il ciclo letto dalla stampa: testata, fonti (manuali citati) e operazioni."""
+
     cycle_code: OptionalText = None
     cycle_description: OptionalText = None
     engine_model: OptionalText = None

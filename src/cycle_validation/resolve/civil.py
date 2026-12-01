@@ -44,11 +44,14 @@ class DocumentResolution:
 
 @dataclass(frozen=True)
 class OperationRefs:
+    """I task di un'operazione trovati nei manuali e quelli che mancano."""
+
     found: tuple[TaskLocation, ...]
     missing: tuple[str, ...]
 
 
 def version_key(document: DocumentInfo) -> tuple[tuple[int, ...], str]:
+    """La chiave per ordinare le versioni di un documento (dalla più vecchia)."""
     version = document.version or ""
     return tuple(int(number) for number in _NUMBERS.findall(version)), version
 
@@ -138,6 +141,7 @@ def linked_sources(cycle: Cycle, operation: Operation) -> list[Source]:
 
 
 def manuals_for_operation(cycle: Cycle, operation: Operation) -> list[str]:
+    """I manuali delle fonti collegate all'operazione."""
     return _unique([source.manual for source in linked_sources(cycle, operation)])
 
 
@@ -303,6 +307,7 @@ def _dedupe(locations: Sequence[TaskLocation]) -> tuple[TaskLocation, ...]:
 
 
 def whole_document(document: DocumentInfo) -> TaskLocation:
+    """Tutto il documento come testo di riferimento."""
     return TaskLocation(
         manual_key=document.key,
         task="",

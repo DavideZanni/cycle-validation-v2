@@ -97,6 +97,7 @@ class CycleSeen:
 
 
 def from_report(name: str, report: dict[str, Any]) -> CycleSeen:
+    """Quello che serve del ciclo per il comando `manuali`, da un report."""
     cycle = report.get("cycle") or {}
     reasons: dict[int, str] = {}
     for result in report.get("results") or []:
@@ -114,6 +115,7 @@ def from_report(name: str, report: dict[str, Any]) -> CycleSeen:
 
 
 def from_cycle(name: str, cycle: Cycle, *, military: bool = False, kind: str = "") -> CycleSeen:
+    """Quello che serve del ciclo per il comando `manuali`, da un ciclo letto."""
     data = cycle.model_dump()
     return CycleSeen(
         name=name,
@@ -126,6 +128,8 @@ def from_cycle(name: str, cycle: Cycle, *, military: bool = False, kind: str = "
 
 @dataclass
 class ManualNeed:
+    """Un manuale citato: issue, cicli, operazioni, task e se è nella conoscenza."""
+
     code: str
     issues: set[str] = field(default_factory=set)
     cycles: set[str] = field(default_factory=set)
@@ -173,6 +177,8 @@ class ManualNeed:
 
 @dataclass
 class ManualsFound:
+    """I manuali citati dai cicli, in classifica, e i task senza manuale."""
+
     manuals: list[ManualNeed]
     cycles: list[str]
     # task citati dalle operazioni ma da nessuna fonte del ciclo (per esempio quelli `70-`)
