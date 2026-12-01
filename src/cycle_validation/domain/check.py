@@ -261,3 +261,31 @@ class CheckResult(BaseModel):
                 f"Un esito {self.verdict} deciso dall'agente richiede una citazione verificata."
             )
         return self
+
+
+# MG91: la fonte EJ200 a un carattere da un codice del catalogo («Forse intendevi …?»)
+SIMILAR_LEAD = "Forse intendevi"
+
+
+def out_of_scope_refused(result: CheckResult) -> bool:
+    """Il WARNING di MG45: il modello ha detto «fuori tema» ma la descrizione ha una regola."""
+    return result.reason is Reason.EVIDENZA_NON_TROVATA and result.rationale.startswith(
+        OUT_OF_SCOPE_REFUSED
+    )
+
+
+def similar_hint(result: CheckResult) -> bool:
+    """La spiegazione contiene il suggerimento di MG91."""
+    return result.reason is Reason.FONTE_ASSENTE and f". {SIMILAR_LEAD} " in result.rationale
+
+
+def shown_kind(result: CheckResult) -> WarningKind | None:
+    """Il tipo di WARNING come lo vede chi legge (frontend, report, conteggi, `prova-ej200`):
+    il fuori tema non accettato (MG99) e il codice simile (MG91) hanno un motivo «non
+    controllabile», ma sono un dubbio da guardare."""
+    kind = warning_kind(result.reason)
+    if kind is WarningKind.NON_CONTROLLABILE and (
+        out_of_scope_refused(result) or similar_hint(result)
+    ):
+        return WarningKind.DA_GUARDARE
+    return kind

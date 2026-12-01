@@ -30,7 +30,7 @@ from cycle_validation.domain.check import (
     TargetKind,
     Verdict,
     WarningKind,
-    warning_kind,
+    shown_kind,
 )
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import Report
@@ -194,7 +194,7 @@ def copy_outcome(report: Report, operation: str) -> str:
     if any(result.verdict is Verdict.CORRETTO for result in described):
         return "sfuggito"
     if any(
-        result.verdict is Verdict.WARNING and warning_kind(result.reason) is WarningKind.DA_GUARDARE
+        result.verdict is Verdict.WARNING and shown_kind(result) is WarningKind.DA_GUARDARE
         for result in described
     ):
         return "da guardare"

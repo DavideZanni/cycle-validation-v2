@@ -31,7 +31,8 @@ from cycle_validation.domain.check import (
     TargetKind,
     Verdict,
     WarningKind,
-    warning_kind,
+    shown_kind,
+    similar_hint,
 )
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import Report
@@ -45,7 +46,6 @@ from cycle_validation.kb.ej200 import (
     compact_code,
     one_edit_apart,
 )
-from cycle_validation.resolve.civil import similar_hint
 
 WORKDIR_PREFIX = "cv-ej200-"
 _EXTRACTION_STATUS = re.compile(r"non riuscita \((\w+)\)")
@@ -109,7 +109,7 @@ def temporary_workdir(root: Path | None = None) -> Iterator[Path]:
 def _label(result: CheckResult) -> str:
     if result.verdict is not Verdict.WARNING:
         return result.verdict.value
-    if warning_kind(result.reason) is WarningKind.DA_GUARDARE or similar_hint(result):
+    if shown_kind(result) is WarningKind.DA_GUARDARE:
         return "WARNING da guardare"  # MG91: come nel frontend
     return "WARNING non controllabile"
 

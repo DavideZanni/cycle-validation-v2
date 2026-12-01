@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from cycle_validation.checks.uncertainty import describe, is_doubtful
-from cycle_validation.domain.check import CheckResult, Reason
+from cycle_validation.domain.check import SIMILAR_LEAD, Reason
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.kb.documents import full_task_codes, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase, TaskLocation
@@ -53,9 +53,6 @@ def version_key(document: DocumentInfo) -> tuple[tuple[int, ...], str]:
     return tuple(int(number) for number in _NUMBERS.findall(version)), version
 
 
-SIMILAR_LEAD = "Forse intendevi"
-
-
 def _similar_hint(name: str, kb: KnowledgeBase) -> str:
     """MG91: un codice del catalogo a un carattere da quello citato (solo EJ200, che ha
     `similar_codes`). L'esito resta FONTE_ASSENTE: è un suggerimento, non una prova."""
@@ -64,11 +61,6 @@ def _similar_hint(name: str, kb: KnowledgeBase) -> str:
     if not codes:
         return ""
     return f" {SIMILAR_LEAD} {' o '.join(codes)}? Differisce di un carattere: da controllare."
-
-
-def similar_hint(result: CheckResult) -> bool:
-    """La spiegazione contiene il suggerimento di MG91."""
-    return result.reason is Reason.FONTE_ASSENTE and f". {SIMILAR_LEAD} " in result.rationale
 
 
 def resolve_document(name: str, kb: KnowledgeBase, issue: str | None = None) -> DocumentResolution:

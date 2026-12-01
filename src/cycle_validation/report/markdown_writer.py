@@ -6,7 +6,7 @@ from cycle_validation.domain.check import (
     Evidence,
     Verdict,
     WarningKind,
-    warning_kind,
+    shown_kind,
 )
 from cycle_validation.domain.report import Report
 
@@ -27,7 +27,7 @@ _COLUMNS = (
 def _cell(result: CheckResult | None) -> str:
     if result is None:
         return "—"
-    if warning_kind(result.reason) is WarningKind.NON_CONTROLLABILE:
+    if shown_kind(result) is WarningKind.NON_CONTROLLABILE:
         return "NON CONTROLLABILE"
     return _SYMBOL[result.verdict]
 

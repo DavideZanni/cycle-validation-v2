@@ -553,8 +553,8 @@ def test_a_source_one_character_away_suggests_the_catalog_code(tmp_path: Path) -
     """MG91: la fonte che non c'è ma differisce di un carattere da un codice del catalogo
     resta WARNING FONTE_ASSENTE, e la spiegazione dice «forse intendevi…». `prova-ej200`
     scrive solo «codice simile», mai il codice."""
+    from cycle_validation.domain.check import similar_hint
     from cycle_validation.evaluation.ej200_local import outcome_of
-    from cycle_validation.resolve.civil import similar_hint
 
     cycle = ej_cycle(sources=[Source(manual="RN-1000"), Source(manual="RN-100", issue="2")])
     deps, _ = ej_deps(tmp_path, judge, cycle)
@@ -569,6 +569,12 @@ def test_a_source_one_character_away_suggests_the_catalog_code(tmp_path: Path) -
     screen = outcome_of("abcd1234", report)
     assert "WARNING da guardare · source · FONTE_ASSENTE · codice simile" in screen.reasons
     assert not any("RN-100" in line for line in [*screen.rows, *screen.reasons])
+    # 1-12: anche l'intestazione lo conta tra i «da guardare» (prima: «non controllabili»)
+    shown = sum(" WARNING da guardare " in line for line in screen.rows)
+    assert report.counts.warning_da_guardare == screen.da_guardare == shown
+    assert screen.non_controllabili == sum(
+        " WARNING non controllabile " in line for line in screen.rows
+    )
 
     far = ej_cycle(sources=[Source(manual="RN-777"), Source(manual="RN-100", issue="2")])
     deps, _ = ej_deps(tmp_path, judge, far)

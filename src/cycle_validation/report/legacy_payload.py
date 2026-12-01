@@ -20,12 +20,11 @@ from cycle_validation.domain.check import (
     TargetKind,
     Verdict,
     WarningKind,
-    warning_kind,
+    shown_kind,
 )
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import Report
-from cycle_validation.report.messages import fit, message, out_of_scope_refused
-from cycle_validation.resolve.civil import similar_hint
+from cycle_validation.report.messages import fit, message
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -54,8 +53,7 @@ def feedback_text(result: CheckResult | None) -> str:
             # H15: «Warning:» resta all'inizio, come lo legge il frontend; il tipo subito dopo
             # MG99: il fuori tema non accettato è un dubbio da guardare, non un manuale che manca;
             # MG91: anche la fonte EJ200 a un carattere da un codice del catalogo
-            refused = out_of_scope_refused(result) or similar_hint(result)
-            if warning_kind(result.reason) is WarningKind.NON_CONTROLLABILE and not refused:
+            if shown_kind(result) is WarningKind.NON_CONTROLLABILE:
                 return f"Warning: [non controllabile] {message(result)}"
             return f"Warning: [da guardare] {message(result)}"
         case Verdict.NON_APPLICABILE:

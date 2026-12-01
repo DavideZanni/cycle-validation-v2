@@ -14,7 +14,7 @@ from cycle_validation.domain.check import (
     TargetKind,
     Verdict,
     WarningKind,
-    warning_kind,
+    shown_kind,
 )
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import Counts, CycleStatus, PipelineError
@@ -92,11 +92,9 @@ def compute_counts(results: Sequence[CheckResult]) -> Counts:
         total=len(rows),
         corretto=tally[Verdict.CORRETTO],
         warning=tally[Verdict.WARNING],
-        warning_da_guardare=sum(
-            1 for item in rows if warning_kind(item.reason) is WarningKind.DA_GUARDARE
-        ),
+        warning_da_guardare=sum(1 for item in rows if shown_kind(item) is WarningKind.DA_GUARDARE),
         warning_non_controllabili=sum(
-            1 for item in rows if warning_kind(item.reason) is WarningKind.NON_CONTROLLABILE
+            1 for item in rows if shown_kind(item) is WarningKind.NON_CONTROLLABILE
         ),
         errato=wrong,
         non_applicabile=tally[Verdict.NON_APPLICABILE],

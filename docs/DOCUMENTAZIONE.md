@@ -491,6 +491,11 @@ Le parole si riconoscono senza maiuscole, trattini e punto finale; le condition 
   `DR_NON_VERIFICATA`, `BUDGET_ESAURITO`, `ERRORE_TECNICO`: di solito manca un documento;
 - **`[da guardare]`**: tutti gli altri, un dubbio vero per una persona.
 
+Due eccezioni (`shown_kind`, in `domain/check.py`): il fuori tema non accettato (MG99) e la fonte
+EJ200 a un carattere da un codice del catalogo (MG91) hanno un motivo «non controllabile» ma si
+mostrano `[da guardare]`. `shown_kind` vale per tutto quello che si legge: testo del frontend,
+conteggi del ciclo (`warning_da_guardare`, `warning_non_controllabili`), report e `prova-ej200`.
+
 ---
 
 ## 8. Stato, conteggi, report

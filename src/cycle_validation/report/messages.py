@@ -14,6 +14,7 @@ from cycle_validation.domain.check import (
     CheckName,
     CheckResult,
     Reason,
+    out_of_scope_refused,
 )
 
 # Il frontend mostra l'a capo come uno spazio e nel CSV lo mette su più righe (prova del
@@ -81,13 +82,6 @@ OUT_OF_SCOPE_HEADLINE = (
     "Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: "
     "da guardare."
 )
-
-
-def out_of_scope_refused(result: CheckResult) -> bool:
-    """Il WARNING di MG45: il modello ha detto «fuori tema» ma la descrizione ha una regola."""
-    return result.reason is Reason.EVIDENZA_NON_TROVATA and result.rationale.startswith(
-        OUT_OF_SCOPE_REFUSED
-    )
 
 
 _MODEL_SAID = re.compile(r"\s*\(Il modello aveva detto:.*$", re.DOTALL)

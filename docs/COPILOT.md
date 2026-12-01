@@ -92,7 +92,7 @@ La campagna di MG101 e MG102 è finita (30-11, 4,23 $): MG102 (`dettagli_e_valor
 base. Stessi errori (43 su 45 e 31 su 31), 0 falsi errori, 0 falsi OK, meno WARNING (2,2
 contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
 
-Fatti (1-12 mattina): classifica dei manuali (MG61), Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
+Fatti (1-12 mattina): `prova-ej200` (MG91 vista), classifica dei manuali (MG61), Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
@@ -104,19 +104,7 @@ Fatti (1-12 mattina): classifica dei manuali (MG61), Aggiornare (tutti i test pa
    - **Deve uscire:** una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con
      righe `LIMITE_CONTRO_CITAZIONE` («La descrizione dice … la riga del manuale citata dice …»).
    - **Mandami:** la foto delle due tabelle.
-2. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
-   nel catalogo c'è un codice a un carattere di distanza, l'esito lo dice.
-
-   ```powershell
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
-   ```
-
-   - **Deve uscire:** 3 righe `<impronta>: ...`, **0 errati**; sulla stampa da 26 operazioni
-     una riga `WARNING da guardare · source · FONTE_ASSENTE · codice simile: ...` (EF e RN). Il
-     codice simile non esce a schermo: si vede solo dal frontend su AWS.
-   - **Mandami:** la foto dello schermo.
-3. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
    verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
