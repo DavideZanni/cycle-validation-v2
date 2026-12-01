@@ -90,18 +90,27 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 Fatti oggi: `prova-ej200` (MG91 vista), classifica dei manuali (MG61), campagna di MG93 (0
 falsi errori), MG103 nella base, pulizia del codice (MG104), revisione del codice, EJ200 dal
-frontend in locale (MG88, da provare); Aggiornare e Salvare (push riuscito, 16:06); le due righe
-EJ200 in `launch.json`.
+frontend in locale (MG88); Aggiornare e Salvare (push riuscito, 16:06); le due righe EJ200 in
+`launch.json`. Sera: dal frontend 5 validazioni EJ200 e 2 civili, tutte `200 OK`, nessun errore
+nel log.
 
-1. **Riavviare «CV v2»** (Run and Debug: ferma e avvia di nuovo), così legge le righe nuove di
-   `launch.json`.
-   - **Deve uscire:** nel terminale della v2 `Application startup complete.` e nessun errore.
+1. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
+   corso, nel terminale (0 $):
+
+   ```powershell
+   $d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti: " + @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count
+   ```
+
+   - **Deve uscire:** `file EJ200 rimasti: 0`.
+   - **Mandami:** la foto della riga.
 2. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
    Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
    limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6
    030) è MG102: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
-   - **Mandami:** le foto dei risultati.
+   - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
+     conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole. I log del terminale non
+     bastano: dicono solo che la v2 ha risposto.
 
 Con i risultati sistemiamo i cancelli di `V1_CONTRO_V2.md` e si va in QA.
 

@@ -39,7 +39,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | ❌ | `prova-ej200`: stampe validate | tutte | 3 su 3 validate (conoscenza QA, 47 documenti; 1-12): 15 corretti, 0 errati, 3 da guardare, 18 non controllabili, 0,028 $; la stampa da 26 operazioni non controllata (le sue 3 fonti mancano; 2 sono a un carattere da un codice del catalogo, MG91: «codice simile»). L'elenco degli errori non si può chiedere: la misura sono le copie cieche (sotto) e MG93 (1-12: i civili con l'inglese tolto, 22 su 45 e 15 su 31 stabili, 0 falsi errori, 5 falsi OK veri a prova sul piccolo) |
 | 🔶 | `prova-ej200`: copie cieche EJ200 (MG92) | 0 sfuggite su almeno 30 copie | 7 copie: 6 ERRATO, 1 da guardare, **0 sfuggite**, 0,015 $. Servono più stampe |
 | ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì |
-| ⬜ | EJ200 dal frontend in locale (MG88): testi cancellati dopo la validazione | sempre | sì nei test; da provare sul PC |
+| ⬜ | EJ200 dal frontend in locale (MG88): testi cancellati dopo la validazione | sempre | sì nei test; sul PC 5 validazioni dal frontend riuscite (1-12), cartella da controllare |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
 | ✅ | EJ200 rotta non ferma MOS e DR (MG44) | sì | sì (test) |
 

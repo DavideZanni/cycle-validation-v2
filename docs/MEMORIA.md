@@ -19,7 +19,7 @@ di scrivere OK.
 
 | | MOS | DR | EJ200 |
 |---|---|---|---|
-| Provata su | 14 stampe note + i cicli veri del grande + copie cieche | negli stessi insiemi | 3 stampe finte con `prova-ej200`; dal frontend in locale da provare (MG88) |
+| Provata su | 14 stampe note + i cicli veri del grande + copie cieche | negli stessi insiemi | 3 stampe finte con `prova-ej200`; dal frontend in locale (MG88): 5 validazioni riuscite il 1-12 |
 | Errori trovati | 43 su 45 stabili (piccolo), 31 su 31 (grande) | inclusi | copie cieche 6 su 7, 0 sfuggite; nessun elenco degli errori (MG90 scartata) |
 | Falsi errori | 0 | 0 | 0 (su poche operazioni) |
 | Costo, tempo a ciclo | 0,007-0,011 $, 10-14 s | uguale | 0,012 $, 16-22 s |
@@ -51,8 +51,8 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 **Da fare, in ordine** (COPILOT «Adesso»; dettagli in MIGLIORIE.md):
 
 1. ✅ Aggiornare dopo la pulizia (MG104) e MG88, Salvare (push riuscito, 1-12 16:06), righe EJ200
-   in `launch.json`;
-2. prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4, con le due righe di
+   in `launch.json`; ✅ EJ200 dal frontend risponde (1-12 sera: 5 EJ200 e 2 civili, tutte `200 OK`);
+2. controllare che non restino testi EJ200 sul PC (COPILOT 1); prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4, con le due righe di
    `launch.json` per EJ200; si vedono anche MG99 e MG102);
 3. sistemare i cancelli e andare in QA: pull request verso `develop`, prova dal frontend QA
    (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima: i cancelli di
