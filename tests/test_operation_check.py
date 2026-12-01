@@ -24,16 +24,8 @@ from cycle_validation.domain.check import Reason, Verdict
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.services.machines import StaticMachineRegistry
 
-# le prove partono dalla v2 «nuda»: le parti di `finale` (nella base dal 27-11 sera) si
-# accendono nei test che le provano
-PLAIN = {
-    "language_batch_size": 0,  # le lingue insieme (MG55, base dal 28-11) hanno i loro test
-    "compare_languages": False,
-    "compare_languages_strict": False,
-    "inspection_source": False,
-    "out_of_scope": False,
-}
-SETTINGS = AgentSettings(retry_backoff_s=0, **PLAIN)
+# le lingue di più operazioni in una sessione (MG55) hanno i loro test
+SETTINGS = AgentSettings(retry_backoff_s=0, language_batch_size=0)
 QUOTE_OK = {"file": "MAN-DEMO-72.md", "line": 7, "quote": "Pulire il supporto con solvente tipo A."}
 
 
@@ -172,26 +164,24 @@ def test_check_operations_end_to_end_with_scripted_session() -> None:
     session = ScriptedSession(
         lambda r, a: answer("coerente" if "-000-" in r.session_id else "contraddetto", [QUOTE_OK])
     )
-    # Con il salto del task mancante spento, l'operazione 3 non risolve il suo task code e
-    # ripiega sul task della fonte collegata.
-    settings = SETTINGS.model_copy(update={"skip_missing_task": False})
-    results, errors = asyncio.run(check_operations(ctx(operations), session, settings, "s"))
+    results, errors = asyncio.run(check_operations(ctx(operations), session, SETTINGS, "s"))
     assert errors == []
     assert [r.target.index for r in results] == [0, 1, 2, 3]
+    # l'operazione 3 cita un task che il manuale non ha: WARNING subito, senza modello (B6)
     assert [r.reason for r in results] == [
         Reason.VERIFICATO,
         Reason.CONTRADDIZIONE,
         Reason.CAMPO_ASSENTE,
-        Reason.CONTRADDIZIONE,
+        Reason.FONTE_ASSENTE,
     ]
-    assert len(session.planned) == 3
-    assert len(session.requests) == 3 + 2 * SETTINGS.confirm_contradiction
+    assert len(session.planned) == 2
+    assert len(session.requests) == 2 + SETTINGS.confirm_contradiction
 
 
 def test_schema_is_closed_and_prompt_loads(repo_root: Path) -> None:
     schema = judgement_schema()
     assert schema["additionalProperties"] is False
-    assert set(schema["required"]) == {"judgement", "rationale", "citations"}
+    assert set(schema["required"]) == {"judgement", "rationale", "citations", "unchecked"}
     text = load_prompt(repo_root / "prompts", "operation_check.md")
     assert "coerente" in text
     assert prompt_version(text) == prompt_version(text) != prompt_version(text + "x")
@@ -272,26 +262,6 @@ def test_the_session_is_still_planned_when_the_extra_facts_are_unavailable() -> 
     assert "Pulire il supporto" in jobs[0].request.prompt
 
 
-def test_the_model_is_told_when_the_cited_task_does_not_exist() -> None:
-    # MIGLIORIE A2: il task citato non c'è, il testo è quello delle fonti del ciclo. Detto
-    # esplicitamente, il modello non scambia la differenza di codice per un dubbio sul testo.
-    missing = op(codes=["72-00-01-999-009"])
-    settings = AgentSettings(retry_backoff_s=0, missing_task_note=True, skip_missing_task=False)
-    request = job_for(missing, settings).request
-    assert "72-00-01-999-009" in request.prompt
-    assert "non sono nel manuale" in request.prompt
-    assert "fonti del ciclo" in request.prompt
-
-
-def test_the_missing_task_note_is_off_by_default_and_absent_when_the_task_exists() -> None:
-    judged = AgentSettings(retry_backoff_s=0, skip_missing_task=False)
-    assert (
-        "non sono nel manuale" not in job_for(op(codes=["72-00-01-999-009"]), judged).request.prompt
-    )
-    settings = AgentSettings(retry_backoff_s=0, missing_task_note=True, skip_missing_task=False)
-    assert "non sono nel manuale" not in job_for(op(), settings).request.prompt
-
-
 def test_a_stuck_session_gives_a_technical_warning_not_a_wait() -> None:
     class Stuck:
         async def run(self, request: Any) -> Any:
@@ -304,25 +274,14 @@ def test_a_stuck_session_gives_a_technical_warning_not_a_wait() -> None:
 
 
 def test_a_missing_task_can_skip_the_model_with_a_direct_warning() -> None:
-    # MIGLIORIE B6 (A2 strada 2): niente sessione, WARNING che dice quale task manca
-    settings = AgentSettings(retry_backoff_s=0, skip_missing_task=True)
+    # MIGLIORIE B6: niente sessione, WARNING che dice quale task manca
     jobs, immediate = plan_operation_checks(
-        ctx([op(codes=["72-00-01-999-009"]), op()]), settings, "s"
+        ctx([op(codes=["72-00-01-999-009"]), op()]), SETTINGS, "s"
     )
     assert [job.index for job in jobs] == [1]
     assert [r.reason for r in immediate] == [Reason.FONTE_ASSENTE]
     assert immediate[0].verdict is Verdict.WARNING
     assert "72-00-01-999-009" in immediate[0].rationale
-
-
-def test_a_missing_task_skips_the_model_by_default() -> None:
-    assert AgentSettings().skip_missing_task is True
-
-
-def test_the_model_can_still_judge_a_missing_task_when_asked() -> None:
-    settings = AgentSettings(retry_backoff_s=0, skip_missing_task=False)
-    jobs, immediate = plan_operation_checks(ctx([op(codes=["72-00-01-999-009"])]), settings, "s")
-    assert len(jobs) == 1 and immediate == []
 
 
 def _kb_with_sheet(treatment: str) -> Any:
@@ -438,64 +397,44 @@ def test_numbers_that_differ_between_the_two_languages_are_errato_without_a_sess
     assert "38 → 58" in immediate[0].rationale
 
 
-def test_the_two_languages_are_judged_separately_and_it_can_be_switched_off() -> None:
-    """`lingue_separate` (24-11), nella base dal 26-11: una lingua giusta non deve coprire
-    l'altra."""
-    bilingual = op("NON USARE SPAZZOLE / DO NOT USE BRUSHES")
-    off = AgentSettings(retry_backoff_s=0, separate_languages=False)
-    assert "Parte in italiano" not in job_for(bilingual, off).request.prompt
-    separate = job_for(bilingual, AgentSettings(retry_backoff_s=0))  # acceso di default
-    prompt = separate.request.prompt
+def test_the_two_languages_are_judged_separately() -> None:
+    """Una lingua giusta non deve coprire l'altra."""
+    prompt = job_for(op("NON USARE SPAZZOLE / DO NOT USE BRUSHES")).request.prompt
     assert "Parte in italiano: NON USARE SPAZZOLE" in prompt
     assert "Parte in inglese: DO NOT USE BRUSHES" in prompt
     assert "ognuna delle due parti, separatamente" in prompt
     # una descrizione in una lingua sola resta com'è
-    single = job_for(op(), AgentSettings(retry_backoff_s=0, separate_languages=True))
-    assert "Parte in italiano" not in single.request.prompt
+    assert "Parte in italiano" not in job_for(op()).request.prompt
 
 
-def test_the_elements_are_checked_one_by_one_and_it_can_be_switched_off() -> None:
-    """`elementi_uno_per_uno` (24-11), nella base dal 26-11."""
-    off = AgentSettings(retry_backoff_s=0, itemized_check=False)
-    assert "scomponi la descrizione" not in job_for(op(), off).request.prompt
-    itemized = job_for(op(), AgentSettings(retry_backoff_s=0)).request.prompt  # di default
-    assert "scomponi la descrizione nei suoi elementi tecnici" in itemized
+def test_the_elements_are_checked_one_by_one() -> None:
+    assert "scomponi la descrizione nei suoi elementi tecnici" in job_for(op()).request.prompt
 
 
-def test_the_general_definitions_note_is_only_in_its_variant() -> None:
-    """`definizioni_generali` (26-11): «4 volte» del ciclo contro «3 volte» dell'SPM."""
-    base = job_for(op(), AgentSettings(retry_backoff_s=0)).request.prompt
-    assert "definizioni generali" not in base
-    on = AgentSettings(retry_backoff_s=0, general_definitions_note=True)
-    prompt = job_for(op(), on).request.prompt
-    assert "**definizioni generali**" in prompt
-    assert "rispondi `non_verificabile`" in prompt
+# --- seconda ricerca di un «fuori tema» non accettato (MG45) ---
+
+RULE = "NON PULIRE IL SUPPORTO CON SOLVENTE"  # un divieto: «fuori tema» non vale
 
 
 def _second_search(second: str) -> ScriptedSession:
-    """Prima verifica: non verificabile; seconda ricerca (sessione `-ricerca`): `second`."""
+    """Prima verifica: fuori tema; seconda ricerca (sessione `-ricerca`): `second`."""
     return ScriptedSession(
         lambda r, a: (
-            answer(second, [QUOTE_OK])
-            if "-ricerca" in r.session_id
-            else answer("non_verificabile", [])
+            answer(second, [QUOTE_OK]) if "-ricerca" in r.session_id else answer("fuori_tema", [])
         )
     )
 
 
-SEARCH = SETTINGS.model_copy(update={"search_when_unverifiable": True})
-
-
-def test_without_the_second_search_a_not_verifiable_stays_a_warning() -> None:
-    session = _second_search("coerente")
-    results, _ = asyncio.run(check_operations(ctx([op()]), session, SETTINGS, "s"))
+def test_a_not_verifiable_does_not_search_again() -> None:
+    session = ScriptedSession(lambda r, a: answer("non_verificabile", []))
+    results, _ = asyncio.run(check_operations(ctx([op(RULE)]), session, SETTINGS, "s"))
     assert results[0].reason is Reason.EVIDENZA_NON_TROVATA
     assert len(session.requests) == 1
 
 
 def test_the_second_search_looks_in_the_whole_cited_documents_with_tools() -> None:
     session = _second_search("coerente")
-    results, errors = asyncio.run(check_operations(ctx([op()]), session, SEARCH, "s"))
+    results, errors = asyncio.run(check_operations(ctx([op(RULE)]), session, SETTINGS, "s"))
     assert errors == []
     assert results[0].reason is Reason.VERIFICATO
     first, second = session.requests
@@ -509,14 +448,14 @@ def test_the_second_search_looks_in_the_whole_cited_documents_with_tools() -> No
 
 def test_a_second_search_that_finds_nothing_keeps_the_first_warning() -> None:
     session = _second_search("non_verificabile")
-    results, _ = asyncio.run(check_operations(ctx([op()]), session, SEARCH, "s"))
+    results, _ = asyncio.run(check_operations(ctx([op(RULE)]), session, SETTINGS, "s"))
     assert results[0].reason is Reason.EVIDENZA_NON_TROVATA
     assert results[0].usage.sessions == 2 * ONE_CALL.sessions
 
 
 def test_a_contradiction_from_the_second_search_is_confirmed_on_the_same_documents() -> None:
     session = _second_search("contraddetto")
-    results, _ = asyncio.run(check_operations(ctx([op()]), session, SEARCH, "s"))
+    results, _ = asyncio.run(check_operations(ctx([op(RULE)]), session, SETTINGS, "s"))
     assert results[0].reason is Reason.CONTRADDIZIONE
     assert [r.session_id for r in session.requests] == [
         "op-000-0010",
@@ -526,18 +465,20 @@ def test_a_contradiction_from_the_second_search_is_confirmed_on_the_same_documen
     ]
 
 
-# --- confronto tra le due lingue (`agent.compare_languages`, variante `lingue_tra_loro`) ---
+# --- confronto tra le due lingue: solo negazioni e limiti al contrario ---
 
-LANG_ON = SETTINGS.model_copy(update={"compare_languages": True})  # versione larga
 BILINGUAL = "NON RACCORDARE IL BORDO / BLEND THE EDGE"
 
 
-def _languages(verdict: str, italian: str = "NON RACCORDARE", english: str = "BLEND") -> dict:
+def _languages(
+    verdict: str, italian: str = "NON RACCORDARE", english: str = "BLEND", kind: str = "negazione"
+) -> dict:
     return {
         "languages": verdict,
         "rationale": "la negazione c'è solo in italiano",
         "italian_quote": italian,
         "english_quote": english,
+        "kind": kind,
     }
 
 
@@ -550,18 +491,11 @@ def _script(languages: Any, manual: str = "coerente") -> ScriptedSession:
     return ScriptedSession(reply)
 
 
-def test_the_languages_are_not_compared_by_default() -> None:
-    session = _script(_languages("diverse"))
-    results, _ = asyncio.run(check_operations(ctx([op(BILINGUAL)]), session, SETTINGS, "s"))
-    assert results[0].reason is Reason.VERIFICATO
-    assert not any("-lingue" in r.session_id for r in session.requests)
-
-
 def test_two_languages_that_say_different_things_are_errato_after_confirmation() -> None:
     session = _script(_languages("diverse"))
     stats: dict[str, int] = {}
     results, errors = asyncio.run(
-        check_operations(ctx([op(BILINGUAL)]), session, LANG_ON, "s", stats)
+        check_operations(ctx([op(BILINGUAL)]), session, SETTINGS, "s", stats)
     )
     result = results[0]
     assert (result.verdict, result.reason) == (Verdict.ERRATO, Reason.INCOERENZA_LINGUE)
@@ -580,7 +514,7 @@ def test_two_languages_that_say_different_things_are_errato_after_confirmation()
 def test_the_languages_check_needs_quotes_found_in_their_own_language() -> None:
     for wrong in (_languages("diverse", "BLEND", "NON RACCORDARE"), _languages("diverse", "", "")):
         session = _script(wrong)
-        results, _ = asyncio.run(check_operations(ctx([op(BILINGUAL)]), session, LANG_ON, "s"))
+        results, _ = asyncio.run(check_operations(ctx([op(BILINGUAL)]), session, SETTINGS, "s"))
         assert results[0].reason is Reason.VERIFICATO
         # la sessione delle lingue si paga anche quando non cambia l'esito
         assert results[0].usage.sessions == 2 * ONE_CALL.sessions
@@ -589,27 +523,25 @@ def test_the_languages_check_needs_quotes_found_in_their_own_language() -> None:
 def test_a_languages_difference_not_confirmed_leaves_the_manual_verdict() -> None:
     def flip(request: SessionRequest) -> dict[str, Any]:
         same = "-conferma-2" in request.session_id
-        return _languages("uguali", "", "") if same else _languages("diverse")
+        return _languages("uguali", "", "", "nessuna") if same else _languages("diverse")
 
-    results, _ = asyncio.run(check_operations(ctx([op(BILINGUAL)]), _script(flip), LANG_ON, "s"))
+    results, _ = asyncio.run(check_operations(ctx([op(BILINGUAL)]), _script(flip), SETTINGS, "s"))
     assert results[0].reason is Reason.VERIFICATO
     assert results[0].usage.sessions == 4 * ONE_CALL.sessions
 
 
 def test_the_languages_are_compared_also_where_the_manual_is_missing() -> None:
-    # il task citato non è nel manuale: senza il confronto tra le lingue resta FONTE_ASSENTE
+    # il task citato non è nel manuale: senza il confronto tra le lingue sarebbe FONTE_ASSENTE
     operation = op(BILINGUAL, codes=["72-00-01-110-999"])
     session = _script(_languages("diverse"))
-    results, _ = asyncio.run(check_operations(ctx([operation]), session, LANG_ON, "s"))
+    results, _ = asyncio.run(check_operations(ctx([operation]), session, SETTINGS, "s"))
     assert results[0].reason is Reason.INCOERENZA_LINGUE
-    off, _ = asyncio.run(check_operations(ctx([operation]), _script({}), SETTINGS, "s"))
-    assert off[0].reason is Reason.FONTE_ASSENTE
 
 
 def test_no_languages_session_for_one_language_or_numbers_already_different() -> None:
     operations = [op("PULIRE IL PEZZO"), op("SPESSORE 13 MICRON / THICKNESS 18 MICRON")]
     session = _script(_languages("diverse"))
-    results, _ = asyncio.run(check_operations(ctx(operations), session, LANG_ON, "s"))
+    results, _ = asyncio.run(check_operations(ctx(operations), session, SETTINGS, "s"))
     assert not any("-lingue" in r.session_id for r in session.requests)
     assert results[1].reason is Reason.INCOERENZA_LINGUE
 
@@ -626,37 +558,30 @@ def test_the_languages_prompt_has_both_texts_and_a_closed_schema() -> None:
     assert set(schema["required"]) == set(schema["properties"])
 
 
-# --- versione stretta (`agent.compare_languages_strict`, variante `lingue_stretta`, I15) ---
-
-STRICT_ON = LANG_ON.model_copy(update={"compare_languages_strict": True})
-
-
-def test_the_strict_languages_check_keeps_a_negation_found_by_the_code() -> None:
-    reply = {**_languages("diverse"), "kind": "negazione"}
-    results, _ = asyncio.run(check_operations(ctx([op(BILINGUAL)]), _script(reply), STRICT_ON, "s"))
+def test_the_languages_check_keeps_a_negation_found_by_the_code() -> None:
+    results, _ = asyncio.run(
+        check_operations(ctx([op(BILINGUAL)]), _script(_languages("diverse")), SETTINGS, "s")
+    )
     assert results[0].reason is Reason.INCOERENZA_LINGUE
 
 
-def test_the_strict_languages_check_drops_a_free_translation() -> None:
-    """Campagna del 26-27-11: titoli e frasi tradotti liberamente diventavano ERRATO."""
+def test_the_languages_check_drops_a_free_translation() -> None:
+    """Titoli e frasi tradotti liberamente non sono un errore."""
     text = "PRESA IN CARICO DA PERIZIA / HANDLING OF THE PART TO THE REPAIR AREA"
     for kind in ("negazione", "limite", "nessuna"):
-        reply = {
-            **_languages("diverse", "DA PERIZIA", "TO THE REPAIR AREA"),
-            "kind": kind,
-        }
-        results, _ = asyncio.run(check_operations(ctx([op(text)]), _script(reply), STRICT_ON, "s"))
+        reply = _languages("diverse", "DA PERIZIA", "TO THE REPAIR AREA", kind)
+        results, _ = asyncio.run(check_operations(ctx([op(text)]), _script(reply), SETTINGS, "s"))
         assert results[0].reason is Reason.VERIFICATO, kind
 
 
-def test_the_strict_prompt_asks_only_negations_and_limits() -> None:
+def test_the_languages_prompt_asks_only_negations_and_limits() -> None:
     from cycle_validation.agent.prompt import languages_schema
 
-    session = _script({**_languages("uguali", "", ""), "kind": "nessuna"})
-    asyncio.run(check_operations(ctx([op(BILINGUAL)]), session, STRICT_ON, "s"))
+    session = _script(_languages("uguali", "", "", "nessuna"))
+    asyncio.run(check_operations(ctx([op(BILINGUAL)]), session, SETTINGS, "s"))
     request = next(r for r in session.requests if r.session_id.endswith("-lingue"))
     assert "`negazione`" in request.prompt and "`limite`" in request.prompt
-    assert request.output_schema == languages_schema(strict=True)
+    assert request.output_schema == languages_schema()
     assert request.output_schema["properties"]["kind"]["enum"] == [
         "negazione",
         "limite",
@@ -701,29 +626,19 @@ def _dr_ctx(tmp_path: Path) -> CheckContext:
     )
 
 
-def test_the_dr_procedure_goes_with_the_found_tasks_in_the_base(tmp_path: Path) -> None:
-    # nella base dal 27-11 (`procedura_dr`); spenta, solo i task trovati
-    context = _dr_ctx(tmp_path)
-    off = SETTINGS.model_copy(update={"dr_procedure_always": False})
-    jobs, _ = plan_operation_checks(context, off, "s")
-    assert [item.document.key for item in jobs[0].locations] == ["MAN-DEMO-72"]
-    assert "**D.R.**" not in jobs[0].request.prompt
-    on = AgentSettings(retry_backoff_s=0)
-    assert on.dr_procedure_always
-    jobs, _ = plan_operation_checks(context, on, "s")
+def test_the_dr_procedure_goes_with_the_found_tasks(tmp_path: Path) -> None:
+    jobs, _ = plan_operation_checks(_dr_ctx(tmp_path), SETTINGS, "s")
     assert [item.document.key for item in jobs[0].locations] == ["MAN-DEMO-72", "DR_PROC_77"]
     assert "DEROGA DI PROVA" in jobs[0].request.prompt
     assert "vale più del manuale" in jobs[0].request.prompt
 
 
-def test_without_a_dr_procedure_the_variant_changes_nothing() -> None:
-    on = SETTINGS.model_copy(update={"dr_procedure_always": True})
-    off_jobs, _ = plan_operation_checks(ctx([op()]), SETTINGS, "s")
-    on_jobs, _ = plan_operation_checks(ctx([op()]), on, "s")
-    assert on_jobs[0].request.prompt == off_jobs[0].request.prompt
+def test_without_a_dr_procedure_the_prompt_has_no_dr_note() -> None:
+    jobs, _ = plan_operation_checks(ctx([op()]), SETTINGS, "s")
+    assert "**D.R.**" not in jobs[0].request.prompt
 
 
-# --- sezione d'ispezione del manuale del motore (`agent.inspection_source`, I8) ---
+# --- sezione d'ispezione del manuale del motore (I8) ---
 
 
 def _inspection_ctx(tmp_path: Path, description: str) -> CheckContext:
@@ -759,25 +674,20 @@ def _inspection_ctx(tmp_path: Path, description: str) -> CheckContext:
 
 
 def test_an_inspection_gets_the_engine_manual_inspection_section(tmp_path: Path) -> None:
-    on = SETTINGS.model_copy(update={"inspection_source": True})
     context = _inspection_ctx(tmp_path, "ISPEZIONE FPI: INDICAZIONE LINEARE OLTRE 4 VOLTE")
-    jobs, _ = plan_operation_checks(context, on, "s")
+    jobs, _ = plan_operation_checks(context, SETTINGS, "s")
     tasks = [item.task for item in jobs[0].locations]
     assert tasks == ["70-21-00-110-030", "72-00-01 INSPECTION 001"]
     assert "sezione d'ispezione del manuale del motore" in jobs[0].request.prompt
     assert "oltre 4 volte" in jobs[0].request.prompt  # il testo arriva al modello
-    # spenta (la base), solo il task SPM
-    off, _ = plan_operation_checks(context, SETTINGS, "s")
-    assert [item.task for item in off[0].locations] == ["70-21-00-110-030"]
-    assert "sezione d'ispezione" not in off[0].request.prompt
 
 
-def test_an_operation_that_is_not_an_inspection_is_unchanged(tmp_path: Path) -> None:
-    on = SETTINGS.model_copy(update={"inspection_source": True})
-    context = _inspection_ctx(tmp_path, "PULIRE IL PEZZO")
-    with_flag, _ = plan_operation_checks(context, on, "s")
-    without, _ = plan_operation_checks(context, SETTINGS, "s")
-    assert with_flag[0].request.prompt == without[0].request.prompt
+def test_an_operation_that_is_not_an_inspection_gets_no_inspection_section(
+    tmp_path: Path,
+) -> None:
+    jobs, _ = plan_operation_checks(_inspection_ctx(tmp_path, "PULIRE IL PEZZO"), SETTINGS, "s")
+    assert [item.task for item in jobs[0].locations] == ["70-21-00-110-030"]
+    assert "sezione d'ispezione" not in jobs[0].request.prompt
 
 
 def test_an_inspection_gets_the_engine_inspection_task_cited_with_its_full_code(
@@ -818,58 +728,39 @@ def test_an_inspection_gets_the_engine_inspection_task_cited_with_its_full_code(
         operations=[blending, fpi],
     )
     context = CheckContext(cycle, kb, StaticMachineRegistry([]), profile("mos"))
-    on = SETTINGS.model_copy(update={"inspection_source": True})
-    jobs, _ = plan_operation_checks(context, on, "s")
+    jobs, _ = plan_operation_checks(context, SETTINGS, "s")
     job = next(job for job in jobs if "FPI" in job.request.prompt)
     assert [item.document.key for item in job.locations] == ["SPM_DEMO", "MOTORE_DEMO"]
     assert "oltre 4 volte" in job.request.prompt
     assert "sezione d'ispezione del manuale del motore" in job.request.prompt
-    off, _ = plan_operation_checks(context, SETTINGS, "s")
-    off_job = next(job for job in off if "FPI" in job.request.prompt)
-    assert [item.document.key for item in off_job.locations] == ["SPM_DEMO"]
 
 
-# --- «fuori tema» (`agent.out_of_scope`, I16) ---
+# --- «fuori tema» (I16) ---
 
 
-def test_out_of_scope_is_not_applicable_only_with_the_setting() -> None:
-    def outcome(output: dict[str, Any]) -> SessionOutcome:
-        return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
+def _outcome(output: dict[str, Any]) -> SessionOutcome:
+    return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
 
-    on = SETTINGS.model_copy(update={"out_of_scope": True})
-    job = job_for(op("PRESA IN CARICO DA PERIZIA"), on)
+
+def test_out_of_scope_is_not_applicable() -> None:
+    job = job_for(op("PRESA IN CARICO DA PERIZIA"))
     assert "`fuori_tema`" in job.request.prompt
-    assert "fuori_tema" in judgement_schema(True)["properties"]["judgement"]["enum"]
-    assert "fuori_tema" not in judgement_schema()["properties"]["judgement"]["enum"]
-    off = job_for(op("PRESA IN CARICO DA PERIZIA"))
-    assert "fuori_tema" not in off.request.prompt
+    assert "fuori_tema" in judgement_schema()["properties"]["judgement"]["enum"]
     output = answer("fuori_tema", [], "il testo parla solo della raccordatura")
-    result, _ = decide_operation(job, outcome(output), on)
+    result, _ = decide_operation(job, _outcome(output), SETTINGS)
     assert (result.reason, result.verdict) == (Reason.FUORI_TEMA, Verdict.NON_APPLICABILE)
     assert "raccordatura" in result.rationale
-    # senza l'impostazione, un `fuori_tema` vale come «non verificabile» (WARNING)
-    result, _ = decide_operation(off, outcome(output), SETTINGS)
-    assert (result.reason, result.verdict) == (Reason.EVIDENZA_NON_TROVATA, Verdict.WARNING)
 
 
 def test_out_of_scope_is_refused_when_the_description_has_a_rule() -> None:
-    """MG45 (27-11 notte): con un divieto o un limite nella descrizione, «fuori tema» non vale."""
-
-    def outcome(output: dict[str, Any]) -> SessionOutcome:
-        return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
-
-    on = SETTINGS.model_copy(update={"out_of_scope": True, "prudent_out_of_scope": True})
+    """MG45: con un divieto o un limite nella descrizione, «fuori tema» non vale."""
     output = answer("fuori_tema", [], "il testo non parla di questa operazione")
-    job = job_for(op("LA RACCORDATURA È PERMESSA / BLENDING IS NOT PERMITTED"), on)
-    result, _ = decide_operation(job, outcome(output), on)
+    job = job_for(op("LA RACCORDATURA È PERMESSA / BLENDING IS NOT PERMITTED"))
+    result, _ = decide_operation(job, _outcome(output), SETTINGS)
     assert (result.reason, result.verdict) == (Reason.EVIDENZA_NON_TROVATA, Verdict.WARNING)
     assert "limite o un divieto" in result.rationale
-    job = job_for(op("PRESA IN CARICO DA PERIZIA"), on)
-    result, _ = decide_operation(job, outcome(output), on)
-    assert result.reason is Reason.FUORI_TEMA
-    off = on.model_copy(update={"prudent_out_of_scope": False})
-    job = job_for(op("LA RACCORDATURA È PERMESSA / BLENDING IS NOT PERMITTED"), off)
-    result, _ = decide_operation(job, outcome(output), off)
+    job = job_for(op("PRESA IN CARICO DA PERIZIA"))
+    result, _ = decide_operation(job, _outcome(output), SETTINGS)
     assert result.reason is Reason.FUORI_TEMA
 
 
@@ -877,11 +768,6 @@ def test_a_precaution_does_not_refuse_out_of_scope() -> None:
     """MG100 (30-11): il «non» di una precauzione («non danneggiare») o di una frase che dice
     cosa proteggere («aree che non devono essere verniciate») non è un divieto sulla
     lavorazione: «fuori tema» vale e l'operazione è N/A. Un divieto vero resta WARNING."""
-
-    def outcome(output: dict[str, Any]) -> SessionOutcome:
-        return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
-
-    on = SETTINGS.model_copy(update={"out_of_scope": True, "prudent_out_of_scope": True})
     output = answer("fuori_tema", [], "il testo parla dell'applicazione del lubrificante")
     precautions = [
         "PROTEGGERE LE AREE DELLA PALA CHE NON DEVONO ESSERE VERNICIATE. / MASK THE AREAS OF "
@@ -890,7 +776,7 @@ def test_a_precaution_does_not_refuse_out_of_scope() -> None:
         "OF THE DOCUMENTATION. NOTE: PAY ATTENTION IN ORDER TO NOT DAMAGE THE BLADE.",
     ]
     for text in precautions:
-        result, _ = decide_operation(job_for(op(text), on), outcome(output), on)
+        result, _ = decide_operation(job_for(op(text)), _outcome(output), SETTINGS)
         assert result.reason is Reason.FUORI_TEMA, text
     rules = [
         "PROTEGGERE LA ZONA. NON RACCORDARE IL BORDO. / MASK THE AREA. DO NOT BLEND THE EDGE.",
@@ -898,30 +784,14 @@ def test_a_precaution_does_not_refuse_out_of_scope() -> None:
         "DEPTH 0.5 MM",
     ]
     for text in rules:
-        result, _ = decide_operation(job_for(op(text), on), outcome(output), on)
+        result, _ = decide_operation(job_for(op(text)), _outcome(output), SETTINGS)
         assert result.reason is Reason.EVIDENZA_NON_TROVATA, text
 
 
-def test_at_least_against_more_than_is_not_a_contradiction_only_with_the_setting() -> None:
-    """Regola dell'utente (27-11 sera, P12): «almeno N» contro «più di N» non è un errore."""
-    off = SETTINGS.model_copy(update={"boundary_limits_note": False})
+def test_at_least_against_more_than_is_not_a_contradiction() -> None:
+    """Regola dell'utente (P12): «almeno N» contro «più di N» non è un errore."""
     text = "ALMENO 4 VOLTE LA LARGHEZZA / MORE THAN 4 TIMES THE WIDTH"
-    assert "«almeno N»" in job_for(op(text)).request.prompt  # nella base dal 27-11 notte
-    assert "«almeno N»" not in job_for(op(text), off).request.prompt
-
-
-def test_shared_reference_goes_before_the_question_in_its_own_block() -> None:
-    """MG59: con `shared_reference_first` il testo del manuale non è nel prompt ma in
-    `shared_context`; il prompt dice dove trovarlo. Spento: tutto come prima."""
-    plain = job_for().request
-    assert plain.shared_context == "" and "Testo di riferimento, con il numero" in plain.prompt
-    apart = job_for(settings=SETTINGS.model_copy(update={"shared_reference_first": True})).request
-    assert apart.shared_context.startswith("Testo di riferimento, con il numero")
-    assert "Testo di riferimento, con il numero" not in apart.prompt
-    assert "nel blocco prima di queste istruzioni" in apart.prompt
-    # stesso testo di riferimento: la parte comune è identica byte per byte
-    body = plain.prompt.split("Testo di riferimento, con il numero")[1]
-    assert apart.shared_context.split("Testo di riferimento, con il numero")[1] in body
+    assert "«almeno N»" in job_for(op(text)).request.prompt
 
 
 # --- MG55: il confronto tra le lingue di più operazioni in una sessione --------------------
@@ -943,13 +813,13 @@ def _batch_script(items: Any) -> ScriptedSession:
     return ScriptedSession(reply)
 
 
-BATCH_ON = LANG_ON.model_copy(update={"language_batch_size": 8})
+BATCH_ON = SETTINGS.model_copy(update={"language_batch_size": 8})
 
 
 def test_the_languages_of_several_operations_go_in_one_session() -> None:
     items = [
         {"operation": "0010", **_languages("diverse")},
-        {"operation": "0020", **_languages("uguali", "", "")},
+        {"operation": "0020", **_languages("uguali", "", "", "nessuna")},
     ]
     session = _batch_script(items)
     stats: dict[str, int] = {}
@@ -972,62 +842,28 @@ def test_a_mixed_up_or_missing_answer_changes_nothing() -> None:
 
 
 def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
-    """MG101 (30-11, variante `dettagli_officina`): se il manuale sostiene la lavorazione
-    principale, i dettagli d'officina che non nomina (provini, P/N) non bastano per «non
-    verificabile»: OK con la citazione e «Da guardare a mano: ...». Nella base dal 1-12,
-    insieme a MG102."""
+    """MG101 e MG102: se il manuale sostiene la lavorazione principale, i dettagli d'officina
+    e i valori che non scrive (provini, P/N, un raggio) non bastano per «non verificabile»: OK
+    con la citazione e «Da guardare a mano: ...». Un valore diverso resta `contraddetto`."""
     from cycle_validation.report.legacy_payload import feedback_text
 
-    assert AgentSettings().shop_details and AgentSettings().shop_values
-    off = SETTINGS.model_copy(update={"shop_details": False, "shop_values": False})
-    on = off.model_copy(update={"shop_details": True})
-    job = job_for(op(), on)
-    assert "dettagli dell'officina" in job.request.prompt
-    assert "dettagli dell'officina" not in job_for(op(), off).request.prompt
-    assert "unchecked" in judgement_schema(True, True)["required"]
-    assert "unchecked" not in judgement_schema(True)["properties"]
-
-    def outcome(output: dict[str, Any]) -> SessionOutcome:
-        return SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
-
+    prompt = job_for(op()).request.prompt
+    assert "dettagli dell'officina" in prompt
+    assert "raggio massimo 0,5 mm" in prompt and "valore, un limite o un divieto diverso" in prompt
+    assert "unchecked" in judgement_schema()["required"]
     output = {
         **answer("coerente", [QUOTE_OK], "Il manuale descrive la pulizia."),
-        "unchecked": "provini P/N e prove di collaudo.",
+        "unchecked": "provini P/N e raggio massimo 0,5 mm.",
     }
-    result, _ = decide_operation(job, outcome(output), on)
+    result, _ = decide_operation(job_for(op()), _outcome(output), SETTINGS)
     assert (result.verdict, result.reason) == (Verdict.CORRETTO, Reason.VERIFICATO)
     assert feedback_text(result) == (
-        "No errors found. Da guardare a mano: provini P/N e prove di collaudo."
+        "No errors found. Da guardare a mano: provini P/N e raggio massimo 0,5 mm."
     )
     # senza citazione ritrovata resta WARNING, come sempre
-    result, _ = decide_operation(job, outcome({**output, "citations": []}), on)
+    result, _ = decide_operation(job_for(op()), _outcome({**output, "citations": []}), SETTINGS)
     assert result.reason is Reason.CITAZIONE_NON_VERIFICATA
-    # spenta: il campo si ignora e l'OK resta quello di sempre
-    result, _ = decide_operation(job_for(op(), off), outcome(output), off)
+    # niente da guardare: l'OK di sempre
+    plain = {**output, "unchecked": ""}
+    result, _ = decide_operation(job_for(op()), _outcome(plain), SETTINGS)
     assert feedback_text(result) == "No errors found."
-
-
-def test_shop_values_also_give_an_ok_for_a_value_the_manual_does_not_write() -> None:
-    """MG102 (30-11, variante `dettagli_e_valori`): con `shop_values` la nota dice che anche
-    un valore che il manuale non scrive non basta per «non verificabile»; senza, il valore
-    mancante resta «non verificabile». Un valore diverso resta `contraddetto`."""
-    from cycle_validation.report.legacy_payload import feedback_text
-
-    details = SETTINGS.model_copy(update={"shop_details": True, "shop_values": False})
-    values = SETTINGS.model_copy(update={"shop_details": True, "shop_values": True})
-    prompt = job_for(op(), values).request.prompt
-    assert "raggio massimo 0,5 mm" in prompt and "valore, un limite o un divieto diverso" in prompt
-    assert "un valore, un limite o un divieto della descrizione non è nel testo" not in prompt
-    assert "raggio massimo 0,5 mm" not in job_for(op(), details).request.prompt
-    # da sola non fa niente: serve `shop_details`
-    alone = SETTINGS.model_copy(update={"shop_details": False, "shop_values": True})
-    assert "dettagli dell'officina" not in job_for(op(), alone).request.prompt
-
-    output = {
-        **answer("coerente", [QUOTE_OK], "Il manuale descrive la raccordatura."),
-        "unchecked": "raggio massimo 0,5 mm",
-    }
-    outcome = SessionOutcome(status=SessionStatus.OK, output=output, usage=ONE_CALL, attempts=1)
-    result, _ = decide_operation(job_for(op(), values), outcome, values)
-    assert result.verdict is Verdict.CORRETTO
-    assert feedback_text(result) == "No errors found. Da guardare a mano: raggio massimo 0,5 mm."

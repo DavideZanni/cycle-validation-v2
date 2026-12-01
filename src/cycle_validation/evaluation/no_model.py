@@ -39,11 +39,10 @@ class ModelFreeSession:
 
 def model_free_settings(settings: Settings) -> Settings:
     """Le stesse impostazioni, senza niente che chiami un modello o ripeta sessioni inutili:
-    niente trascrizione delle pagine fotografate, niente seconda ricerca, niente conferme."""
+    niente trascrizione delle pagine fotografate, niente conferme."""
     agent = settings.agent.model_copy(
         update={
             "transcribe_model": None,
-            "search_when_unverifiable": False,
             "confirm_contradiction": 0,
         }
     )

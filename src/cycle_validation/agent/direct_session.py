@@ -5,7 +5,7 @@
 - La risposta arriva con lo strumento `StructuredOutput` (schema = `output_schema`): il modello
   lo chiama per consegnare il giudizio.
 - Il costo si calcola dai token con i prezzi delle impostazioni (`AgentSettings.direct_*`).
-- Cache di Bedrock (`direct_cache`): punti di cache sul testo fisso (istruzioni, strumenti) e
+- Cache di Bedrock: punti di cache sul testo fisso (istruzioni, strumenti) e
   sulla storia della sessione, così i turni dopo il primo pagano la storia un decimo.
 
 Rete, certificati (`AWS_CA_BUNDLE`) e credenziali sono quelli dell'ambiente, gli stessi di S3.
@@ -274,27 +274,20 @@ class DirectBedrockSession:
             "input_schema": request.output_schema,
         }
         tools = [READ_TOOL, GREP_TOOL, answer] if request.use_tools else [answer]
-        if self._settings.direct_cache:
-            tools[-1] = _cached(tools[-1])
+        tools[-1] = _cached(tools[-1])
         return tools
 
     def _system(self, request: SessionRequest) -> list[dict[str, Any]]:
         block = {"type": "text", "text": f"{request.system_prompt}\n\n{ANSWER_NOTE}"}
-        return [_cached(block) if self._settings.direct_cache else block]
+        return [_cached(block)]
 
     def _first_message(self, request: SessionRequest) -> dict[str, Any]:
-        content: list[dict[str, Any]] = []
-        if request.shared_context:
-            shared = {"type": "text", "text": request.shared_context}
-            content.append(_cached(shared) if self._settings.direct_cache else shared)
-        content.append({"type": "text", "text": request.prompt})
-        return {"role": "user", "content": content}
+        return {"role": "user", "content": [{"type": "text", "text": request.prompt}]}
 
     def _with_history_cache(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Con `direct_cache`, un punto di cache sull'ultimo blocco dell'ultimo messaggio: il
-        turno dopo rilegge tutta la storia dalla cache. Al massimo 4 punti per richiesta:
-        istruzioni, strumenti, testo comune, storia."""
-        if not self._settings.direct_cache or len(messages) < 2:
+        """Un punto di cache sull'ultimo blocco dell'ultimo messaggio: il turno dopo rilegge
+        tutta la storia dalla cache. Tre punti per richiesta: istruzioni, strumenti, storia."""
+        if len(messages) < 2:
             return messages
         last = messages[-1]
         content = list(last["content"])

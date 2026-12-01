@@ -62,7 +62,6 @@ class FakeClient:
 
 
 def _session(client: FakeClient, **changes: Any) -> DirectBedrockSession:
-    changes = {"direct_cache": False, **changes}  # la cache si prova nel suo test
     settings = AgentSettings(model="eu.finto-haiku", **changes)
     return DirectBedrockSession(settings, client_factory=lambda _: client)
 
@@ -86,7 +85,6 @@ def test_an_inline_session_answers_with_the_output_tool() -> None:
     assert call["tools"][0]["input_schema"] == SCHEMA
     assert call["model"] == "eu.finto-haiku"
     assert call["output_config"] == {"effort": "low"}
-    assert "cache_control" not in str(call)  # cache spenta
     assert outcome.usage.sessions == 1 and outcome.usage.turns == 1
     assert outcome.usage.cost_usd == price_of(outcome.usage, AgentSettings())
     assert client.closed
@@ -136,25 +134,18 @@ def test_a_failure_keeps_only_the_error_type() -> None:
     assert client.closed
 
 
-def test_cache_points_and_shared_text() -> None:
+def test_cache_points_on_instructions_tools_and_history() -> None:
     client = FakeClient(
         [
             _message(TextBlock(type="text", text="..."), stop="end_turn"),
             _message(_call(OUTPUT_TOOL, {"judgement": "coerente"})),
         ]
     )
-    request = _request(shared_context="testo del manuale", max_turns=3)
-    asyncio.run(_session(client, direct_cache=True).run(request))
+    asyncio.run(_session(client).run(_request(max_turns=3)))
     first, second = client.calls
     assert first["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert first["tools"][-1]["cache_control"] == {"type": "ephemeral"}
-    shared, question = first["messages"][0]["content"]
-    assert shared == {
-        "type": "text",
-        "text": "testo del manuale",
-        "cache_control": {"type": "ephemeral"},
-    }
-    assert question == {"type": "text", "text": "domanda"}
+    assert first["messages"][0]["content"] == [{"type": "text", "text": "domanda"}]
     # dal secondo turno anche la storia: punto di cache sull'ultimo messaggio
     assert second["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
 
@@ -239,7 +230,7 @@ def test_the_boto3_transport_sends_the_messages_body(tmp_path: Path) -> None:
         return client
 
     session = DirectBedrockSession(
-        AgentSettings(model="eu.finto", direct_cache=True),
+        AgentSettings(model="eu.finto"),
         client_factory=factory,
     )
     original = boto.invoke_model

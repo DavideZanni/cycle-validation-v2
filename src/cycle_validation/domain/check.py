@@ -39,8 +39,6 @@ class Reason(StrEnum):
     SCHEDA_INESISTENTE = "SCHEDA_INESISTENTE"
     # l'operazione cita un DR diverso da quello del ciclo (MG76, 27-11 notte)
     DR_DIVERSO = "DR_DIVERSO"
-    # il task citato è di un altro stadio del motore (MG48, 28-11, `task_stage_check`)
-    TASK_ALTRO_STADIO = "TASK_ALTRO_STADIO"
     # il modello dice CORRETTO, ma la riga del manuale che cita mette lo stesso valore con il
     # limite al contrario (MG87, 28-11, regola finale `limite_contro_citazione`)
     LIMITE_CONTRO_CITAZIONE = "LIMITE_CONTRO_CITAZIONE"
@@ -91,7 +89,6 @@ _ERRATO = (
     Reason.SCHEDA_MATERIALE_DIVERSO,
     Reason.SCHEDA_INESISTENTE,
     Reason.DR_DIVERSO,
-    Reason.TASK_ALTRO_STADIO,
     Reason.LIMITE_CONTRO_CITAZIONE,
 )
 _NON_APPLICABILE = (

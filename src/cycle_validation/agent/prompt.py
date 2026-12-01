@@ -24,7 +24,7 @@ class Judgement(StrEnum):
     COERENTE = "coerente"
     CONTRADDETTO = "contraddetto"
     NON_VERIFICABILE = "non_verificabile"
-    # solo con `agent.out_of_scope` (I16): il testo non tratta il tipo di operazione
+    # il testo non tratta affatto il tipo di operazione: N/A FUORI_TEMA
     FUORI_TEMA = "fuori_tema"
 
 
@@ -93,20 +93,17 @@ class OperationJudgement(BaseModel):
         return clean_rationale(value)
 
 
-def judgement_schema(out_of_scope: bool = False, shop_details: bool = False) -> dict[str, Any]:
+def judgement_schema() -> dict[str, Any]:
     """Schema JSON dell'output: chiuso, senza campi opzionali, adatto all'output strutturato.
-    `fuori_tema` si può rispondere solo con `out_of_scope` (`agent.out_of_scope`, I16);
-    `unchecked` c'è solo con `shop_details` (MG101)."""
-    allowed = [item.value for item in Judgement if out_of_scope or item is not Judgement.FUORI_TEMA]
-    extra: dict[str, Any] = {"unchecked": {"type": "string"}} if shop_details else {}
+    `unchecked`: i dettagli della descrizione che il testo non nomina (MG101, MG102)."""
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["judgement", "rationale", "citations", *extra],
+        "required": ["judgement", "rationale", "citations", "unchecked"],
         "properties": {
-            "judgement": {"type": "string", "enum": allowed},
+            "judgement": {"type": "string", "enum": [item.value for item in Judgement]},
             "rationale": {"type": "string"},
-            **extra,
+            "unchecked": {"type": "string"},
             "citations": {
                 "type": "array",
                 "items": {
@@ -130,7 +127,9 @@ class LanguagesVerdict(StrEnum):
 
 
 class LanguagesJudgement(BaseModel):
-    """Le due lingue della descrizione dicono la stessa cosa? (`agent.compare_languages`)"""
+    """Le due lingue della descrizione dicono la stessa cosa? Solo negazioni e limiti al
+    contrario (`kind`) possono diventare un ERRATO, e il codice li deve ritrovare nelle parole
+    copiate (`checks/languages.strict_difference`)."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -144,32 +143,27 @@ class LanguagesJudgement(BaseModel):
 
     italian_quote: str = ""
     english_quote: str = ""
-    # solo nella versione stretta (`agent.compare_languages_strict`)
     kind: str = ""
 
 
-# Tipi di differenza della versione stretta: solo questi possono diventare ERRATO.
+# Tipi di differenza tra le lingue: solo questi possono diventare ERRATO.
 STRICT_KINDS = ("negazione", "limite", "nessuna")
 
 
-def languages_schema(strict: bool = False) -> dict[str, Any]:
-    """Schema JSON del confronto tra le due lingue: chiuso, come `judgement_schema`. Nella
-    versione stretta anche il tipo della differenza."""
-    schema: dict[str, Any] = {
+def languages_schema() -> dict[str, Any]:
+    """Schema JSON del confronto tra le due lingue: chiuso, come `judgement_schema`."""
+    return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["languages", "rationale", "italian_quote", "english_quote"],
+        "required": ["languages", "rationale", "italian_quote", "english_quote", "kind"],
         "properties": {
             "languages": {"type": "string", "enum": [item.value for item in LanguagesVerdict]},
             "rationale": {"type": "string"},
             "italian_quote": {"type": "string"},
             "english_quote": {"type": "string"},
+            "kind": {"type": "string", "enum": list(STRICT_KINDS)},
         },
     }
-    if strict:
-        schema["required"].append("kind")
-        schema["properties"]["kind"] = {"type": "string", "enum": list(STRICT_KINDS)}
-    return schema
 
 
 LANGUAGES_SYSTEM_PROMPT = (
@@ -180,10 +174,10 @@ LANGUAGES_SYSTEM_PROMPT = (
 )
 
 
-def build_strict_languages_prompt(italian: str, english: str) -> str:
-    """La domanda della versione stretta (variante `lingue_stretta`, 27-11): solo negazioni e
-    limiti al contrario. Le parole copiate devono contenere la negazione o i due limiti: il
-    codice li ritrova lì (`checks/languages.strict_difference`)."""
+def build_languages_prompt(italian: str, english: str) -> str:
+    """La domanda del confronto tra le due lingue: solo negazioni e limiti al contrario. Le
+    parole copiate devono contenere la negazione o i due limiti: il codice li ritrova lì
+    (`checks/languages.strict_difference`)."""
     return (
         f"## Descrizione in italiano\n\n{italian.strip()}\n\n"
         f"## Descrizione in inglese\n\n{english.strip()}\n\n"
@@ -208,9 +202,9 @@ def build_strict_languages_prompt(italian: str, english: str) -> str:
     )
 
 
-def languages_batch_schema(strict: bool = False) -> dict[str, Any]:
+def languages_batch_schema() -> dict[str, Any]:
     """MG55: più operazioni in una sessione. Un elemento per operazione, con il suo numero."""
-    item = languages_schema(strict)
+    item = languages_schema()
     item = {
         **item,
         "required": ["operation", *item["required"]],
@@ -224,13 +218,10 @@ def languages_batch_schema(strict: bool = False) -> dict[str, Any]:
     }
 
 
-def build_batch_languages_prompt(
-    items: Sequence[tuple[str, str, str]], strict: bool = False
-) -> str:
+def build_batch_languages_prompt(items: Sequence[tuple[str, str, str]]) -> str:
     """MG55: la stessa domanda del confronto tra le lingue, per più operazioni (`items`:
     numero, italiano, inglese). Ogni operazione si giudica da sola."""
-    build = build_strict_languages_prompt if strict else build_languages_prompt
-    question = build("", "").split("## Domanda\n\n", 1)[1]
+    question = build_languages_prompt("", "").split("## Domanda\n\n", 1)[1]
     parts = []
     for number, italian, english in items:
         parts.append(
@@ -246,30 +237,6 @@ def build_batch_languages_prompt(
         "mescolare testi di operazioni diverse. Rispondi con un elemento di `operations` per "
         "ogni operazione qui sopra, con `operation` uguale al suo numero e le citazioni prese "
         "solo dalla sua descrizione."
-    )
-
-
-def build_languages_prompt(italian: str, english: str) -> str:
-    """La domanda del confronto tra le due lingue (variante `lingue_tra_loro`, 26-11 sera)."""
-    return (
-        f"## Descrizione in italiano\n\n{italian.strip()}\n\n"
-        f"## Descrizione in inglese\n\n{english.strip()}\n\n"
-        "## Domanda\n\n"
-        "Le due lingue danno all'operatore le stesse istruzioni tecniche? Rispondi `diverse` "
-        "solo se una lingua chiede qualcosa di diverso dall'altra, per esempio:\n"
-        "- una negazione o un divieto che c'è in una lingua sola («non», «not», «do not», "
-        "«never»);\n"
-        "- un limite al contrario (minimo e massimo, almeno e al massimo, sopra e sotto);\n"
-        "- un materiale, un prodotto, un pezzo, una zona, un attrezzo o una lavorazione "
-        "diversi;\n"
-        "- un valore, una classe, una quantità o un codice diversi.\n\n"
-        "Non sono differenze: una traduzione libera, un ordine diverso delle parole, "
-        "abbreviazioni e sinonimi, unità di misura convertite, un riferimento (per esempio "
-        "«vedi op. 25») o una nota scritti in una lingua sola, refusi che non cambiano il "
-        "senso. Nel dubbio rispondi `uguali`.\n\n"
-        "Se rispondi `diverse`, copia in `italian_quote` e in `english_quote` le poche parole "
-        "delle due lingue che non coincidono, identiche al testo qui sopra, e scrivi in "
-        "`rationale` che cosa cambia. Se rispondi `uguali`, lascia vuote le due citazioni."
     )
 
 
@@ -307,19 +274,6 @@ ITEMS_NOTE = (
     "materiale diverso), il giudizio è `contraddetto`: nella spiegazione scrivi quale elemento "
     "e cita la frase che lo dimostra. Un elemento che il testo non nomina non è una "
     "contraddizione."
-)
-
-
-GENERAL_DEFINITIONS_NOTE = (
-    "Attenzione alle **definizioni generali** del testo di riferimento, cioè le regole scritte "
-    "per tutti i casi (per esempio che cosa si intende per indicazione lineare, o un rapporto "
-    "tra lunghezza e larghezza). Un manuale di pratiche standard vale solo dove non ci sono "
-    "limiti specifici: il ciclo può prendere i suoi criteri dal manuale d'ispezione del motore o "
-    "da una D.R., che valgono di più. Se l'unica differenza tra la descrizione e il testo è un "
-    "criterio diverso da una definizione generale, rispondi `non_verificabile` e scrivi nella "
-    "spiegazione quale definizione è diversa. Resta `contraddetto` se il testo dà un limite "
-    "specifico per questa operazione o per questo pezzo, e se una delle due lingue dice "
-    "qualcosa di diverso dall'altra (una negazione, un valore, un materiale)."
 )
 
 
@@ -362,19 +316,8 @@ OUT_OF_SCOPE_NOTE = (
 )
 
 
-SHOP_DETAILS_NOTE = (
-    "Le descrizioni dei cicli hanno spesso **dettagli dell'officina** che il manuale non "
-    "nomina: provini e loro P/N, moduli e checklist, zone da proteggere, prove di collaudo, "
-    "movimentazione del pezzo. Questi dettagli da soli non bastano per `non_verificabile`. Se il "
-    "testo di riferimento sostiene la lavorazione principale (che cosa si fa, su quale parte, "
-    "con quale materiale), rispondi `coerente`, cita la frase che lo dimostra e scrivi in "
-    "`unchecked`, in al massimo 15 parole, i dettagli che il testo non nomina. Resta "
-    "`non_verificabile` se il testo non sostiene la lavorazione principale, o se un valore, un "
-    "limite o un divieto della descrizione non è nel testo. Resta `contraddetto` se un elemento "
-    "è incompatibile con il testo. Se non manca niente, `unchecked` è una stringa vuota."
-)
-
-# MG102 (`agent.shop_values`, insieme a `shop_details`): anche i valori che il testo non ha
+# MG101 e MG102: i dettagli dell'officina e i valori che il testo non scrive non bastano per
+# «non verificabile»: OK con la citazione e «Da guardare a mano: …» (`unchecked`).
 SHOP_VALUES_NOTE = (
     "Le descrizioni dei cicli hanno spesso **dettagli dell'officina** che il manuale non "
     "nomina: provini e loro P/N, moduli e checklist, zone da proteggere, prove di collaudo, "
@@ -394,16 +337,9 @@ def _header(
     cycle: Cycle,
     operation: Operation,
     facts: Sequence[str],
-    missing_tasks: Sequence[str],
     languages: tuple[str, str] | None = None,
-    itemized: bool = False,
-    general_definitions: bool = False,
     dr_procedure: bool = False,
     inspection: bool = False,
-    out_of_scope: bool = False,
-    boundary: bool = False,
-    shop_details: bool = False,
-    shop_values: bool = False,
 ) -> list[str]:
     lines = [
         f"Operazione {operation.operation_number}",
@@ -412,28 +348,14 @@ def _header(
     if languages is not None:
         italian, english = languages
         lines += [f"Parte in italiano: {italian}", f"Parte in inglese: {english}", LANGUAGES_NOTE]
-    if itemized:
-        lines.append(ITEMS_NOTE)
-    if general_definitions:
-        lines.append(GENERAL_DEFINITIONS_NOTE)
+    lines.append(ITEMS_NOTE)
     if dr_procedure:
         lines.append(DR_PROCEDURE_NOTE)
     if inspection:
         lines.append(INSPECTION_NOTE)
-    if out_of_scope:
-        lines.append(OUT_OF_SCOPE_NOTE)
-    if boundary:
-        lines.append(BOUNDARY_NOTE)
-    if shop_details:
-        lines.append(SHOP_VALUES_NOTE if shop_values else SHOP_DETAILS_NOTE)
+    lines += [OUT_OF_SCOPE_NOTE, BOUNDARY_NOTE, SHOP_VALUES_NOTE]
     if operation.task_codes:
         lines.append(f"Task code citati: {', '.join(operation.task_codes)}")
-    if missing_tasks:
-        lines.append(
-            f"I task code citati ({', '.join(missing_tasks)}) non sono nel manuale. Il testo di "
-            "riferimento qui sotto è quello dei task delle fonti del ciclo: giudica la "
-            "descrizione su questo testo, la differenza di codice è già segnalata a parte."
-        )
     if cycle.engine_model:
         lines.append(f"Motore: {cycle.engine_model}")
     if facts:
@@ -474,45 +396,29 @@ def build_operation_prompt(
     *,
     inline: bool,
     settings: AgentSettings,
-    missing_tasks: Sequence[str] = (),
     languages: tuple[str, str] | None = None,
     second_search: bool = False,
     dr_procedure: bool = False,
     inspection: bool = False,
-    reference_apart: bool = False,
 ) -> str:
-    """`reference_apart` (MG59, `AgentSettings.shared_reference_first`): con `inline`, il testo
-    di riferimento non è nel prompt ma va mandato prima, a parte (`reference_lines`).
-    `languages`: le due parti della descrizione, se vanno giudicate separatamente
-    (`AgentSettings.separate_languages`). `second_search`: è la seconda ricerca, nei documenti
-    interi, dopo un primo giudizio «non verificabile» (`AgentSettings.search_when_unverifiable`).
-    `dr_procedure`: tra i testi c'è la procedura della D.R. insieme ai task
-    (`AgentSettings.dr_procedure_always`). `inspection`: tra i testi c'è la sezione d'ispezione
-    del manuale del motore (`AgentSettings.inspection_source`)."""
+    """Il messaggio per il giudizio di un'operazione. `inline`: il testo di riferimento è nel
+    messaggio (senza strumenti); altrimenti il modello cerca con Grep e Read. `languages`: le
+    due parti della descrizione, da confrontare con il testo separatamente. `second_search`: la
+    seconda ricerca, in tutti i documenti del ciclo, di un «fuori tema» non accettato (MG45).
+    `dr_procedure`: tra i testi c'è la procedura della D.R.; `inspection`: la sezione
+    d'ispezione del manuale del motore."""
     lines = _header(
         cycle,
         operation,
         facts,
-        missing_tasks,
         languages,
-        itemized=settings.itemized_check,
-        general_definitions=settings.general_definitions_note,
         dr_procedure=dr_procedure,
         inspection=inspection,
-        out_of_scope=settings.out_of_scope,
-        boundary=settings.boundary_limits_note,
-        shop_details=settings.shop_details,
-        shop_values=settings.shop_values,
     )
     if second_search:
         lines.append(SECOND_SEARCH_NOTE)
     lines.append("")
-    if inline and reference_apart:
-        lines.append(
-            "Il testo di riferimento, con il numero di riga di ciascun file, è nel blocco prima "
-            "di queste istruzioni. Non hai tool: giudica su quel testo."
-        )
-    elif inline:
+    if inline:
         lines.extend(reference_lines(locations))
         lines.append("")
         lines.append("Non hai tool: giudica sul testo qui sopra.")

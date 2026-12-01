@@ -6,10 +6,14 @@ citazioni e assegna l'esito. Un giudizio senza citazione verificata non diventa 
 né CORRETTO né ERRATO. Una contraddizione si rifà `confirm_contradiction` volte: resta
 ERRATO solo se la ritrovano tutte (il modello, sullo stesso testo, può oscillare).
 
-Con `agent.compare_languages` (variante `lingue_tra_loro`, 26-11 sera) il modello confronta
-anche la parte italiana e quella inglese tra loro, senza manuale: se una dice altro, con le due
-citazioni ritrovate nel testo e confermato come gli altri ERRATO, l'operazione è ERRATO
-INCOERENZA_LINGUE al posto dell'esito del confronto con il manuale.
+Il modello confronta anche la parte italiana e quella inglese tra loro, senza manuale: se una
+dice il contrario dell'altra (una negazione o un limite), con le due citazioni ritrovate nel
+testo e confermato come gli altri ERRATO, l'operazione è ERRATO INCOERENZA_LINGUE al posto
+dell'esito del confronto con il manuale.
+
+Ordine dei passi (`check_operations`): piano delle sessioni (`plan_operation_checks`, con gli
+esiti che il codice decide da solo), sessioni del manuale e delle lingue insieme, giudizio
+(`decide_operation`), seconda ricerca dei «fuori tema» non accettati, conferme degli ERRATO.
 """
 
 import asyncio
@@ -29,11 +33,9 @@ from cycle_validation.agent.prompt import (
     build_batch_languages_prompt,
     build_languages_prompt,
     build_operation_prompt,
-    build_strict_languages_prompt,
     judgement_schema,
     languages_batch_schema,
     languages_schema,
-    reference_lines,
 )
 from cycle_validation.agent.runner import run_sessions
 from cycle_validation.agent.session import (
@@ -109,15 +111,12 @@ class OperationJob:
 
 @dataclass(frozen=True)
 class LanguageJob:
-    """Il confronto tra le due lingue di un'operazione (`agent.compare_languages`)."""
+    """Il confronto tra le due lingue di un'operazione."""
 
     index: int
     italian: str
     english: str
     request: SessionRequest
-    # versione stretta (`agent.compare_languages_strict`): vale solo quello che il codice
-    # ritrova nelle parole copiate
-    strict: bool = False
 
 
 # esiti dopo i quali il confronto tra le due lingue non serve: le lingue sono già diverse nei
@@ -129,10 +128,8 @@ _NO_LANGUAGE_CHECK = (
 )
 
 
-def _other_dr(ctx: CheckContext, settings: AgentSettings) -> dict[int, str]:
+def _other_dr(ctx: CheckContext) -> dict[int, str]:
     """Le operazioni che citano un altro DR (MG76): un guasto della conoscenza non le ferma."""
-    if not settings.dr_consistency:
-        return {}
     try:
         return dr_number_mismatches(ctx)
     except SourceUnavailableError:
@@ -187,9 +184,9 @@ def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
     return facts
 
 
-def _locations(
-    ctx: CheckContext, operation: Operation, settings: AgentSettings
-) -> tuple[TaskLocation, ...]:
+def _locations(ctx: CheckContext, operation: Operation) -> tuple[TaskLocation, ...]:
+    """I testi di riferimento dell'operazione: i task trovati, la procedura della D.R. e, per
+    un'ispezione, la sezione d'ispezione del manuale del motore."""
     if ctx.profile.reference_mode == "document":
         documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
         return tuple(whole_document(document) for document in documents)
@@ -201,13 +198,13 @@ def _locations(
         extra_tasks=dr_tasks(ctx.kb, ctx.selectors),
         extra_documents=procedures,
     )
-    if settings.dr_procedure_always and locations:
+    if locations:
         # la procedura della D.R. anche quando i task si trovano: per quel pezzo vale di più
         present = {item.document.key for item in locations}
         locations += tuple(
             whole_document(document) for document in procedures if document.key not in present
         )
-    if settings.inspection_source and locations and is_inspection(operation):
+    if locations and is_inspection(operation):
         # la sezione d'ispezione del manuale del motore: per i criteri vale più dell'SPM (I8)
         present_lines = {(item.document.key, item.line_start) for item in locations}
         locations += tuple(
@@ -235,20 +232,13 @@ def _has_inspection(locations: Sequence[TaskLocation]) -> bool:
     return any(is_inspection_task(item.task) for item in locations)
 
 
-def _languages(operation: Operation, settings: AgentSettings) -> tuple[str, str] | None:
-    """Le due parti della descrizione, se vanno giudicate separatamente."""
-    return language_parts(operation.operation_description) if settings.separate_languages else None
-
-
 def _has_dr_procedure(locations: Sequence[TaskLocation]) -> bool:
     return any((item.document.kind or "").upper() == DR_PROCEDURE_KIND for item in locations)
 
 
-def _missing_tasks(ctx: CheckContext, operation: Operation, settings: AgentSettings) -> list[str]:
-    """I task citati, se nessuno è nel manuale e il testo viene dalle fonti del ciclo. Si
-    cercano solo se servono: per la nota al modello (A2) o per saltarlo (B6)."""
-    wanted = settings.missing_task_note or settings.skip_missing_task
-    if not wanted or ctx.profile.reference_mode == "document":
+def _missing_tasks(ctx: CheckContext, operation: Operation) -> list[str]:
+    """I task citati, se nessuno è nel manuale (B6: allora niente modello, WARNING subito)."""
+    if ctx.profile.reference_mode == "document":
         return []
     if not operation.task_codes or resolve_operation(ctx.cycle, operation, ctx.kb).found:
         return []
@@ -261,8 +251,8 @@ def plan_operation_checks(
     """Decide per ogni operazione se serve una sessione e come costruirla."""
     jobs: list[OperationJob] = []
     immediate: list[CheckResult] = []
-    schema = judgement_schema(settings.out_of_scope, settings.shop_details)
-    other_dr = _other_dr(ctx, settings)
+    schema = judgement_schema()
+    other_dr = _other_dr(ctx)
     for index, operation in enumerate(ctx.cycle.operations):
         target = Target.operation(index, operation)
         if not operation.operation_description:
@@ -298,18 +288,18 @@ def plan_operation_checks(
         if index in other_dr:
             immediate.append(make_result(CHECK, target, Reason.DR_DIVERSO, other_dr[index]))
             continue
-        if settings.languages_from_code and (difference := _language_difference(operation)):
+        if difference := _language_difference(operation):
             immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference))
             continue
         try:
-            locations = _locations(ctx, operation, settings)
-            missing_tasks = _missing_tasks(ctx, operation, settings)
+            locations = _locations(ctx, operation)
+            missing_tasks = _missing_tasks(ctx, operation)
         except SourceUnavailableError as exc:
             immediate.append(
                 make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
             )
             continue
-        if missing_tasks and settings.skip_missing_task:
+        if missing_tasks:
             immediate.append(
                 make_result(
                     CHECK,
@@ -332,7 +322,6 @@ def plan_operation_checks(
             )
             continue
         inline = sum(item.n_lines for item in locations) <= settings.inline_max_lines
-        apart = inline and settings.shared_reference_first
         prompt = build_operation_prompt(
             ctx.cycle,
             operation,
@@ -340,17 +329,14 @@ def plan_operation_checks(
             locations,
             inline=inline,
             settings=settings,
-            missing_tasks=missing_tasks,
-            languages=_languages(operation, settings),
-            dr_procedure=settings.dr_procedure_always and _has_dr_procedure(locations),
-            inspection=settings.inspection_source and _has_inspection(locations),
-            reference_apart=apart,
+            languages=language_parts(operation.operation_description),
+            dr_procedure=_has_dr_procedure(locations),
+            inspection=_has_inspection(locations),
         )
         request = SessionRequest(
             session_id=f"op-{index:03d}-{operation.operation_number}",
             system_prompt=system_prompt,
             prompt=prompt,
-            shared_context="\n".join(reference_lines(locations)) if apart else "",
             output_schema=schema,
             use_tools=not inline,
             allowed_files=tuple({item.document.path for item in locations}),
@@ -365,9 +351,7 @@ def plan_language_checks(
 ) -> list[LanguageJob]:
     """Una sessione corta per ogni operazione scritta in due lingue, tranne quelle in `skip`."""
     jobs: list[LanguageJob] = []
-    strict = settings.compare_languages_strict
-    schema = languages_schema(strict)
-    build = build_strict_languages_prompt if strict else build_languages_prompt
+    schema = languages_schema()
     for index, operation in enumerate(ctx.cycle.operations):
         if index in skip or not operation.operation_description:
             continue
@@ -378,12 +362,12 @@ def plan_language_checks(
         request = SessionRequest(
             session_id=f"op-{index:03d}-{operation.operation_number}-lingue",
             system_prompt=LANGUAGES_SYSTEM_PROMPT,
-            prompt=build(italian, english),
+            prompt=build_languages_prompt(italian, english),
             output_schema=schema,
             use_tools=False,
             max_turns=settings.inline_max_turns,
         )
-        jobs.append(LanguageJob(index, italian, english, request, strict))
+        jobs.append(LanguageJob(index, italian, english, request))
     return jobs
 
 
@@ -400,7 +384,6 @@ def batch_language_jobs(
     ctx: CheckContext, jobs: Sequence[LanguageJob], settings: AgentSettings
 ) -> list[LanguageBatch]:
     size = settings.language_batch_size
-    strict = settings.compare_languages_strict
     batches: list[LanguageBatch] = []
     for start in range(0, len(jobs), size):
         chunk = tuple(jobs[start : start + size])
@@ -409,8 +392,8 @@ def batch_language_jobs(
         request = SessionRequest(
             session_id=f"lingue-insieme-{start // size + 1:02d}",
             system_prompt=LANGUAGES_SYSTEM_PROMPT,
-            prompt=build_batch_languages_prompt(items, strict),
-            output_schema=languages_batch_schema(strict),
+            prompt=build_batch_languages_prompt(items),
+            output_schema=languages_batch_schema(),
             use_tools=False,
             max_turns=settings.inline_max_turns,
         )
@@ -468,9 +451,7 @@ def decide_languages(job: LanguageJob, outcome: SessionOutcome) -> LanguagesJudg
         return None
     if italian not in _plain(job.italian) or english not in _plain(job.english):
         return None
-    if job.strict and not strict_difference(
-        judgement.kind, judgement.italian_quote, judgement.english_quote
-    ):
+    if not strict_difference(judgement.kind, judgement.italian_quote, judgement.english_quote):
         # il modello dice «diverse», ma nelle parole copiate il codice non ritrova né una
         # negazione in una lingua sola né due limiti al contrario: traduzione libera
         return None
@@ -480,7 +461,7 @@ def decide_languages(job: LanguageJob, outcome: SessionOutcome) -> LanguagesJudg
 def wider_job(
     ctx: CheckContext, job: OperationJob, settings: AgentSettings, system_prompt: str
 ) -> OperationJob | None:
-    """La seconda ricerca di un'operazione «non verificabile»: con Grep e Read in tutti i
+    """La seconda ricerca di un «fuori tema» non accettato (MG45): con Grep e Read in tutti i
     documenti citati dal ciclo (più quelli del task e, per DR, quelli del profilo). Nessuna
     se non c'è niente di nuovo da cercare: stessi documenti e la prima aveva già i tool."""
     documents = {location.document.key: location.document for location in job.locations}
@@ -504,8 +485,7 @@ def wider_job(
         locations,
         inline=False,
         settings=settings,
-        missing_tasks=_missing_tasks(ctx, operation, settings),
-        languages=_languages(operation, settings),
+        languages=language_parts(operation.operation_description),
         second_search=True,
     )
     request = SessionRequest(
@@ -579,15 +559,14 @@ def decide_operation(
             evidence.append(verified)
 
     rationale = judgement.rationale
-    prudent = settings.prudent_out_of_scope and _has_rule(job.operation)
-    if judgement.judgement is Judgement.FUORI_TEMA and settings.out_of_scope and prudent:
+    if judgement.judgement is Judgement.FUORI_TEMA and _has_rule(job.operation):
         # MG45: un limite o un divieto nella descrizione vanno controllati, mai N/A
         reason = Reason.EVIDENZA_NON_TROVATA
         rationale = f"{OUT_OF_SCOPE_REFUSED} {judgement.rationale}"
-    elif judgement.judgement is Judgement.FUORI_TEMA and settings.out_of_scope:
+    elif judgement.judgement is Judgement.FUORI_TEMA:
         reason = Reason.FUORI_TEMA
         rationale = f"Niente da confrontare: {judgement.rationale}"
-    elif judgement.judgement in (Judgement.NON_VERIFICABILE, Judgement.FUORI_TEMA):
+    elif judgement.judgement is Judgement.NON_VERIFICABILE:
         reason = Reason.EVIDENZA_NON_TROVATA
     elif not evidence:
         reason = Reason.CITAZIONE_NON_VERIFICATA
@@ -600,7 +579,7 @@ def decide_operation(
     else:
         reason = Reason.VERIFICATO
         unchecked = " ".join(judgement.unchecked.split()).rstrip(".")
-        if settings.shop_details and unchecked:
+        if unchecked:
             # MG101: OK con la frase del manuale, e i dettagli da guardare a mano
             rationale = f"{rationale} {MANUAL_CHECK}{unchecked}."
     result = make_result(
@@ -721,17 +700,12 @@ async def _second_search(
     jobs: list[OperationJob],
     decided: list[tuple[CheckResult, PipelineError | None]],
     stats: dict[str, int] | None,
-    only: set[int] | None = None,
 ) -> list[PipelineError]:
-    """Le operazioni «non verificabili» si rifanno cercando in tutti i documenti del ciclo. Un
+    """I «fuori tema» non accettati (MG45) si rifanno cercando in tutti i documenti del ciclo. Un
     giudizio nuovo (CORRETTO o ERRATO, con citazione verificata) prende il posto del primo e la
     sua sessione diventa quella dell'operazione (le conferme di un ERRATO si rifanno su questa);
     altrimenti resta il primo. Il costo delle due sessioni si somma."""
-    unclear = [
-        i
-        for i, (result, _) in enumerate(decided)
-        if result.reason is Reason.EVIDENZA_NON_TROVATA and (only is None or i in only)
-    ]
+    unclear = sorted(_refused_out_of_scope(decided))
     if not unclear:
         return []
     wider = await asyncio.to_thread(
@@ -772,10 +746,8 @@ async def check_operations(
     # La pianificazione interroga la knowledge base (rete, file): fuori dal loop degli eventi,
     # che nel servizio è lo stesso di tutte le altre richieste.
     jobs, results = await asyncio.to_thread(plan_operation_checks, ctx, settings, system_prompt)
-    language_jobs: list[LanguageJob] = []
-    if settings.compare_languages:
-        skip = {r.target.index for r in results if r.reason in _NO_LANGUAGE_CHECK}
-        language_jobs = plan_language_checks(ctx, settings, {i for i in skip if i is not None})
+    skip = {r.target.index for r in results if r.reason in _NO_LANGUAGE_CHECK}
+    language_jobs = plan_language_checks(ctx, settings, {i for i in skip if i is not None})
     if stats is not None:
         stats["inline"] = sum(1 for job in jobs if not job.request.use_tools)
         stats["search"] = sum(1 for job in jobs if job.request.use_tools)
@@ -806,11 +778,7 @@ async def check_operations(
     ]
     errors = [error for _, error in decided if error is not None]
 
-    if settings.search_when_unverifiable or settings.prudent_out_of_scope:
-        only = None if settings.search_when_unverifiable else _refused_out_of_scope(decided)
-        errors += await _second_search(
-            ctx, session, settings, system_prompt, jobs, decided, stats, only
-        )
+    errors += await _second_search(ctx, session, settings, system_prompt, jobs, decided, stats)
 
     repeats = settings.confirm_contradiction
     doubtful = [

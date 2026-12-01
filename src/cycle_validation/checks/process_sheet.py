@@ -1,7 +1,6 @@
 """Controllo `process_sheet`: la scheda esiste ed è applicabile alla famiglia del motore.
 
-Con `agent.sheet_consistency` (H18, 27-11 sera) la scheda deve anche essere coerente con
-l'operazione, deciso dal codice: ERRATO se è di un'altra famiglia di motore, se il materiale
+La scheda deve anche essere coerente con l'operazione (H18), deciso dal codice: ERRATO se è di un'altra famiglia di motore, se il materiale
 del suo trattamento non è quello scritto nella descrizione («materiale base: ...»), se il task
 scritto accanto alla scheda non c'è nel manuale (che ha però task della stessa famiglia), o se
 l'indice non ha la scheda ma ne ha altre con lo stesso prefisso. Nelle stampe con errori
@@ -191,7 +190,7 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
     if sheet is None:
         # una riga NOTE è una nota sul ciclo, non un'operazione: non chiede la scheda (MG95)
         process = None if operation.note_row else special_process(operation.operation_description)
-        if ctx.agent.special_process_sheet and process is not None:
+        if process is not None:
             # un avviso, mai ERRATO (regola P6, confermata dall'utente il 27-11 sera)
             return make_result(
                 CHECK,
@@ -220,12 +219,11 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
             Reason.ESCLUSO_DA_REGOLA,
             f"Le schede con prefisso {excluded} sono escluse dal controllo.",
         )
-    strict = ctx.agent.sheet_consistency
-    if strict and (wrong_task := _sheet_task(ctx, target, operation)) is not None:
+    if (wrong_task := _sheet_task(ctx, target, operation)) is not None:
         return wrong_task
     entry = ctx.kb.find_process_sheet(sheet.code)
     if entry is None:
-        others = same_prefix_sheets(sheet.code, process_sheets(ctx.kb)) if strict else []
+        others = same_prefix_sheets(sheet.code, process_sheets(ctx.kb))
         if others:
             return make_result(
                 CHECK,
@@ -247,11 +245,11 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
         return make_result(
             CHECK,
             target,
-            Reason.SCHEDA_ALTRO_MOTORE if strict and not doubtful else Reason.EVIDENZA_NON_TROVATA,
+            Reason.EVIDENZA_NON_TROVATA if doubtful else Reason.SCHEDA_ALTRO_MOTORE,
             f"La scheda {entry.code} non risulta applicabile alla famiglia {family} "
             f"(famiglie previste: {', '.join(entry.engine_families)}).",
         )
-    if strict and not doubtful:
+    if not doubtful:
         stated, written = material_mismatch(
             operation.operation_description, treatment_for_family(entry.treatment, family)
         )

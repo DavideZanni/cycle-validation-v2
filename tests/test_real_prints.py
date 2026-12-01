@@ -64,7 +64,7 @@ def errors_found_by_the_code() -> dict[str, set[str]]:
     kb = memory_knowledge()
     found: dict[str, set[str]] = {}
     for fingerprint, cycle in _cycles().items():
-        ctx = CheckContext(cycle, kb, StaticMachineRegistry([]), profile("mos"), agent=settings)
+        ctx = CheckContext(cycle, kb, StaticMachineRegistry([]), profile("mos"))
         _, immediate = plan_operation_checks(ctx, settings, "s")
         found[fingerprint] = {
             cycle.operations[r.target.index].operation_number
@@ -97,10 +97,7 @@ def test_the_code_finds_the_expected_errors(errors_found_by_the_code: dict[str, 
 
 
 def _missing_sheet_warnings(cycle: Cycle) -> set[str]:
-    settings = load_settings(None).agent
-    ctx = CheckContext(
-        cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"), agent=settings
-    )
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
     return {
         cycle.operations[r.target.index].operation_number
         for r in check_process_sheets(ctx)

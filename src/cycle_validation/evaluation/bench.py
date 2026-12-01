@@ -451,7 +451,7 @@ class BenchResult:
 def _errato_ops(
     cycle: Cycle, kb: KnowledgeBase, settings: AgentSettings, profile: ProfileConfig
 ) -> set[int]:
-    ctx = CheckContext(cycle, kb, StaticMachineRegistry([]), profile, agent=settings)
+    ctx = CheckContext(cycle, kb, StaticMachineRegistry([]), profile)
     _, immediate = plan_operation_checks(ctx, settings, "s")
     return {
         r.target.index

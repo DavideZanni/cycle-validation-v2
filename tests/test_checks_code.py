@@ -213,7 +213,6 @@ def test_process_sheet_unknown() -> None:
 def test_a_special_process_without_sheet_is_a_warning_never_an_error() -> None:
     """P6 (26-11, I9): nei processi speciali la scheda è obbligatoria. Senza scheda: WARNING
     «scheda forse mancante», mai ERRATO. Le altre operazioni senza scheda restano N/A."""
-    from cycle_validation.config import AgentSettings
 
     cycle = Cycle.model_validate(
         {
@@ -235,14 +234,6 @@ def test_a_special_process_without_sheet_is_a_warning_never_an_error() -> None:
     ]
     assert results[0].verdict is Verdict.WARNING
     assert "lubrificante secco" in results[0].rationale.casefold()
-    off = CheckContext(
-        cycle=cycle,
-        kb=memory_knowledge(),
-        machines=ACTIVE,
-        profile=profile("mos"),
-        agent=AgentSettings(special_process_sheet=False),
-    )
-    assert _reasons(check_process_sheets(off)) == [Reason.CAMPO_ASSENTE] * 3
 
 
 def test_missing_sheet_is_not_asked_by_notes_precautions_or_inspections() -> None:
@@ -889,18 +880,9 @@ def test_the_header_task_of_another_repair_is_not_compared() -> None:
     assert results[0].reason is Reason.CAMPO_ASSENTE
 
 
-# H18 (27-11 sera): la scheda coerente con l'operazione, con `sheet_consistency`. Codici e
-# trattamenti inventati.
-def _sheet_ctx(cycle: Cycle, kb: KnowledgeBase, *, strict: bool = True) -> CheckContext:
-    from cycle_validation.config import AgentSettings
-
-    return CheckContext(
-        cycle=cycle,
-        kb=kb,
-        machines=ACTIVE,
-        profile=profile("mos"),
-        agent=AgentSettings(sheet_consistency=strict),
-    )
+# H18: la scheda coerente con l'operazione. Codici e trattamenti inventati.
+def _sheet_ctx(cycle: Cycle, kb: KnowledgeBase) -> CheckContext:
+    return CheckContext(cycle=cycle, kb=kb, machines=ACTIVE, profile=profile("mos"))
 
 
 def _sheet_cycle(description: str, sheet: str, task: str | None = None) -> Cycle:
@@ -937,9 +919,6 @@ def test_a_sheet_for_another_material_is_an_error() -> None:
     assert wrong.reason is Reason.SCHEDA_MATERIALE_DIVERSO
     assert wrong.verdict is Verdict.ERRATO
     assert "nichel" in wrong.rationale and "gamma TiAl" in wrong.rationale
-    # spento (la base oggi): solo la presenza
-    [off] = check_process_sheets(_sheet_ctx(_sheet_cycle(ETCH, "ZZ105-AA"), kb, strict=False))
-    assert off.reason is Reason.VERIFICATO
 
 
 def test_the_material_counts_only_where_the_description_states_it() -> None:
@@ -956,8 +935,6 @@ def test_a_sheet_for_another_engine_is_an_error() -> None:
     assert right.reason is Reason.VERIFICATO
     [wrong] = check_process_sheets(_sheet_ctx(_sheet_cycle(fpi, "QQ-06"), kb))
     assert wrong.reason is Reason.SCHEDA_ALTRO_MOTORE
-    [off] = check_process_sheets(_sheet_ctx(_sheet_cycle(fpi, "QQ-06"), kb, strict=False))
-    assert off.reason is Reason.EVIDENZA_NON_TROVATA
 
 
 def test_a_sheet_missing_among_others_with_the_same_prefix_is_an_error() -> None:
@@ -997,61 +974,3 @@ def test_a_missing_sheet_says_it_is_missing() -> None:
     [result] = check_process_sheets(_ctx(cycle))
     assert result.verdict is Verdict.WARNING
     assert result.rationale.startswith("Scheda mancante")
-
-
-# MG48 (28-11): il task citato è di un altro stadio. Manuale e codici inventati.
-def _stage_kb(tmp_path: Path, heading: str) -> KnowledgeBase:
-    path = tmp_path / "MAN-ST.md"
-    path.write_text(
-        f"indice\nTASK 10-00-00-200-801\n{heading}\n1. Ispezionare le pale.\n", encoding="utf-8"
-    )
-    document = DocumentInfo(key="MAN-ST", path=path)
-    task = TaskLocation(
-        manual_key="MAN-ST", task="10-00-00-200-801", document=document, line_start=2, line_end=4
-    )
-    return IndexedKnowledgeBase("v", documents=[document], tasks=[task])
-
-
-def _stage_cycle(title: str) -> Cycle:
-    return Cycle.model_validate(
-        {
-            "cycle_description": title,
-            "sources": [{"manual": "MAN-ST", "task": "10-00-00-200-801"}],
-            "operations": [
-                {"operation_number": "050", "task_codes": ["10-00-00-200-801"]},
-            ],
-        }
-    )
-
-
-@pytest.mark.parametrize(
-    ("title", "heading", "expected"),
-    [
-        ("DEMO LPT BLADE STAGE 7", "STAGE 6 LPT BLADES - INSPECTION", Reason.TASK_ALTRO_STADIO),
-        ("DEMO LPT BLADE STAGE 7", "STAGE 7 LPT BLADES - INSPECTION", Reason.VERIFICATO),
-        ("DEMO LPT BLADE STAGE 7", "LPT BLADES STAGES 1 THRU 7", Reason.VERIFICATO),
-        ("DEMO LPT BLADE STAGE 7", "LPT BLADES STAGES 6 AND 7", Reason.VERIFICATO),
-        ("DEMO LPT BLADE STAGE 7", "LPT BLADES STAGES 1-4", Reason.TASK_ALTRO_STADIO),
-        # un altro modulo (un altro pezzo) o un'intestazione senza stadi: non si confronta
-        ("DEMO LPT BLADE STAGE 7", "HPT STAGE 1 NOZZLE", Reason.VERIFICATO),
-        ("DEMO LPT BLADE STAGE 7", "LPT BLADES - INSPECTION", Reason.VERIFICATO),
-        # ciclo senza stadio, o con due: non si controlla
-        ("DEMO LPT BLADE", "STAGE 6 LPT BLADES", Reason.VERIFICATO),
-        ("DEMO LPT BLADE STAGE 6 E STAGE 7", "STAGE 5 LPT BLADES", Reason.VERIFICATO),
-    ],
-)
-def test_a_task_of_another_stage_is_errato(
-    tmp_path: Path, title: str, heading: str, expected: Reason
-) -> None:
-    from cycle_validation.config import AgentSettings
-
-    kb = _stage_kb(tmp_path, heading)
-    ctx = _ctx(_stage_cycle(title), kb=kb)
-    on = CheckContext(**{**ctx.__dict__, "agent": AgentSettings(task_stage_check=True)})
-    result = check_task_codes(on)[0]
-    assert result.reason is expected, result.rationale
-    if expected is Reason.TASK_ALTRO_STADIO:
-        assert result.verdict is Verdict.ERRATO and "stadio 7" in result.rationale
-        assert result.evidence[0].line == 3
-    # spento (la base): mai
-    assert check_task_codes(ctx)[0].reason is Reason.VERIFICATO

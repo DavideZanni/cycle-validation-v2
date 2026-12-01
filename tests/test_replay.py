@@ -66,9 +66,9 @@ def test_a_final_rule_changes_the_results_but_not_the_integrity_rows(rules: None
 def test_only_a_variant_of_final_rules_can_be_replayed(rules: None) -> None:
     base = Settings(agent=AgentSettings(final_rules=[]))
     rule = Settings(agent=AgentSettings(final_rules=["ok_010"]))
-    code = Settings(agent=AgentSettings(final_rules=["ok_010"], task_stage_check=True))
+    code = Settings(agent=AgentSettings(final_rules=["ok_010"], italian_only=True))
     assert replay.other_changes(base, rule) == []
-    assert replay.other_changes(base, code) == ["agent.task_stage_check"]
+    assert replay.other_changes(base, code) == ["agent.italian_only"]
     assert replay.extra_rules(base, rule) == ["ok_010"]
     both = Settings(agent=AgentSettings(final_rules=["ok_010", "ok_tutto"]))
     assert replay.extra_rules(rule, both) == ["ok_tutto"]

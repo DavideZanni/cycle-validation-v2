@@ -1087,7 +1087,7 @@ def eval_direct_call(
         settings = load_settings(config)
     except (CycleValidationError, OSError, ValueError) as error:
         raise _fail(error) from error
-    agent = settings.agent.model_copy(update={"direct_cache": True})
+    agent = settings.agent
     request = SessionRequest(
         session_id="prova-diretta",
         system_prompt="Rispondi solo con l'oggetto richiesto.",

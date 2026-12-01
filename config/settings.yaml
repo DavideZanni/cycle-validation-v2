@@ -1,21 +1,17 @@
-# Impostazioni di Cycle Validation. Nessuna credenziale in questo file.
+# Impostazioni di Cycle Validation (valori predefiniti; sul PC valgono quelle di
+# data/settings.yaml, con l'id del modello). Nessuna credenziale in questo file.
+# Tutte le chiavi e il loro significato: src/cycle_validation/config.py.
 agent:
-  # Alias ("haiku") oppure id completo del modello o del profilo di inferenza Bedrock.
-  # In azienda: impostare l'id abilitato nell'account (vedi docs/AZIENDA.md).
+  # Id del modello o del profilo di inferenza Bedrock.
   model: haiku
-  # low | medium | high. Vuoto = valore predefinito del modello.
-  # low nei controlli: circa -30% di costo a parità di esiti sui casi di prova (MIGLIORIE B2).
-  # Da confermare su Bedrock con cicli veri; per tornare indietro basta lasciarlo vuoto.
+  # Ragionamento: low nei controlli, high nella lettura del PDF. Vuoto = predefinito.
   effort: low
-  # Lo stesso, solo per la lettura del PDF. Vuoto = come effort.
-  # high: con low la lettura del PDF era peggiore (un "-" preso per targa).
   extraction_effort: high
   # Regione Bedrock. Vuoto = quella dell'ambiente (AWS_REGION).
   aws_region:
-  # Modello Bedrock (es. Haiku) che trascrive foto, scansioni e PDF senza testo.
-  # Vuoto = solo PDF con testo (PDFium). Richiede boto3 e il ruolo AWS dell'ambiente.
+  # Modello che trascrive foto, scansioni e PDF senza testo. Vuoto = solo PDF con testo.
   transcribe_model:
-  transcribe_concurrency: 4  # pagine trascritte insieme (MIGLIORIE B3)
+  transcribe_concurrency: 4
   max_turns: 10            # sessioni con ricerca
   inline_max_turns: 3      # sessioni con il testo già nel messaggio
   extraction_max_turns: 3
@@ -31,22 +27,10 @@ agent:
   read_window: 30
   read_before: 15
   grep_max_context: 10
-  # Fino a questo numero di righe il testo del task va nel messaggio, senza tool.
+  # Fino a questo numero di righe il testo del task va nel messaggio, senza strumenti.
   inline_max_lines: 150
-  # Tolleranza in righe tra la riga citata dall'agente e quella reale.
+  # Tolleranza in righe tra la riga citata dal modello e quella reale.
   citation_window: 3
-  # Task citato che il manuale non ha: WARNING FONTE_ASSENTE subito, senza chiamare il modello
-  # (MIGLIORIE B6, deciso il 20-11-2026).
-  skip_missing_task: true
-  # Metodo del controllo delle descrizioni (MIGLIORIE I5, I6, I7). Accese nella base il
-  # 26-11-2026 dopo la campagna del 25-11: italiano e inglese confrontati separatamente,
-  # descrizione scomposta in elementi tecnici. La seconda ricerca resta da provare sulla base
-  # nuova (variante `seconda_ricerca`).
-  separate_languages: true
-  itemized_check: true
-  # Nei DR la procedura della D.R. va al modello insieme ai task (MIGLIORIE I14, base dal 27-11).
-  dr_procedure_always: true
-  search_when_unverifiable: false
   # Testo delle sessioni su disco (runs/): contiene cicli e manuali. Acceso negli esperimenti.
   save_transcripts: false
 
@@ -65,11 +49,9 @@ module_check:
   # Valori del campo PROGETTO della testata.
   military_projects: [EJ200]
   civil_projects: [GENX, LEAP]
-  # Espressioni regolari che in testata identificano un ciclo DR.
-  # Sull'unica stampa DR reale vista (16/11/2026) la testata non scrive "DR": lo distingue il
-  # numero di segnalazione difetti in NOTE (forma `Saa/nnnnn-<descrizione>`), dove un MOS ha il
-  # task del manuale. Da riconfermare su altri DR; lista vuota = MOS e DR non distinti
-  # (resta il controllo civile contro militare).
+  # Espressioni regolari che in testata identificano un ciclo DR: sulle stampe DR la testata
+  # non scrive "DR", lo distingue il numero di segnalazione difetti in NOTE
+  # (forma `Saa/nnnnn-<descrizione>`). Lista vuota = MOS e DR non distinti.
   dr_markers:
     - '\bDR\b'
     - 'DEPARTURE\s+RECOMMENDATION'

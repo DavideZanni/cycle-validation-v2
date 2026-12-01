@@ -198,7 +198,6 @@ async def arun_validation(
         profile,
         selectors,
         integrity.unconfirmed,
-        deps.settings.agent,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]
     results: list[CheckResult] = []

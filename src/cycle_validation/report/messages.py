@@ -34,7 +34,6 @@ HEADLINES: dict[Reason, str] = {
     Reason.LIMITE_CONTRO_CITAZIONE: "Il manuale dà lo stesso limite al contrario.",
     Reason.TASK_INESISTENTE: "Task che non esiste nel manuale.",
     Reason.TASK_DIVERSO_DALLA_TESTATA: "Task diverso da quello della testata.",
-    Reason.TASK_ALTRO_STADIO: "Task di un altro stadio del motore.",
     Reason.MACCHINA_NON_ATTIVA: "Macchina non attiva.",
     Reason.MACCHINE_DIVERSE: "Due macchine diverse per la stessa operazione.",
     Reason.SCHEDA_INESISTENTE: "Scheda che non esiste.",
