@@ -94,13 +94,20 @@ trova circa 6 errori su 10 di quelli visibili in italiano. MG103 rigiocata (1-12
 niente cambia; su solo italiano qualche falso OK in meno ma 3 falsi errori nei cicli giusti
 (scartata così); il modello spesso non cita la riga del 4X. Da capire i 3 falsi errori.
 
+**Classifica dei manuali (MG61, 1-12, 31 cicli):** 6 manuali citati. M1 (20 cicli, 204
+operazioni, 21 errori noti) c'è ma 3 task sono nel testo e non come titolo: è la correzione dei
+titoli dell'indice (sezione 10, MG73). M2 completo (2 errori). M3 c'è ma 1 task non è nel testo
+(manca il capitolo; 1 errore). M4, M5, M6 mancano del tutto e i PDF non sono sul PC (4 cicli,
+46 operazioni, 0 errori noti): per la grande ingestion vanno presi. Elenco con i codici veri solo
+sul PC (`runs/manuali-da-ingestionare.txt`).
+
 **Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
 ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).
 
 **Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
 
 1. ✅ Aggiornare (MG102 nella base); ✅ Python senza `$env:UV_PYTHON` (MG69: 3.14 e Python 3.14.10);
-2. campagna di MG93 (`solo_italiano`, 6 prove); classifica dei manuali (MG61, COPILOT 5 B);
+2. ✅ campagna di MG93; ✅ classifica dei manuali (MG61); MG103 (3 falsi errori da capire);
    le 3 stampe EJ200 con `prova-ej200` (MG91: «codice simile» su EF e RN della stampa da 26);
 3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
 4. sistemare i cancelli e andare in QA: pull request verso `develop`,
@@ -344,7 +351,8 @@ Si fa insieme alla grande ingestion (MG73, che ora comprende la vecchia MG74).
 
 - **Titoli dei task:** l'indice registra come task solo il codice completo; i titoli
   `72-00-01 REPAIR 001` e `CIR 72-00-01, REPAIR 001` no. La v2 li trova nel testo, ma l'indice
-  potrebbe registrarli con la regola di `kb/task_text.py`.
+  potrebbe registrarli con la regola di `kb/task_text.py`. Classifica del 1-12: 3 task di M1
+  (il manuale di 21 errori noti) sono in questo caso.
 - **Targa `90`:** come funzione ha una frase della tabella con le lettere accentate rovinate e
   compare in tre righe (pagine 14, 17, 18 del TM). Correggere: scartare le righe con una frase,
   leggere con la codifica giusta (niente `Ã`, `â€`, `�`), unire le funzioni con `; `. Se non c'è

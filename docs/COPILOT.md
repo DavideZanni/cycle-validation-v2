@@ -92,7 +92,7 @@ La campagna di MG101 e MG102 è finita (30-11, 4,23 $): MG102 (`dettagli_e_valor
 base. Stessi errori (43 su 45 e 31 su 31), 0 falsi errori, 0 falsi OK, meno WARNING (2,2
 contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
 
-Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
+Fatti (1-12 mattina): classifica dei manuali (MG61), Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
@@ -104,12 +104,7 @@ Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_P
    - **Deve uscire:** una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con
      righe `LIMITE_CONTRO_CITAZIONE` («La descrizione dice … la riga del manuale citata dice …»).
    - **Mandami:** la foto delle due tabelle.
-2. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
-   - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
-     (`M1: ... · N operazioni · ...`).
-   - **Mandami:** la foto dello **schermo** (il file `runs\manuali-da-ingestionare.txt` resta a
-     te: ha i codici veri).
-3. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
+2. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
    nel catalogo c'è un codice a un carattere di distanza, l'esito lo dice.
 
    ```powershell
@@ -121,7 +116,7 @@ Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_P
      una riga `WARNING da guardare · source · FONTE_ASSENTE · codice simile: ...` (EF e RN). Il
      codice simile non esce a schermo: si vede solo dal frontend su AWS.
    - **Mandami:** la foto dello schermo.
-4. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+3. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
    verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
@@ -133,6 +128,9 @@ Con i risultati sistemiamo i cancelli di `V1_CONTRO_V2.md` e si va in QA.
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 
 1. Ingestion di tutti i documenti civili, con le 2 schede LEAP di M5.
+   Dalla classifica del 1-12 (`runs\manuali-da-ingestionare.txt`, sul PC): M4, M5 e M6 mancano
+   e i loro PDF non sono sul PC, vanno presi; a M3 manca il capitolo di 1 task; i 3 task di M1
+   sono nel testo ma non come titolo (correzione dell'indice, MEMORIA sezione 10).
 2. Sezione [5](#5-dopo-una-nuova-ingestion): blocchi A e B, archiviare (3.3), cicli veri (3.1)
    e una prova della base sul grande (3.2, 0,25 $).
    - **Mandami:** riga finale e riepilogo.
