@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from fakes import ScriptedSession
 from kb_fixtures import EXAMPLE_KB, REPO_ROOT
+from pdf_factory import build_pdf
 from pvrm320_report_fixtures import civil_pages
 from support import scripted_judge
 from typer.testing import CliRunner
@@ -21,7 +22,6 @@ from cycle_validation.evaluation.campaign import (
     plan,
     render_campaign,
 )
-from cycle_validation.testing.pdf import build_pdf
 
 runner = CliRunner()
 

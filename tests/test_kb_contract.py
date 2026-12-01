@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from kb_fixtures import EXAMPLE_KB, memory_knowledge, remote_knowledge
+from kb_fixtures import EXAMPLE_KB, memory_knowledge, published_knowledge
 
 from cycle_validation.kb.documents import page_at, read_lines
 from cycle_validation.kb.local import load_local_knowledge
@@ -17,7 +17,7 @@ from cycle_validation.kb.port import KnowledgeBase
 KNOWLEDGE: dict[str, Callable[[Path], KnowledgeBase]] = {
     "cartella_locale": lambda workdir: load_local_knowledge(EXAMPLE_KB),
     "in_memoria": lambda workdir: memory_knowledge(),
-    "remota_snapshot_s3": remote_knowledge,
+    "pubblicata_su_s3": published_knowledge,
 }
 
 

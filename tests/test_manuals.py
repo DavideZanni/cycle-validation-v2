@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pdf_factory import build_pdf
 from pvrm320_report_fixtures import civil_pages, ej200_pages
 from typer.testing import CliRunner
 
@@ -22,7 +23,6 @@ from cycle_validation.report.manuals import (
     parse_errors,
     screen_lines,
 )
-from cycle_validation.testing.pdf import build_pdf
 
 KNOWLEDGE = Path("examples/sintetico/knowledge")
 

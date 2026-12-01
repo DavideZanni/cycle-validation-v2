@@ -7,11 +7,11 @@ from cycle_validation.kb.memory import IndexedKnowledgeBase
 from cycle_validation.kb.port import (
     DocumentInfo,
     DrRecommendation,
+    KnowledgeBase,
     MachineTagEntry,
     ProcessSheetEntry,
     TaskLocation,
 )
-from cycle_validation.kb.remote import RemoteKnowledgeBase
 from cycle_validation.kb.stores import InMemoryObjectStore
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -164,9 +164,17 @@ def snapshot_store(prefix: str = "kb/sintetico") -> "InMemoryObjectStore":
     return store
 
 
-def remote_knowledge(workdir: Path) -> "RemoteKnowledgeBase":
-    from cycle_validation.kb.remote import RemoteKnowledgeBase
-    from cycle_validation.kb.snapshot import SnapshotManualSource
+def published_knowledge(workdir: Path) -> KnowledgeBase:
+    """La conoscenza dell'esempio pubblicata su uno store finto, letta come nel servizio."""
+    from cycle_validation.kb.published import PublishedKnowledgeBase
 
-    manuals = SnapshotManualSource(snapshot_store(), "kb/sintetico", workdir)
-    return RemoteKnowledgeBase("sintetico-2026-11", example_store(), manuals)
+    store = InMemoryObjectStore()
+    for path in EXAMPLE_KB.rglob("*"):
+        if path.is_file():
+            key = f"knowledge/civil/v/sintetico-2026-11/{path.relative_to(EXAMPLE_KB).as_posix()}"
+            store.put(key, path.read_bytes())
+    store.put(
+        "knowledge/civil/current.json",
+        {"format": 1, "version": "sintetico-2026-11", "path": "v/sintetico-2026-11/"},
+    )
+    return PublishedKnowledgeBase(store, "knowledge/civil/current.json", workdir)

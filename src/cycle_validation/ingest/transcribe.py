@@ -50,21 +50,6 @@ class PageTranscriber(Protocol):
     def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]: ...
 
 
-class FakePageTranscriber:
-    """Restituisce i testi indicati, uno per chiamata e in ordine. Deterministico."""
-
-    def __init__(self, texts: list[str], usage: Usage | None = None) -> None:
-        self._texts = list(texts)
-        self._usage = usage or Usage()
-        self.calls: list[tuple[bytes, str]] = []
-
-    def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
-        self.calls.append((image, media_type))
-        if len(self.calls) > len(self._texts):
-            raise IngestError("Trascrizione di prova esaurita.", http_status=502)
-        return self._texts[len(self.calls) - 1], self._usage
-
-
 class BedrockPageTranscriber:
     """Chiama `converse` di Bedrock Runtime. `client` è un `boto3` `bedrock-runtime` o un finto."""
 

@@ -5,12 +5,12 @@ import asyncio
 import dataclasses
 from typing import Any
 
+from pdf_factory import synthetic_cycle_pdf
 from support import example_cycle, make_deps
 
 from cycle_validation.agent.session import SessionRequest
 from cycle_validation.api.runner import PipelineRunner, ResultCache
 from cycle_validation.pipeline import RunRequest
-from cycle_validation.testing.pdf import synthetic_cycle_pdf
 
 
 def _request(pdf: bytes, name: str = "ciclo.pdf") -> RunRequest:

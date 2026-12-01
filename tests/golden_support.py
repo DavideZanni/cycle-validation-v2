@@ -9,6 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from pdf_factory import synthetic_cycle_pdf
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from cycle_validation.domain.check import CheckName, Reason, TargetKind, Verdict
@@ -17,7 +18,6 @@ from cycle_validation.errors import ConfigError
 from cycle_validation.extract.from_file import load_cycle
 from cycle_validation.pipeline import Dependencies, RunRequest, arun_validation
 from cycle_validation.resolve.dr import DrSelectors
-from cycle_validation.testing.pdf import synthetic_cycle_pdf
 
 
 class ExpectedRow(BaseModel):

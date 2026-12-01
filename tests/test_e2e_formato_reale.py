@@ -13,6 +13,7 @@ from typing import Any
 
 from fakes import ScriptedSession
 from kb_fixtures import profile
+from pdf_factory import build_pdf, synthetic_cycle_pdf
 
 from cycle_validation.agent.session import SessionRequest
 from cycle_validation.config import load_settings
@@ -32,7 +33,6 @@ from cycle_validation.kb.structured import StructuredLayout
 from cycle_validation.pipeline import Dependencies, RunRequest, run_validation
 from cycle_validation.resolve.dr import DrSelectors
 from cycle_validation.services.machines import StaticMachineRegistry
-from cycle_validation.testing.pdf import build_pdf, synthetic_cycle_pdf
 
 # --- conoscenza civile nel formato pubblicato ------------------------------------------------
 

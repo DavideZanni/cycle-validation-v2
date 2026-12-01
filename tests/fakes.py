@@ -5,6 +5,7 @@ from typing import Any
 
 from cycle_validation.agent.session import SessionOutcome, SessionRequest, SessionStatus
 from cycle_validation.domain.check import Usage
+from cycle_validation.errors import IngestError
 
 Reply = SessionOutcome | Exception | dict[str, Any]
 Script = Callable[[SessionRequest, int], Reply]
@@ -49,3 +50,18 @@ class ScriptedSession:
         if isinstance(reply, dict):
             return ok(reply)
         return reply
+
+
+class FakePageTranscriber:
+    """Restituisce i testi indicati, uno per chiamata e in ordine. Deterministico."""
+
+    def __init__(self, texts: list[str], usage: Usage | None = None) -> None:
+        self._texts = list(texts)
+        self._usage = usage or Usage()
+        self.calls: list[tuple[bytes, str]] = []
+
+    def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+        self.calls.append((image, media_type))
+        if len(self.calls) > len(self._texts):
+            raise IngestError("Trascrizione di prova esaurita.", http_status=502)
+        return self._texts[len(self.calls) - 1], self._usage

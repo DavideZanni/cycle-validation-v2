@@ -17,6 +17,7 @@ from ej200_fixtures import (
 )
 from fakes import ScriptedSession
 from kb_fixtures import PROFILES_DIR
+from pdf_factory import build_pdf
 from support import make_deps
 
 from cycle_validation.config import load_profile
@@ -40,7 +41,6 @@ from cycle_validation.kb.ej200 import (
 from cycle_validation.pipeline import Dependencies, RunRequest, run_validation
 from cycle_validation.resolve.civil import resolve_document
 from cycle_validation.services.machines import StaticMachineRegistry
-from cycle_validation.testing.pdf import build_pdf
 
 EJ = load_profile("ej200", PROFILES_DIR)
 

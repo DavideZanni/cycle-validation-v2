@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from api_support import Env
+from pdf_factory import build_pdf
 from support import make_deps
 
 from cycle_validation.config import ModuleCheckSettings, load_settings
@@ -18,7 +19,6 @@ from cycle_validation.errors import IngestError, WrongModuleError
 from cycle_validation.module_kind import check_module_kind, detect_module_kind
 from cycle_validation.pipeline import RunRequest, run_validation
 from cycle_validation.resolve.dr import DrSelectors
-from cycle_validation.testing.pdf import build_pdf
 
 RULES = ModuleCheckSettings()
 MOS_NOTE = "72-00-01 REPAIR 001"
@@ -207,9 +207,8 @@ def test_a_document_that_is_not_a_cycle_still_fails_the_ej200_text_check() -> No
 
 
 def test_the_recognised_module_is_validated_as_before(tmp_path: Path) -> None:
+    from pdf_factory import cycle_pdf_text
     from support import example_cycle
-
-    from cycle_validation.testing.pdf import cycle_pdf_text
 
     deps, _ = make_deps("mos")
     text = page("GENX-1B") + "\n" + cycle_pdf_text(example_cycle())

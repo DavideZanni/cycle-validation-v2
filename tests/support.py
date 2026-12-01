@@ -6,6 +6,7 @@ from typing import Any
 
 from fakes import ScriptedSession
 from kb_fixtures import EXAMPLE_DIR, memory_knowledge, profile
+from pdf_factory import build_pdf, cycle_pdf_text
 
 from cycle_validation.agent.session import SessionRequest
 from cycle_validation.config import ProfileConfig, Settings, load_settings
@@ -13,7 +14,6 @@ from cycle_validation.domain.cycle import Cycle
 from cycle_validation.extract.from_file import FileCycleExtractor
 from cycle_validation.pipeline import Dependencies
 from cycle_validation.services.machines import StaticMachineRegistry
-from cycle_validation.testing.pdf import build_pdf, cycle_pdf_text
 
 QUOTE_110 = {
     "file": "MAN-DEMO-72.md",

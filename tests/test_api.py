@@ -267,7 +267,7 @@ def test_ej200_upload_matches_the_recorded_shape(env: Env) -> None:
 
 
 def test_ej200_rejections(env: Env) -> None:
-    from cycle_validation.testing.pdf import build_pdf
+    from pdf_factory import build_pdf
 
     assert upload_ej200(env, build_pdf(["Documento qualsiasi " * 10])).status_code == 422
     assert upload_ej200(env, b"x" * 300).status_code == 415

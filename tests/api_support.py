@@ -8,6 +8,7 @@ from typing import Any
 from ej200_fixtures import judge, make_kb, pvrm320_pages
 from fakes import ScriptedSession
 from fastapi.testclient import TestClient
+from pdf_factory import build_pdf
 from support import example_cycle, make_deps, scripted_judge
 
 from cycle_validation.api.app import ApiServices, create_app
@@ -18,7 +19,6 @@ from cycle_validation.extract.pvrm320 import Pvrm320LayoutExtractor
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.pipeline import Dependencies
 from cycle_validation.services.machines import StaticMachineRegistry
-from cycle_validation.testing.pdf import build_pdf
 
 CONTRACT = Path(__file__).parent / "contract"
 TOKENS = {
@@ -96,7 +96,7 @@ class Env:
 
 
 def civil_pdf() -> bytes:
-    from cycle_validation.testing.pdf import synthetic_cycle_pdf
+    from pdf_factory import synthetic_cycle_pdf
 
     return synthetic_cycle_pdf(example_cycle())
 

@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 from golden_support import GoldenCase, evaluate_case, load_cases, run_golden
+from pdf_factory import synthetic_cycle_pdf
 from support import make_deps
 
 from cycle_validation.domain.check import Verdict
 from cycle_validation.errors import ConfigError
 from cycle_validation.extract.from_file import load_cycle
 from cycle_validation.pipeline import Dependencies, RunRequest, run_validation
-from cycle_validation.testing.pdf import synthetic_cycle_pdf
 
 GOLDEN = Path(__file__).parent / "fixtures" / "casi"
 

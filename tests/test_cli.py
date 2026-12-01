@@ -174,9 +174,8 @@ def test_dr_profile_blocks_on_not_applicable_recommendation(pdf: Path, tmp_path:
 
 
 def test_leggi_prints_repair_sources_and_tasks_without_a_model(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     printed = tmp_path / "stampa.pdf"
     printed.write_bytes(build_pdf(civil_pages()))
@@ -192,9 +191,8 @@ def test_leggi_prints_repair_sources_and_tasks_without_a_model(tmp_path: Path) -
 
 
 def test_leggi_fonti_prints_sources_without_manual_codes(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     printed = tmp_path / "stampa.pdf"
     printed.write_bytes(build_pdf(civil_pages()))
@@ -209,9 +207,8 @@ def test_leggi_fonti_prints_sources_without_manual_codes(tmp_path: Path) -> None
 
 
 def test_leggi_prints_the_requested_page(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     printed = tmp_path / "stampa.pdf"
     printed.write_bytes(build_pdf(civil_pages()))
@@ -221,9 +218,8 @@ def test_leggi_prints_the_requested_page(tmp_path: Path) -> None:
 
 
 def test_leggi_prints_the_dr_case_and_serial_written_in_the_print(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import FOOTER, block, page
-
-    from cycle_validation.testing.pdf import build_pdf
 
     body = block(
         ["NOTE", "999999"],
@@ -243,9 +239,8 @@ def test_leggi_prints_the_dr_case_and_serial_written_in_the_print(tmp_path: Path
 
 
 def test_leggi_prints_the_dr_serial_even_when_the_parser_fails(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import FOOTER, SEP, page, row
-
-    from cycle_validation.testing.pdf import build_pdf
 
     body = [row("QQ/901", "010", "PRIMA"), row(text="APPLY ON S/N AAAA1CCC"), SEP]
     body += [row(text="TESTO SENZA NUMERO"), SEP]
@@ -259,9 +254,8 @@ def test_leggi_prints_the_dr_serial_even_when_the_parser_fails(tmp_path: Path) -
 
 def test_leggi_cerca_prints_matching_lines_with_masked_codes(tmp_path: Path) -> None:
     """Per capire la stampa dalle foto senza far vedere codici veri."""
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import FOOTER, block, page
-
-    from cycle_validation.testing.pdf import build_pdf
 
     body = block(
         ["NOTE", "999999"],
@@ -279,9 +273,8 @@ def test_leggi_cerca_prints_matching_lines_with_masked_codes(tmp_path: Path) -> 
 
 def test_confronta_says_where_two_prints_of_a_cycle_differ(tmp_path: Path) -> None:
     """Stampa giusta e stampa «con errori»: operazione e campo diversi, codici mascherati."""
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     good = tmp_path / "giusto.pdf"
     good.write_bytes(build_pdf(civil_pages()))
@@ -302,9 +295,8 @@ def test_confronta_says_where_two_prints_of_a_cycle_differ(tmp_path: Path) -> No
 
 
 def test_confronta_on_the_same_print_finds_no_difference(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     good = tmp_path / "giusto.pdf"
     good.write_bytes(build_pdf(civil_pages()))
@@ -322,9 +314,8 @@ def test_word_changes_show_only_the_changed_pieces_masked() -> None:
 
 
 def test_confronta_says_which_print_the_parser_cannot_read(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     good = tmp_path / "giusto.pdf"
     good.write_bytes(build_pdf(civil_pages()))
@@ -335,9 +326,8 @@ def test_confronta_says_which_print_the_parser_cannot_read(tmp_path: Path) -> No
 
 
 def test_leggi_struttura_shows_the_layout_without_the_text(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     printed = tmp_path / "stampa.pdf"
     printed.write_bytes(build_pdf(civil_pages()))
@@ -351,9 +341,8 @@ def test_leggi_struttura_shows_the_layout_without_the_text(tmp_path: Path) -> No
 
 
 def test_leggi_fonti_shows_codes_in_the_text_that_are_not_tasks(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import FOOTER, block, page
-
-    from cycle_validation.testing.pdf import build_pdf
 
     body = block(["QQ/901"], "005", ["SECONDO MANUALE ABC123456 SUBTASK 70-11-00-350-035/029"])
     printed = tmp_path / "stampa.pdf"
@@ -370,9 +359,8 @@ def test_leggi_fonti_shows_codes_in_the_text_that_are_not_tasks(tmp_path: Path) 
 
 
 def test_leggi_lingue_prints_only_the_numbers_that_differ(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import FOOTER, STARS, block, page
-
-    from cycle_validation.testing.pdf import build_pdf
 
     body = block(["QQ/901"], "040", ["SPESSORE 13-38 MICRON", STARS, "THICKNESS 13-58 MICRON"])
     body += block(["QQ/902"], "050", ["ASCIUGARE 2 ORE", STARS, "DRY 2 HOURS"])
@@ -446,9 +434,8 @@ def test_eval_prova_scores_blind_copies_without_showing_them(tmp_path: Path, pdf
 
 
 def test_eval_muta_writes_blind_copies_and_hides_them(tmp_path: Path) -> None:
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     prints = tmp_path / "vero.pdf"
     prints.write_bytes(build_pdf(civil_pages()))
@@ -511,9 +498,8 @@ def test_a_blind_copy_is_not_downgraded_because_the_pdf_has_the_old_value(
 def test_eval_without_model_runs_the_code_checks_for_free(tmp_path: Path) -> None:
     """`eval senza-modello` (27-11 notte): gli stessi cicli della campagna, solo i controlli del
     codice, 0 $, in una cartella sua."""
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     runs = tmp_path / "runs"
     prints = tmp_path / "vero.pdf"
@@ -567,9 +553,8 @@ def test_eval_replay_recounts_the_trials_already_done(tmp_path: Path) -> None:
     import json
     import shutil
 
+    from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
-
-    from cycle_validation.testing.pdf import build_pdf
 
     runs = tmp_path / "runs"
     prints = tmp_path / "vero.pdf"

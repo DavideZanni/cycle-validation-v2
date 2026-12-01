@@ -3,12 +3,12 @@ al loro posto. La lettura le rimette nell'ordine in cui si vedono."""
 
 from pathlib import Path
 
+from pdf_factory import build_positioned_pdf
 from pvrm320_report_fixtures import civil_pages
 
 from cycle_validation.config import FileLimits
 from cycle_validation.extract.pvrm320 import parse_pvrm320
 from cycle_validation.ingest.pdf import read_pdf_bytes
-from cycle_validation.testing.pdf import build_positioned_pdf
 
 LIMITS = FileLimits(require_pdf_header=True, min_chars=10)
 
