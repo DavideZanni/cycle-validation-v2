@@ -909,7 +909,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `eval prova [pdf]…` | valida, confronta con gli errori noti, scrive `prestazioni.md` e `riepilogo.md` (`--nome`, `--variante`, `--lista`, `--attesi`, `--cartella`, `--profile auto`) | sì |
 | `eval campagna` | tutte le prove di `eval/campagna.yaml` e il report `runs/campagna.md` (`--piano`, `--solo-report`, `--modelli`, `--insiemi`, `--varianti`, `--massimo-dollari`…) | sì |
 | `eval senza-modello` | gli stessi cicli con i soli controlli del codice; con `--variante` la differenza (`da scartare`, `da guardare`, `si può tenere`, `nessuna differenza`) | no |
-| `eval rigioca` | una variante che cambia solo `agent.final_rules` sulle prove del riferimento; per ogni falso OK la **forma** della riga citata (lettere → x, cifre → 9) | no |
+| `eval rigioca` | una variante che cambia solo `agent.final_rules` sulle prove del riferimento; per ogni falso OK la **forma** della riga citata (lettere → x, cifre → 9); riepilogo in `runs/rigioca-<variante>-<insieme>` | no |
 | `eval banco` | sulle 14 stampe vere mette un errore alla volta (numero, limite, massimo/minimo, azione, DR) e conta quanti ne trova il codice e i falsi allarmi; poi la lettura contro la v1 (`--giri` 5) | no |
 | `eval riepilogo` | riscrive `riepilogo.md`; con `--attesi` ricalcola le prove con gli errori noti di adesso | no |
 | `eval chiamata-diretta` | una domanda finta a Bedrock: dice se modello, regione e accesso funzionano (`--trasporto`) | < 1 cent |

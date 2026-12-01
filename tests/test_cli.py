@@ -763,7 +763,7 @@ def test_eval_replay_recounts_the_trials_already_done(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     assert "Rigiocate 1 prove di base con base, grande: errori stabili" in result.output
     assert "falsi OK a prova 0.0 → 0.0" in result.output
-    assert (runs / "rigioca-grande" / "riepilogo.md").is_file()
+    assert (runs / "rigioca-base-grande" / "riepilogo.md").is_file()
     bad = runner.invoke(cli.app, [*replay, "--variante", "altro_stadio", "--cartella", str(runs)])
     assert bad.exit_code != 0
     assert "cambia anche" in bad.output and "si rigioca solo" in bad.output

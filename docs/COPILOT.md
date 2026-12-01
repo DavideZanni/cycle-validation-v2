@@ -96,16 +96,23 @@ Fatti (1-12 mattina): `prova-ej200` (MG91 vista), classifica dei manuali (MG61),
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
-1. **I 3 falsi errori di MG103** (gratis). Le due prove rigiocate sono fatte (1-12): sulla
-   base niente cambia; con solo italiano qualche falso OK in meno, ma 3 falsi errori nei cicli
-   giusti. Apri `runs\rigioca-piccolo\riepilogo.md` in VS Code (è un riepilogo: va bene),
-   cerca la sezione **«Falsi errori nei cicli giusti»**; poi lo stesso in
-   `runs\rigioca-grande\riepilogo.md`.
-   - **Deve uscire:** una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con
-     righe `LIMITE_CONTRO_CITAZIONE` («La descrizione dice … la riga del manuale citata dice …»).
+1. **I 3 falsi errori di MG103** (gratis, pochi secondi). Le foto del 1-12 erano il riepilogo
+   di `limiti_citati_oggi`: il secondo `rigioca` cancellava la cartella del primo. Corretto:
+   ora ogni variante ha la sua cartella. **Prima Aggiornare (2.1)**, poi:
+
+   ```powershell
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   uv run cycle-validation eval rigioca --variante solo_italiano_limiti --riferimento solo_italiano
+   ```
+
+   Apri `runs\rigioca-solo_italiano_limiti-piccolo\riepilogo.md` (è un riepilogo: va bene),
+   sezione **«Falsi errori nei cicli giusti»**; poi lo stesso in
+   `runs\rigioca-solo_italiano_limiti-grande\riepilogo.md`.
+   - **Deve uscire:** a schermo le stesse righe di prima (`falsi errori 0 → 3`); nel riepilogo
+     una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con righe
+     `LIMITE_CONTRO_CITAZIONE`.
    - **Mandami:** la foto delle due tabelle.
-2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). **Prima Aggiornare (2.1)**:
-   il codice è cambiato il 1-12 (conteggi dei WARNING). EJ200 dal frontend in locale
+2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
    verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.

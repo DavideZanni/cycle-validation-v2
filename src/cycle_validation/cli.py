@@ -1764,7 +1764,9 @@ def eval_replay(
     Rifà il conto delle prove di riferimento con gli errori noti di adesso e delle stesse
     prove con le regole della variante, e decide con le regole della campagna. Solo per una
     variante che cambia soltanto `agent.final_rules`. Le prove rigiocate vanno in
-    `runs/rigioca-<insieme>` (rifatta da capo ogni volta), fuori dalle cartelle della campagna."""
+    `runs/rigioca-<variante>-<insieme>` (rifatta da capo ogni volta; una cartella per variante,
+    così due varianti rigiocate una dopo l'altra non si cancellano), fuori dalle cartelle della
+    campagna."""
     try:
         campaign = load_campaign(file)
         reference = (riferimento or campaign.riferimento or BASE_NAME).casefold()
@@ -1797,7 +1799,7 @@ def eval_replay(
         if not pairs:
             typer.echo(f"{set_name}: nessuna prova di {reference} in {folder}")
             continue
-        summary = write_replay(runs / f"rigioca-{set_name}", reference, pairs)
+        summary = write_replay(runs / f"rigioca-{variante}-{set_name}", reference, pairs)
         variants = build_variants([t for pair in pairs for t in pair], reference)
         old = next(v for v in variants if v.name.casefold() == reference)
         new = next(v for v in variants if v.name.casefold() == name.casefold())
