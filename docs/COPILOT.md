@@ -79,41 +79,31 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
 | ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; copie cieche (MG92) 6 trovate su 7, 1 da guardare, 0 sfuggite |
-| 👉 | 4b · Prove a mano dal frontend, MOS e DR (sezione 4) | oggi, 30-11 |
-| ⬜ | 4c · EJ200: copie cieche fino a 30 (MG42) e misura «solo italiano» sui civili (MG93) | dopo la campagna di oggi |
+| 👉 | 4b · Prove a mano dal frontend: MOS, DR ed EJ200 (sezione 4) | oggi, 1-12 |
+| ⬜ | 4c · EJ200: copie cieche fino a 30 (MG42) | dopo le prove dal frontend |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
 ---
 
-**👉 Domani (1-12), in ordine**
+**👉 Adesso (1-12), in ordine**
 
-La campagna di MG101 e MG102 è finita (30-11, 4,23 $): MG102 (`dettagli_e_valori`) entra nella
-base. Stessi errori (43 su 45 e 31 su 31), 0 falsi errori, 0 falsi OK, meno WARNING (2,2
-contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
+Fatti oggi: `prova-ej200` (MG91 vista), classifica dei manuali (MG61), campagna di MG93 (0
+falsi errori), MG103 nella base, pulizia del codice (MG104), revisione del codice, EJ200 dal
+frontend in locale (MG88, da provare).
 
-Fatti (1-12): pulizia del codice (MG104), MG103 nella base, `prova-ej200` (MG91 vista), classifica dei manuali (MG61), Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
-`Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
-16 su 31).
-
-1. **Aggiornare (2.1)**: MG103 è nella base e il codice è stato pulito e riordinato (1-12
-   pomeriggio). Il blocco è cambiato: copia il blocco nuovo, non uno vecchio dalla cronologia.
+1. **Aggiornare (2.1)**: dopo la pulizia e MG88 (1-12 pomeriggio). Il blocco è cambiato: copia
+   il blocco nuovo, non uno vecchio dalla cronologia.
    - **Deve uscire:** forse molte righe `tolto: ...` (file vecchi: `cli.py`, varianti finite,
      casi sintetici spostati in `tests`), poi `... passed` e **nessun** `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **EJ200 dal frontend (MG88).** Dopo Aggiornare, in `.vscode\launch.json`, nella voce
-   «CV v2 (porta 8003)», dentro `"env"`: cambia `"EJ200_VALIDATION_ENABLED": "false"` in
-   `"true"` e aggiungi sotto
-   `"EJ200_KNOWLEDGE_POINTER": "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json",`
-   (a mano: Copilot non deve modificarlo). Ferma e riavvia «CV v2», poi dal frontend scegli
-   militare e carica una stampa EJ200. I testi dei manuali stanno sul PC solo durante la
-   validazione e si cancellano alla fine.
-   - **Deve uscire:** nel terminale di CV v2 `upload ... 200 OK` (non più `501`); nel frontend
-     i risultati della stampa.
-   - **Mandami:** la foto dell'intestazione dei risultati e quanto ci ha messo.
-3. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). Se vedi un Warning «Il manuale non tratta
-   questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
-   verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
+2. **Accendere EJ200 in locale** (sezione 4, «Prima volta con EJ200»): due righe di
+   `launch.json`, a mano, poi riavvia «CV v2».
+   - **Deve uscire:** «CV v2» riparte senza errori nel terminale.
+3. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
+   Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
+   limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6
+   030) è MG102: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** le foto dei risultati.
 
@@ -280,6 +270,17 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 N/A (dal PC il database delle macchine non si raggiunge): è normale. Le righe rosse
 `ECONNREFUSED` nel terminale del frontend (altri progetti spenti) non contano.
 
+**Prima volta con EJ200 (MG88):** in `.vscode\launch.json`, nella voce «CV v2 (porta 8003)»,
+dentro `"env"`, cambia `"EJ200_VALIDATION_ENABLED": "false"` in `"true"` e aggiungi sotto:
+
+```json
+"EJ200_KNOWLEDGE_POINTER": "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json",
+```
+
+A mano (Copilot non deve modificarlo); poi ferma e riavvia «CV v2». I testi dei manuali EJ200
+stanno sul PC solo mentre una validazione EJ200 è in corso e si cancellano alla fine; niente
+transcript. Con `false` il caricamento EJ200 risponde `501 Not Implemented`.
+
 Le prove, in ordine:
 
 1. **I tre cicli «con errori»** (MOS): gli ERRATO devono essere quelli delle prove.
@@ -289,9 +290,11 @@ Le prove, in ordine:
 4. **File sbagliato:** un DR scegliendo MOS → deve uscire «Modulo sbagliato».
 5. **Storico:** riapri una chat, rinominala, cancellala.
 6. **Download** del CSV dei risultati.
+7. **EJ200:** scegli militare e carica una stampa EJ200 delle prove. Nel terminale di CV v2
+   `upload ... 200 OK` (non `501`); gli ERRATO devono essere quelli noti della stampa.
 
-**Mandami:** la foto dell'intestazione dei risultati di ogni prova e il tempo della prova 2 a
-parole. Se qualcosa non va: foto del frontend e del log di CV v2.
+**Mandami:** la foto dell'intestazione dei risultati di ogni prova e il tempo delle prove 2 e
+7 a parole. Se qualcosa non va: foto del frontend e del log di CV v2.
 
 ---
 

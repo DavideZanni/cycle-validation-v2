@@ -114,12 +114,13 @@ remota, impostazioni delle prove finite (ora codice fisso o tolte; le chiavi vec
 gruppo). Casi sintetici in `tests/fixtures/casi`. Aggiornare controlla `pipeline.py` (non più
 `cli.py`): un blocco Aggiornare vecchio dà `FERMO`.
 
-**Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
+**Da fare, in ordine** (COPILOT «Adesso»; dettagli in MIGLIORIE.md):
 
 1. ✅ Aggiornare (MG102 nella base); ✅ Python senza `$env:UV_PYTHON` (MG69: 3.14 e Python 3.14.10);
 2. ✅ campagna di MG93; ✅ classifica dei manuali (MG61); ✅ MG103 nella base;
    ✅ le 3 stampe EJ200 con `prova-ej200` (MG91 vista: «codice simile» su 2 fonti della stampa da 26);
-3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
+3. Aggiornare dopo la pulizia (MG104) e MG88; prove dal frontend in locale, MOS, DR ed EJ200
+   (COPILOT sezione 4, con le due righe di `launch.json` per EJ200; si vede anche MG99);
 4. sistemare i cancelli e andare in QA: pull request verso `develop`,
    prova dal frontend QA (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima:
    i cancelli di `V1_CONTRO_V2.md` con la grande ingestion vanno rivisti se si va in QA prima;
