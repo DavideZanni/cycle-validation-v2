@@ -44,8 +44,6 @@ civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 la guida dell'
 5. Aspetta che torni `app_cycle_validation_v2>`, confronta con **Deve uscire**, manda la foto
    come dice **Mandami**.
 
-La riga `$env:UV_PYTHON` non serve più (MG69, 1-12): Aggiornare scrive `.python-version` con `3.14`.
-
 ### 0.3 Le regole
 
 - **Copilot sempre in modalità Ask**, mai Agent o Autopilot. Il codice lo cambia solo Claude.
@@ -207,7 +205,7 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ## 3. Prove sui cicli civili
 
-Servono dopo la grande ingestion (passo 5). Come funzionano: `DOCUMENTAZIONE.md` 15.3.
+Servono dopo la grande ingestion (passo 5). Come funzionano: `DOCUMENTAZIONE.md` 15.2.
 
 ### 3.1 Scegliere i cicli veri
 

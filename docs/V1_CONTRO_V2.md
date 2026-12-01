@@ -87,7 +87,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |
 | Conoscenza rotta all'avvio | ✅ | — | civile: non parte e dice quale file; EJ200: si spegne solo EJ200 (MG44) |
-| EJ200 | ❌ | in produzione | sul PC, 3 stampe finte: 0 errati; copie cieche 6 trovate su 7, 0 sfuggite. Mancano 3 fonti e l'elenco degli errori; QA da fare |
+| EJ200 | ❌ | in produzione | sul PC, 3 stampe finte: 0 errati; copie cieche 6 trovate su 7, 0 sfuggite; dal frontend in locale funziona (MG88). Mancano 3 fonti su S3 e la QA |
 
 ## 3. Errore per errore
 
@@ -140,8 +140,8 @@ Le 6 stampe con errori che la v1 valida. ✔ trovato · — mancato.
 | 8d3c673c 070 | errore vero (P13): una targa cambiata, trovato |
 | 8d3c673c 060, b1261d11 060 | falsi errori del codice (P13), tolti (MG78) |
 
-Nella campagna `quasi_finale` (3 prove) tutte le operazioni di questa tabella sono trovate in
-3 prove su 3, e nessun falso errore.
+Nelle campagne (3 prove) tutte le operazioni di questa tabella sono trovate in 3 prove su 3, e
+nessun falso errore.
 
-*Civili: esperimenti finiti, versione finale nella base. Prossimo: grande ingestion, prova
-di controllo sul grande, QA. EJ200: l'elenco degli errori delle stampe.*
+*Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, grande
+ingestion, prova di controllo sul grande, QA. EJ200: almeno 30 copie cieche (MG92).*

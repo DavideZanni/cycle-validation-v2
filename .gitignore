@@ -1,7 +1,5 @@
-# Cartella docs: in git entra solo DOCUMENTAZIONE.md.
-# (AZIENDA, COPILOT, MEMORIA e MIGLIORIE erano già in git e restano seguiti:
-#  la regola vale per i file nuovi; per toglierli serve git rm --cached.)
-# Dentro ci sono anche esempi reali, foto e materiale di lavoro: mai in git.
+# Cartella docs: in git solo i file nominati qui sotto (COPILOT, MEMORIA e MIGLIORIE sono già
+# seguiti). Dentro, sul PC, ci sono anche esempi reali, foto e materiale di lavoro: mai in git.
 docs/*
 !docs/DOCUMENTAZIONE.md
 # la v1 sui 14 cicli noti, con i codici veri: permesso dal responsabile dell'utente (27-11)

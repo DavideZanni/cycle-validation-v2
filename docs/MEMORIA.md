@@ -69,23 +69,16 @@ la sezione 10 di DOCUMENTAZIONE.md.
 
 ## 2. Come lavoriamo
 
-| Chi | Fa | Non fa |
-|---|---|---|
-| **Claude** | codice, test, documenti nel repository personale, su `main`; blocchi di `COPILOT.md`; legge le foto | non entra nel PC, in AWS, nel frontend, nel repository aziendale |
-| **L'utente** | lancia i blocchi sul PC, manda le foto, fa commit e push nel repository aziendale | non cambia il codice |
-| **Copilot** | in **Ask**: legge il codice e lancia prove | non cambia il codice, non legge `data/` |
+Le regole sono in `CLAUDE.md`. In più:
 
-- **Come vuole le risposte l'utente:** italiano molto semplice; le cose da fare in ordine, ognuna
-  con il paragrafo di `COPILOT.md`, *Deve uscire* e *Mandami*; documenti corti e diretti.
 - **Repository aziendale:** la v2 in `app_cycle_validation_v2/` sul ramo
-  `feature/cycle-validation-v2`; la v1 (`app_cycle_validation/`) non si tocca. Push solo
-  dell'utente, mai `--force`.
-- **Una correzione arriva sul PC:** Claude su `main` → Aggiornare (COPILOT 2.1) → prova → Salvare
-  (2.2).
-- **`COPILOT.md`:** blocchi PowerShell pronti (senza `$env:UV_PYTHON` dal 1-12), poi *Deve
-  uscire* e *Mandami*; un blocco che può fare danni ha un controllo che scrive `FERMO`; le parti
-  fatte si tolgono; niente `Read-Host` (incollato, prende una riga vuota); i codici veri non si
-  scrivono nei blocchi, i comandi li leggono dai file sul PC.
+  `feature/cycle-validation-v2`; la v1 (`app_cycle_validation/`) non si tocca. Commit e push
+  solo dell'utente (Salvare, COPILOT 2.2), mai `--force`.
+- **Una correzione arriva sul PC:** Claude su `main` → Aggiornare (COPILOT 2.1) → prova → Salvare.
+- **Blocchi di `COPILOT.md`:** un blocco che può fare danni ha un controllo che scrive `FERMO`;
+  niente `Read-Host` (incollato, prende una riga vuota); i codici veri non si scrivono nei
+  blocchi, i comandi li leggono dai file sul PC. Claude non ha PowerShell: rilegge i blocchi a
+  occhio; `test_copilot_blocks.py` controlla quello che può.
 
 ---
 
@@ -168,18 +161,14 @@ la sezione 10 di DOCUMENTAZIONE.md.
 
 ## 6. EJ200
 
-- **Regola aziendale:** documenti e output EJ200 restano su AWS EU. Nessuna copia della
-  conoscenza EJ200 sul PC.
-- **Sul PC solo `prova-ej200`** (autorizzazione scritta di chi decide sulla sicurezza, dal
-  27-11): testi in una cartella temporanea cancellata alla fine, a schermo e nel riepilogo solo
-  esiti, conteggi e numeri di operazione. Copilot non legge niente di EJ200.
-- **EJ200 dal frontend in locale sì dal 1-12** (detto dall'utente: deve mostrare degli esempi e
-  i file da mostrare in locale glieli hanno dati loro). Con MG88: testi su disco solo durante la
-  validazione, poi cancellati; niente transcript. In `launch.json` di «CV v2»
-  `EJ200_VALIDATION_ENABLED` `true` e `EJ200_KNOWLEDGE_POINTER` (lo stesso di `qa`).
-- **Le stampe EJ200 delle prove sono cicli finti**, fatti apposta con errori (detto dall'utente
-  il 28-11): si usano come le stampe civili (errori noti per impronta, metriche), ma i codici
-  veri non si scrivono mai (neanche i nomi dei file).
+- **Regola aziendale:** documenti e output EJ200 restano su AWS EU; nessuna copia della
+  conoscenza EJ200 sul PC. Copilot non legge niente di EJ200.
+- **Sul PC** (autorizzazioni in `CLAUDE.md`): `prova-ej200` (cartella temporanea cancellata alla
+  fine; a schermo e nel riepilogo solo esiti, conteggi e numeri di operazione) e, dal 1-12, il
+  frontend in locale con MG88 (`launch.json` di «CV v2»: `EJ200_VALIDATION_ENABLED` `true` e
+  `EJ200_KNOWLEDGE_POINTER`). A Claude solo l'intestazione dei risultati, mai le operazioni.
+- **Le stampe EJ200 delle prove sono cicli finti** con errori messi apposta: si usano come le
+  civili (impronte, metriche), ma i codici veri non si scrivono mai (neanche i nomi dei file).
 - **Le 3 stampe:** fbd143b3 (13 operazioni, 1 RDR: la issue citata c'è, ce n'è una più
   recente → VERSIONE_DIVERSA), 6e57f7ae (10 operazioni, RDR trovata, EF assente), 48474272 (26
   operazioni, 3 fonti assenti: EF e RN «simili» con un carattere diverso, «EJ-Z999» forse una
@@ -195,29 +184,17 @@ la sezione 10 di DOCUMENTAZIONE.md.
 
 ---
 
-## 7. Regole sui dati (dell'utente, valgono sempre)
+## 7. Regole sui dati (dettagli di quelle in `CLAUDE.md`)
 
-- **Mai scrivere** (repository, documenti, chat): nome del bucket, account, profilo AWS, host,
-  nome utente Windows o matricola (sono nei percorsi delle foto), nomi di colleghi, nome
-  dell'azienda o del repository aziendale, codici veri di manuali, numeri DR, serial o part
-  number, codici di ciclo, contenuti EJ200. I manuali si chiamano M1…M6; le impronte di 8
-  caratteri vanno bene.
-- **Mai chiedere né guardare:** `runs/mutazioni/errori.yaml`, `data/errori-nascosti.yaml`, le
-  stampe nascoste, i `report.md`, i `prestazioni.md` interi, i `transcripts`,
+- **File da non guardare mai:** `runs/mutazioni/errori.yaml`, `data/errori-nascosti.yaml`, le
+  stampe in `data/nascosti/`, i `report.md`, i `prestazioni.md` interi, i `transcripts`,
   `runs/manuali-da-ingestionare.txt` (di quello si fotografa solo lo schermo).
-- **Nelle foto** possono comparire bucket, matricola, nomi: non si ripetono.
-- **Prima di ogni commit:** `uv run pytest -q`, `ruff check`, `ruff format --check`, `mypy src`;
-  nel diff niente numeri di 6 o più cifre (anche date scritte attaccate) né le sigle dei codici
-  veri (le lettere G-E-K e T-E-C-P-R attaccate).
-- **`docs/CONFRONTO_V1_14_CICLI.md`** ha i codici veri: il responsabile dell'utente ha permesso di
-  tenerlo nel repository pubblico (27-11). È un dato: non si modifica. In tutto quello che scrive
-  Claude restano impronte e numeri di operazione.
-- **`DOCUMENTAZIONE.md`** si aggiorna nello stesso commit quando cambia il comportamento.
-  **`GUIDA_STUDIO.pdf`** (e l'artifact) si rifà solo alla fine o quando l'utente la chiede
-  (30-11 sera): è l'unico file che l'utente usa per studiare e deve ripetere tutta la
-  documentazione. Ultima guida: 30-11 con MG97; mancano MG95, i messaggi con lo spazio al posto
-  dell'a capo, MG99-MG104 e MG88.
-- **Documenti corti e diretti** (deciso il 30-11): niente storia nei file; la storia è in git.
+- **Nelle foto** possono comparire bucket, matricola, nomi, profilo AWS, nome del secret,
+  indirizzi del repository aziendale: non si ripetono mai.
+- **Nel diff** niente numeri di 6 o più cifre, anche date scritte attaccate.
+- **`GUIDA_STUDIO.pdf`** (e l'artifact) si rifà solo alla fine o quando l'utente la chiede.
+  Ultima guida: 30-11 con MG97; mancano MG95, MG99-MG104, MG88 e i messaggi con lo spazio al
+  posto dell'a capo.
 
 ---
 
@@ -256,45 +233,33 @@ la sezione 10 di DOCUMENTAZIONE.md.
 
 ## 9. Decisioni prese
 
-**Regole del programma:**
+**Regole del programma decise con l'utente** (come funzionano: `DOCUMENTAZIONE.md` 6-7):
 
-- Task citato che il manuale non ha: WARNING `FONTE_ASSENTE` subito, senza modello.
-- Task del capitolo 70 cercati prima nell'SPM.
-- Targa che non c'è da nessuna parte: WARNING; ERRATO solo se è nei dati TM ma non attiva. La
-  targa è la riga sopra nella colonna TARGA.
-- `PG 300` è un codice di scheda a sé; spazi, trattini e maiuscole non contano.
-- DR: `Accept as is` e `Reject` = ERRATO e ciclo fermo (regola della v1, confermata dall'utente);
-  serial e condition facoltativi, il serial dalla stampa.
-- **Scheda mancante** in un processo speciale: avviso «Scheda mancante», mai ERRATO (utente).
-- **«Almeno 4» contro «più di 4»: non è un errore** (utente).
-- Per i criteri d'ispezione vale il manuale del motore, non le definizioni generali dell'SPM
-  (P7).
-- La deroga D.R. vale più del manuale per quel pezzo.
-- EJ200: fonti RDR, EF, RN; issue vecchia citata = WARNING, confronto con la issue citata;
-  paragrafo citato mostrato, non verificato.
-- Un guasto o un dato che manca dà WARNING, mai ERRATO; dove i dati non bastano, regola prudente.
+- DR: `Accept as is` e `Reject` = ERRATO e ciclo fermo (come la v1); serial e condition
+  facoltativi, il serial dalla stampa.
+- Processo speciale senza scheda: avviso «Scheda mancante», mai ERRATO.
+- «Almeno 4» contro «più di 4»: non è un errore.
+- Per i criteri d'ispezione vale il manuale del motore, non le definizioni generali dell'SPM.
+- Un guasto o un dato che manca dà WARNING, mai ERRATO.
 
 **Scelte sul progetto:**
 
-- Si lavora su `main`; un codice vero in un vecchio messaggio di commit resta (nessuna
+- Si lavora su `main`; un codice vero in un vecchio messaggio di commit resta (niente
   riscrittura della storia).
-- Niente OpenSearch (utente).
-- Niente altri manuali per le prove: il capitolo 70-23 dell'SPM, due REPAIR e M4 non si
-  chiedono; la conoscenza del servizio viene dalla grande ingestion di tutti i documenti civili
-  (con le schede LEAP di M5), scelta dall'utente. La v2 legge S3 e non scrive niente.
+- Niente OpenSearch. Niente altri manuali per le prove: la conoscenza del servizio viene dalla
+  grande ingestion di tutti i documenti civili (con le schede LEAP di M5). La v2 legge S3 e non
+  scrive niente nella conoscenza.
 - Le migliorie si scelgono dagli errori **mai visti** (copie cieche, gruppo nascosto), non dagli
-  errori noti, per non imparare la lista a memoria.
-- Una miglioria che cambia solo il codice si prova senza modello, una regola finale con
-  `eval rigioca`; la campagna solo se cambia il modello o il prompt.
-- Configurazione della produzione (1-12): chiamata diretta a Bedrock con cache, lingue insieme,
-  MG102, regole finali `fonte_assente_una_volta`, `parola_limite_contro_citazione` e
-  `limite_contro_citazione` (MG103). Esperimenti civili chiusi.
+  errori noti. Solo codice: prova senza modello; regola finale: `eval rigioca`; campagna solo
+  se cambiano modello o prompt.
+- Configurazione della produzione: chiamata diretta a Bedrock con cache, lingue insieme, MG102,
+  regole finali `fonte_assente_una_volta`, `parola_limite_contro_citazione`,
+  `limite_contro_citazione`. Esperimenti civili chiusi.
 - QA: prima le prove in locale dal frontend, poi la pull request verso `develop` quando lo dice
-  l'utente; EJ200 acceso solo dopo che il civile funziona in QA.
+  l'utente; EJ200 in QA solo dopo che il civile funziona lì.
 - Il secret «di ambiente» della v1 si passa con `CV_ENV_SECRET` (in locale da `launch.json`, in
   servizio dal Dockerfile scritto da `qa`).
-- Harness² (Google Research) non si usa così com'è; l'idea è MG94, per dopo.
-- Documenti corti (30-11): la storia sta in git; `GUIDA_STUDIO.pdf` ripete la documentazione e si rifà solo alla fine o a richiesta.
+- Harness² così com'è non si usa; l'idea è MG94.
 
 ---
 
