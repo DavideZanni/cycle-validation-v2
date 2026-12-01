@@ -3,14 +3,14 @@
 I fatti da sapere prima di lavorare con l'utente: dove siamo, PC aziendale, servizi, regole,
 problemi già visti, decisioni prese. Claude la legge prima di ogni lavoro e la aggiorna quando
 impara qualcosa di nuovo. È corta di proposito: il diario completo (prove, foto, ragionamenti
-giorno per giorno fino al 30-11-2026) sta nella cronologia di git di questo file.
+giorno per giorno) sta nella cronologia di git di questo file.
 
 Come funziona il programma: `DOCUMENTAZIONE.md`. Cosa fare sul PC: `COPILOT.md`. Migliorie:
 `MIGLIORIE.md`. Confronto con la v1: `V1_CONTRO_V2.md`.
 
 ---
 
-## 1. Dove siamo (30-11-2026)
+## 1. Dove siamo (1-12-2026)
 
 **L'utente presenta la v2 verso metà dicembre.** Messaggio per la presentazione: nella v1 «OK»
 vuol dire «non ho visto contraddizioni»; nella v2 vuol dire «ho controllato e la frase citata
@@ -19,118 +19,50 @@ di scrivere OK.
 
 | | MOS | DR | EJ200 |
 |---|---|---|---|
-| Provata su | 14 stampe note + i cicli veri del grande + copie cieche | negli stessi insiemi | 3 stampe finte, solo `prova-ej200` |
-| Errori trovati | 42-43 su 45 (piccolo), 31 su 31 (grande) | inclusi | copie cieche 6 su 7, 0 sfuggite; manca l'elenco degli errori |
+| Provata su | 14 stampe note + i cicli veri del grande + copie cieche | negli stessi insiemi | 3 stampe finte con `prova-ej200`; dal frontend in locale da provare (MG88) |
+| Errori trovati | 43 su 45 stabili (piccolo), 31 su 31 (grande) | inclusi | copie cieche 6 su 7, 0 sfuggite; nessun elenco degli errori (MG90 scartata) |
 | Falsi errori | 0 | 0 | 0 (su poche operazioni) |
-| Costo, tempo a ciclo | 0,006-0,010 $, 10-13 s | uguale | 0,012 $, 16-22 s |
-| Conoscenza | di prova: mancano M4, M5, la classe dell'acido (grande ingestion) | come MOS | campione QA di 47 documenti; alcune fonti non sono su S3 |
-| Giudizio | funziona ed è misurata | funziona ed è misurata (meno confronti con la v1) | funziona, non ancora misurata |
+| Costo, tempo a ciclo | 0,007-0,011 $, 10-14 s | uguale | 0,012 $, 16-22 s |
+| Conoscenza | di prova: mancano M4, M5, M6 e la classe dell'acido (grande ingestion) | come MOS | campione QA di 47 documenti; alcune fonti non sono su S3 |
+| Giudizio | funziona ed è misurata | funziona ed è misurata (meno confronti con la v1) | funziona, misurata solo con le copie cieche e «solo italiano» (MG93) |
 
-**Fatto:** esperimenti sui civili finiti, versione finale salvata sul ramo aziendale (28-11);
-EJ200 sul PC con conoscenza QA e copie cieche (29-11); prime prove dal frontend in locale (MOS
-A3 e A1, 27-11). **30-11, frontend, prova 1, c5ff3cd6:** «Completed with Errors», 1 errore,
-28 s: 040 ERRATO (38 → 58 tra le lingue) e 030 «Scheda mancante» come previsto; le altre
-operazioni N/A «Niente da confrontare» o WARNING non controllabili. Visti due difetti: la
-spiegazione della 005 conteneva pezzi della risposta del modello e il percorso del file con la
-cartella dell'utente (corretto, MG96: rifatta alle 15:28, spiegazione pulita, stesso risultato); 3 «Scheda mancante» in più (005 riga NOTE, 040, 065 per
-«coatings» in una nota: MG95). Poi, su richiesta dell'utente, messaggi corti nel frontend (MG97: titolo, perché, prova; italiano; a capo da verificare nella cella e nel CSV).
-Dopo la prova l'utente ha scelto D e A: fatte (30-11 sera). MG95: «Scheda mancante» non scatta
-più nella riga NOTE, nelle precauzioni («non danneggiare i coatings», «not required») e per
-rivestimento o lubrificante nelle ispezioni; sulle 14 stampe giuste 7 avvisi → 0, la 030 resta
-(20 processi speciali su 20 senza scheda danno l'avviso). Gli avvisi per ciclo di
-`V1_CONTRO_V2.md` scendono di circa 0,5 sul piccolo: si misura alla prossima campagna. B e C
-non fatte (scelta dell'utente). **30-11 15:57, frontend, stessa stampa:** 1 errore (040), una
-sola «Manca la scheda» (030): MG95 verificata. Il frontend mostra l'a capo come uno spazio
-(messaggi e descrizione: sparito anche ` / ` tra le lingue) e il CSV mette le celle su più
-righe: `LINE_BREAK` è diventato uno spazio, la descrizione torna con ` / `, MG98 scartata. Rifatta alle
-16:23: va bene (descrizione con ` / `, messaggi su una riga; passando sopra una cella il frontend
-mostra il testo intero). Restano 3 WARNING «Il manuale non basta»: 025 e 065 sono «fuori tema»
-del modello trasformati in WARNING da MG45 per un «non» che non è un limite tecnico («non
-devono essere verniciate», «non danneggiare»); 030 è `non_verificabile`: il task tratta la
-stessa lavorazione ma non nomina i dettagli d'officina (provini, facce del dovetail).
-L'utente ha scelto (30-11 sera): MG100 fatta (le precauzioni non fanno scattare MG45: 025 e 065
-→ N/A); MG101 pronta come variante `dettagli_officina` (OK con la citazione e «Da guardare a
-mano: …»; idea dell'utente, con il limite deciso insieme: OK solo con la frase del manuale
-ritrovata dal programma). **In attesa:** stessa prova dal frontend (MG100) e campagna
-`base_oggi` contro `dettagli_officina` e `dettagli_e_valori` (COPILOT «Domani», punto 1). MG101
-entra nella base solo con 0 falsi errori, falsi OK non più alti e meno WARNING. MG102
-(`dettagli_e_valori`, idea dell'utente: verde con la nota anche quando il manuale non scrive un
-numero, come il raggio) si misura nella stessa campagna; Claude aveva consigliato il giallo con
-la stessa nota per i numeri (nessuno legge le note sui verdi, il ciclo risulta «Passed»), si
-decide con i falsi OK. Un errore vero verde con la nota conta come falso OK.
-**16:50, stessa stampa:** 1 errore (040), una «Manca la scheda» (030); 025 e 065 ancora
-WARNING «Il manuale non basta» (da capire se mancava l'aggiornamento o se il modello ha detto
-«non basta» invece di «non tratta»: MG100 copre solo il secondo); 030 OK e 005 WARNING (il
-modello cambia tra una prova e l'altra). La finestra nera del frontend (passando sopra) mostra
-lo stesso testo della cella: l'utente vuole il testo completo e non passa dal collega. Scelta B
-(30-11): il perché sempre con frasi intere, mai «…» (`fit` in `report/messages.py`).
-**17:08, dopo l'aggiornamento:** 1 errore (040), una «Manca la scheda» (030), 025 Info N/A
-(MG100 verificata), niente «…»; 065 ancora WARNING (il modello ha detto «non basta»); 005 e 030
-OK. Gli N/A (Task Code e Scheda vuoti, TM spento in locale, 4 operazioni di logistica
-«Niente da confrontare») vanno bene: l'utente li lascia così.
-**Deciso dall'utente (30-11 sera):** non si chiede niente al collega del frontend né a chi ha dato
-le stampe EJ200; si lavora solo sui nostri file. Niente messaggi al collega, niente elenco degli
-errori EJ200 (MG90 scartata): EJ200 si misura con le copie cieche (MG42) e con MG93. Migliorie
-riordinate (MIGLIORIE.md, con la sezione nuova «Più avanti»); la grande ingestion per ultima.
+**La base di oggi:** MG102 (verde con «Da guardare a mano: …» quando mancano solo dettagli
+d'officina o un numero che il manuale non scrive), MG99, MG100, MG95, MG103 (limite contro la
+riga citata, «sino (a)» è un massimo). Il codice è stato pulito il 1-12 (MG104): via SDK,
+esperimenti finiti e impostazioni delle prove (ora codice fisso; le chiavi vecchie si ignorano
+con un avviso nel log); comandi in `src/cycle_validation/cli/`; un blocco Aggiornare vecchio dà
+`FERMO`.
 
-**30-11 notte, fatte per la campagna del 1-12** (scelta dell'utente: tutto insieme, poi QA):
-MG99 (titolo del fuori tema prudente, `[da guardare]`), MG93 (variante `solo_italiano`), MG61
-(classifica nel comando `manuali`), MG69 (Aggiornare scrive `.python-version` 3.14). MG52 non
-fatta: sulle 14 stampe nessuna nota ha più di un task, non si misura (si rivede in QA).
-
-**Campagna MG101/MG102 finita (1-12, 00:20, 18 prove, 4,23 $):** MG102 (`dettagli_e_valori`,
-con MG101) nella base. Piccolo: 43 su 45 stabili come `base_oggi`, 0 falsi errori, falsi OK 0,
-WARNING per ciclo 2,2 contro 3,7, 0,0072 $ contro 0,0068 $, 10 s contro 11 s. Grande: 31 su
-31, 0 falsi, falsi OK 0, WARNING 3,4 contro 4,3, 0,0109 $ contro 0,0104 $, 14 s contro 15 s.
-`dettagli_officina` da sola no (42 contro 43). Una volta su 3 un errore mancato è uscito N/A
-invece di WARNING sul piccolo (base 0): da tenere d'occhio. Riferimento della campagna ora
-`dettagli_e_valori` (MG93 gira sulla base nuova).
-
-**MG93 fatta (1-12 mattina, 6 prove, 1,35 $):** con l'inglese tolto 22 su 45 e 15 su 31 stabili,
-0 falsi errori, stesso tempo. 5 errori del piccolo sono solo nell'inglese (l'OK è giusto); 5
-falsi OK veri a prova: le 060 «superiore a 4X» contro «not to exceed 4X» (737dec71, 477abec8,
-ffadfe16) e le 010 con tre numeri cambiati nell'italiano (5ff17062, f355dc3c). Su EJ200 la v2
-trova circa 6 errori su 10 di quelli visibili in italiano. MG103 nella base (1-12): sulla base
-niente cambia; su solo italiano falsi OK a prova 11,0 → 9,7, 0 falsi errori (dopo aver letto
-«sino» come massimo). Il modello spesso non cita la riga del 4X: lì non scatta.
-
-**`prova-ej200` (1-12, 0,028 $):** 3 su 3 validate, 15 corretti, 0 errati; sulla stampa da 26
-operazioni 2 fonti con «codice simile» (MG91). L'intestazione le contava tra i «non
-controllabili»: corretto (`shown_kind`, conteggi come il frontend).
-
-**Classifica dei manuali (MG61, 1-12, 31 cicli):** 6 manuali citati. M1 (20 cicli, 204
-operazioni, 21 errori noti) c'è ma 3 task sono nel testo e non come titolo: è la correzione dei
-titoli dell'indice (sezione 10, MG73). M2 completo (2 errori). M3 c'è ma 1 task non è nel testo
-(manca il capitolo; 1 errore). M4, M5, M6 mancano del tutto e i PDF non sono sul PC (4 cicli,
-46 operazioni, 0 errori noti): per la grande ingestion vanno presi. Elenco con i codici veri solo
+**Misure del 1-12:** MG93 «solo italiano» (come EJ200): 22 su 45 e 15 su 31 stabili, 0 falsi
+errori; restano falsi OK sulle 060 («superiore a 4X» contro «not to exceed 4X») e sulle 010 con
+tre numeri cambiati nell'italiano (MG57). Classifica dei manuali (MG61, 31 cicli): M1 serve per
+21 errori (3 task nel testo ma non come titolo: correzione dell'indice, MG73); M3 senza il
+capitolo di 1 task; M4, M5, M6 mancano e i PDF non sono sul PC. Elenco con i codici veri solo
 sul PC (`runs/manuali-da-ingestionare.txt`).
 
-**Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
-ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).
-
-**Pulizia del codice (MG104, 1-12 pomeriggio):** via SDK, esperimenti a casi rivisti, conoscenza
-remota, impostazioni delle prove finite (ora codice fisso o tolte; le chiavi vecchie si ignorano,
-`RETIRED_AGENT_KEYS`), varianti finite. Comandi in `src/cycle_validation/cli/` (un file per
-gruppo). Casi sintetici in `tests/fixtures/casi`. Aggiornare controlla `pipeline.py` (non più
-`cli.py`): un blocco Aggiornare vecchio dà `FERMO`.
+**Deciso dall'utente:**
+- non si chiede niente al collega del frontend né a chi ha dato le stampe EJ200: si lavora solo
+  sui nostri file (30-11);
+- ogni miglioria si confronta anche sul tempo per ciclo: non più del 10% sopra la base, se non
+  trova errori in più (30-11);
+- la grande ingestion per ultima; poi QA (30-11);
+- EJ200 dal frontend in locale sì, per mostrare gli esempi che gli hanno dato (1-12, MG88).
 
 **Da fare, in ordine** (COPILOT «Adesso»; dettagli in MIGLIORIE.md):
 
-1. ✅ Aggiornare (MG102 nella base); ✅ Python senza `$env:UV_PYTHON` (MG69: 3.14 e Python 3.14.10);
-2. ✅ campagna di MG93; ✅ classifica dei manuali (MG61); ✅ MG103 nella base;
-   ✅ le 3 stampe EJ200 con `prova-ej200` (MG91 vista: «codice simile» su 2 fonti della stampa da 26);
-3. Aggiornare dopo la pulizia (MG104) e MG88; prove dal frontend in locale, MOS, DR ed EJ200
-   (COPILOT sezione 4, con le due righe di `launch.json` per EJ200; si vede anche MG99);
-4. sistemare i cancelli e andare in QA: pull request verso `develop`,
-   prova dal frontend QA (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima:
-   i cancelli di `V1_CONTRO_V2.md` con la grande ingestion vanno rivisti se si va in QA prima;
-5. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
+1. Aggiornare dopo la pulizia (MG104) e MG88;
+2. prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4, con le due righe di
+   `launch.json` per EJ200; si vedono anche MG99 e MG102);
+3. sistemare i cancelli e andare in QA: pull request verso `develop`, prova dal frontend QA
+   (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima: i cancelli di
+   `V1_CONTRO_V2.md` con la grande ingestion vanno rivisti se si va in QA prima;
+4. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
 backend del chatbot, forse frontend; Markdown o Word?); prompt della seconda guida allo studio,
-ingestion e indice (COPILOT 6.1): la scrive Copilot,
-con i valori veri, e resta solo sul PC dell'utente (fuori dalle cartelle git); a Claude arriva solo
-l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
+ingestion e indice (COPILOT 6.1): la scrive Copilot, con i valori veri, e resta solo sul PC
+dell'utente (fuori dalle cartelle git); a Claude arriva solo l'appendice senza valori veri, per
+la sezione 10 di DOCUMENTAZIONE.md.
 
 ---
 
@@ -158,9 +90,9 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 
 ## 3. Il PC aziendale e Copilot
 
-- Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14. Il `.python-version` del PC diceva
-  3.13, da qui `$env:UV_PYTHON`; dal 30-11 sera (MG69) Aggiornare lo scrive con `3.14`: provato
-  il 1-12 senza la variabile (Python 3.14.10), la riga è tolta dai blocchi. Il terminale deve finire con `app_cycle_validation_v2>`.
+- Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14 (Aggiornare scrive `.python-version`
+  con `3.14`; niente `$env:UV_PYTHON`, MG69). Il terminale deve finire con
+  `app_cycle_validation_v2>`.
 - AWS con SSO, `eu-south-1`; se il token scade: `aws sso login`. Proxy Zscaler: la riga per i
   certificati è in COPILOT 0.4.
 - **Incollando un blocco le righe partono una alla volta:** in un `if` su più righe,
@@ -282,7 +214,8 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 - **`DOCUMENTAZIONE.md`** si aggiorna nello stesso commit quando cambia il comportamento.
   **`GUIDA_STUDIO.pdf`** (e l'artifact) si rifà solo alla fine o quando l'utente la chiede
   (30-11 sera): è l'unico file che l'utente usa per studiare e deve ripetere tutta la
-  documentazione. Ultima guida: 30-11 con MG97; mancano MG95 e i messaggi con lo spazio al posto dell'a capo.
+  documentazione. Ultima guida: 30-11 con MG97; mancano MG95, i messaggi con lo spazio al posto
+  dell'a capo, MG99-MG104 e MG88.
 - **Documenti corti e diretti** (deciso il 30-11): niente storia nei file; la storia è in git.
 
 ---
@@ -310,7 +243,8 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 | Un blocco Python si ferma su un modulo standard | un file omonimo nella cartella TEMP | cartella propria e `python -I` |
 | `Read-Host` in un blocco incollato prende una riga vuota | il terminale legge la riga dopo | niente `Read-Host` |
 | `ej200-manuali` fermo minuti | ricerca su tutto il bucket | `--cerca` obbligatorio |
-| Tante chat con i nomi delle operazioni nel pannello di Claude in VS Code | l'Agent SDK salvava le sessioni | la v2 passa `--no-session-persistence` |
+| Tante chat con i nomi delle operazioni nel pannello di Claude in VS Code | la vecchia sessione SDK salvava le chat | non succede più: la v2 chiama Bedrock direttamente (MG104) |
+| Dal frontend EJ200 `upload … 501 Not Implemented` | `EJ200_VALIDATION_ENABLED` `false` in `launch.json` | le due righe di COPILOT sezione 4 (MG88) |
 | Copilot rifiuta un file o un comando | esclusione su `data/` | lo lancia l'utente |
 | Il bucket in una foto | `data/bucket.txt` aperto | non ripeterlo; chiudere il file |
 
@@ -348,8 +282,9 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
   errori noti, per non imparare la lista a memoria.
 - Una miglioria che cambia solo il codice si prova senza modello, una regola finale con
   `eval rigioca`; la campagna solo se cambia il modello o il prompt.
-- Configurazione della produzione (28-11): chiamata diretta, cache, lingue insieme, regole
-  finali `fonte_assente_una_volta` e `parola_limite_contro_citazione`. Esperimenti civili chiusi.
+- Configurazione della produzione (1-12): chiamata diretta a Bedrock con cache, lingue insieme,
+  MG102, regole finali `fonte_assente_una_volta`, `parola_limite_contro_citazione` e
+  `limite_contro_citazione` (MG103). Esperimenti civili chiusi.
 - QA: prima le prove in locale dal frontend, poi la pull request verso `develop` quando lo dice
   l'utente; EJ200 acceso solo dopo che il civile funziona in QA.
 - Il secret «di ambiente» della v1 si passa con `CV_ENV_SECRET` (in locale da `launch.json`, in

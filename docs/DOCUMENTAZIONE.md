@@ -907,7 +907,8 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `ej200-manuali <pdf o cartelle>…` | i manuali citati dalle stampe EJ200, cercati su S3 per nome (vedi sotto) |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (vedi sotto) |
 
-**`prova-ej200`** (`evaluation/ej200_local.py`, l'unico modo di provare EJ200 sul PC):
+**`prova-ej200`** (`evaluation/ej200_local.py`, la prova EJ200 sul PC da riga di comando; dal
+frontend in locale vale MG88, sezione 10.2):
 
 - catalogo e testi da S3 (`--conoscenza-ej200`, `--bucket`, `--regione`); i testi in una
   cartella temporanea `cv-ej200-…` cancellata alla fine (quelle rimaste alla prova dopo); niente
@@ -1075,7 +1076,8 @@ I passi sono in `COPILOT.md`, sezione 7.
 ## 17. Regole sui dati
 
 - **EJ200:** documenti e output restano su AWS EU; nessuna copia della conoscenza EJ200 sul PC;
-  nei documenti nessun contenuto EJ200. Sul PC solo `prova-ej200`. Le stampe EJ200 delle prove
+  nei documenti nessun contenuto EJ200. Sul PC `prova-ej200` e il frontend in locale con MG88
+  (testi su disco solo durante la validazione, niente transcript). Le stampe EJ200 delle prove
   sono cicli finti, fatti apposta con errori: si usano come le stampe civili, ma i codici veri
   non si scrivono mai.
 - **Repository pubblico:** mai bucket, account, host, ARN, secret, matricola o utente Windows,
@@ -1153,9 +1155,8 @@ Si saltano da soli le stampe di esempio in `docs/Esempio*/`. Test da conoscere:
 - `test_tool_policy.py` (GRASP), `test_golden.py`, `test_e2e_dr.py` (i casi sintetici).
 
 Python: il progetto chiede 3.12 o più. Il repository personale non fissa la versione (niente
-`.python-version`, MG69): `uv` usa quella che trova. Sul PC Aggiornare (COPILOT 2.1) scrive
-`.python-version` con `3.14`, così `uv` usa 3.14 senza `$env:UV_PYTHON` (prima il file diceva 3.13
-e senza la variabile usciva `No interpreter found for Python 3.13`).
+`.python-version`): `uv` usa quella che trova. Sul PC Aggiornare (COPILOT 2.1) scrive
+`.python-version` con `3.14`.
 
 **Prima prova con Bedrock, sui dati inventati:**
 
@@ -1243,7 +1244,7 @@ l'esito deciso dal codice, il guasto che dà WARNING.
 ## 22. Come si aggiorna questo file
 
 - Nello stesso commit in cui cambia una regola, un controllo, un comando, un'impostazione o una
-  rotta; e si rifà `GUIDA_STUDIO.pdf`.
+  rotta. `GUIDA_STUDIO.pdf` si rifà solo alla fine o quando l'utente la chiede.
 - Qui solo **come funziona oggi**: niente date né storia (quelle vanno in git e, in breve, in
   `MEMORIA.md`).
 - Solo valori inventati; prima del commit le verifiche della sezione 19 e il controllo del diff.

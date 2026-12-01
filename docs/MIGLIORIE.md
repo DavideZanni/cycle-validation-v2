@@ -2,7 +2,7 @@
 
 **Stato:** ✅ nella v2 · ❌ scartata · 🔶 in prova · ⬜ da fare.
 **Importanza:** 5 serve per la produzione · 4 molto utile · 3 utile · 2 poco · 1 forse.
-Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.3. La storia delle prove è in git.
+Come si prova una miglioria: `DOCUMENTAZIONE.md` 15.2. La storia delle prove è in git.
 **Latenza (regola dell'utente, 30-11):** una miglioria non deve aggiungere troppo tempo: si
 confronta sempre il tempo per ciclo con la base; più del 10% in più si tiene solo se trova
 errori in più (oggi 10-13 s a ciclo, soglia 2 minuti).
@@ -23,7 +23,7 @@ serve per partire.
 | MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile anche dal PC: la colonna TM si controlla anche in locale. L'utente guarda S3 dal 1-12; il codice si fa dopo aver visto com'è fatto il file | ⬜ | 4 | subito |
 | MG93 | Civili «solo italiano» | una misura, non un modo di lavorare: variante `solo_italiano` (`agent.italian_only`) che toglie l'inglese dai cicli civili. Campagna del 1-12 (6 prove, 1,35 $): stabili 22 su 45 (piccolo) e 15 su 31 (grande) contro 43 e 31; 0 falsi errori; stesso tempo. Errore per errore, sul piccolo: 5 errori sono messi solo nell'inglese (tre 010 con il limite cambiato in inglese, e9b74c84 025 e 040): in italiano il ciclo è giusto e l'OK è giusto. Restano **5 falsi OK veri** a prova: le 060 di 737dec71, 477abec8, ffadfe16 («superiore a 4X» contro il manuale «not to exceed 4X»; 414d85ca 060 esce WARNING) e le 010 di 5ff17062 e f355dc3c (tre numeri cambiati nell'italiano, il manuale dà 4, 2, 2). Stima su EJ200: circa 6 errori su 10 di quelli visibili in italiano, il resto è il confronto con il manuale che non basta. Le 060 si provano con MG103; le 010 sono MG57 | 🔶 | 4 | subito |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3 validate, 0 errati, copie cieche 6 su 7. Si chiude con le copie cieche EJ200 (MG92: 0 sfuggite su almeno 30) e le fonti che mancano su S3 | 🔶 | 5 | subito |
-| MG52 | Fonte della nota | una fonte per ogni coppia manuale-task della nota in testata, come la v1 (oggi una sola, con il primo task). Sulle 14 stampe nessuna nota ha più di un task e la parte delle ispezioni la copre già I8 (`inspection_source`): non si può misurare sui cicli di prova. Si rivede con i cicli veri della QA | ⬜ | 3 | in QA |
+| MG52 | Fonte della nota | una fonte per ogni coppia manuale-task della nota in testata, come la v1 (oggi una sola, con il primo task). Sulle 14 stampe nessuna nota ha più di un task e la parte delle ispezioni la copre già I8 (sempre accesa): non si può misurare sui cicli di prova. Si rivede con i cicli veri della QA | ⬜ | 3 | in QA |
 | MG50 | DR senza serial | procedura DR dal numero «D.R. CASE #» della stampa (fatto); le recommendation restano da decidere con le persone | 🔶 | 3 | in QA |
 | MG70 | Casi aziendali rivisti | cicli veri con esito atteso riga per riga | ⬜ | 2 | in QA |
 | MG63 | Prova ombra in QA | la v2 riceve una copia delle richieste della v1 e si confrontano | ⬜ | 3 | in QA |
@@ -38,7 +38,6 @@ serve per partire.
 | MG62 | `kb-check` nell'ingestion | una conoscenza rotta non si pubblica mai. Per ora l'utente la controlla a mano. Il cambio va fatto in knowledge-index, non qui | ⬜ | 4 | dopo la produzione |
 | MG89 | Codici SP.ORIG. EJ200 | 0 su 11 nelle RDR: capire in quale documento stanno, o non controllarli. Quando si potrà chiedere | ⬜ | 3 | dopo la produzione |
 | MG94 | Giro di miglioramento automatico | idea da Harness² (Google Research): il modello propone 3-4 varianti di regole (ex MG71), ognuna si prova a 0 $ con `eval rigioca` sui civili, si tiene la migliore, con le copie cieche come guardia. Mai su EJ200. Harness² così com'è non si usa (solo Google Cloud, rete libera). L'anno prossimo | ⬜ | 3 | dopo la produzione |
-| MG72 | Pulizia | golden in parallelo: il comando `golden` prova i casi uno alla volta. Si può fare subito (0 $, niente rischio), ma non cambia né gli esiti né il tempo di una validazione: solo se avanza tempo | ⬜ | 1 | subito, se avanza tempo |
 
 ## Fatte
 
@@ -121,6 +120,7 @@ serve per partire.
 
 | Sigla | Miglioria | Perché |
 |---|---|---|
+| MG72 | Golden in parallelo | il comando `golden` non c'è più (MG104): i casi sintetici sono test di `pytest` |
 | MG90 | Errori noti EJ200 | l'elenco degli errori delle stampe finte non si può chiedere (30-11): EJ200 si misura con le copie cieche (MG42, MG92) e con MG93 |
 | MG46 | Materiale tra le lingue | lo vede già il modello quando confronta le due lingue; l'unico caso visto lo trova anche la scheda |
 | MG51 | Frontend con i due WARNING | il frontend non si può far cambiare (30-11) |

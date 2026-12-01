@@ -9,8 +9,10 @@ dietro una porta con un'implementazione di prova: la suite gira offline.
 
 ```bash
 uv sync --all-groups --extra aws
-uv run pytest                      # suite completa, offline
+uv run pytest -q                   # suite completa, offline
 uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
 uv run cycle-validation kb-check examples/sintetico/knowledge
 uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/sintetico/ciclo.json \
     --knowledge examples/sintetico/knowledge --machines examples/sintetico/macchine_attive.json
@@ -30,4 +32,8 @@ Documenti (in `docs/`, scritti in modo semplice):
 - `docs/MEMORIA.md`: i fatti da sapere: dove siamo, PC, servizi, regole, problemi già visti,
   decisioni prese (la storia completa è nella cronologia di git);
 - `docs/MIGLIORIE.md`: le migliorie: da fare (in ordine), fatte, scartate;
+- `docs/V1_CONTRO_V2.md`: v1 contro v2, aspetto per aspetto, e i cancelli per QA, EJ200 e
+  produzione;
+- `docs/GUIDA_STUDIO.pdf`: la guida allo studio (si rifà alla fine o su richiesta);
+- `docs/CONFRONTO_V1_14_CICLI.md`: la v1 sui 14 cicli noti (un dato, non si modifica).
 
