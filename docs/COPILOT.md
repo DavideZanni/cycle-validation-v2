@@ -148,12 +148,13 @@ if ($ok) { Copy-Item "$tmp\pyproject.toml", "$tmp\uv.lock", "$tmp\README.md", "$
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-uv run pytest -q
+if ($ok) { uv run pytest -q }
 ```
 
 - **Deve uscire:** forse qualche `tolto: ...`; poi puntini e, in fondo, `... passed` (qualche
-  `skipped` va bene) e **nessun** `failed`. Con `FERMO` niente è cambiato: controlla la cartella
-  del terminale (0.2) e rilancia.
+  `skipped` va bene) e **nessun** `failed`. Con `FERMO` niente è cambiato e i test non
+  partono: entra nella cartella (0.2) e rilancia tutto il blocco. (`error: Failed to spawn:
+  pytest` vuol dire la stessa cosa: terminale nella cartella sbagliata.)
 - **Mandami:** la foto dell'ultima riga (e delle righe `tolto:`). Se c'è `failed`: la foto
   dell'elenco `FAILED`.
 

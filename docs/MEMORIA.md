@@ -239,6 +239,7 @@ la sezione 10 di DOCUMENTAZIONE.md.
 | `failed` per un file mancante dopo Aggiornare | il blocco non copiava una cartella | `test_copilot_blocks.py` lo controlla; correggere il blocco |
 | Test con `WinError 1314` | collegamenti simbolici su Windows | nei test solo copie, mai `symlink_to` |
 | `git status` con `?? ../src/` | Aggiornare lanciato dalla cartella sbagliata | il blocco ora scrive `FERMO` |
+| `error: Failed to spawn: pytest` (`program not found`) | `uv run` lanciato fuori da `app_cycle_validation_v2` | `cd` nella cartella (COPILOT 0.2) e rilanciare il blocco |
 | Un blocco va avanti senza il file | righe incollate una alla volta | il comando dentro `if (…) { … }` sulla stessa riga |
 | Un blocco Python si ferma su un modulo standard | un file omonimo nella cartella TEMP | cartella propria e `python -I` |
 | `Read-Host` in un blocco incollato prende una riga vuota | il terminale legge la riga dopo | niente `Read-Host` |
