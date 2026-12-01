@@ -90,8 +90,9 @@ invece di WARNING sul piccolo (base 0): da tenere d'occhio. Riferimento della ca
 0 falsi errori, stesso tempo. 5 errori del piccolo sono solo nell'inglese (l'OK è giusto); 5
 falsi OK veri a prova: le 060 «superiore a 4X» contro «not to exceed 4X» (737dec71, 477abec8,
 ffadfe16) e le 010 con tre numeri cambiati nell'italiano (5ff17062, f355dc3c). Su EJ200 la v2
-trova circa 6 errori su 10 di quelli visibili in italiano. Prossimo: MG103 (regola già fatta,
-spenta) provata gratis con `eval rigioca`.
+trova circa 6 errori su 10 di quelli visibili in italiano. MG103 rigiocata (1-12): sulla base
+niente cambia; su solo italiano qualche falso OK in meno ma 3 falsi errori nei cicli giusti
+(scartata così); il modello spesso non cita la riga del 4X. Da capire i 3 falsi errori.
 
 **Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
 ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).

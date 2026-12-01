@@ -96,22 +96,14 @@ Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_P
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
-1. **Due prove gratis della regola MG103** (0 $, pochi secondi: rigioca le prove già fatte,
-   senza il modello). La prima dice se la regola toglie i falsi OK «4X» di MG93; la seconda se
-   dà falsi errori sui cicli normali. **Prima Aggiornare (2.1)**: le due varianti sono nuove
-   (senza, esce `Variante non trovata`). Tutto dalla cartella `app_cycle_validation_v2` (fuori,
-   esce `program not found`).
-
-   ```powershell
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   uv run cycle-validation eval rigioca --variante solo_italiano_limiti --riferimento solo_italiano
-   uv run cycle-validation eval rigioca --variante limiti_citati_oggi --riferimento dettagli_e_valori
-   ```
-
-   - **Deve uscire:** per ogni comando due righe `Rigiocate 3 prove di ... piccolo/grande: errori
-     stabili ... → ... · falsi OK a prova ... → ... · falsi errori 0 → 0 ...`, poi forse righe
-     `Falso OK, riga citata: ...` (solo forme: lettere → x, cifre → 9).
-   - **Mandami:** la foto di tutto lo schermo.
+1. **I 3 falsi errori di MG103** (gratis). Le due prove rigiocate sono fatte (1-12): sulla
+   base niente cambia; con solo italiano qualche falso OK in meno, ma 3 falsi errori nei cicli
+   giusti. Apri `runs\rigioca-piccolo\riepilogo.md` in VS Code (è un riepilogo: va bene),
+   cerca la sezione **«Falsi errori nei cicli giusti»**; poi lo stesso in
+   `runs\rigioca-grande\riepilogo.md`.
+   - **Deve uscire:** una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con
+     righe `LIMITE_CONTRO_CITAZIONE` («La descrizione dice … la riga del manuale citata dice …»).
+   - **Mandami:** la foto delle due tabelle.
 2. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
    - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
      (`M1: ... · N operazioni · ...`).
