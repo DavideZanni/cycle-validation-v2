@@ -96,12 +96,20 @@ Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_P
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
-1. **Le foto della campagna di MG93** (niente da lanciare): apri `runs\prove-piccolo\riepilogo.md`
-   e poi `runs\prove-grande\riepilogo.md` in anteprima (Ctrl+Shift+V).
-   - La classifica è arrivata (piccolo 22 su 45, grande 15 su 31, 0 falsi errori).
-   - **Mandami**, per ognuno dei due: tutta la tabella **Errore per errore** (scorri fino in fondo
-     e allarga la finestra: servono le **ultime 3 colonne di spunte**, che sono `solo_italiano`, e
-     la colonna **Ultimo esito**) e la riga `solo_italiano` delle **Metriche di controllo**.
+1. **Due prove gratis della regola MG103** (0 $, pochi secondi: rigioca le prove già fatte,
+   senza il modello). La prima dice se la regola toglie i falsi OK «4X» di MG93; la seconda se
+   dà falsi errori sui cicli normali.
+
+   ```powershell
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   uv run cycle-validation eval rigioca --variante solo_italiano_limiti --riferimento solo_italiano
+   uv run cycle-validation eval rigioca --variante limiti_citati_oggi --riferimento dettagli_e_valori
+   ```
+
+   - **Deve uscire:** per ogni comando due righe `Rigiocate 3 prove di ... piccolo/grande: errori
+     stabili ... → ... · falsi OK a prova ... → ... · falsi errori 0 → 0 ...`, poi forse righe
+     `Falso OK, riga citata: ...` (solo forme: lettere → x, cifre → 9).
+   - **Mandami:** la foto di tutto lo schermo.
 2. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
    - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
      (`M1: ... · N operazioni · ...`).

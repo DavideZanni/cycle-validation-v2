@@ -86,6 +86,13 @@ WARNING per ciclo 2,2 contro 3,7, 0,0072 $ contro 0,0068 $, 10 s contro 11 s. Gr
 invece di WARNING sul piccolo (base 0): da tenere d'occhio. Riferimento della campagna ora
 `dettagli_e_valori` (MG93 gira sulla base nuova).
 
+**MG93 fatta (1-12 mattina, 6 prove, 1,35 $):** con l'inglese tolto 22 su 45 e 15 su 31 stabili,
+0 falsi errori, stesso tempo. 5 errori del piccolo sono solo nell'inglese (l'OK è giusto); 5
+falsi OK veri a prova: le 060 «superiore a 4X» contro «not to exceed 4X» (737dec71, 477abec8,
+ffadfe16) e le 010 con tre numeri cambiati nell'italiano (5ff17062, f355dc3c). Su EJ200 la v2
+trova circa 6 errori su 10 di quelli visibili in italiano. Prossimo: MG103 (regola già fatta,
+spenta) provata gratis con `eval rigioca`.
+
 **Latenza (regola dell'utente, 30-11 notte):** ogni miglioria si confronta anche sul tempo per
 ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off proporzionato).
 
