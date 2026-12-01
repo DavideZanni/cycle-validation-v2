@@ -366,9 +366,11 @@ stesso comando (senza `--ej200` finché i cicli militari sono spenti), poi Salva
 
 ## 7. Portare qui ingestion e indice (dalle foto)
 
-Claude ricopia il codice del progetto knowledge-index, file per file, nel repository privato
-nuovo, partendo dalle tue foto. Vale il permesso del responsabile (MEMORIA, sezione 1). Tutti i
-blocchi si lanciano nel terminale, nella cartella del progetto knowledge-index (0 $).
+Claude ricopia il progetto knowledge-index del PC, file per file, nel repository privato
+`Knowledge-ingestion-index`. La parte dell'indice c'è già nel tuo `knowledge-index` personale:
+Claude parte da quella, e le foto servono solo per i file che mancano o sono diversi (di
+solito l'ingestion). Vale il permesso del responsabile (MEMORIA, sezione 1). I blocchi si
+lanciano nel terminale, nella cartella del progetto knowledge-index (0 $).
 
 **Passo 1 · Elenco dei file.**
 
@@ -377,27 +379,30 @@ $f = @(git ls-files | Where-Object { $_ -notmatch '^(data|runs)/' }); $f | ForEa
 ```
 
 - **Deve uscire:** una riga per file (righe e percorso), poi `file: N`.
-- **Mandami:** la foto dell'elenco (se è lungo, più foto). Claude ti dice l'ordine dei file.
+- **Mandami:** la foto dell'elenco (se è lungo, più foto). Claude prepara il repository privato
+  con le stesse cartelle e ci mette i file dell'indice presi da `knowledge-index`.
 
-**Passo 2 · Le foto dei file**, nell'ordine che dice Claude.
-
-- Un file alla volta in VS Code, con il percorso visibile in alto e i numeri di riga accesi.
-- A capo automatico spento (`Alt+Z`), zoom con circa 40-50 righe a schermo.
-- Meglio la cattura dello schermo (`Win+Shift+S`) della foto col telefono. Tra una cattura e
-  l'altra ripeti 2-3 righe.
-- Le righe con valori veri (bucket, percorsi S3, account, codici dei manuali, nomi di
-  persone) puoi lasciarle: Claude scrive al loro posto `VALORE_SUL_PC` e non le ripete mai.
-- **Mandami:** le catture in ordine, scrivendo il nome del file.
-
-**Passo 3 · Confronto riga per riga.** Scarica il repository privato in una cartella fuori dal
-progetto (la prima volta `git clone`, poi `git pull`). In `$copia` metti quella cartella:
+**Passo 2 · Confronto riga per riga.** Scarica il repository privato in una cartella fuori dal
+progetto: la prima volta `git clone https://github.com/<tuo-utente>/Knowledge-ingestion-index C:\copie\Knowledge-ingestion-index`
+(git ti chiede di entrare con il tuo GitHub), le volte dopo `git -C C:\copie\Knowledge-ingestion-index pull`.
+Poi, dalla cartella del progetto:
 
 ```powershell
 $copia = "C:\copie\Knowledge-ingestion-index"; git ls-files | Where-Object { $_ -notmatch '^(data|runs)/' } | ForEach-Object { $p = Join-Path $copia $_; if (-not (Test-Path -LiteralPath $p)) { "MANCA  $_"; return }; $x = @(Get-Content -LiteralPath $_); $y = @(Get-Content -LiteralPath $p); $d = @(0..([Math]::Max($x.Count, $y.Count) - 1) | Where-Object { $x[$_] -cne $y[$_] } | ForEach-Object { $_ + 1 }); if ($d.Count) { "DIVERSO $_ : $($d.Count) righe, prime: " + ($d[0..9] -join ',') } }; "confronto finito"
 ```
 
-- **Deve uscire:** solo `confronto finito`, oppure righe `DIVERSO` solo nei punti con
-  `VALORE_SUL_PC`. Il blocco mostra numeri di riga, mai il testo.
-- **Mandami:** la foto delle righe `MANCA` e `DIVERSO`. Claude corregge, tu rifai `git pull` e
-  il confronto, finché è pulito.
+- **Deve uscire:** righe `MANCA` e `DIVERSO` (solo percorsi e numeri di riga, mai il testo),
+  poi `confronto finito`. Alla fine resta solo `confronto finito`, oppure `DIVERSO` solo dove
+  c'è `VALORE_SUL_PC`.
+- **Mandami:** la foto delle righe `MANCA` e `DIVERSO`.
 
+**Passo 3 · Le foto**, solo dei file `MANCA` e delle righe `DIVERSO`, nell'ordine che dice
+Claude. Poi di nuovo passo 2, finché è pulito.
+
+- Un file alla volta in VS Code, con il percorso visibile in alto e i numeri di riga accesi.
+- A capo automatico spento (`Alt+Z`), zoom con circa 40-50 righe a schermo.
+- Meglio la cattura dello schermo (`Win+Shift+S`) della foto col telefono. Tra una cattura e
+  l'altra ripeti 2-3 righe.
+- Le righe con valori veri (bucket, account, codici dei manuali, nomi di persone) puoi
+  lasciarle: Claude scrive al loro posto `VALORE_SUL_PC` e non le ripete mai.
+- **Mandami:** le catture in ordine, scrivendo il nome del file.

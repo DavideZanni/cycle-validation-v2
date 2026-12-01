@@ -64,7 +64,9 @@ backend del chatbot, forse frontend; Markdown o Word?).
 **Ingestion e indice qui (dal 1-12, COPILOT 7):** Claude ricopia il codice di knowledge-index
 dalle foto, fedele riga per riga, nel repository privato `Knowledge-ingestion-index` (il
 permesso del responsabile lo chiede l'utente). I valori veri diventano `VALORE_SUL_PC`; il
-confronto sul PC mostra solo numeri di riga. Poi pulizia e migliorie come per la v2.
+confronto sul PC mostra solo numeri di riga. La parte dell'indice parte dal repository personale
+`knowledge-index`, che l'utente cancella quando la copia è completa. Poi pulizia e migliorie
+come per la v2.
 Fatte dall'utente il 1-12: la guida allo studio di ingestion e indice (resta sul PC, con i valori
 veri) e la pulizia del codice di ingestion e indice con Copilot (prompt tolto da COPILOT).
 
