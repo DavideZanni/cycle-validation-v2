@@ -96,26 +96,7 @@ EJ200 in `launch.json`.
 1. **Riavviare «CV v2»** (Run and Debug: ferma e avvia di nuovo), così legge le righe nuove di
    `launch.json`.
    - **Deve uscire:** nel terminale della v2 `Application startup complete.` e nessun errore.
-2. **EJ200 dal frontend: il risultato non si vede** (16:09). La v2 ha risposto `upload … 200
-   OK`, ma la pagina resta vuota e dopo l'upload il frontend non salva la chat (nessun `POST
-   /cycle_validation/ej200/sessions`): il frontend non riesce a leggere la risposta. Tre cose:
-   - **a. Console del browser:** nella pagina del frontend premi **F12** → scheda **Console**,
-     rifai l'upload EJ200 e fotografa le righe rosse. Nella scheda **Network** clicca la riga
-     `upload…` e fotografa solo **Status** e **Time** (Headers/Timing): **non** aprire
-     **Response** (dentro c'è il contenuto EJ200).
-   - **b. Domanda a Copilot (Ask)**, con aperto il file dei risultati del frontend
-     (`CycleValidationResultDisplay.tsx`) e senza `launch.json` allegato:
-
-     ```text
-     Rispondi solo leggendo il codice del frontend, senza modificare niente. Dopo POST
-     /cycle_validation/ej200/upload, come legge e mostra la risposta la pagina EJ200? Elenca:
-     1) la funzione che chiama l'upload EJ200 e cosa fa con la risposta; 2) i campi letti
-     (per esempio state, result.payload, job_id, finished_at) e i nomi dei campi di ogni
-     operazione nel payload; 3) se c'è un timeout o un polling su job_id; 4) se il codice è
-     diverso da quello del civile e dove. Solo nomi di funzioni e di campi, niente dati.
-     ```
-   - **Mandami:** le foto di a e la risposta di Copilot.
-3. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
+2. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
    Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
    limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6
    030) è MG102: va bene.
