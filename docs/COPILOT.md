@@ -104,7 +104,8 @@ Fatti (1-12 mattina): `prova-ej200` (MG91 vista), classifica dei manuali (MG61),
    - **Deve uscire:** una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con
      righe `LIMITE_CONTRO_CITAZIONE` («La descrizione dice … la riga del manuale citata dice …»).
    - **Mandami:** la foto delle due tabelle.
-2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). **Prima Aggiornare (2.1)**:
+   il codice è cambiato il 1-12 (conteggi dei WARNING). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
    verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
