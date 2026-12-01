@@ -31,7 +31,8 @@ from cycle_validation.services.machines import load_machine_registry
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help="Validazione dei cicli.")
 eval_app = typer.Typer(
-    no_args_is_help=True, help="Esperimenti: varianti provate sugli stessi casi e classifica."
+    no_args_is_help=True,
+    help="Esperimenti: varianti provate sugli stessi cicli, rigiocate e confrontate.",
 )
 app.add_typer(eval_app, name="eval")
 

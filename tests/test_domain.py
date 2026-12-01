@@ -141,3 +141,10 @@ def test_real_codes_that_contain_dashes_are_kept() -> None:
     )
     assert operation.machine_tag == "TM-1001"
     assert operation.task_codes == ["72-00-01"]
+
+
+def test_old_reports_with_a_removed_reason_still_load() -> None:
+    """Il motivo tolto TASK_ALTRO_STADIO (un ERRATO) si legge come CONTRADDIZIONE."""
+    assert Reason("TASK_ALTRO_STADIO") is Reason.CONTRADDIZIONE
+    with pytest.raises(ValueError):
+        Reason("MOTIVO_MAI_ESISTITO")

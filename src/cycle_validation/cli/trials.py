@@ -417,7 +417,7 @@ def eval_direct_call(
 ) -> None:
     """Prova la chiamata diretta a Bedrock (MG54) con una domanda finta, senza testi aziendali:
     una sessione, meno di un centesimo. Dice se modello, regione, accesso e strumento di
-    risposta funzionano, prima di una campagna con la variante `diretta`."""
+    risposta funzionano, prima di una campagna."""
 
     from cycle_validation.agent.direct_session import DirectBedrockSession
 
@@ -441,7 +441,7 @@ def eval_direct_call(
     )
     outcome = asyncio.run(DirectBedrockSession(agent).run(request))
     usage = outcome.usage
-    model = agent.direct_model or agent.model
+    model = agent.model
     if outcome.status.value != "ok":
         typer.echo(
             f"Chiamata diretta NON riuscita ({model}): {outcome.status.value} {outcome.error}"

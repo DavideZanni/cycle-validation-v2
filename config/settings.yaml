@@ -2,7 +2,8 @@
 # data/settings.yaml, con l'id del modello). Nessuna credenziale in questo file.
 # Tutte le chiavi e il loro significato: src/cycle_validation/config.py.
 agent:
-  # Id del modello o del profilo di inferenza Bedrock.
+  # Id del modello o del profilo di inferenza Bedrock (`haiku` è un segnaposto: l'id vero
+  # sta in data/settings.yaml).
   model: haiku
   # Ragionamento: low nei controlli, high nella lettura del PDF. Vuoto = predefinito.
   effort: low

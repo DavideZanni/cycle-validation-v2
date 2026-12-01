@@ -268,7 +268,7 @@ class DirectBedrockSession:
         self._client_factory = client_factory or (lambda settings: default_client(settings))
 
     def _model(self) -> str:
-        return self._settings.direct_model or self._settings.model
+        return self._settings.model
 
     def _tools(self, request: SessionRequest) -> list[dict[str, Any]]:
         answer = {

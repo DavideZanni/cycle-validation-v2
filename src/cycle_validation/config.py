@@ -1,5 +1,6 @@
 """Impostazioni e profili, validati al caricamento con messaggi che dicono cosa correggere."""
 
+import logging
 import re
 from pathlib import Path
 from typing import Any, Literal
@@ -17,7 +18,7 @@ class _Strict(BaseModel):
 
 # Impostazioni tolte dal codice: le prove sono finite e ognuna è diventata codice fisso (sempre
 # accesa) oppure è stata scartata (docs/MIGLIORIE.md). Un `data/settings.yaml` vecchio sul PC
-# può ancora averle: si ignorano invece di fermare l'avvio.
+# può ancora averle: si ignorano invece di fermare l'avvio, con un avviso nel log.
 RETIRED_AGENT_KEYS = frozenset(
     {
         "boundary_limits_note",
@@ -55,15 +56,24 @@ class AgentSettings(_Strict):
     @model_validator(mode="before")
     @classmethod
     def _drop_retired(cls, data: Any) -> Any:
-        if isinstance(data, dict):
-            return {key: value for key, value in data.items() if key not in RETIRED_AGENT_KEYS}
-        return data
+        if not isinstance(data, dict):
+            return data
+        retired = sorted(key for key in data if key in RETIRED_AGENT_KEYS)
+        if retired:
+            logging.getLogger(__name__).warning(
+                "Impostazioni tolte, ignorate: %s", ", ".join(retired)
+            )
+        kept = {key: value for key, value in data.items() if key not in RETIRED_AGENT_KEYS}
+        # `direct_model` (vecchio nome) vince su `model`, come prima: un solo id da cambiare
+        direct = kept.pop("direct_model", None)
+        if direct:
+            kept["model"] = direct
+        return kept
 
     # --- Il modello ---
-    # Id del modello o del profilo di inferenza Bedrock (sul PC e in azienda: `eu.anthropic...`).
+    # Id del modello o del profilo di inferenza Bedrock (sul PC e in azienda: `eu.anthropic...`,
+    # scritto in `data/settings.yaml`). `haiku` è solo un segnaposto: Bedrock non lo accetta.
     model: str = "haiku"
-    # Se c'è, sostituisce `model` per la chiamata a Bedrock.
-    direct_model: str | None = None
     # Ragionamento dei controlli (low: meno costo, stessi esiti) e della lettura del PDF (high:
     # con low la lettura era peggiore). None = predefinito del modello.
     effort: Literal["low", "medium", "high"] | None = "low"

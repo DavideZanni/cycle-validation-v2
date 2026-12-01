@@ -663,11 +663,11 @@ Nel servizio l'elenco si rilegge ogni 15 minuti (`MACHINES_TTL_S`).
 Sul PC le impostazioni vere sono in `data/settings.yaml` (con l'id del modello); nell'immagine
 diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore dice file e campo.
 Le chiavi delle prove finite (le regole ora sempre accese o scartate, elenco `RETIRED_AGENT_KEYS`
-in `config.py`) si ignorano: un file vecchio si carica ancora.
+in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica ancora.
 
 | Voce | Base | Cosa fa |
 |---|---|---|
-| `agent.model`, `direct_model` | `haiku`, vuoto | id del modello o del profilo Bedrock (`direct_model`, se c'è, lo sostituisce) |
+| `agent.model` | `haiku` | id del modello o del profilo Bedrock (`haiku` è un segnaposto: l'id vero sta in `data/settings.yaml`; il vecchio nome `direct_model`, se c'è, vale come `model`) |
 | `agent.effort` / `extraction_effort` | `low` / `high` | ragionamento nei controlli / nella lettura |
 | `agent.aws_region` | vuoto | regione Bedrock (vuoto = dell'ambiente) |
 | `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni |

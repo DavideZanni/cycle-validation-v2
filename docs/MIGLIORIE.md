@@ -56,7 +56,7 @@ serve per partire.
 | MG01 | Ricerca nel manuale sbloccata | il controllo delle sessioni non blocca lo strumento di risposta | |
 | MG02 | Targa sconosciuta | targa che non c'è da nessuna parte: WARNING, non ERRATO | |
 | MG03 | Tempi massimi | 90 s per sessione, 300 s per leggere il PDF | |
-| MG04 | Prova con il modello vero | `pytest -m live` | |
+| MG04 | Prova con il modello vero | `eval chiamata-diretta`: una domanda finta a Bedrock, meno di un centesimo | |
 | MG05 | DR letto dal parser | anche il DR senza modello | |
 | MG06 | Ragionamento ridotto | `low` nei controlli, `high` nella lettura | −30% di costo, stessi errori |
 | MG07 | Pagine in parallelo | trascrizione di 4 pagine alla volta | |

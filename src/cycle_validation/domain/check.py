@@ -79,6 +79,11 @@ class Reason(StrEnum):
     # regola finale `fonte_assente_una_volta`)
     GIA_SEGNALATO = "GIA_SEGNALATO"
 
+    @classmethod
+    def _missing_(cls, value: object) -> "Reason | None":
+        # motivi tolti dal codice: i report vecchi (rigioca, rescore) si leggono ancora
+        return {"TASK_ALTRO_STADIO": cls.CONTRADDIZIONE}.get(str(value))
+
 
 _ERRATO = (
     Reason.CONTRADDIZIONE,

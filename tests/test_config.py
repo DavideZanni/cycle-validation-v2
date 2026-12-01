@@ -92,3 +92,21 @@ def test_settings_removed_from_the_code_are_ignored() -> None:
 
     old = dict.fromkeys(RETIRED_AGENT_KEYS, True)
     assert AgentSettings.model_validate({**old, "concurrency": 3}).concurrency == 3
+
+
+def test_retired_settings_are_named_in_the_log(caplog: pytest.LogCaptureFixture) -> None:
+    """Chi ha ancora una chiave tolta lo vede nel log, invece di credere che valga."""
+    from cycle_validation.config import AgentSettings
+
+    with caplog.at_level("WARNING"):
+        AgentSettings.model_validate({"session_backend": "sdk", "concurrency": 3})
+    assert "session_backend" in caplog.text
+
+
+def test_the_old_direct_model_name_becomes_the_model() -> None:
+    """Un vecchio `direct_model` vale come `model`: la campagna cambia un id solo."""
+    from cycle_validation.config import AgentSettings
+
+    settings = AgentSettings.model_validate({"model": "haiku", "direct_model": "eu.finto"})
+    assert settings.model == "eu.finto"
+    assert AgentSettings.model_validate({"direct_model": None}).model == "haiku"
