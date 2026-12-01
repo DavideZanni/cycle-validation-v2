@@ -91,7 +91,7 @@ ciclo; non più del 10% sopra la base, se non trova errori in più (trade-off pr
 
 **Da fare, in ordine** (COPILOT «Domani»; dettagli in MIGLIORIE.md):
 
-1. Aggiornare (porta MG102 nella base); Python senza `$env:UV_PYTHON` (MG69);
+1. ✅ Aggiornare (MG102 nella base); ✅ Python senza `$env:UV_PYTHON` (MG69: 3.14 e Python 3.14.10);
 2. campagna di MG93 (`solo_italiano`, 6 prove); classifica dei manuali (MG61, COPILOT 5 B);
    le 3 stampe EJ200 con `prova-ej200` (MG91: «codice simile» su EF e RN della stampa da 26);
 3. prove dal frontend in locale, MOS e DR (COPILOT sezione 4; si vede anche MG99);
@@ -123,7 +123,7 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
   dell'utente, mai `--force`.
 - **Una correzione arriva sul PC:** Claude su `main` → Aggiornare (COPILOT 2.1) → prova → Salvare
   (2.2).
-- **`COPILOT.md`:** blocchi PowerShell pronti, ognuno con `$env:UV_PYTHON = "3.14"`, poi *Deve
+- **`COPILOT.md`:** blocchi PowerShell pronti (senza `$env:UV_PYTHON` dal 1-12), poi *Deve
   uscire* e *Mandami*; un blocco che può fare danni ha un controllo che scrive `FERMO`; le parti
   fatte si tolgono; niente `Read-Host` (incollato, prende una riga vuota); i codici veri non si
   scrivono nei blocchi, i comandi li leggono dai file sul PC.
@@ -134,7 +134,7 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
 
 - Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14. Il `.python-version` del PC diceva
   3.13, da qui `$env:UV_PYTHON`; dal 30-11 sera (MG69) Aggiornare lo scrive con `3.14`: provato
-  senza la variabile, la riga si toglie dai blocchi. Il terminale deve finire con `app_cycle_validation_v2>`.
+  il 1-12 senza la variabile (Python 3.14.10), la riga è tolta dai blocchi. Il terminale deve finire con `app_cycle_validation_v2>`.
 - AWS con SSO, `eu-south-1`; se il token scade: `aws sso login`. Proxy Zscaler: la riga per i
   certificati è in COPILOT 0.4.
 - **Incollando un blocco le righe partono una alla volta:** in un `if` su più righe,

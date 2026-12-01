@@ -117,7 +117,7 @@ Differenze dalla v1:
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
 - **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14 (`.python-version` scritto da
-  Aggiornare; nei blocchi resta `$env:UV_PYTHON = "3.14"` finché non si è provato senza), AWS con SSO.
+  Aggiornare: i blocchi non impostano più `UV_PYTHON`), AWS con SSO.
 
 ---
 

@@ -11,8 +11,8 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
 - Claude non ha accesso al PC aziendale: l'utente lancia nel terminale di VS Code (PowerShell 7)
   i blocchi di `docs/COPILOT.md` e manda le foto. Copilot non modifica il codice e non può
   leggere `data/` (content exclusion dell'organizzazione: non si aggira).
-- `docs/COPILOT.md`: blocchi PowerShell pronti da copiare, ognuno con
-  `$env:UV_PYTHON = "3.14"`, poi *Deve uscire* e *Manda a Claude*; le parti fatte si tolgono.
+- `docs/COPILOT.md`: blocchi PowerShell pronti da copiare, poi *Deve uscire* e *Manda a
+  Claude*; le parti fatte si tolgono. Niente più `$env:UV_PYTHON` (MG69, 1-12).
 - Il repository è pubblico: mai nome del bucket, account, host, matricola, codici di manuali,
   numeri DR, serial o part number veri. Unica eccezione: `docs/CONFRONTO_V1_14_CICLI.md`
   (la v1 sui 14 cicli noti e il testo originale delle stampe, con i codici veri), che il

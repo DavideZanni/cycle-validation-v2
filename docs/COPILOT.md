@@ -44,7 +44,7 @@ civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 la guida dell'
 5. Aspetta che torni `app_cycle_validation_v2>`, confronta con **Deve uscire**, manda la foto
    come dice **Mandami**.
 
-La riga `$env:UV_PYTHON = "3.14"` all'inizio dei blocchi serve: non toglierla.
+La riga `$env:UV_PYTHON` non serve più (MG69, 1-12): Aggiornare scrive `.python-version` con `3.14`.
 
 ### 0.3 Le regole
 
@@ -92,41 +92,24 @@ La campagna di MG101 e MG102 è finita (30-11, 4,23 $): MG102 (`dettagli_e_valor
 base. Stessi errori (43 su 45 e 31 su 31), 0 falsi errori, 0 falsi OK, meno WARNING (2,2
 contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
 
-1. **Aggiornare** (2.1), poi riavvia CV v2. Porta MG102 nella base, MG99, MG93, MG61, MG69 e MG91.
-   - **Deve uscire:** `... passed`, nessun `failed`.
-   - **Mandami:** la foto dell'ultima riga.
-2. **Python senza la riga `$env:UV_PYTHON`** (MG69, gratis):
+Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_PYTHON` (MG69:
+`Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
+16 su 31).
 
-   ```powershell
-   Remove-Item Env:UV_PYTHON -ErrorAction SilentlyContinue
-   Get-Content .python-version; uv run python --version
-   ```
-
-   - **Deve uscire:** `3.14` e poi `Python 3.14...`. Se esce `No interpreter found`: foto.
-   - **Mandami:** la foto.
-3. **Campagna di MG93** (`solo_italiano`: l'inglese tolto, la misura per EJ200). Le prove già
-   fatte si saltano: restano 6 prove, circa 1,5 $ (tetto 3 $), circa mezz'ora.
-
-   ```powershell
-   $env:UV_PYTHON = "3.14"
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   uv run cycle-validation eval campagna --grande sempre --massimo-dollari 3
-   ```
-
-   - **Deve uscire:** 6 righe `Prova «solo_italiano»: ...`, poi `Campagna finita. Prove fatte
-     ora: 6`. Atteso: **meno errori** di `dettagli_e_valori` (il riferimento: stesse impostazioni, con l'inglese) e **falsi errori 0**.
-   - **Mandami:** la foto delle 6 righe e della riga finale; nei due `riepilogo.md` la classifica
-     (riga `solo_italiano`, con **Costo** e **Tempo**) e le **Metriche di controllo**.
-4. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
+1. **Le foto della campagna di MG93** (niente da lanciare): apri `runs\prove-piccolo\riepilogo.md`
+   e poi `runs\prove-grande\riepilogo.md` in anteprima (Ctrl+Shift+V).
+   - **Mandami**, per ognuno dei due: la **classifica** (righe `solo_italiano` e
+     `dettagli_e_valori`, con **Costo** e **Tempo**), le **Metriche di controllo** (riga
+     `solo_italiano`) e **Errore per errore** (le ultime 3 colonne di spunte sono `solo_italiano`).
+2. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
    - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
      (`M1: ... · N operazioni · ...`).
    - **Mandami:** la foto dello **schermo** (il file `runs\manuali-da-ingestionare.txt` resta a
      te: ha i codici veri).
-5. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
+3. **Le 3 stampe EJ200 con `prova-ej200`** (MG91, pochi centesimi): dove una fonte non c'è ma
    nel catalogo c'è un codice a un carattere di distanza, l'esito lo dice.
 
    ```powershell
-   $env:UV_PYTHON = "3.14"
    [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
    uv run cycle-validation prova-ej200 "C:\stampe-ej200" --config data/settings.yaml --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
    ```
@@ -135,7 +118,7 @@ contro 3,7 sul piccolo, 3,4 contro 4,3 sul grande), stesso tempo.
      una riga `WARNING da guardare · source · FONTE_ASSENTE · codice simile: ...` (EF e RN). Il
      codice simile non esce a schermo: si vede solo dal frontend su AWS.
    - **Mandami:** la foto dello schermo.
-6. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
+4. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
    verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
@@ -170,7 +153,6 @@ documenti; lancia i test. **Non tocca** `data/`, `runs/`, `eval/casi/aziendali/`
 `vendor/`, `config/settings.azienda.yaml`.
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 git clone --quiet --depth 1 https://github.com/DavideZanni/cycle-validation-v2.git $tmp
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\casi\sintetici", "eval\varianti", "examples"
@@ -241,7 +223,6 @@ Servono dopo la grande ingestion (passo 5). Come funzionano: `DOCUMENTAZIONE.md`
 operazioni confrontabili). **Quando:** dopo una nuova ingestion. **Costa:** niente. I percorsi restano in `runs\prove-grande\cicli.txt`; a schermo solo impronte.
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
@@ -259,7 +240,6 @@ riga `$nome` (`"base"` o il nome di una variante) e `$insieme` (`"piccolo"` o `"
 **Costa:** circa 0,17 $ il piccolo con Haiku.
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $nome = "base"; $insieme = "piccolo"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
@@ -283,7 +263,7 @@ uv run cycle-validation eval prova @cicli --nome $nome --knowledge $v --config d
 (gratis):
 
 ```powershell
-$env:UV_PYTHON = "3.14"; uv run cycle-validation eval riepilogo --cartella runs/prove-piccolo
+uv run cycle-validation eval riepilogo --cartella runs/prove-piccolo
 ```
 
 **Archiviare** (quando cambia la conoscenza: le prove vecchie non si confrontano più con le
@@ -328,7 +308,6 @@ prova della base sul grande (3.2).
 **A. Fotografia della conoscenza** (scarica e controlla la conoscenza civile di prova)
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 $foto = "eval/casi/aziendali/conoscenza/foto-" + (Get-Date -Format "yyyyMMdd-HHmm")
 uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) --prefisso "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/" --out $foto --regione eu-south-1
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; "versione pubblicata: " + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path; uv run cycle-validation kb-check ($kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path)
@@ -341,7 +320,6 @@ $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; "ve
 restano in `runs\manuali-da-ingestionare.txt`)
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path; "conoscenza: " + (Split-Path -Leaf $foto) + " · " + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
@@ -497,14 +475,12 @@ sul ramo feature. Finché il ramo non arriva su `develop`, QA resta sulla v1. **
 2. **Se la v2 in QA non parte:** torna alla v1, poi Salvare (2.2) e pull request.
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 uv run cycle-validation qa --torna-alla-v1
 ```
 
 3. **Cicli militari** (solo dopo una prova QA riuscita), poi Salvare (2.2) e pull request:
 
 ```powershell
-$env:UV_PYTHON = "3.14"
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --ej200 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
 ```
 
