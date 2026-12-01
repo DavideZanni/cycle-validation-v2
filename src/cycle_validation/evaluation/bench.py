@@ -1,5 +1,5 @@
-"""Banco di prova sulle 14 stampe vere (27-11 notte, chiesto dall'utente: «metriche più
-specifiche, per verificare davvero che il sistema funzioni»).
+"""Banco di prova sulle 14 stampe vere (`eval banco`): metriche specifiche, per verificare
+davvero che i controlli del codice funzionino.
 
 Le campagne misurano gli errori noti: una trentina di operazioni. Qui, gratis e in pochi
 secondi, il programma mette **un errore alla volta su ogni operazione possibile** delle 14

@@ -1,4 +1,4 @@
-"""Prova senza modello (27-11 notte): tutti i controlli del codice, a costo zero.
+"""Prova senza modello: tutti i controlli del codice, a costo zero.
 
 Al posto del modello una sessione finta risponde sempre «non verificabile» (e «le lingue sono
 uguali»): restano solo gli esiti decisi dal codice (task, schede, macchine, numeri, limiti e

@@ -1,4 +1,4 @@
-"""Prova dei cicli EJ200 sul PC, senza lasciare tracce (autorizzata dall'utente il 27-11).
+"""Prova dei cicli EJ200 sul PC, senza lasciare tracce (`prova-ej200`).
 
 La conoscenza EJ200 non si scarica: catalogo e testi si leggono da S3 (AWS EU) attraverso il
 puntatore `current.json`. Il modello legge i testi da file, quindi le pubblicazioni usate si

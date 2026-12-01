@@ -1,4 +1,4 @@
-"""Prove rigiocate (`eval rigioca`, 28-11): una regola finale sulle prove già fatte, a 0 $.
+"""Prove rigiocate (`eval rigioca`): una regola finale sulle prove già fatte, a 0 $.
 
 Le regole finali (`verdict/final_rules.py`) lavorano solo sugli esiti già fatti: applicate ai
 `report.json` delle prove di riferimento danno esattamente quello che darebbe una prova vera

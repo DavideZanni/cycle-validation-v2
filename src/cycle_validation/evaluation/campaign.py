@@ -1,10 +1,10 @@
-"""Campagna di prove: tutti gli esperimenti in fila, con Haiku e con Sonnet, sul piccolo e sul
+"""Campagna di prove: tutti gli esperimenti in fila, con uno o più modelli, sul piccolo e sul
 grande, e un report finale unico (`runs/campagna.md`).
 
 L'elenco sta in `eval/campagna.yaml`:
 
 ```yaml
-varianti: [effort_medio, conferme_1]   # la base si fa sempre per prima
+varianti: [solo_italiano]              # la base si fa sempre per prima
 ripetizioni: 2
 modelli:                               # nome → id del modello; vuoto = quello delle impostazioni
   haiku:

@@ -1,4 +1,4 @@
-"""MG92 (29-11): copie cieche EJ200 dentro `prova-ej200`.
+"""Copie cieche EJ200 dentro `prova-ej200` (MG92).
 
 Le stampe EJ200 sono poche e i documenti segreti: per misurare quanti errori trova la v2 su
 EJ200 gli errori li mette il programma, come nelle copie cieche dei civili (`blind.py`). Le

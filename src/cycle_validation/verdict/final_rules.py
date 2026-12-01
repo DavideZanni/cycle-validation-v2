@@ -1,4 +1,4 @@
-"""Stadio 6b: regole finali (MG83, 28-11). Deterministiche, nessuna chiamata al modello.
+"""Stadio 6b: regole finali (MG83). Deterministiche, nessuna chiamata al modello.
 
 Una regola finale lavora sugli esiti già fatti di un ciclo (per esempio un WARNING del modello
 che il codice ha già deciso su quella operazione) e li cambia. Gira dopo tutti i controlli, nella
@@ -6,7 +6,7 @@ pipeline e nel servizio. Siccome usa solo quello che c'è nel `report.json`, si 
 sulle prove già fatte (`eval rigioca`, 0 $): si vede subito quanti WARNING toglie e se dà un
 falso OK, sulle stesse risposte del modello delle prove di riferimento.
 
-Le regole si accendono per nome con `agent.final_rules` (una variante per regola)."""
+Le regole si accendono per nome con `agent.final_rules`."""
 
 import re
 from collections.abc import Callable, Sequence
