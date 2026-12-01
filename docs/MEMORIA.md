@@ -92,7 +92,8 @@ falsi OK veri a prova: le 060 «superiore a 4X» contro «not to exceed 4X» (73
 ffadfe16) e le 010 con tre numeri cambiati nell'italiano (5ff17062, f355dc3c). Su EJ200 la v2
 trova circa 6 errori su 10 di quelli visibili in italiano. MG103 rigiocata (1-12): sulla base
 niente cambia; su solo italiano qualche falso OK in meno ma 3 falsi errori nei cicli giusti
-(scartata così); il modello spesso non cita la riga del 4X. Da capire i 3 falsi errori.
+(scartata così); il modello spesso non cita la riga del 4X. I 3 falsi errori: «SINO 4X» non letto come
+limite (corretto il 1-12, da rigiocare).
 
 **`prova-ej200` (1-12, 0,028 $):** 3 su 3 validate, 15 corretti, 0 errati; sulla stampa da 26
 operazioni 2 fonti con «codice simile» (MG91). L'intestazione le contava tra i «non

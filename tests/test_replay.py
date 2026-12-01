@@ -201,6 +201,37 @@ def test_a_correct_against_its_own_quote_on_a_limit_becomes_wrong() -> None:
     assert "almeno 0.5" in out[0].rationale and "al massimo 0.5" in out[0].rationale
 
 
+def test_the_same_number_with_both_ways_in_italian_is_left_alone() -> None:
+    """MG103 (1-12): con solo l'italiano, «INGRANDIMENTI SINO 4X» e «ALMENO 4 VOLTE» nella stessa
+    descrizione: il 4 ha tutti e due i versi, la regola non scatta su «not to exceed 4X» (erano 3
+    falsi errori nei cicli giusti). «SUPERIORE A 4X» con «ALMENO 4 VOLTE» resta un errore."""
+    from cycle_validation.domain.check import Evidence
+
+    cycle = _ops(
+        "4) POSSONO ESSERE UTILIZZATI INGRANDIMENTI SINO 4X SOLO COME RIFERIMENTO. NOTA: UN "
+        "INDICAZIONE VIENE DEFINITA LINEARE SE HA LUNGHEZZA PARI AD ALMENO 4 VOLTE LA SUA LARGHEZZA",
+        "- LENTE CON INGRANDIMENTO SUPERIORE A 4X PUO' ESSERE UTILIZZATA SOLTANTO COME RIFERIMENTO. "
+        "NOTA: LINEARE SE HA UNA LUNGHEZZA PARI AD ALMENO 4 VOLTE LA SUA LARGHEZZA",
+    )
+    quote = Evidence(
+        document_key="m1",
+        quote="(4) Magnification not to exceed 4X can be used for reference purposes only.",
+    )
+
+    def ok(n: int) -> CheckResult:
+        return make_result(
+            CheckName.OPERATION_DESCRIPTION,
+            Target.operation(n, cycle.operations[n]),
+            Reason.VERIFICATO,
+            "uguale",
+            evidence=[quote],
+            decided_by="agent",
+        )
+
+    out = final_rules.limit_against_quote(cycle, [ok(0), ok(1)])
+    assert [r.reason for r in out] == [Reason.VERIFICATO, Reason.LIMITE_CONTRO_CITAZIONE]
+
+
 def test_limits_written_after_the_number() -> None:
     from decimal import Decimal
 

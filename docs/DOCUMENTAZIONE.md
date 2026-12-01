@@ -226,7 +226,7 @@ provano sulle prove già fatte con `eval rigioca`, a 0 $.
 |---|:-:|---|
 | `fonte_assente_una_volta` (MG83) | sì | lo stesso `FONTE_ASSENTE` si dice una volta, con l'elenco delle operazioni; le altre righe diventano N/A `GIA_SEGNALATO` |
 | `parola_limite_contro_citazione` (MG87b) | sì | un CORRETTO del modello diventa ERRATO `LIMITE_CONTRO_CITAZIONE` se la descrizione dice «massimo» (o «minimo») in tutte e due le lingue e la riga citata ha solo la parola opposta entro 25 caratteri da un numero in comune («5 MIN» sono minuti) |
-| `limite_contro_citazione` (MG87) | no | come sopra, ma con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4») |
+| `limite_contro_citazione` (MG87) | no | come sopra, ma con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4»); conta solo un numero con un verso solo nella descrizione («SINO 4X» e «ALMENO 4 VOLTE» insieme: niente). «Sino (a)» è un massimo, come «fino a» |
 
 ### 5.8 Report (`report/`)
 

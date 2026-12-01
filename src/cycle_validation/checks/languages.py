@@ -321,10 +321,12 @@ _NEGATION = {
 }
 # Limiti «verso il basso» (al massimo) e «verso l'alto» (almeno). Quelli negati («non oltre»,
 # «not to exceed») si cercano per primi: dicono il contrario della parola che contengono.
+# «SINO 4X» (sino a): un massimo come «fino a» (MG103, 1-12: senza, l'«almeno 4 volte» della
+# stessa descrizione restava l'unico verso del 4 e la regola scattava su «not to exceed 4X»).
 _LIMIT_DOWN = {
     "it": re.compile(
         r"\b(?:non\s+(?:superiore|oltre|più\s+di|maggiore)\w*|al\s+massimo|massim[oaie]|"
-        r"inferior[ei]|sotto|meno\s+di|minore|fino\s+a|max)\b",
+        r"inferior[ei]|sotto|meno\s+di|minore|fino\s+a|sino(?:\s+a)?|max)\b",
         re.IGNORECASE,
     ),
     "en": re.compile(

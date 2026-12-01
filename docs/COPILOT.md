@@ -96,22 +96,22 @@ Fatti (1-12 mattina): `prova-ej200` (MG91 vista), classifica dei manuali (MG61),
 `Python 3.14.10`), campagna di MG93 (6 prove, 1,35 $, 0 falsi errori; ultima prova sul grande:
 16 su 31).
 
-1. **I 3 falsi errori di MG103** (gratis, pochi secondi). Le foto del 1-12 erano il riepilogo
-   di `limiti_citati_oggi`: il secondo `rigioca` cancellava la cartella del primo. Corretto:
-   ora ogni variante ha la sua cartella. **Prima Aggiornare (2.1)**, poi:
+1. **MG103 di nuovo, dopo la correzione** (gratis, pochi secondi). I 3 falsi errori (04ecaabe e
+   2d724fba, 050) venivano da «INGRANDIMENTI SINO 4X»: «sino» non era letto come limite.
+   Corretto. **Prima Aggiornare (2.1)**, poi:
 
    ```powershell
    [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
    uv run cycle-validation eval rigioca --variante solo_italiano_limiti --riferimento solo_italiano
+   uv run cycle-validation eval rigioca --variante limiti_citati_oggi --riferimento dettagli_e_valori
+   uv run cycle-validation eval banco
    ```
 
-   Apri `runs\rigioca-solo_italiano_limiti-piccolo\riepilogo.md` (è un riepilogo: va bene),
-   sezione **«Falsi errori nei cicli giusti»**; poi lo stesso in
-   `runs\rigioca-solo_italiano_limiti-grande\riepilogo.md`.
-   - **Deve uscire:** a schermo le stesse righe di prima (`falsi errori 0 → 3`); nel riepilogo
-     una tabella `| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |` con righe
-     `LIMITE_CONTRO_CITAZIONE`.
-   - **Mandami:** la foto delle due tabelle.
+   - **Deve uscire:** per i due `rigioca` le righe `Rigiocate 3 prove ...` (piccolo e grande)
+     con **`falsi errori 0 → 0`**; con solo italiano `falsi OK a prova 11.0 → ...` più basso.
+     Per `eval banco` le righe dei tipi di errore e **0 falsi allarmi** (prima 290 su 292).
+   - **Mandami:** la foto delle righe `Rigiocate ...` (non servono le righe `Falso OK, riga
+     citata`) e quella del risultato del banco.
 2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
    **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
