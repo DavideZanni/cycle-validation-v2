@@ -98,7 +98,9 @@ Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_P
 
 1. **Due prove gratis della regola MG103** (0 $, pochi secondi: rigioca le prove già fatte,
    senza il modello). La prima dice se la regola toglie i falsi OK «4X» di MG93; la seconda se
-   dà falsi errori sui cicli normali.
+   dà falsi errori sui cicli normali. **Prima Aggiornare (2.1)**: le due varianti sono nuove
+   (senza, esce `Variante non trovata`). Tutto dalla cartella `app_cycle_validation_v2` (fuori,
+   esce `program not found`).
 
    ```powershell
    [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
