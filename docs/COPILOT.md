@@ -101,8 +101,17 @@ Fatti (1-12): pulizia del codice (MG104), MG103 nella base, `prova-ej200` (MG91 
    - **Deve uscire:** forse molte righe `tolto: ...` (file vecchi: `cli.py`, varianti finite,
      casi sintetici spostati in `tests`), poi `... passed` e **nessun** `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). EJ200 dal frontend in locale
-   **no**: la v2 scaricherebbe i testi EJ200 sul PC. Se vedi un Warning «Il manuale non tratta
+2. **EJ200 dal frontend (MG88).** Dopo Aggiornare, in `.vscode\launch.json`, nella voce
+   «CV v2 (porta 8003)», dentro `"env"`: cambia `"EJ200_VALIDATION_ENABLED": "false"` in
+   `"true"` e aggiungi sotto
+   `"EJ200_KNOWLEDGE_POINTER": "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json",`
+   (a mano: Copilot non deve modificarlo). Ferma e riavvia «CV v2», poi dal frontend scegli
+   militare e carica una stampa EJ200. I testi dei manuali stanno sul PC solo durante la
+   validazione e si cancellano alla fine.
+   - **Deve uscire:** nel terminale di CV v2 `upload ... 200 OK` (non più `501`); nel frontend
+     i risultati della stampa.
+   - **Mandami:** la foto dell'intestazione dei risultati e quanto ci ha messo.
+3. **Le prove dal frontend, MOS e DR** (sezione 4, dalla prova 1). Se vedi un Warning «Il manuale non tratta
    questa operazione, ma la descrizione ha un divieto o un limite» è MG99: va bene. Più OK
    verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6 030) è MG102: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.

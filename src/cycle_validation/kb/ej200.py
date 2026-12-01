@@ -16,6 +16,7 @@ catalogo, quella parte si ignora con un avviso nel log e il catalogo resta usabi
 import json
 import logging
 import re
+import shutil
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -318,6 +319,15 @@ class Ej200KnowledgeBase:
             return
         with self._lock:
             self._structured()
+
+    def forget(self) -> None:
+        """MG88: cancella dal disco i testi EJ200 scritti per le validazioni e li dimentica (alla
+        prossima si rileggono da S3). Il servizio la chiama quando nessuna validazione EJ200
+        sta leggendo, all'avvio e all'uscita: sul PC non resta niente di EJ200."""
+        with self._lock:
+            self._documents.clear()
+            self._building.clear()
+            shutil.rmtree(self._workdir / "ej200", ignore_errors=True)
 
     def _structured(self) -> StructuredData:
         if self._data is None:

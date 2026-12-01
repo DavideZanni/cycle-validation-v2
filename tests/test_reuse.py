@@ -86,3 +86,26 @@ class _Versioned:
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._kb, name)
+
+
+def test_the_cleanup_runs_after_the_last_validation_of_the_profile() -> None:
+    """MG88: EJ200 cancella i suoi testi dal disco quando nessuna validazione li sta leggendo
+    (anche dopo un errore)."""
+    deps, _ = make_deps()
+    cleaned: list[str] = []
+    runner = PipelineRunner(
+        lambda _: deps,
+        cache=ResultCache(max_items=0),
+        after_last={"mos": lambda: cleaned.append("x")},
+    )
+    pdf = synthetic_cycle_pdf(example_cycle())
+
+    async def two_together() -> None:
+        await asyncio.gather(runner.run("mos", _request(pdf)), runner.run("mos", _request(pdf)))
+
+    asyncio.run(two_together())
+    assert cleaned  # dopo l'ultima, non durante
+    assert runner._running["mos"] == 0
+    count = len(cleaned)
+    asyncio.run(runner.run("dr", _request(pdf)))  # un altro profilo non pulisce EJ200
+    assert len(cleaned) == count

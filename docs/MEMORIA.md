@@ -238,8 +238,11 @@ l'appendice senza valori veri, per la sezione 10 di DOCUMENTAZIONE.md.
   conoscenza EJ200 sul PC.
 - **Sul PC solo `prova-ej200`** (autorizzazione scritta di chi decide sulla sicurezza, dal
   27-11): testi in una cartella temporanea cancellata alla fine, a schermo e nel riepilogo solo
-  esiti, conteggi e numeri di operazione. Copilot non legge niente di EJ200. EJ200 dal frontend
-  in locale **no** (MG88).
+  esiti, conteggi e numeri di operazione. Copilot non legge niente di EJ200.
+- **EJ200 dal frontend in locale sì dal 1-12** (detto dall'utente: deve mostrare degli esempi e
+  i file da mostrare in locale glieli hanno dati loro). Con MG88: testi su disco solo durante la
+  validazione, poi cancellati; niente transcript. In `launch.json` di «CV v2»
+  `EJ200_VALIDATION_ENABLED` `true` e `EJ200_KNOWLEDGE_POINTER` (lo stesso di `qa`).
 - **Le stampe EJ200 delle prove sono cicli finti**, fatti apposta con errori (detto dall'utente
   il 28-11): si usano come le stampe civili (errori noti per impronta, metriche), ma i codici
   veri non si scrivono mai (neanche i nomi dei file).

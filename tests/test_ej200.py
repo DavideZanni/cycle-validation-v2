@@ -589,3 +589,15 @@ def test_a_source_one_character_away_suggests_the_catalog_code(tmp_path: Path) -
         "carattere: da controllare."
     )
     assert feedback_text(alone).startswith("Warning: [non controllabile]")
+
+
+def test_forget_removes_the_texts_from_the_disk_and_reads_them_again(tmp_path: Path) -> None:
+    """MG88: dopo una validazione dal frontend sul PC non resta nessun testo EJ200."""
+    store = RecordingStore({DEFAULT_CATALOG_KEY: catalog_entries(), **text_objects()})
+    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store)
+    path = kb.find_manuals("EF-200")[0].path
+    assert path.is_file()
+    kb.forget()
+    assert not any(tmp_path.rglob("*.txt")) and not path.exists()
+    assert kb.find_manuals("EF-200")[0].path.is_file()  # la volta dopo si rilegge da S3
+    assert len(store.text_reads()) == 2

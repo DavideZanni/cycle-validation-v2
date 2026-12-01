@@ -24,6 +24,8 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   `prova-ej200` (testi dei manuali in una cartella temporanea cancellata alla fine; a
   schermo e nel riepilogo `runs/ej200/<data>/riepilogo.md`, dal 28-11 sera, solo esiti,
   controlli, motivi, conteggi e numeri di operazione). A Claude solo foto dello schermo; Copilot non legge EJ200.
+  Dal 1-12 (detto dall'utente) anche dal frontend in locale, per mostrare gli esempi che gli
+  hanno dato: con MG88 (testi su disco solo durante la validazione, niente transcript).
   Dal 28-11 (detto dall'utente): le stampe EJ200 delle prove sono cicli finti, fatti apposta
   con errori; l'utente è autorizzato a usarle come le stampe civili (fuori dalle cartelle
   git; errori noti per impronta e numero di operazione; metriche). Codici veri mai scritti.

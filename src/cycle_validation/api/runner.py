@@ -5,8 +5,8 @@ import hashlib
 import logging
 import threading
 import uuid
-from collections import OrderedDict
-from collections.abc import Callable, Iterable
+from collections import Counter, OrderedDict
+from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from time import monotonic, perf_counter
 
@@ -65,13 +65,20 @@ def _reusable(report: Report) -> bool:
 
 
 class PipelineRunner:
-    """`deps_for(profile)` costruisce (o riusa) le dipendenze del profilo."""
+    """`deps_for(profile)` costruisce (o riusa) le dipendenze del profilo. `after_last[profile]`
+    si chiama quando finisce l'ultima validazione in corso di quel profilo (MG88: EJ200 cancella
+    i suoi testi dal disco)."""
 
     def __init__(
-        self, deps_for: Callable[[str], Dependencies], cache: ResultCache | None = None
+        self,
+        deps_for: Callable[[str], Dependencies],
+        cache: ResultCache | None = None,
+        after_last: Mapping[str, Callable[[], None]] | None = None,
     ) -> None:
         self._deps_for = deps_for
         self._cache = cache if cache is not None else ResultCache()
+        self._after_last = dict(after_last or {})
+        self._running: Counter[str] = Counter()
         # profili facoltativi con la conoscenza non valida all'avvio (MG44): profilo → motivo
         self._broken: dict[str, str] = {}
         self._lock = threading.Lock()
@@ -169,7 +176,24 @@ class PipelineRunner:
                 saved.meta.run_id,
             )
             return reused
-        report = await arun_validation(request, deps)
+        report = await self._validate(profile, request, deps)
         if key is not None and report.meta.knowledge_version == key[6] and _reusable(report):
             self._cache.put(key, report)
         return report
+
+    async def _validate(self, profile: str, request: RunRequest, deps: Dependencies) -> Report:
+        # Il contatore e la pulizia stanno sotto lo stesso lock: una validazione che parte
+        # mentre si pulisce aspetta la fine della pulizia, poi riscrive i testi che le servono.
+        with self._lock:
+            self._running[profile] += 1
+        try:
+            return await arun_validation(request, deps)
+        finally:
+            with self._lock:
+                self._running[profile] -= 1
+                clean = self._after_last.get(profile) if not self._running[profile] else None
+                if clean is not None:
+                    try:
+                        clean()
+                    except OSError:
+                        logger.warning("Pulizia dopo il profilo %s non riuscita", profile)

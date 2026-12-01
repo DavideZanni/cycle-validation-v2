@@ -29,6 +29,7 @@ Senza `MACHINES_SOURCE` vale `file` se c'è `MACHINES_FILE`, altrimenti `data_ap
 `REDSHIFT_DATABASE`.
 """
 
+import atexit
 import json
 import tempfile
 import threading
@@ -329,19 +330,29 @@ def assemble_services(
         store, config.civil_knowledge_pointer, production.knowledge_workdir / "civil"
     )
     knowledge: dict[str, KnowledgeBase] = {"mos": civil, "dr": civil}
+    sessions: dict[str, AgentSession] = {}
+    after_last: dict[str, Callable[[], None]] = {}
     if config.ej200_enabled:
         catalog = (
             Ej200Catalog(store, pointer_key=config.ej200_knowledge_pointer)
             if config.ej200_knowledge_pointer
             else Ej200Catalog(store, key=config.ej200_catalog_key)
         )
-        knowledge["ej200"] = Ej200KnowledgeBase(
+        ej200 = Ej200KnowledgeBase(
             "ej200",
             catalog,
             production.knowledge_workdir / "ej200",
             store,
             tags=civil.machine_tags,
         )
+        knowledge["ej200"] = ej200
+        # MG88, come `prova-ej200`: i testi EJ200 stanno su disco solo durante le validazioni
+        # (si cancellano dopo l'ultima in corso, all'avvio se rimasti da un arresto forzato e
+        # all'uscita) e le sessioni EJ200 non scrivono mai i transcript.
+        ej200.forget()
+        atexit.register(ej200.forget)
+        after_last["ej200"] = ej200.forget
+        sessions["ej200"] = session_factory(settings.agent, None)
     built: dict[str, Dependencies] = {}
     lock = threading.Lock()
 
@@ -351,11 +362,15 @@ def assemble_services(
         with lock:
             if profile not in built:
                 built[profile] = _profile_dependencies(
-                    profile, settings, knowledge[profile], machines, session
+                    profile,
+                    settings,
+                    knowledge[profile],
+                    machines,
+                    sessions.get(profile, session),
                 )
             return built[profile]
 
-    runner = PipelineRunner(deps_for)
+    runner = PipelineRunner(deps_for, after_last=after_last)
     metrics = (
         CloudWatchMetrics(cloudwatch)
         if cloudwatch is not None and production.cloudwatch_metrics

@@ -161,7 +161,7 @@ def _assemble(tmp_path: Path, config: AppConfig | None = None, **changes: Any) -
         config or _app_config(),
         production,
         store=changes.pop("store", None) or _published(),
-        session_factory=_session,
+        session_factory=changes.pop("session_factory", _session),
         **changes,
     )
 
@@ -456,3 +456,25 @@ def test_missing_boto3_is_explained(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.setitem(sys.modules, "boto3", None)
     with pytest.raises(ConfigError, match="--extra aws"):
         build_services(_app_config(), {"MACHINES_FILE": str(_machines(tmp_path))})
+
+
+def test_ej200_texts_never_stay_on_disk_and_no_transcripts(tmp_path: Path) -> None:
+    """MG88: EJ200 dal frontend in locale come `prova-ej200`. Testi rimasti da un arresto
+    forzato cancellati all'avvio, sessioni EJ200 senza transcript, pulizia dopo l'ultima
+    validazione EJ200."""
+    left = tmp_path / "knowledge" / "ej200" / "ej200" / "vecchio" / "testo.txt"
+    left.parent.mkdir(parents=True)
+    left.write_text("rimasto", encoding="utf-8")
+    folders: list[Path | None] = []
+
+    def session(settings: Any, transcripts: Path | None) -> ScriptedSession:
+        folders.append(transcripts)
+        return ScriptedSession(scripted_judge)
+
+    services = _assemble(tmp_path, session_factory=session)
+    assert not left.exists()
+    assert None in folders and len(folders) == 2  # una per il civile, una senza transcript
+    assert "ej200" in services.runner._after_last
+    assert (
+        services.runner._deps_for("ej200").session is not services.runner._deps_for("mos").session
+    )

@@ -592,7 +592,11 @@ La prepara e pubblica **knowledge-index** su S3:
 - **EJ200** (`kb/ej200.py`): catalogo e testi da S3 con cache a tempo. La issue nel `code`
   (`EJ00020L-01`) si toglie, così le issue della stessa pubblicazione restano una; senza issue
   citata vale la più recente. Se il nome non c'è così com'è, si cerca con solo lettere e cifre
-  (`RN 100` = `RN-100`). **La conoscenza EJ200 non si scarica mai sul PC.**
+  (`RN 100` = `RN-100`). **La conoscenza EJ200 non si scarica mai sul PC:** il modello legge i
+  testi da file, quindi le pubblicazioni usate si scrivono in `KNOWLEDGE_WORKDIR/ej200` solo
+  mentre una validazione EJ200 è in corso; dopo l'ultima in corso, all'avvio (resti di un
+  arresto forzato) e all'uscita si cancellano (`forget`, MG88). Le sessioni EJ200 non scrivono
+  mai transcript, anche se `save_transcripts` è acceso.
 - **Fotografia** (`evaluation/snapshot.py`): copia locale datata, letta con lo stesso codice.
 
 ### 10.3 Regole di ricerca
@@ -844,14 +848,16 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
     "AWS_PROFILE": "<come la v1>", "CV_ENV_SECRET": "<come in load_secrets della v1>",
     "FRONTEND_URL": "http://localhost:3000", "CYCLE_VALIDATION_CONFIG": "data/settings.yaml",
     "MACHINES_SOURCE": "nessuna", "CIVIL_KNOWLEDGE_POINTER": "<puntatore civile>",
-    "EJ200_VALIDATION_ENABLED": "false", "CLOUDWATCH_METRICS": "false"
+    "EJ200_VALIDATION_ENABLED": "true", "EJ200_KNOWLEDGE_POINTER": "<puntatore EJ200>",
+    "CLOUDWATCH_METRICS": "false"
   }
 }
 ```
 
 Perché: un altro `CV_ENV_SECRET` → `ResourceNotFoundException`; senza `FRONTEND_URL` locale
-ogni POST è 403 `Origine non ammessa.`; Redshift non si raggiunge (targhe N/A); EJ200 spento
-perché la sua conoscenza non deve arrivare sul PC. `http://127.0.0.1:8003/` risponde 401
+ogni POST è 403 `Origine non ammessa.`; Redshift non si raggiunge (targhe N/A); EJ200 acceso solo con
+MG88 (testi su disco solo durante la validazione, sezione 10.2); con `false` l'upload EJ200 è
+501. `http://127.0.0.1:8003/` risponde 401
 `Login richiesto.`: la prova passa da `http://localhost:3000`.
 
 Senza login: `uv run uvicorn cycle_validation.api.entry:app --port 8000` (o `docker build -t
