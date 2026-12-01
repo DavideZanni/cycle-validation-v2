@@ -56,3 +56,21 @@ def test_the_update_block_checks_files_that_exist() -> None:
     assert checked, "il blocco non controlla più nessun file"
     for path in checked:
         assert (ROOT / path).is_file(), f"Aggiornare controlla {path}, che non c'è"
+
+
+def test_the_push_check_allows_everything_the_save_block_commits() -> None:
+    """Il 1-12 Salvare metteva nel commit `.python-version`, ma il controllo del push non lo
+    ammetteva: «FERMO» a ogni salvataggio dopo un Aggiornare."""
+    save = _block("### 2.2 Salvare")
+    text = COPILOT.read_text("utf-8")
+    push = re.search(r"```powershell\n(.*?)```", text[text.index("**Blocco 2: push**") :], re.S)
+    assert push is not None
+    allowed = re.search(r"-notmatch '([^']+)'", push.group(1))
+    assert allowed is not None, "il blocco del push non controlla più i file"
+    added = re.search(r"^git add (.+)$", save, re.M)
+    assert added is not None
+    for path in [*added.group(1).split(), "vendor"]:
+        in_repo = path[3:] if path.startswith("../") else f"app_cycle_validation_v2/{path}"
+        assert re.search(allowed.group(1), in_repo) or re.search(
+            allowed.group(1), f"{in_repo}/file.py"
+        ), f"Salvare mette in git {path}, ma il push lo ferma"
