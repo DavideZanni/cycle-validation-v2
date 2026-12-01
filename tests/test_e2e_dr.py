@@ -1,16 +1,16 @@
 import asyncio
 from pathlib import Path
 
+from golden_support import load_cases, run_golden
 from kb_fixtures import BrokenKnowledge
 from support import example_cycle, make_deps
 
 from cycle_validation.domain.check import CheckName, Reason, Verdict
-from cycle_validation.golden import load_cases, run_golden
 from cycle_validation.pipeline import RunRequest, run_validation
 from cycle_validation.resolve.dr import DrSelectors
 from cycle_validation.testing.pdf import synthetic_cycle_pdf
 
-GOLDEN = Path(__file__).parents[1] / "eval" / "casi" / "sintetici" / "dr"
+GOLDEN = Path(__file__).parent / "fixtures" / "casi" / "dr"
 
 
 def dr_cycle():  # type: ignore[no-untyped-def]

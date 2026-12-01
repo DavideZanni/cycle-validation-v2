@@ -26,11 +26,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from cycle_validation.config import Settings, load_settings
 from cycle_validation.errors import ConfigError
-from cycle_validation.evaluation.faults import Faults
 
 DEFAULT_CONFIG = Path("config/settings.yaml")
-# Implementazioni di AgentSession che una variante può scegliere per nome.
-SESSIONS = ("sdk",)
 
 
 class VariantFile(BaseModel):
@@ -42,9 +39,6 @@ class VariantFile(BaseModel):
     atteso: str = ""
     base: str | None = None
     config: Path | None = None
-    sessione: str | None = None
-    # Guasti simulati (vedi `evaluation/faults.py`): la prova verifica la robustezza.
-    guasti: Faults | None = None
     agent: dict[str, Any] = Field(default_factory=dict)
     paths: dict[str, Any] = Field(default_factory=dict)
     module_check: dict[str, Any] = Field(default_factory=dict)
@@ -60,10 +54,8 @@ class Variant:
     description: str
     path: Path
     settings: Settings
-    session: str
     # Nomi dalla radice alla variante stessa.
     chain: list[str]
-    faults: Faults | None = None
     hypothesis: str = ""
     expected: str = ""
 
@@ -101,10 +93,6 @@ def _read(path: Path) -> VariantFile:
         raise ConfigError(
             f"{path}: 'config' vale solo nella variante radice (senza 'base'); qui eredita."
         )
-    if variant.sessione is not None and variant.sessione not in SESSIONS:
-        raise ConfigError(
-            f"{path}: sessione '{variant.sessione}' sconosciuta. Disponibili: {', '.join(SESSIONS)}."
-        )
     return variant
 
 
@@ -137,12 +125,8 @@ def load_variant(
         if not config.is_absolute() and project_root is not None:
             config = project_root / config
     data = load_settings(config).model_dump()
-    session = "sdk"
-    faults: Faults | None = None
     for variant in chain:
         data = _merge(data, variant.overrides())
-        session = variant.sessione or session
-        faults = variant.guasti or faults
     try:
         settings = Settings.model_validate(data)
     except ValidationError as exc:
@@ -155,9 +139,7 @@ def load_variant(
         description=last.descrizione,
         path=path,
         settings=settings,
-        session=session,
         chain=[item.nome for item in chain],
-        faults=faults,
         hypothesis=last.ipotesi,
         expected=last.atteso,
     )

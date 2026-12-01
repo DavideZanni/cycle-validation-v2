@@ -55,6 +55,11 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for name in ("config", "prompts", "eval/varianti"):
         shutil.copytree(REPO_ROOT / name, tmp_path / name)
     (tmp_path / "eval" / "campagna.yaml").write_text(CAMPAIGN, encoding="utf-8")
+    (tmp_path / "eval" / "varianti" / "conferme_1.yaml").write_text(
+        "nome: conferme_1\ndescrizione: una conferma\nipotesi: basta\natteso: uguale\n"
+        "base: baseline\nagent:\n  confirm_contradiction: 1\n",
+        encoding="utf-8",
+    )
     # stampe PVRM320 finte (le legge il parser, senza modello): una nota e una vera
     noted = tmp_path / "con-errori.pdf"
     noted.write_bytes(build_pdf(civil_pages()))

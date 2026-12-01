@@ -10,7 +10,6 @@ agent:
   # Lo stesso, solo per la lettura del PDF. Vuoto = come effort.
   # high: con low la lettura del PDF era peggiore (un "-" preso per targa).
   extraction_effort: high
-  use_bedrock: true
   # Regione Bedrock. Vuoto = quella dell'ambiente (AWS_REGION).
   aws_region:
   # Modello Bedrock (es. Haiku) che trascrive foto, scansioni e PDF senza testo.

@@ -1,39 +1,28 @@
-"""Sessione diretta su Bedrock (MG54, 28-11): l'SDK `anthropic` chiama il modello senza avviare
-Claude Code per ogni sessione. Stesso contratto di `SdkAgentSession` (una richiesta, un esito).
+"""Sessione del modello: l'API Messages di Bedrock chiamata con `invoke_model` di boto3.
 
-- Read e Grep li esegue questo modulo, solo sui file ammessi e con le stesse regole dell'hook
-  (`hooks.check_tool_call`: lettura a paragrafo, niente file interi).
-- La risposta arriva con lo strumento `StructuredOutput` (schema = `output_schema`), come fa
-  Claude Code: il modello lo chiama per consegnare il giudizio.
+- Read e Grep li esegue questo modulo, solo sui file ammessi e con le regole di
+  `tool_policy.check_tool_call` (lettura a paragrafo, niente file interi).
+- La risposta arriva con lo strumento `StructuredOutput` (schema = `output_schema`): il modello
+  lo chiama per consegnare il giudizio.
 - Il costo si calcola dai token con i prezzi delle impostazioni (`AgentSettings.direct_*`).
-- MG56 (`direct_cache`): punti di cache sul testo fisso (istruzioni, strumenti) e sulla storia
-  della sessione, così i turni dopo il primo pagano la storia un decimo. MG59
-  (`SessionRequest.shared_context`): il testo di riferimento in un blocco a sé, prima della
-  domanda, con un punto di cache: le operazioni che citano lo stesso task lo pagano una volta.
+- Cache di Bedrock (`direct_cache`): punti di cache sul testo fisso (istruzioni, strumenti) e
+  sulla storia della sessione, così i turni dopo il primo pagano la storia un decimo.
 
-Le credenziali AWS non passano da qui: si usano quelle dell'ambiente.
-
-Il trasporto (28-11, dopo la prima prova sul PC: `APIConnectionError` con il client HTTP
-dell'SDK) è predefinito su **boto3** (`agent.direct_transport`): `invoke_model` di
-`bedrock-runtime`, con la stessa rete (proxy, certificati con `AWS_CA_BUNDLE`, credenziali) che
-sul PC già funziona per S3. Il corpo è quello della Messages API, come lo manda l'SDK per
-Bedrock. `httpx` resta: il client `AsyncAnthropicBedrock` dell'SDK, con il certificato di
-`AWS_CA_BUNDLE` se c'è.
+Rete, certificati (`AWS_CA_BUNDLE`) e credenziali sono quelli dell'ambiente, gli stessi di S3.
 """
 
 import asyncio
 import json
 import os
 import re
-import ssl
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from cycle_validation.agent.hooks import OUTPUT_TOOL, ToolPolicy, check_tool_call
 from cycle_validation.agent.session import SessionOutcome, SessionRequest, SessionStatus
+from cycle_validation.agent.tool_policy import OUTPUT_TOOL, ToolPolicy, check_tool_call
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import Usage
 from cycle_validation.kb.documents import read_lines
@@ -216,26 +205,8 @@ class BotoBedrockClient:
         return None  # il client di boto3 resta per le sessioni dopo
 
 
-def _ca_context() -> ssl.SSLContext | None:
-    """Il certificato del filtro di rete, se l'ambiente lo dà (COPILOT.md, riga Zscaler)."""
-    for name in ("AWS_CA_BUNDLE", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"):
-        path = os.environ.get(name)
-        if path and os.path.isfile(path):
-            return ssl.create_default_context(cafile=path)
-    return None
-
-
 def default_client(settings: AgentSettings) -> Any:
-    if settings.direct_transport == "boto3":
-        return BotoBedrockClient(settings)
-    from anthropic import AsyncAnthropicBedrock, DefaultAsyncHttpxClient
-
-    context = _ca_context()
-    http_client = DefaultAsyncHttpxClient(verify=context) if context is not None else None
-    # i nuovi tentativi li fa già `agent/runner.py`: qui nessuno, per non raddoppiare l'attesa
-    return AsyncAnthropicBedrock(
-        aws_region=settings.aws_region, max_retries=0, http_client=http_client
-    )
+    return BotoBedrockClient(settings)
 
 
 # Parole del messaggio di un errore di rete → una causa da mostrare. Del messaggio non si
@@ -334,7 +305,6 @@ class DirectBedrockSession:
         files = list(request.allowed_files)
         if not request.use_tools or not files:
             return None
-        import os
 
         base = Path(os.path.commonpath([str(path.parent) for path in files]))
         s = self._settings

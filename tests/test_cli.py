@@ -150,23 +150,6 @@ def test_run_without_cycle_json_extracts_with_the_model(
     assert payload["cycle_errors_count"] == 3
 
 
-def test_golden_command() -> None:
-    golden = Path(__file__).parents[1] / "eval" / "casi" / "sintetici" / "mos"
-    result = runner.invoke(
-        cli.app,
-        [
-            "golden",
-            str(golden),
-            "--knowledge",
-            str(EXAMPLE_KB),
-            "--machines",
-            str(EXAMPLE_DIR / "macchine_attive.json"),
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    assert "concordanza 100.0%" in result.output
-
-
 def test_dr_profile_runs_without_serial_number_and_condition(pdf: Path, tmp_path: Path) -> None:
     args = [*base_args(pdf, tmp_path / "o"), "--profile", "dr"]
     result = runner.invoke(cli.app, args)
@@ -188,138 +171,6 @@ def test_dr_profile_blocks_on_not_applicable_recommendation(pdf: Path, tmp_path:
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0, result.output
     assert "bloccato" in result.output
-
-
-def test_eval_runs_a_variant_and_writes_the_leaderboard(tmp_path: Path) -> None:
-    root = Path(__file__).parents[1]
-    results = tmp_path / "risultati"
-    common = ["--risultati", str(results)]
-    for variant in ("baseline", "effort_low"):
-        result = runner.invoke(
-            cli.app,
-            [
-                "eval",
-                "esegui",
-                "--variante",
-                str(root / "eval" / "varianti" / f"{variant}.yaml"),
-                "--casi",
-                str(root / "eval" / "casi" / "sintetici" / "dr"),
-                "--ripetizioni",
-                "2",
-                "--ambiente",
-                "prova",
-                "--runs",
-                str(tmp_path / "runs"),
-                *common,
-            ],
-        )
-        assert result.exit_code == 0, result.output
-        assert "[10/10]" in result.output
-        assert "concordanza 100,0%" in result.output
-    out = tmp_path / "classifica.md"
-    result = runner.invoke(cli.app, ["eval", "classifica", *common, "--out", str(out)])
-    assert result.exit_code == 0, result.output
-    text = out.read_text(encoding="utf-8")
-    assert "## Ambiente: prova" in text
-    assert "`effort_low`" in text and "`baseline`" in text
-    assert "Ambiente: prova" in result.output
-    # Senza --out la classifica va accanto ai risultati che legge, non in eval/risultati.
-    result = runner.invoke(cli.app, ["eval", "classifica", *common])
-    assert result.exit_code == 0, result.output
-    results = Path(common[common.index("--risultati") + 1])
-    assert "## Ambiente: prova" in (results / "classifica.md").read_text(encoding="utf-8")
-
-
-def test_eval_reports_a_bad_variant_clearly(tmp_path: Path) -> None:
-    result = runner.invoke(cli.app, ["eval", "esegui", "--variante", str(tmp_path / "x.yaml")])
-    assert result.exit_code == 1
-    assert "Variante non trovata" in result.output
-
-
-def test_eval_pipeline_runs_every_variant_and_writes_the_leaderboard(tmp_path: Path) -> None:
-    import shutil
-
-    root = Path(__file__).parents[1]
-    variants = tmp_path / "varianti"
-    variants.mkdir()
-    for name in ("baseline", "effort_low"):
-        shutil.copy(root / "eval" / "varianti" / f"{name}.yaml", variants)
-    results = tmp_path / "risultati"
-    result = runner.invoke(
-        cli.app,
-        [
-            "eval",
-            "pipeline",
-            "--salta-verifiche",
-            "--casi",
-            str(root / "eval" / "casi" / "sintetici" / "dr"),
-            "--varianti",
-            str(variants),
-            "--ripetizioni",
-            "1",
-            "--ambiente",
-            "prova",
-            "--risultati",
-            str(results),
-            "--runs",
-            str(tmp_path / "runs"),
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    assert "2 varianti x 5 casi x 1 ripetizioni (baseline, effort_low)" in result.output
-    assert "variante 1/2: baseline" in result.output
-    assert "`effort_low`" in (results / "classifica.md").read_text(encoding="utf-8")
-
-
-def test_eval_pipeline_stops_when_no_case_has_been_reviewed(tmp_path: Path) -> None:
-    suite = tmp_path / "s"
-    (suite / "c").mkdir(parents=True)
-    (suite / "suite.yaml").write_text(f"conoscenza: {EXAMPLE_KB.as_posix()}\n", encoding="utf-8")
-    (suite / "c" / "ciclo.json").write_text("{}", encoding="utf-8")
-    (suite / "c" / "expected.json").write_text(
-        '{"profile": "mos", "rivisto": false, "rows": []}', encoding="utf-8"
-    )
-    result = runner.invoke(cli.app, ["eval", "pipeline", "--salta-verifiche", "--casi", str(suite)])
-    assert result.exit_code == 1
-    assert "Nessun caso rivisto" in result.output
-
-
-def test_eval_prepare_writes_a_draft_to_review(tmp_path: Path) -> None:
-    suite = tmp_path / "aziendali"
-    case = suite / "caso"
-    case.mkdir(parents=True)
-    (suite / "suite.yaml").write_text(
-        f"conoscenza: {EXAMPLE_KB.as_posix()}\n"
-        f"macchine: {(EXAMPLE_DIR / 'macchine_attive.json').as_posix()}\n",
-        encoding="utf-8",
-    )
-    write_cycle_pdf(case / "ciclo.pdf", example_cycle())
-    (case / "ciclo.json").write_text(example_cycle().model_dump_json(), encoding="utf-8")
-    result = runner.invoke(cli.app, ["eval", "prepara", str(case), "--profilo", "mos"])
-    assert result.exit_code == 0, result.output
-    assert "Bozza scritta" in result.output
-    expected = json.loads((case / "expected.json").read_text(encoding="utf-8"))
-    assert expected["rivisto"] is False and expected["rows"]
-    again = runner.invoke(cli.app, ["eval", "prepara", str(case)])
-    assert again.exit_code == 0  # una bozza non rivista si può rifare
-    reviewed = {**expected, "rivisto": True}
-    (case / "expected.json").write_text(json.dumps(reviewed), encoding="utf-8")
-    refused = runner.invoke(cli.app, ["eval", "prepara", str(case)])
-    assert refused.exit_code == 1
-    assert "già stato rivisto" in refused.output
-
-
-def test_eval_mutazioni_writes_the_mutated_suites(tmp_path: Path) -> None:
-    root = Path(__file__).parents[1]
-    out = tmp_path / "mutazioni"
-    result = runner.invoke(
-        cli.app,
-        ["eval", "mutazioni", "--casi", str(root / "eval/casi/sintetici/mos"), "--out", str(out)],
-    )
-    assert result.exit_code == 0, result.output
-    assert "targa_sconosciuta" in result.output
-    assert (out / "mos" / "suite.yaml").is_file()
-    assert f"eval pipeline --casi {out}" in result.output
 
 
 def test_leggi_prints_repair_sources_and_tasks_without_a_model(tmp_path: Path) -> None:
@@ -657,29 +508,6 @@ def test_a_blind_copy_is_not_downgraded_because_the_pdf_has_the_old_value(
     assert f"{fingerprint} mai visto: trovato" in result.output
 
 
-def test_the_summary_keeps_the_variant_name_as_it_is(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """27-11 (revisione del codice): la virgola decimale valeva anche per il nome."""
-    from types import SimpleNamespace
-
-    metrics = SimpleNamespace(
-        concordance=0.955,
-        false_errato=0,
-        missed_errors=1,
-        technical=0,
-        time_median_ms=1500,
-        cost_per_cycle=0.01,
-        extraction_accuracy=None,
-        mismatches=[],
-    )
-    monkeypatch.setattr(cli, "measure", lambda _: metrics)
-    path = tmp_path / "r.json"
-    path.write_text("{}", encoding="utf-8")
-    line = cli._summary("sonnet-4.5", path)
-    assert line.startswith("sonnet-4.5: concordanza 95,5%")
-
-
 def test_eval_without_model_runs_the_code_checks_for_free(tmp_path: Path) -> None:
     """`eval senza-modello` (27-11 notte): gli stessi cicli della campagna, solo i controlli del
     codice, 0 $, in una cartella sua."""
@@ -712,12 +540,11 @@ def test_eval_without_model_runs_the_code_checks_for_free(tmp_path: Path) -> Non
     assert not list((runs / "prove-grande").glob("*-senza-modello"))
     # 28-11: con una variante si prova anche lei e si stampa la differenza
     args = ["eval", "senza-modello", "--insiemi", "grande", "--knowledge", str(EXAMPLE_KB)]
-    args += ["--cartella", str(runs), "--variante", "eval/varianti/altro_stadio.yaml"]
+    args += ["--cartella", str(runs), "--variante", "eval/varianti/solo_italiano.yaml"]
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0, result.output
-    assert "Senza modello con altro_stadio, grande: errori trovati dal codice" in result.output
+    assert "Senza modello con solo_italiano, grande: errori trovati dal codice" in result.output
     assert "Differenza sul grande: errori trovati" in result.output
-    assert "nessuna differenza (nessun danno)" in result.output
     bad = runner.invoke(
         cli.app,
         [
@@ -764,7 +591,7 @@ def test_eval_replay_recounts_the_trials_already_done(tmp_path: Path) -> None:
     assert "Rigiocate 1 prove di base con base, grande: errori stabili" in result.output
     assert "falsi OK a prova 0.0 → 0.0" in result.output
     assert (runs / "rigioca-base-grande" / "riepilogo.md").is_file()
-    bad = runner.invoke(cli.app, [*replay, "--variante", "altro_stadio", "--cartella", str(runs)])
+    bad = runner.invoke(cli.app, [*replay, "--variante", "solo_italiano", "--cartella", str(runs)])
     assert bad.exit_code != 0
     assert "cambia anche" in bad.output and "si rigioca solo" in bad.output
 

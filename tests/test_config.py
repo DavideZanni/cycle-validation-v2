@@ -84,3 +84,11 @@ def test_mos_dr_and_ej200_profiles_use_the_pvrm320_layout_parser() -> None:
 
     for name in ("ej200", "mos", "dr"):
         assert load_profile(name, PROFILES_DIR).layout_extractor == "pvrm320"
+
+
+def test_settings_removed_from_the_code_are_ignored() -> None:
+    """Un `data/settings.yaml` vecchio sul PC si carica ancora: le chiavi tolte si ignorano."""
+    from cycle_validation.config import RETIRED_AGENT_KEYS, AgentSettings
+
+    old = dict.fromkeys(RETIRED_AGENT_KEYS, True)
+    assert AgentSettings.model_validate({**old, "concurrency": 3}).concurrency == 3

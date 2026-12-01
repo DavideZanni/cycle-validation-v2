@@ -1,23 +1,19 @@
-"""Hook PreToolUse: impone la lettura a paragrafo (GRASP) e confina l'agente nei file
-ammessi per la sua sessione.
+"""Regole degli strumenti del modello (Read e Grep): lettura a paragrafo e solo file ammessi.
 
-GRASP: dopo un Grep che restituisce `file:riga`, si legge solo una finestra attorno
-alla riga, mai il file intero. Qui la regola non è un consiglio nel prompt: una Read
-senza `limit`, o con `limit` oltre soglia, viene rifiutata con le istruzioni per rifarla.
+GRASP: dopo un Grep che restituisce `numero: riga`, si legge solo una finestra attorno alla
+riga, mai il file intero. La regola non è un consiglio nel prompt: una Read senza `limit`, o con
+`limit` oltre soglia, viene rifiutata con le istruzioni per rifarla. `direct_session.py` esegue
+gli strumenti solo dopo `check_tool_call`.
 """
 
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeGuard
 
-ALLOWED_TOOLS = ("Read", "Grep")
-# Tool interno con cui l'SDK consegna l'output strutturato (`output_format`): non legge
-# nulla, ma passa anch'esso dall'hook. Se lo si rifiuta la sessione non può rispondere.
+# Lo strumento con cui il modello consegna la risposta (schema = `output_schema`): non legge
+# niente, si ammette sempre.
 OUTPUT_TOOL = "StructuredOutput"
 _GREP_CONTEXT_KEYS = ("-A", "-B", "-C", "context")
-
-PreToolUseHook = Callable[[Any, str | None, Any], Awaitable[dict[str, Any]]]
 
 
 @dataclass(frozen=True)
@@ -102,23 +98,3 @@ def check_tool_call(tool_name: str, tool_input: dict[str, Any], policy: ToolPoli
     if tool_name == OUTPUT_TOOL:
         return _ALLOW
     return _deny(f"Tool '{tool_name}' non consentito. Usa solo Read e Grep.")
-
-
-def make_pre_tool_use_hook(policy: ToolPolicy) -> PreToolUseHook:
-    """Adatta check_tool_call al formato degli hook del Claude Agent SDK."""
-
-    async def hook(input_data: Any, tool_use_id: str | None, context: Any) -> dict[str, Any]:
-        decision = check_tool_call(
-            input_data["tool_name"], input_data.get("tool_input") or {}, policy
-        )
-        if decision.allowed:
-            return {}
-        return {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": decision.reason,
-            }
-        }
-
-    return hook

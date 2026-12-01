@@ -1,15 +1,9 @@
-import asyncio
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from cycle_validation.agent.hooks import (
-    ALLOWED_TOOLS,
-    ToolPolicy,
-    check_tool_call,
-    make_pre_tool_use_hook,
-)
+from cycle_validation.agent.tool_policy import ToolPolicy, check_tool_call
 
 FILE_A = Path(__file__).resolve()
 FILE_B = FILE_A.with_name("conftest.py")
@@ -18,10 +12,6 @@ POLICY = ToolPolicy.for_files([FILE_A], FILE_A.parent, read_limit=40, grep_max_c
 
 def read(**fields: Any) -> dict[str, Any]:
     return {"file_path": str(FILE_A), **fields}
-
-
-def test_allowed_tools() -> None:
-    assert ALLOWED_TOOLS == ("Read", "Grep")
 
 
 def test_read_window_is_allowed() -> None:
@@ -65,18 +55,7 @@ def test_other_tools_are_denied(tool: str) -> None:
 
 
 def test_structured_output_tool_is_allowed() -> None:
-    """L'SDK consegna l'output strutturato con il tool `StructuredOutput`: rifiutarlo fa
-    fallire ogni sessione con ricerca (visto su una sessione vera, SDK 0.2.18x)."""
+    """Il modello consegna la risposta con `StructuredOutput`: rifiutarlo farebbe fallire ogni
+    sessione con ricerca."""
     answer = {"judgement": "coerente", "rationale": "ok", "citations": []}
     assert check_tool_call("StructuredOutput", answer, POLICY).allowed
-
-
-def test_hook_format() -> None:
-    hook = make_pre_tool_use_hook(POLICY)
-    allowed = asyncio.run(hook({"tool_name": "Read", "tool_input": read(limit=10)}, "t1", None))
-    assert allowed == {}
-    denied = asyncio.run(hook({"tool_name": "Bash", "tool_input": {}}, "t2", None))
-    output = denied["hookSpecificOutput"]
-    assert output["hookEventName"] == "PreToolUse"
-    assert output["permissionDecision"] == "deny"
-    assert output["permissionDecisionReason"]

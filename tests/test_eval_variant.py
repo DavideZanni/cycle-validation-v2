@@ -37,7 +37,6 @@ def test_a_variant_changes_only_what_it_declares(folder: Path) -> None:
     assert variant.settings.agent.concurrency == 4  # dalla config della baseline
     assert variant.settings.agent.model == "haiku"
     assert variant.chain == ["baseline", "effort_low"]
-    assert variant.session == "sdk"
 
 
 def test_inheritance_goes_through_more_than_one_level(folder: Path) -> None:
@@ -50,9 +49,9 @@ def test_inheritance_goes_through_more_than_one_level(folder: Path) -> None:
 
 def test_the_config_option_replaces_the_starting_settings(folder: Path, tmp_path: Path) -> None:
     other = tmp_path / "locale.yaml"
-    other.write_text("agent:\n  use_bedrock: false\n", encoding="utf-8")
+    other.write_text("agent:\n  retries: 0\n", encoding="utf-8")
     variant = load_variant(folder / "baseline.yaml", config_override=other)
-    assert variant.settings.agent.use_bedrock is False
+    assert variant.settings.agent.retries == 0
     assert variant.settings.agent.concurrency == 6  # predefinito: la config originale non c'è più
 
 
@@ -63,7 +62,6 @@ def test_the_config_option_replaces_the_starting_settings(folder: Path, tmp_path
         ("nome: x\nsconosciuto: 1\n", "sconosciuto"),
         ("nome: altro\n", "nome"),
         ("nome: x\nbase: manca\n", "manca"),
-        ("nome: x\nsessione: diretta\n", "diretta"),
         ("nome: x\nbase: baseline\nconfig: a.yaml\n", "config"),
     ],
 )
@@ -85,7 +83,7 @@ def test_an_inheritance_cycle_is_rejected(folder: Path) -> None:
 def test_the_variants_in_the_project_are_valid() -> None:
     folder = ROOT / "eval" / "varianti"
     names = sorted(path.stem for path in folder.glob("*.yaml"))
-    assert {"baseline", "effort_low", "concorrenza_12", "sonnet"} <= set(names)
+    assert names == ["baseline", "solo_italiano"]
     for name in names:
         variant = load_variant(folder / f"{name}.yaml", project_root=ROOT)
         assert variant.chain[0] == "baseline"

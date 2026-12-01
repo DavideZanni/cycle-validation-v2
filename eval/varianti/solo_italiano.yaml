@@ -1,5 +1,5 @@
 nome: solo_italiano
-descrizione: "MG93: una misura, non un modo di lavorare. Toglie l'inglese dalle descrizioni dei cicli civili prima dei controlli, come se fossero EJ200 (solo italiano). Sulla base del 1-12 (con MG102): si confronta con dettagli_e_valori"
+descrizione: "MG93: una misura, non un modo di lavorare. Toglie l'inglese dalle descrizioni dei cicli civili prima dei controlli, come se fossero EJ200 (solo italiano)."
 ipotesi: "Senza l'elenco degli errori EJ200, i cicli civili con l'inglese tolto dicono quanti errori la v2 trova con una lingua sola, cioè quanto ci si può fidare della v2 su EJ200"
 atteso: "Meno errori trovati della base: si perdono quelli visti confrontando le due lingue (numeri, negazioni, limiti cambiati in una lingua sola) e quelli scritti solo in inglese. Falsi errori 0. Non entra mai nella base: è solo una misura"
 base: baseline

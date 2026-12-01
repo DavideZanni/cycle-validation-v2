@@ -1,5 +1,0 @@
-nome: base_oggi
-descrizione: "La base così com'è il 30-11 sera (con MG87b, MG95, MG96, MG97, MG100), per confrontare dettagli_officina con prove fatte con lo stesso codice"
-ipotesi: "Nessuna modifica: il riferimento della campagna di MG101"
-atteso: "come controllo_finale: piccolo circa 42 su 45, grande 31 su 31, 0 falsi errori, WARNING per ciclo circa 4,8 e 5,3 (un po' meno sul piccolo per MG95 e MG100)"
-base: baseline

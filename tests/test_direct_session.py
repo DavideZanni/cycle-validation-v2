@@ -13,8 +13,6 @@ from cycle_validation.agent.direct_session import (
     DirectBedrockSession,
     price_of,
 )
-from cycle_validation.agent.factory import make_agent_session
-from cycle_validation.agent.sdk_session import SdkAgentSession
 from cycle_validation.agent.session import SessionRequest, SessionStatus
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import Usage as OurUsage
@@ -65,7 +63,7 @@ class FakeClient:
 
 def _session(client: FakeClient, **changes: Any) -> DirectBedrockSession:
     changes = {"direct_cache": False, **changes}  # la cache si prova nel suo test
-    settings = AgentSettings(model="eu.finto-haiku", session_backend="diretta", **changes)
+    settings = AgentSettings(model="eu.finto-haiku", **changes)
     return DirectBedrockSession(settings, client_factory=lambda _: client)
 
 
@@ -171,13 +169,6 @@ def test_the_price_uses_the_settings() -> None:
     assert round(price_of(usage, AgentSettings()), 6) == round(0.10 + 0.50 + 0.125 + 0.01, 6)
 
 
-def test_the_backend_comes_from_the_settings() -> None:
-    sdk = AgentSettings(session_backend="sdk")
-    assert isinstance(make_agent_session(sdk), SdkAgentSession)
-    direct = make_agent_session(AgentSettings())  # nella base dal 28-11
-    assert isinstance(direct, DirectBedrockSession)
-
-
 def test_the_smoke_command_reports_the_call(monkeypatch: Any, tmp_path: Path) -> None:
     """`eval chiamata-diretta`: una domanda finta, per provare accesso e parametri."""
     from typer.testing import CliRunner
@@ -248,7 +239,7 @@ def test_the_boto3_transport_sends_the_messages_body(tmp_path: Path) -> None:
         return client
 
     session = DirectBedrockSession(
-        AgentSettings(model="eu.finto", session_backend="diretta", direct_cache=True),
+        AgentSettings(model="eu.finto", direct_cache=True),
         client_factory=factory,
     )
     original = boto.invoke_model

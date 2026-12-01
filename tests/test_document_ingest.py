@@ -161,9 +161,9 @@ def test_pipeline_validates_an_image_through_the_transcriber_and_counts_its_usag
     from support import EXAMPLE_DIR, make_deps
 
     from cycle_validation.domain.cycle import Cycle
-    from cycle_validation.golden import synthetic_cycle_pdf
     from cycle_validation.ingest.pdf import read_pdf_bytes
     from cycle_validation.pipeline import RunRequest, run_validation
+    from cycle_validation.testing.pdf import synthetic_cycle_pdf
 
     cycle = Cycle.model_validate_json((EXAMPLE_DIR / "ciclo.json").read_text(encoding="utf-8"))
     text = read_pdf_bytes(synthetic_cycle_pdf(cycle), "c.pdf", FileLimits(min_chars=10)).text

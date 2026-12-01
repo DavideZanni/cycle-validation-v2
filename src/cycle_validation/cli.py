@@ -9,10 +9,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
-import sys
 from collections import Counter
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -46,10 +43,6 @@ from cycle_validation.evaluation.campaign import (
     render_campaign,
     write_reference,
 )
-from cycle_validation.evaluation.draft import draft_case
-from cycle_validation.evaluation.leaderboard import build_leaderboard, render_leaderboard
-from cycle_validation.evaluation.metrics import measure
-from cycle_validation.evaluation.mutations import mutate_cases
 from cycle_validation.evaluation.no_model import ModelFreeSession, model_free_settings
 from cycle_validation.evaluation.replay import (
     extra_rules,
@@ -58,7 +51,6 @@ from cycle_validation.evaluation.replay import (
     replay_trials,
     write_replay,
 )
-from cycle_validation.evaluation.run import Suite, load_suites, run_variant
 from cycle_validation.evaluation.snapshot import snapshot_version, take_snapshot
 from cycle_validation.evaluation.trials import (
     BASE_NAME,
@@ -85,7 +77,6 @@ from cycle_validation.extract.factory import make_pdf_extractor
 from cycle_validation.extract.from_file import FileCycleExtractor
 from cycle_validation.extract.pvrm320 import parse_pvrm320
 from cycle_validation.extract.pvrm320_report import footer_oems, page_structure
-from cycle_validation.golden import GoldenCase, load_cases, run_golden
 from cycle_validation.ingest.pdf import PdfDocument, read_pdf, read_pdf_bytes
 from cycle_validation.ingest.transcribe import make_transcriber
 from cycle_validation.kb.local import load_local_knowledge
@@ -145,40 +136,6 @@ def kb_check(
     if problems:
         for problem in problems:
             typer.echo(f"Errore: {problem}")
-        raise typer.Exit(code=1)
-
-
-@app.command()
-def golden(
-    directory: Annotated[
-        Path, typer.Argument(help="Cartella del golden set (un caso per cartella).")
-    ],
-    knowledge: Annotated[Path | None, typer.Option(help="Cartella della knowledge base.")] = None,
-    machines: Annotated[Path | None, typer.Option(help="JSON delle macchine attive.")] = None,
-    config: Annotated[Path | None, typer.Option(help="settings.yaml.")] = None,
-) -> None:
-    """Esegue il golden set e stampa concordanza, costo, tempi e quota di sessioni in linea."""
-    try:
-        settings = load_settings(config)
-        cases = load_cases(directory)
-        if not cases:
-            raise typer.BadParameter(f"Nessun caso in {directory}.")
-
-        def deps_for(case: GoldenCase) -> Dependencies:
-            return build_dependencies(
-                settings,
-                case.expected.profile,
-                kb_dir=knowledge,
-                machines_file=machines,
-                extractor=FileCycleExtractor(case.cycle_path),
-                out_dir=Path("runs") / "golden" / case.name,
-            )
-
-        summary = asyncio.run(run_golden(cases, deps_for))
-    except (typer.BadParameter, CycleValidationError) as error:
-        raise _fail(error) from error
-    typer.echo(summary.render())
-    if summary.concordance < 1.0:
         raise typer.Exit(code=1)
 
 
@@ -790,100 +747,6 @@ def list_manuals(
     typer.echo(f"Codici veri, capitoli e task: {out}")
 
 
-def _session_for(name: str) -> Callable[[AgentSettings, Path | None], AgentSession]:
-    """Implementazioni di AgentSession scelte per nome da una variante (`sessione:`)."""
-    factories: dict[str, Callable[[AgentSettings, Path | None], AgentSession]] = {
-        # una lambda e non make_session: i test sostituiscono make_session nel modulo
-        "sdk": lambda settings, transcripts: make_session(settings, transcripts),
-    }
-    return factories[name]
-
-
-def _summary(name: str, path: Path) -> str:
-    metrics = measure(json.loads(path.read_text(encoding="utf-8")))
-    lines = [
-        f"{name}: concordanza "
-        + f"{metrics.concordance:.1%}".replace(".", ",")
-        + f", ERRATO falsi {metrics.false_errato:g}, errori mancati {metrics.missed_errors:g}, "
-        f"esiti tecnici {metrics.technical:g}, tempo mediano per ciclo "
-        f"{metrics.time_median_ms / 1000:.1f} s, costo per ciclo {metrics.cost_per_cycle:.4f} USD"
-        + (
-            f", estrazione dal PDF {metrics.extraction_accuracy:.1%}".replace(".", ",")
-            if metrics.extraction_accuracy is not None
-            else ""
-        )
-    ]
-    lines += [f"    {item}" for item in metrics.mismatches[:20]]
-    if len(metrics.mismatches) > 20:
-        lines.append(f"    ... e altre {len(metrics.mismatches) - 20} discordanze")
-    lines.append(f"Risultati in {path}")
-    return "\n".join(lines)
-
-
-def _run_variant(
-    variant: Variant,
-    suites: list[Suite],
-    repetitions: int,
-    cases: Path,
-    results_dir: Path,
-    runs: Path | None,
-    environment: str | None,
-) -> Path:
-    """Una variante su tutti i casi (`eval esegui`, `eval pipeline`): il file dei risultati."""
-    return asyncio.run(
-        run_variant(
-            variant,
-            suites,
-            repetitions=repetitions,
-            results_dir=results_dir,
-            session_factory=_session_for(variant.session),
-            project_root=Path.cwd(),
-            runs_dir=runs or variant.settings.paths.runs_dir,
-            environment=environment,
-            cases_label=cases.as_posix(),
-            progress=typer.echo,
-        )
-    )
-
-
-@eval_app.command("esegui")
-def eval_run(
-    variante: Annotated[Path, typer.Option(help="File YAML della variante.")],
-    ripetizioni: Annotated[int, typer.Option(min=1, max=20, help="Volte per caso.")] = 3,
-    casi: Annotated[Path, typer.Option(help="Una suite o una cartella di suite.")] = Path(
-        "eval/casi/sintetici"
-    ),
-    config: Annotated[
-        Path | None, typer.Option(help="Sostituisce il settings.yaml di partenza.")
-    ] = None,
-    ambiente: Annotated[
-        str | None, typer.Option(help="Etichetta dell'ambiente. Vuoto = dedotta.")
-    ] = None,
-    risultati: Annotated[Path, typer.Option(help="Cartella dei risultati.")] = Path(
-        "eval/risultati"
-    ),
-    runs: Annotated[
-        Path | None, typer.Option(help="Cartella di lavoro e transcript. Vuoto = paths.runs_dir.")
-    ] = None,
-) -> None:
-    """Esegue una variante su tutti i casi e scrive un file di risultati in eval/risultati."""
-    try:
-        variant = load_variant(variante, config_override=config)
-        suites = load_suites(casi)
-        path = _run_variant(variant, suites, ripetizioni, casi, risultati, runs, ambiente)
-        summary = _summary(variant.name, path)
-    except CycleValidationError as error:
-        raise _fail(error) from error
-    typer.echo(summary)
-
-
-def _write_leaderboard(results_dir: Path, out: Path) -> str:
-    text = render_leaderboard(build_leaderboard(results_dir))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8", newline="\n")
-    return text
-
-
 DEFAULT_TRIAL_LIST = Path("runs/prove/cicli.txt")
 KNOWN_ERRORS_FILE = Path("eval/errori-noti.yaml")
 VARIANTS_DIR = Path("eval/varianti")
@@ -1211,15 +1074,10 @@ def eval_trial(
 @eval_app.command("chiamata-diretta")
 def eval_direct_call(
     config: Annotated[Path | None, typer.Option(help="settings.yaml.")] = None,
-    trasporto: Annotated[
-        str | None,
-        typer.Option(help="boto3 o httpx. Vuoto = quello delle impostazioni (boto3)."),
-    ] = None,
 ) -> None:
     """Prova la chiamata diretta a Bedrock (MG54) con una domanda finta, senza testi aziendali:
     una sessione, meno di un centesimo. Dice se modello, regione, accesso e strumento di
     risposta funzionano, prima di una campagna con la variante `diretta`."""
-    import asyncio
 
     from cycle_validation.agent.direct_session import DirectBedrockSession
 
@@ -1229,15 +1087,7 @@ def eval_direct_call(
         settings = load_settings(config)
     except (CycleValidationError, OSError, ValueError) as error:
         raise _fail(error) from error
-    if trasporto not in (None, "boto3", "httpx"):
-        raise _fail(CycleValidationError("Trasporto: boto3 o httpx."))
-    agent = settings.agent.model_copy(
-        update={
-            "session_backend": "diretta",
-            "direct_cache": True,
-            "direct_transport": trasporto or settings.agent.direct_transport,
-        }
-    )
+    agent = settings.agent.model_copy(update={"direct_cache": True})
     request = SessionRequest(
         session_id="prova-diretta",
         system_prompt="Rispondi solo con l'oggetto richiesto.",
@@ -1254,12 +1104,11 @@ def eval_direct_call(
     model = agent.direct_model or agent.model
     if outcome.status.value != "ok":
         typer.echo(
-            f"Chiamata diretta NON riuscita ({model}, {agent.direct_transport}): "
-            f"{outcome.status.value} {outcome.error}"
+            f"Chiamata diretta NON riuscita ({model}): {outcome.status.value} {outcome.error}"
         )
         raise typer.Exit(code=1)
     typer.echo(
-        f"Chiamata diretta: ok ({model}, {agent.direct_transport}) · risposta {outcome.output} · token "
+        f"Chiamata diretta: ok ({model}) · risposta {outcome.output} · token "
         f"{usage.input_tokens}+{usage.output_tokens} · costo {usage.cost_usd:.5f} $ · "
         f"{usage.wall_ms / 1000:.1f} s"
     )
@@ -1839,26 +1688,6 @@ def eval_trials_summary(
             f"{trial.cost_usd:.2f} $"
         )
     typer.echo(f"Riepilogo: {summary}")
-
-
-@eval_app.command("classifica")
-def eval_leaderboard(
-    risultati: Annotated[Path, typer.Option(help="Cartella dei risultati.")] = Path(
-        "eval/risultati"
-    ),
-    out: Annotated[
-        Path | None,
-        typer.Option(
-            help="File della classifica. Vuoto = classifica.md nella cartella dei risultati."
-        ),
-    ] = None,
-) -> None:
-    """Mette in classifica le varianti, per ambiente, e scrive classifica.md accanto ai risultati."""
-    try:
-        text = _write_leaderboard(risultati, out or risultati / "classifica.md")
-    except CycleValidationError as error:
-        raise _fail(error) from error
-    typer.echo(text)
 
 
 def _aws_client(service: str, region: str | None) -> Any:
@@ -2458,200 +2287,3 @@ def ej200_manuals(
         ) from None
     for line in lines:
         typer.echo(line)
-
-
-@eval_app.command("scala")
-def eval_scale(
-    documenti: Annotated[int, typer.Option(help="Documenti della conoscenza finta.")] = 2900,
-    righe: Annotated[int, typer.Option(help="Righe per documento.")] = 3000,
-    task: Annotated[int, typer.Option(help="Task per documento.")] = 30,
-    spm: Annotated[int, typer.Option(help="Documenti SPM (capitolo 70).")] = 30,
-    senza_righe: Annotated[
-        bool, typer.Option(help="Manifest senza il numero di righe dei documenti.")
-    ] = False,
-) -> None:
-    """Misura avvio, disco, memoria e ricerche con una conoscenza finta di molti documenti
-    (scritta in una cartella temporanea e cancellata alla fine). Gratis: niente modello."""
-    from cycle_validation.evaluation.scale import ScaleShape, measure_scale
-
-    shape = ScaleShape(
-        documents=documenti,
-        lines=righe,
-        tasks=task,
-        standard_practices=min(spm, documenti),
-        line_counts=not senza_righe,
-    )
-    for line in measure_scale(shape).lines():
-        typer.echo(line)
-
-
-@eval_app.command("mutazioni")
-def eval_mutations(
-    casi: Annotated[Path, typer.Option(help="Una suite o una cartella di suite.")] = Path(
-        "eval/casi/aziendali"
-    ),
-    out: Annotated[Path, typer.Option(help="Dove scrivere le suite mutate.")] = Path(
-        "eval/casi/mutazioni"
-    ),
-) -> None:
-    """Copie dei casi rivisti con un difetto noto o una modifica innocua, con l'esito atteso."""
-    try:
-        made = mutate_cases(casi, out)
-    except CycleValidationError as error:
-        raise _fail(error) from error
-    kinds = Counter(name.split("__", 1)[1] for name in made)
-    detail = ", ".join(f"{kind} {count}" for kind, count in sorted(kinds.items()))
-    typer.echo(f"{len(made)} mutazioni in {out} ({detail or 'nessuna'}).")
-    if made:
-        typer.echo(f"Per provarle: cycle-validation eval pipeline --casi {out}")
-
-
-@eval_app.command("prepara")
-def eval_draft(
-    caso: Annotated[Path, typer.Argument(help="Cartella del caso, con ciclo.pdf.")],
-    profilo: Annotated[
-        str | None, typer.Option(help="mos | dr | ej200. Vuoto = quello della suite.")
-    ] = None,
-    variante: Annotated[Path, typer.Option(help="Variante con cui fare la bozza.")] = Path(
-        "eval/varianti/baseline.yaml"
-    ),
-    config: Annotated[
-        Path | None, typer.Option(help="Sostituisce il settings.yaml di partenza.")
-    ] = None,
-    serial_number: Annotated[str | None, typer.Option(help="DR: serial number.")] = None,
-    condition: Annotated[
-        str | None, typer.Option(help="DR: repair condition (1 oppure 1,2).")
-    ] = None,
-    sovrascrivi: Annotated[bool, typer.Option(help="Rifà anche una bozza già rivista.")] = False,
-) -> None:
-    """Scrive la bozza di expected.json (e ciclo.json) per un ciclo vero, da far rivedere."""
-    try:
-        variant = load_variant(variante, config_override=config)
-        (suite,) = load_suites(caso.parent)
-        selectors = None
-        if serial_number or condition:
-            parsed = parse_selectors(is_dr=True, serial_number=serial_number, conditions=condition)
-            assert parsed is not None
-            selectors = {
-                "serial_number": parsed.serial_number,
-                "conditions": list(parsed.conditions),
-            }
-        report = draft_case(
-            caso,
-            suite,
-            variant,
-            _session_for(variant.session),
-            project_root=Path.cwd(),
-            workdir=variant.settings.paths.runs_dir / "eval" / "prepara" / caso.name,
-            profile=profilo,
-            selectors=selectors,
-            overwrite=sovrascrivi,
-        )
-    except (typer.BadParameter, CycleValidationError) as error:
-        raise _fail(error) from error
-    counts = report.counts
-    typer.echo(
-        f"Bozza scritta: {counts.corretto} corretti, {counts.warning} warning, "
-        f"{counts.errato} errati, {counts.non_applicabile} non applicabili."
-    )
-    typer.echo(f'Da rivedere: {caso / "revisione.md"}, poi in expected.json "rivisto": true.')
-
-
-CHECKS = (
-    ("test", ["-m", "pytest", "-q", "-p", "no:cacheprovider"]),
-    ("ruff", ["-m", "ruff", "check", "src", "tests"]),
-    ("formato", ["-m", "ruff", "format", "--check", "src", "tests"]),
-    ("mypy", ["-m", "mypy"]),
-)
-
-
-def run_code_checks(echo: Callable[[str], None]) -> bool:
-    """Test, ruff e mypy con lo stesso Python del programma. Requisito, non punteggio."""
-    ok = True
-    for name, args in CHECKS:
-        result = subprocess.run(
-            [sys.executable, *args],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        last = (result.stdout.strip().splitlines() or [""])[-1]
-        echo(f"  {name}: {'OK' if result.returncode == 0 else 'FALLITO'} {last}")
-        if result.returncode != 0:
-            ok = False
-            echo(result.stdout[-3000:] + result.stderr[-2000:])
-    return ok
-
-
-def _variant_files(folder: Path, names: list[str] | None) -> list[Path]:
-    files = sorted(folder.glob("*.yaml"))
-    if names:
-        wanted = set(names) | {"baseline"}
-        unknown = wanted - {f.stem for f in files}
-        if unknown:
-            raise CycleValidationError(f"Varianti non trovate in {folder}: {', '.join(unknown)}.")
-        files = [f for f in files if f.stem in wanted]
-    if not any(f.stem == "baseline" for f in files):
-        raise CycleValidationError(f"Manca {folder / 'baseline.yaml'}: serve come riferimento.")
-    return sorted(files, key=lambda f: (f.stem != "baseline", f.stem))
-
-
-@eval_app.command("pipeline")
-def eval_pipeline(
-    casi: Annotated[Path, typer.Option(help="Una suite o una cartella di suite.")] = Path(
-        "eval/casi/sintetici"
-    ),
-    variante: Annotated[
-        list[str] | None,
-        typer.Option(help="Solo queste varianti (ripetibile). Vuoto = tutte. Baseline sempre."),
-    ] = None,
-    ripetizioni: Annotated[int, typer.Option(min=1, max=20, help="Volte per caso.")] = 3,
-    config: Annotated[
-        Path | None, typer.Option(help="Sostituisce il settings.yaml di partenza.")
-    ] = None,
-    ambiente: Annotated[
-        str | None, typer.Option(help="Etichetta dell'ambiente. Vuoto = dedotta.")
-    ] = None,
-    varianti: Annotated[Path, typer.Option(help="Cartella delle varianti.")] = Path(
-        "eval/varianti"
-    ),
-    risultati: Annotated[Path, typer.Option(help="Cartella dei risultati.")] = Path(
-        "eval/risultati"
-    ),
-    salta_verifiche: Annotated[
-        bool, typer.Option(help="Non lancia test, ruff e mypy prima delle prove.")
-    ] = False,
-    runs: Annotated[
-        Path | None, typer.Option(help="Cartella di lavoro e transcript. Vuoto = paths.runs_dir.")
-    ] = None,
-) -> None:
-    """Tutto in un comando: verifiche del codice, baseline e varianti sui casi, classifica."""
-    echo = typer.echo
-    if not salta_verifiche:
-        echo("1. Verifiche del codice")
-        if not run_code_checks(echo):
-            raise _fail(CycleValidationError("verifiche del codice fallite: prove non lanciate."))
-    try:
-        files = _variant_files(varianti, variante)
-        loaded = [load_variant(f, config_override=config) for f in files]
-        suites = load_suites(casi)
-        reviewed = sum(1 for s in suites for c in s.cases if c.expected.rivisto)
-        if not reviewed:
-            raise CycleValidationError(
-                f"Nessun caso rivisto in {casi}: prima `eval prepara` e la revisione."
-            )
-        echo(
-            f"2. Prove: {len(loaded)} varianti x {reviewed} casi x {ripetizioni} ripetizioni "
-            f"({', '.join(v.name for v in loaded)})"
-        )
-        for number, variant in enumerate(loaded, 1):
-            echo(f"--- variante {number}/{len(loaded)}: {variant.name} ({variant.description})")
-            path = _run_variant(variant, suites, ripetizioni, casi, risultati, runs, ambiente)
-            echo(_summary(variant.name, path))
-        echo("3. Classifica")
-        out = risultati / "classifica.md"
-        echo(_write_leaderboard(risultati, out))
-    except CycleValidationError as error:
-        raise _fail(error) from error
-    echo(f"Classifica in {out}")

@@ -1,7 +1,0 @@
-nome: seconda_ricerca
-descrizione: se il primo giudizio è «non verificabile», una seconda sessione cerca con Grep e Read in tutti i documenti citati dal ciclo, non solo nel task dell'operazione
-ipotesi: "25-11, sopra la base vecchia: da sola 18 errori stabili (base 17), ma insieme a elementi e lingue (tutto_insieme) 22 contro 19 e mai visti 5 contro 3, uguale in tutte e 3 le prove. Dal 26-11 elementi e lingue sono nella base: questa variante è tutto_insieme"
-atteso: "più errori stabili e mai visti della base nuova (come tutto_insieme: 22 e 5); falsi errori sempre 0; costo sotto il doppio della base nuova (25-11: 0,0074 $ contro 0,0039 $ a ciclo sul piccolo); da verificare sul grande non più della base"
-base: baseline
-agent:
-  search_when_unverifiable: true

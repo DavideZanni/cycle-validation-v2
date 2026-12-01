@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic[bedrock]>=2.14.0",
-    "claude-agent-sdk>=0.2.180",
     "fastapi>=0.162.5",
     "pillow>=13.0.0",
     "pydantic>=2.9",

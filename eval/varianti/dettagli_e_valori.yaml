@@ -1,8 +1,0 @@
-nome: dettagli_e_valori
-descrizione: "MG102: come `dettagli_officina` (MG101), e in più un valore, un limite o un divieto della descrizione che il manuale non scrive (il raggio che il manuale non dà) non basta per «non verificabile»: OK con la citazione e «Da guardare a mano: raggio massimo 0,5 mm». Un valore diverso nel manuale resta ERRATO"
-ipotesi: "Una parte dei WARNING «Il manuale non basta» rimasti con MG101 sono numeri o limiti che il manuale non scrive (idea dell'utente: verde con la nota di cosa guardare)"
-atteso: "WARNING per ciclo più bassi di `dettagli_officina`, 0 falsi errori. Rischio alto: un errore vero su un numero che il manuale non scrive esce verde (falso OK). Si tiene solo con falsi OK non più alti della base e nessun errore vero perso"
-base: baseline
-agent:
-  shop_details: true
-  shop_values: true

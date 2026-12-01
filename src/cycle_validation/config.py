@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from cycle_validation.domain.check import CheckName
 from cycle_validation.errors import ConfigError
@@ -15,8 +15,20 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# Impostazioni tolte dal codice (prove finite: o sempre accese o scartate). Un
+# `data/settings.yaml` vecchio sul PC può ancora averle: si ignorano invece di fermare l'avvio.
+RETIRED_AGENT_KEYS = frozenset({"use_bedrock", "session_backend", "direct_transport"})
+
+
 class AgentSettings(_Strict):
-    """Sessioni dell'agente. `model` è un alias o l'id completo del profilo di inferenza."""
+    """Sessioni del modello. `model` è l'id del modello o del profilo di inferenza Bedrock."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_retired(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            return {key: value for key, value in data.items() if key not in RETIRED_AGENT_KEYS}
+        return data
 
     model: str = "haiku"
     # Ragionamento dei controlli. None = predefinito del modello. low: circa -30% di costo a
@@ -25,7 +37,6 @@ class AgentSettings(_Strict):
     # Ragionamento per la lettura del PDF. None = come `effort`. high: con low la lettura era
     # peggiore.
     extraction_effort: Literal["low", "medium", "high"] | None = "high"
-    use_bedrock: bool = True
     aws_region: str | None = None
     # Modello Bedrock che trascrive immagini e PDF senza testo. None = disattivato.
     transcribe_model: str | None = None
@@ -185,19 +196,9 @@ class AgentSettings(_Strict):
     # confrontano solo intestazioni dello stesso modulo (LPT con LPT...). Variante
     # `altro_stadio`.
     task_stage_check: bool = False
-    # Come si chiama il modello (MG54, 28-11). `sdk`: Claude Agent SDK, cioè Claude Code avviato
-    # per ogni sessione (circa 3-5 s di avvio ciascuna). `diretta`: l'SDK `anthropic` chiama
-    # Bedrock direttamente (`agent/direct_session.py`); Read e Grep li esegue la v2 con le
-    # stesse regole. Variante `diretta`; nella base dal 28-11 (campagna 4j: stessi errori di
-    # `quasi_finale`, costo -37%, tempo -55% sul piccolo e -53% sul grande).
-    session_backend: Literal["sdk", "diretta"] = "diretta"
     # Con `diretta`: l'id del modello su Bedrock (per esempio un profilo `eu.anthropic...`).
     # None = `model` (sul PC è già l'id completo; l'alias `haiku` vale solo per l'SDK).
     direct_model: str | None = None
-    # Con `diretta`: come si arriva a Bedrock. `boto3` (predefinito dal 28-11): `invoke_model`
-    # di boto3, la stessa rete che sul PC funziona per S3. `httpx`: il client HTTP dell'SDK
-    # `anthropic` (sul PC la prima prova ha dato `APIConnectionError`).
-    direct_transport: Literal["boto3", "httpx"] = "boto3"
     # Con `diretta`: prezzi in dollari per milione di token, per il costo nel report. Listino
     # di Haiku 5.5; la fattura di Bedrock può essere diversa. La scrittura in cache costa 1,25
     # volte l'ingresso, la lettura 0,1 volte.
