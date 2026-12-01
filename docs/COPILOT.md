@@ -98,9 +98,10 @@ Fatti (1-12 mattina): Aggiornare (tutti i test passano), Python senza `$env:UV_P
 
 1. **Le foto della campagna di MG93** (niente da lanciare): apri `runs\prove-piccolo\riepilogo.md`
    e poi `runs\prove-grande\riepilogo.md` in anteprima (Ctrl+Shift+V).
-   - **Mandami**, per ognuno dei due: la **classifica** (righe `solo_italiano` e
-     `dettagli_e_valori`, con **Costo** e **Tempo**), le **Metriche di controllo** (riga
-     `solo_italiano`) e **Errore per errore** (le ultime 3 colonne di spunte sono `solo_italiano`).
+   - La classifica è arrivata (piccolo 22 su 45, grande 15 su 31, 0 falsi errori).
+   - **Mandami**, per ognuno dei due: tutta la tabella **Errore per errore** (scorri fino in fondo
+     e allarga la finestra: servono le **ultime 3 colonne di spunte**, che sono `solo_italiano`, e
+     la colonna **Ultimo esito**) e la riga `solo_italiano` delle **Metriche di controllo**.
 2. **La classifica dei manuali che mancano** (MG61, gratis): il blocco **B** della sezione 5.
    - **Deve uscire:** `Manuali citati: ...`, la riga `Classifica: ...` e una riga per manuale
      (`M1: ... · N operazioni · ...`).
