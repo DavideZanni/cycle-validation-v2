@@ -60,10 +60,11 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 4. produzione quando i cancelli di `V1_CONTRO_V2.md` sono ✅.
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (per data scientist: Python,
-backend del chatbot, forse frontend; Markdown o Word?); portare qui il codice di ingestion e
-indice (servono il permesso scritto del responsabile e un repository privato nuovo: questo è
-pubblico; i valori veri restano in un file solo sul PC; altrimenti Copilot ne scrive una
-descrizione senza codice e Claude la riscrive da zero).
+backend del chatbot, forse frontend; Markdown o Word?).
+**Ingestion e indice qui (dal 1-12, COPILOT 7):** Claude ricopia il codice di knowledge-index
+dalle foto, fedele riga per riga, nel repository privato `Knowledge-ingestion-index` (il
+permesso del responsabile lo chiede l'utente). I valori veri diventano `VALORE_SUL_PC`; il
+confronto sul PC mostra solo numeri di riga. Poi pulizia e migliorie come per la v2.
 Fatte dall'utente il 1-12: la guida allo studio di ingestion e indice (resta sul PC, con i valori
 veri) e la pulizia del codice di ingestion e indice con Copilot (prompt tolto da COPILOT).
 

@@ -12,8 +12,8 @@ Cosa fare sul PC, un passo alla volta, con i comandi pronti. Come funziona il pr
 | **Copilot** | sempre in **Ask**: legge e lancia prove, **non cambia mai il codice** |
 
 Sezioni: 0 prima di iniziare · 1 cosa fare adesso · 2 aggiornare e salvare · 3 prove sui cicli
-civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6
-QA.
+civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 QA ·
+7 portare qui ingestion e indice.
 
 ---
 
@@ -361,3 +361,43 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 La conoscenza: nei blocchi c'è quella di prova; quando scegli la tua (passo 5 della sezione 1)
 Claude cambia il puntatore qui. Se Claude dice che il comando `qa` è cambiato: rilancia lo
 stesso comando (senza `--ej200` finché i cicli militari sono spenti), poi Salvare.
+
+---
+
+## 7. Portare qui ingestion e indice (dalle foto)
+
+Claude ricopia il codice del progetto knowledge-index, file per file, nel repository privato
+nuovo, partendo dalle tue foto. Vale il permesso del responsabile (MEMORIA, sezione 1). Tutti i
+blocchi si lanciano nel terminale, nella cartella del progetto knowledge-index (0 $).
+
+**Passo 1 · Elenco dei file.**
+
+```powershell
+$f = @(git ls-files | Where-Object { $_ -notmatch '^(data|runs)/' }); $f | ForEach-Object { "{0,6}  {1}" -f @(Get-Content -LiteralPath $_ -ErrorAction SilentlyContinue).Count, $_ }; "file: $($f.Count)"
+```
+
+- **Deve uscire:** una riga per file (righe e percorso), poi `file: N`.
+- **Mandami:** la foto dell'elenco (se è lungo, più foto). Claude ti dice l'ordine dei file.
+
+**Passo 2 · Le foto dei file**, nell'ordine che dice Claude.
+
+- Un file alla volta in VS Code, con il percorso visibile in alto e i numeri di riga accesi.
+- A capo automatico spento (`Alt+Z`), zoom con circa 40-50 righe a schermo.
+- Meglio la cattura dello schermo (`Win+Shift+S`) della foto col telefono. Tra una cattura e
+  l'altra ripeti 2-3 righe.
+- Le righe con valori veri (bucket, percorsi S3, account, codici dei manuali, nomi di
+  persone) puoi lasciarle: Claude scrive al loro posto `VALORE_SUL_PC` e non le ripete mai.
+- **Mandami:** le catture in ordine, scrivendo il nome del file.
+
+**Passo 3 · Confronto riga per riga.** Scarica il repository privato in una cartella fuori dal
+progetto (la prima volta `git clone`, poi `git pull`). In `$copia` metti quella cartella:
+
+```powershell
+$copia = "C:\copie\Knowledge-ingestion-index"; git ls-files | Where-Object { $_ -notmatch '^(data|runs)/' } | ForEach-Object { $p = Join-Path $copia $_; if (-not (Test-Path -LiteralPath $p)) { "MANCA  $_"; return }; $x = @(Get-Content -LiteralPath $_); $y = @(Get-Content -LiteralPath $p); $d = @(0..([Math]::Max($x.Count, $y.Count) - 1) | Where-Object { $x[$_] -cne $y[$_] } | ForEach-Object { $_ + 1 }); if ($d.Count) { "DIVERSO $_ : $($d.Count) righe, prime: " + ($d[0..9] -join ',') } }; "confronto finito"
+```
+
+- **Deve uscire:** solo `confronto finito`, oppure righe `DIVERSO` solo nei punti con
+  `VALORE_SUL_PC`. Il blocco mostra numeri di riga, mai il testo.
+- **Mandami:** la foto delle righe `MANCA` e `DIVERSO`. Claude corregge, tu rifai `git pull` e
+  il confronto, finché è pulito.
+
