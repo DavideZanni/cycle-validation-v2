@@ -78,7 +78,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
 | ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; copie cieche (MG92) 6 trovate su 7, 1 da guardare, 0 sfuggite |
-| 👉 | 4b · Base con MG105, prove dal frontend (sezione 4), poi QA | oggi, 2-12 |
+| 👉 | 4b · Base con MG105, macchine attive dal PC (MG60), prove dal frontend (sezione 4), poi QA | oggi, 2-12 |
 | ⬜ | 4c · EJ200: copie cieche fino a 30 (MG42) | dopo le prove dal frontend |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
@@ -87,53 +87,25 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **👉 Adesso (2-12), in ordine: dalla base nuova alla QA**
 
-Fatto oggi: **velocità (MG105)**, con 8 prove sugli stessi 14 cicli (`runs\prove-velocita`;
-`eval tempi` per vedere dove va il tempo). 12 sessioni insieme invece di 6: sempre 28 errori su
-28, 0 falsi, 0 errori tecnici, stesso costo; **16,7 → 13,7 s a ciclo (−18%)**. Il 99% del tempo
-è attesa del modello. Un ciclo ha 8-10 sessioni e con 12 partono tutte subito: il ciclo dura
-quanto la sessione più lenta (6-18 s). Conferme e seconda ricerca solo in 1-2 cicli su 14.
-Le prossime idee (MG106, MG107) danno poco: dopo la produzione. ✅ Impostazioni del PC pulite.
+Fatto oggi: **velocità (MG105)**, 8 prove sugli stessi 14 cicli: 12 sessioni insieme invece di
+6, sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; **16,7 → 13,7 s a ciclo
+(−18%)**. Il ciclo dura quanto la sua sessione più lenta (6-18 s); le prossime idee (MG106,
+MG107) danno poco: dopo la produzione. Dove va il tempo: `eval tempi --cartella
+runs/prove-velocita`. ✅ Impostazioni del PC pulite.
 
-1. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
-   corso, nel terminale (0 $):
+Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
+frontend e la QA.
 
-   ```powershell
-   $d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti: " + @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count
-   ```
-
-   - **Deve uscire:** `file EJ200 rimasti: 0`.
-   - **Mandami:** la foto della riga.
-2. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
-   «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
-   circa 14 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
-   un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
-   esempio su c5ff3cd6 030) è MG102: va bene.
-   - **Deve uscire:** quello che dice ogni prova della sezione 4.
-   - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
-     conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
-3. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
-   `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
-
-   ```powershell
-   uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
-   ```
-
-   - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
-     spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
-   - **Mandami:** la foto (i valori aziendali sono già coperti).
-4. **Salvare** (2.2, blocco 1 e blocco 2).
-   - **Deve uscire:** tra le righe `M` anche `config/settings.azienda.yaml`; il push senza
-     `[ahead ...]`.
-   - **Mandami:** la foto della parte finale.
-5. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
-   frontend QA un MOS e un DR.
-6. **Macchine attive (MG60): il collegamento a Redshift dal PC** (0 $). Si tiene Redshift, come
-   la v1 (niente file).
+1. **Aggiornare** (2.1): porta questo `COPILOT.md`.
+   - **Deve uscire:** `... passed` e nessun `failed`.
+   - **Mandami:** la foto dell'ultima riga.
+2. **Macchine attive (MG60): come si collega DBeaver** (0 $, pochi secondi). Si tiene Redshift,
+   come la v1 (niente file). In QA e produzione non cambia niente: il servizio legge Redshift
+   con il secret della v1 (`MACHINES_SOURCE=diretta`); questo serve solo alle prove sul PC.
    - ✅ 2-12: **da DBeaver il PC raggiunge Redshift** (una connessione con login SSO dal
      browser): la query delle macchine attive dà più di 400 targhe in 0,1 s. Un altro progetto
      legge Redshift con `redshift_connector` e host, porta, database, utente e password da
-     variabili d'ambiente riempite dal secret della pipeline: è lo stesso modo del servizio
-     (`MACHINES_SOURCE=diretta`, con il secret della v1), che in QA resta così.
+     variabili d'ambiente riempite dal secret della pipeline: è lo stesso modo del servizio.
    - Dalla v2 sul PC invece non va (Data API: `AccessDenied`; diretta col secret:
      `OperationalError`). Ora si guarda **come si collega DBeaver**, per fare lo stesso dal
      Python solo in locale. Il blocco legge la configurazione di DBeaver e stampa solo il tipo di
@@ -156,8 +128,42 @@ Le prossime idee (MG106, MG107) danno poco: dopo la produzione. ✅ Impostazioni
      dal PC: True`. Se non esce niente: DBeaver tiene i collegamenti altrove; foto a Claude.
    - **Mandami:** la foto del blocco. Poi, in DBeaver, tasto destro sul collegamento →
      *Modifica connessione* → la scheda **Principale** con il riquadro *Autenticazione* (che tipo
-     di accesso è scelto) e la scheda **Proprietà del driver**: copri con il dito host, database,
-     utente e tutti gli URL o indirizzi prima della foto.
+     di accesso è scelto) e la scheda **Proprietà del driver**. Prima di ogni foto copri host,
+     database, utente, schema, tabella, codici di macchina e tutti gli URL o indirizzi.
+
+3. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
+   corso, nel terminale (0 $):
+
+   ```powershell
+   $d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti: " + @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count
+   ```
+
+   - **Deve uscire:** `file EJ200 rimasti: 0`.
+   - **Mandami:** la foto della riga.
+4. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
+   «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
+   circa 14 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
+   un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
+   esempio su c5ff3cd6 030) è MG102: va bene.
+   - **Deve uscire:** quello che dice ogni prova della sezione 4.
+   - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
+     conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
+5. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
+   `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
+
+   ```powershell
+   uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
+   ```
+
+   - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
+     spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
+   - **Mandami:** la foto (i valori aziendali sono già coperti).
+6. **Salvare** (2.2, blocco 1 e blocco 2).
+   - **Deve uscire:** tra le righe `M` anche `config/settings.azienda.yaml`; il push senza
+     `[ahead ...]`.
+   - **Mandami:** la foto della parte finale.
+7. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
+   frontend QA un MOS e un DR.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 
