@@ -59,11 +59,32 @@ def test_the_requirements_are_the_locked_versions_with_hashes() -> None:
     assert text.count("--hash=sha256:") >= len(required)  # pip install --require-hashes
 
 
+WORKER = '"--worker-class", "uvicorn_worker.UvicornWorker"'
+QA_MARK = "Generato da `cycle-validation qa`"
+
+
+def _worker_ok(dockerfile: str) -> bool:
+    """Il Dockerfile personale deve avere il worker nuovo. Sul PC il `Dockerfile` è quello
+    aziendale scritto da `qa` (l'Aggiornare non lo tocca): lì vale `CMD` di `deploy.py`, che
+    `qa` copia alla prossima volta."""
+    return QA_MARK in dockerfile or WORKER in dockerfile
+
+
 def test_the_gunicorn_worker_comes_from_the_requirements() -> None:
     """I due Dockerfile avviano Gunicorn con i worker del pacchetto uvicorn-worker
     (`uvicorn.workers` dentro uvicorn è segnato come superato): il pacchetto deve esserci."""
     from cycle_validation.deploy import CMD
 
-    worker = '"--worker-class", "uvicorn_worker.UvicornWorker"'
-    assert worker in CMD and worker in (ROOT / "Dockerfile").read_text("utf-8")
+    assert WORKER in CMD
+    assert _worker_ok((ROOT / "Dockerfile").read_text("utf-8"))
     assert "uvicorn-worker" in _requirements()
+
+
+def test_the_worker_check_skips_the_dockerfile_written_by_qa() -> None:
+    """Il caso del PC: il Dockerfile aziendale di prima, con il worker vecchio, non fa fallire;
+    un Dockerfile personale con il worker vecchio sì."""
+    from cycle_validation.deploy import CMD
+
+    old = CMD.replace("uvicorn_worker.UvicornWorker", "uvicorn.workers.UvicornWorker")
+    assert _worker_ok(f"# {QA_MARK} (COPILOT.md): non cambiarlo a mano\n{old}")
+    assert not _worker_ok(f"FROM python\n{old}")
