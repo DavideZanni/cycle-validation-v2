@@ -33,6 +33,7 @@ class ConversationRequest(BaseModel):
 
     @property
     def is_yes(self) -> bool | None:
+        """Sì → True, no → False, nessuna risposta → None."""
         if self.answer is None:
             return None
         return self.answer.strip().casefold() in YES
@@ -102,6 +103,8 @@ class _Response(BaseModel):
 
 
 class HealthResponse(_Response):
+    """`/health`: sempre `{"status": "ok", "code": 200}`."""
+
     status: Literal["ok"]
     code: int
 
@@ -113,6 +116,8 @@ class FlowStartResponse(_Response):
 
 
 class DrChoiceResponse(_Response):
+    """La risposta alla domanda DR: se è un DR e cosa chiedere dopo."""
+
     is_dr: bool
     next_message: str
 
@@ -145,12 +150,16 @@ class ValidationResult(_Response):
 
 
 class Choice(_Response):
+    """Una scelta di un passo (per esempio MOS); `enabled` falso: si vede ma non si sceglie."""
+
     value: str
     label: str
     enabled: bool
 
 
 class ChoiceStep(_Response):
+    """Un passo delle scelte iniziali; `when` dice dopo quale scelta compare."""
+
     id: str
     label: str
     options: list[Choice]

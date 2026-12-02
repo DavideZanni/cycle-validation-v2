@@ -1,6 +1,6 @@
 """Montaggio di produzione: dall'ambiente ai servizi, senza codice da scrivere in azienda.
 
-Oltre alle variabili di `api/settings.py` servono solo queste:
+Oltre alle variabili di `settings.py` servono solo queste:
 
 | Variabile | Se manca | Cosa fa |
 |---|---|---|
@@ -129,6 +129,7 @@ class ProductionConfig:
 
 
 def _text(environ: Mapping[str, str], name: str) -> str | None:
+    """La variabile senza spazi; None se manca o è vuota."""
     return (environ.get(name) or "").strip() or None
 
 

@@ -67,6 +67,7 @@ class TrialTimes:
         return totals[min(len(totals) - 1, round(share * (len(totals) - 1)))]
 
     def share(self, part: int) -> str:
+        """`part` millisecondi come percentuale del tempo di tutti i cicli della prova."""
         whole = sum(c.total_ms for c in self.cycles)
         return f"{round(100 * part / whole)}%" if whole else "-"
 
@@ -117,6 +118,7 @@ def _num(value: float) -> str:
 
 
 def _s(ms: float) -> str:
+    """Millisecondi come secondi a schermo: `13,7 s`."""
     return f"{_num(ms / 1000)} s"
 
 

@@ -2,16 +2,13 @@
 stessa forma degli errori della v1 (`app_cycle_validation/app_backend.py`).
 
 Avvio: `gunicorn app_backend:app` (Dockerfile) o `uvicorn app_backend:app` (PC). Il file sta
-accanto al Dockerfile e a `requirements.txt`; il codice è in `src/cycle_validation/`, le parti
-del servizio in `api_utils/`:
+accanto al Dockerfile e a `requirements.txt`. Qui ci sono solo le rotte e l'avvio; il resto è in
+`src/cycle_validation/`: le parti del servizio in `api_utils/` (l'elenco è nel suo
+`__init__.py`), la validazione in `pipeline.py`.
 
-- `utils.py`: le funzioni di supporto delle rotte (selettori DR, file, risultato, errori);
-- `models.py`: richieste e risposte (ogni rotta dichiara la sua `response_model`);
-- `services.py`: quello che serve alle rotte; `production.py`: il montaggio in azienda dalle
-  variabili d'ambiente; `settings.py`: le impostazioni del servizio;
-- `auth.py`: chi è l'utente; `storage.py`: sessioni e feedback su S3; `runner.py`: una
-  validazione per profilo; `secret_loader.py`: il secret di ambiente;
-  `cloudwatch_metrics.py`: il costo di ogni validazione su CloudWatch.
+Parti del file: le rotte delle sessioni e del feedback (`_sessions_router`), l'applicazione con
+le rotte di validazione e la traduzione degli errori (`create_app`), il montaggio dall'ambiente
+(`build_services`, `create_app_from_env`) e `app`.
 
 `app` si costruisce al primo uso (`__getattr__` in fondo): l'avvio legge il secret di
 ambiente, valida la configurazione e scarica la conoscenza; importare il file nei test non
@@ -105,6 +102,7 @@ def _sessions_router(
     model = Ej200Session if ej200 else ChatSession
 
     def found(request: Request, session_id: str) -> dict[str, Any]:
+        """La sessione dell'utente, oppure 404."""
         session = store.get(identity(request).sso, session_id)
         if session is None:
             raise ApiError(404, "Sessione non trovata.")
@@ -112,6 +110,7 @@ def _sessions_router(
 
     @router.post(base, response_model=OkResponse, **_OUT)
     async def save_session(request: Request, session: Annotated[Any, Body()]) -> OkResponse:
+        """Salva (o sovrascrive) una sessione della chat dell'utente."""
         data = model.model_validate(session).model_dump()
         sso = identity(request).sso
         if ej200:
@@ -122,6 +121,7 @@ def _sessions_router(
 
     @router.get(base, response_model=list[dict[str, Any]])
     async def list_own_sessions(request: Request) -> list[dict[str, Any]]:
+        """Le sessioni EJ200 dell'utente (il civile le elenca con `{username}`, sotto)."""
         if not ej200:
             raise ApiError(404, "Percorso non trovato.")
         return store.list(identity(request).sso)
@@ -130,29 +130,37 @@ def _sessions_router(
 
         @router.get(f"{base}/{{username}}", response_model=list[dict[str, Any]])
         async def list_sessions(request: Request, username: str) -> list[dict[str, Any]]:
-            return store.list(identity(request).sso)  # {username} non sceglie il proprietario
+            """Le sessioni civili dell'utente. `{username}` c'è per il frontend della v1 ma non
+            sceglie il proprietario: conta solo l'SSO verificato."""
+            return store.list(identity(request).sso)
 
         @router.get(f"{base}/{{username}}/{{session_id}}", response_model=dict[str, Any])
         async def get_civil(
             request: Request, username: str, session_id: SessionId
         ) -> dict[str, Any]:
+            """Una sessione civile dell'utente (`{username}` come sopra)."""
             return found(request, session_id)
 
     else:
 
         @router.get(f"{base}/{{session_id}}", response_model=dict[str, Any])
         async def get_ej200(request: Request, session_id: SessionId) -> dict[str, Any]:
+            """Una sessione EJ200 dell'utente."""
             return found(request, session_id)
 
     @router.delete(f"{base}/{{session_id}}", response_model=OkResponse, **_OUT)
     async def delete_session(
         request: Request, session_id: SessionId, username: str | None = None
     ) -> OkResponse:
+        """Cancella una sessione dell'utente. `?username=` è accettato e ignorato, come
+        `{username}` sopra."""
         store.delete(identity(request).sso, session_id)
         return OkResponse(ok=True)
 
     @router.post("/ej200/feedback" if ej200 else "/feedback", response_model=OkResponse, **_OUT)
     async def save_feedback(request: Request, body: Annotated[Any, Body()]) -> OkResponse:
+        """Salva il voto dell'utente su una risposta. EJ200: il modello `Ej200Feedback`;
+        civile: i campi della v1, con il voto `up` che diventa `positive`."""
         sso = identity(request).sso
         now = services.clock().isoformat()
         if ej200:
@@ -187,6 +195,7 @@ def create_app(services: ApiServices) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        """All'avvio, prima delle richieste, il `warmup` (scarica la conoscenza)."""
         if services.warmup is not None:
             await asyncio.to_thread(services.warmup)
         yield
@@ -204,27 +213,33 @@ def create_app(services: ApiServices) -> FastAPI:
     gate = asyncio.Semaphore(services.config.max_workers)
 
     async def validate(profile: str, request: RunRequest) -> Report:
+        """Una validazione, quando c'è posto sotto il tetto."""
         async with gate:
             return await services.runner.run(profile, request)
 
     def result_of(report: Report, file_name: str) -> ValidationResult:
+        """Il risultato per il frontend; il costo va nelle metriche."""
         services.metrics.llm_cost(report.usage.cost_usd)
         return succeeded(report, file_name)
 
     def job(result: ValidationResult) -> ValidationResult:
+        """Il risultato militare, con `job_id` e `finished_at`."""
         return with_job(result, services.new_id(), services.clock().astimezone(UTC))
 
     @router.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
+        """Il servizio è acceso: per i controlli di salute e la prova dopo l'avvio."""
         return HealthResponse(status="ok", code=200)
 
     @router.get("/flow/start", response_model=FlowStartResponse)
     async def flow_start(session_id: str | None = Query(None)) -> FlowStartResponse:
+        """La prima domanda della chat civile: è un ciclo DR?"""
         check_session_id(session_id)
         return FlowStartResponse(message=DR_QUESTION)
 
     @router.post("/conversation", response_model=DrChoiceResponse)
     async def conversation(body: ConversationRequest) -> DrChoiceResponse:
+        """La risposta alla domanda DR (sì/no) o i selettori DR; dice cosa caricare."""
         if body.is_yes is False:
             return DrChoiceResponse(is_dr=False, next_message="Ok. Carica il PDF del ciclo.")
         if body.has_selectors:
@@ -248,6 +263,8 @@ def create_app(services: ApiServices) -> FastAPI:
         dr_condition: Annotated[str | None, Form()] = None,
         session_id: str | None = Query(None),
     ) -> ValidationResult:
+        """Caricamento civile della v1: `is_dr` sceglie MOS o DR. Gli errori della libreria
+        diventano 200 con `state: failed`, tranne quelli di `HTTP_ERRORS`."""
         check_session_id(session_id)
         data = await read_upload(file, services.config.max_upload_bytes)
         dr = parse_yes_no(is_dr)
@@ -264,6 +281,7 @@ def create_app(services: ApiServices) -> FastAPI:
 
     @router.get("/validation/options", response_model=ValidationOptions, **_OUT)
     async def validation_options(request: Request) -> ValidationOptions:
+        """Le scelte iniziali per il frontend; militare solo a chi ha EJ200 nell'SSO."""
         return ValidationOptions.model_validate(
             selection_options(
                 military_enabled=services.config.ej200_enabled,
@@ -317,6 +335,7 @@ def create_app(services: ApiServices) -> FastAPI:
 
     @router.get("/ej200/flow/start", response_model=FlowStartResponse)
     async def ej200_flow_start(session_id: str | None = Query(None)) -> FlowStartResponse:
+        """La prima frase della chat EJ200."""
         check_session_id(session_id)
         return FlowStartResponse(message=EJ200_START)
 
@@ -324,6 +343,7 @@ def create_app(services: ApiServices) -> FastAPI:
     async def ej200_upload(
         file: Annotated[UploadFile, File()], session_id: str | None = Query(None)
     ) -> ValidationResult:
+        """Caricamento EJ200: ogni errore diventa un codice HTTP (niente `state: failed`)."""
         if not services.config.ej200_enabled:
             raise ApiError(501, "La validazione EJ200 è disabilitata.")
         check_session_id(session_id)
@@ -362,6 +382,7 @@ def create_app(services: ApiServices) -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Ogni errore esce nella forma della v1 (`error_response`): `{"ok": false, "error": ...}`.
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError) -> JSONResponse:
         return error_response(exc.status, exc.message)
@@ -384,6 +405,8 @@ def create_app(services: ApiServices) -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception) -> JSONResponse:
+        """Un errore non previsto: 500. Su EJ200, o senza traceback, solo «Errore interno.»;
+        altrimenti il tipo e le posizioni nel codice, mai i messaggi (`frames`)."""
         if request.url.path.startswith(f"{PREFIX}/ej200") or not services.config.include_traceback:
             return error_response(500, "Errore interno.")
         return error_response(500, public_message(exc), traceback=frames(exc))
@@ -395,6 +418,7 @@ def create_app(services: ApiServices) -> FastAPI:
 
 
 def _boto3() -> Any:
+    """boto3, importato solo qui: i test e i comandi senza AWS non ne hanno bisogno."""
     try:
         import boto3
     except ImportError as exc:
@@ -406,6 +430,7 @@ def _boto3() -> Any:
 
 
 def _redshift_connector() -> Any:
+    """Il driver di Redshift della v1, solo con `MACHINES_SOURCE=diretta`."""
     try:
         import redshift_connector
     except ImportError as exc:

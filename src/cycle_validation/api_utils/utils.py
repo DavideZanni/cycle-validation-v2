@@ -1,8 +1,8 @@
 """Funzioni di supporto delle rotte di `app_backend.py`, come `api_utils` della v1: selettori
 DR, risposta sì/no, file caricato, risultato della validazione, errori e traceback.
 
-Niente FastAPI qui dentro, a parte la risposta d'errore: le rotte traducono, queste funzioni
-controllano e costruiscono."""
+Niente rotte qui dentro: le rotte chiamano queste funzioni, che controllano la richiesta e
+costruiscono la risposta (o sollevano `ApiError` con il codice HTTP della v1)."""
 
 import traceback
 from collections.abc import Sequence

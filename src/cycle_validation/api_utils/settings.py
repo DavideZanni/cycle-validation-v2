@@ -34,7 +34,7 @@ class AppConfig:
     # Tetto del file caricato, per ogni rotta: i limiti del profilo (EJ200: 20 MB) valgono
     # dopo, e i profili civili non ne hanno uno proprio.
     max_upload_bytes: int = 50 * 1024 * 1024
-    # Header con cui il frontend passa l'utente già verificato e i suoi servizi (vedi api/auth.py).
+    # Header con cui il frontend passa l'utente già verificato e i suoi servizi (vedi auth.py).
     user_header: str = "X-User"
     services_header: str = "X-Services"
     # "sdk": token e permessi con la libreria della v1; "header": utente e servizi dagli header

@@ -427,3 +427,29 @@ def test_macchine_with_the_dbeaver_host_connects_directly_and_never_prints_it(
     assert "Macchine attive: 2 (Redshift connessione diretta con l'host dato)" in result.output
     assert "pc.example" not in result.output and "c1.x" not in result.output
     assert json.loads(out.read_text(encoding="utf-8")) == ["TM-1", "TM-2"]
+
+
+def test_the_given_host_is_used_without_spaces() -> None:
+    """Un host copiato con uno spazio (per esempio da DBeaver) si usa lo stesso."""
+    from cycle_validation.services.redshift import secret_connection
+
+    seen: dict[str, Any] = {}
+
+    class Driver:
+        def connect(self, **kwargs: Any) -> None:
+            seen.update(kwargs)
+
+    secret = {"host": "dal-secret.example", "port": 5439, "username": "u", "password": "p"}
+    secret_connection(lambda: secret, Driver(), "db", host="  pc.example \n")()
+    assert (seen["host"], seen["port"]) == ("pc.example", 5439)
+    secret_connection(lambda: secret, Driver(), "db", host="   ")()
+    assert seen["host"] == "dal-secret.example"
+
+
+def test_porta_alone_is_refused_instead_of_ignored(tmp_path: Path) -> None:
+    """Senza --host o --diretto si usa la Data API, che non ha porta: lo si dice subito."""
+    result = CliRunner().invoke(
+        cli.app, ["macchine", "--v1", str(_v1(tmp_path)), "--porta", "5440"]
+    )
+    assert result.exit_code == 1
+    assert "--porta vale solo con --host o --diretto." in result.output

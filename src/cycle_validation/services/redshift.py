@@ -76,7 +76,7 @@ def secret_connection(
 
     def connect() -> Any:
         values = read_secret()
-        address = host or str(values.get("host") or "").strip()
+        address = (host or "").strip() or str(values.get("host") or "").strip()
         if not address:
             raise SourceUnavailableError("Nel secret di Redshift manca host.")
         return driver.connect(

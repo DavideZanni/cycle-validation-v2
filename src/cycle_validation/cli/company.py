@@ -214,7 +214,8 @@ def export_machines(
         ),
     ] = None,
     porta: Annotated[
-        int | None, typer.Option(help="Porta al posto di quella del secret (con --host).")
+        int | None,
+        typer.Option(help="Porta al posto di quella del secret (con --host o --diretto)."),
     ] = None,
     out: Annotated[Path, typer.Option(help="File da scrivere.")] = Path(
         "data/macchine_attive.json"
@@ -233,6 +234,9 @@ def export_machines(
         secret_database,
     )
 
+    if porta is not None and not (indirizzo or diretto):
+        # con la Data API la porta non serve: meglio dirlo che ignorarla
+        raise fail(CycleValidationError("--porta vale solo con --host o --diretto."))
     found = find_in_v1(v1) if v1 is not None else None
     if found is not None:
         typer.echo(

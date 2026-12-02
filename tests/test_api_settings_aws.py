@@ -47,7 +47,7 @@ def test_flags_and_numbers_are_parsed() -> None:
     assert config.max_workers == 4 and config.input_tokens_cost == 0.25
 
 
-def test_cloudwatch_metric_and_failure_isolation() -> None:
+def test_cloudwatch_metric_and_failure_isolation(caplog: pytest.LogCaptureFixture) -> None:
     sent: list[dict[str, Any]] = []
 
     class Client:
@@ -60,11 +60,12 @@ def test_cloudwatch_metric_and_failure_isolation() -> None:
 
     class Down:
         def put_metric_data(self, **_: Any) -> None:
-            raise TimeoutError
+            raise TimeoutError("dettaglio-della-rete")
 
     metrics = CloudWatchMetrics(Down())
     metrics.llm_cost(1.0)  # non solleva
     assert metrics.failures == 1
+    assert "TimeoutError" in caplog.text and "dettaglio-della-rete" not in caplog.text
 
 
 def test_bootstrap_imports_missing_variables_only_and_never_returns_values() -> None:
