@@ -96,31 +96,12 @@ runs/prove-velocita`. ✅ Impostazioni del PC pulite.
 Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
 frontend e la QA.
 
-1. **Aggiornare** (2.1). Porta la v2 riorganizzata come la v1: `app_backend.py` (le rotte)
-   e `requirements.txt` (versioni `==` con hash) accanto al Dockerfile, le parti del servizio
-   in `src\cycle_validation\api_utils\` al posto di `api\`.
-   - **Deve uscire:** circa 11 righe `tolto: src\cycle_validation\api\...` (la cartella vecchia),
-     poi `... passed` e nessun `failed`.
-   - **Mandami:** la foto delle righe `tolto:` e dell'ultima riga.
-2. **La voce «CV v2» di `launch.json`** (0 $). Avviava `cycle_validation.api.entry:app`, che non
-   c'è più: ora è `app_backend:app`. Il blocco cerca i `launch.json` con la voce vecchia, ne fa
-   una copia (`launch.json.prima-di-app-backend`) e cambia solo quella parola.
-
-   ```powershell
-   $vecchi = Get-ChildItem (Resolve-Path "..\..").Path -Filter launch.json -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw) -match 'cycle_validation\.api\.entry:app' }
-   if (-not $vecchi) { "FERMO: nessun launch.json con la voce vecchia (forse è già cambiata)" } else { foreach ($x in $vecchi) { Copy-Item $x.FullName "$($x.FullName).prima-di-app-backend" -Force; (Get-Content $x.FullName -Raw) -replace 'cycle_validation\.api\.entry:app', 'app_backend:app' | Set-Content $x.FullName -NoNewline -Encoding utf8; "cambiato: " + $x.Directory.Parent.Name + "\.vscode\launch.json" } }
-   ```
-
-   Poi avvia **«CV v2»** da Run and Debug e, quando nel terminale c'è `Application startup
-   complete`, in un altro terminale:
-
-   ```powershell
-   Invoke-RestMethod http://127.0.0.1:8003/cycle_validation/health
-   ```
-
-   - **Deve uscire:** `cambiato: ...\.vscode\launch.json`, poi `status ok` e `code 200`. Se
-     «CV v2» si ferma con un errore: foto delle ultime righe del terminale a Claude.
-   - **Mandami:** la foto delle due risposte.
+1. **Aggiornare** (2.1), di nuovo: il primo giro (2-12) ha tolto `api\` e portato
+   `app_backend.py`, ma un test guardava il Dockerfile aziendale di `qa` (corretto).
+   - **Deve uscire:** `... passed` e nessun `failed`.
+   - **Mandami:** la foto dell'ultima riga.
+2. ✅ 2-12: «CV v2» parte da `app_backend:app` (il `launch.json` era già cambiato) e `health`
+   risponde `ok 200`.
 3. **Macchine attive (MG60): la v2 legge Redshift dal PC** (0 $, pochi secondi). In QA e
    produzione non cambia niente: il servizio legge Redshift con il secret della v1
    (`MACHINES_SOURCE=diretta`); questo serve solo alle prove sul PC.
