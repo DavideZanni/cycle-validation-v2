@@ -1080,7 +1080,8 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   prova QA riuscita**.
 - Il Dockerfile del repository personale è generico (Python 3.14): in azienda vale quello di
   `qa`. Tutti e due copiano `requirements.txt` (non `pyproject.toml`), `app_backend.py`, `src`,
-  `config`, `prompts` e avviano `gunicorn app_backend:app`.
+  `config`, `prompts` e avviano `gunicorn app_backend:app` con i worker di uvicorn del
+  pacchetto `uvicorn-worker` (`--worker-class uvicorn_worker.UvicornWorker`).
 
 **Dipendenze.** In `pyproject.toml` ogni versione è fissa (`==`), anche quelle di sviluppo;
 `uv.lock` fissa anche le dipendenze delle dipendenze. `requirements.txt` (quello che installa il

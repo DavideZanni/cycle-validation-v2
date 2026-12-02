@@ -173,7 +173,8 @@ frontend e la QA.
      spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
      Nel Dockerfile nuovo: `COPY requirements.txt`, due volte `pip install --require-hashes
      --no-deps -r requirements.txt`, `pip check`, `COPY app_backend.py` e `CMD ["gunicorn",
-     "app_backend:app", ...]`; niente `pyproject.toml`.
+     "app_backend:app", "--worker-class", "uvicorn_worker.UvicornWorker", ...]`; niente
+     `pyproject.toml`.
    - **Mandami:** la foto (i valori aziendali sono già coperti).
 7. **Salvare** (2.2, blocco 1 e blocco 2).
    - **Deve uscire:** tra le righe `A`/`M`/`D` anche `app_backend.py`, `requirements.txt`,

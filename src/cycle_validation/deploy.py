@@ -35,7 +35,7 @@ _LONG_NUMBER = re.compile(r"\d{6,}")
 
 CMD = (
     'CMD ["gunicorn", "app_backend:app", "--worker-class", '
-    '"uvicorn.workers.UvicornWorker", "--workers", "1", "--bind", "0.0.0.0:8000", '
+    '"uvicorn_worker.UvicornWorker", "--workers", "1", "--bind", "0.0.0.0:8000", '
     '"--timeout", "600", "--graceful-timeout", "120", "--keep-alive", "75"]'
 )
 

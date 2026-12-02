@@ -280,6 +280,10 @@ Le regole sono in `CLAUDE.md`. In più:
   rotte e `requirements.txt` accanto al Dockerfile, le parti del servizio in `api_utils/`; ogni
   rotta dichiara la risposta; dipendenze `==`, Docker con `--require-hashes` e `pip check`.
   `launch.json` di «CV v2»: `app_backend:app`.
+- Worker di Gunicorn dal pacchetto `uvicorn-worker` (2-12, chiesto dall'utente: `uvicorn.workers`
+  dentro uvicorn è segnato come superato). Se in QA dà problemi si torna a quello della v1:
+  `uvicorn.workers.UvicornWorker` in `deploy.py` (CMD) e nel Dockerfile, togliere
+  `uvicorn-worker` dalla extra `server`, `uv lock`, rifare `requirements.txt`, i test.
 - Harness² così com'è non si usa; l'idea è MG94.
 
 ---

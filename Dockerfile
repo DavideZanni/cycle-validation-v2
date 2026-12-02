@@ -18,4 +18,4 @@ COPY prompts ./prompts
 
 EXPOSE 8000
 # Un worker per processo, come la v1: le cache (catalogo, dati TM/SP) sono per processo.
-CMD ["gunicorn", "app_backend:app", "--worker-class", "uvicorn.workers.UvicornWorker", "--workers", "1", "--bind", "0.0.0.0:8000", "--timeout", "600", "--graceful-timeout", "120", "--keep-alive", "75"]
+CMD ["gunicorn", "app_backend:app", "--worker-class", "uvicorn_worker.UvicornWorker", "--workers", "1", "--bind", "0.0.0.0:8000", "--timeout", "600", "--graceful-timeout", "120", "--keep-alive", "75"]

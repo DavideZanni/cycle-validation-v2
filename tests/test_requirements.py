@@ -57,3 +57,13 @@ def test_the_requirements_are_the_locked_versions_with_hashes() -> None:
         assert required.get(_name(match[1])) == match[2], dep
     text = (ROOT / "requirements.txt").read_text("utf-8")
     assert text.count("--hash=sha256:") >= len(required)  # pip install --require-hashes
+
+
+def test_the_gunicorn_worker_comes_from_the_requirements() -> None:
+    """I due Dockerfile avviano Gunicorn con i worker del pacchetto uvicorn-worker
+    (`uvicorn.workers` dentro uvicorn è segnato come superato): il pacchetto deve esserci."""
+    from cycle_validation.deploy import CMD
+
+    worker = '"--worker-class", "uvicorn_worker.UvicornWorker"'
+    assert worker in CMD and worker in (ROOT / "Dockerfile").read_text("utf-8")
+    assert "uvicorn-worker" in _requirements()

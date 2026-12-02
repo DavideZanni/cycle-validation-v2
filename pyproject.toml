@@ -23,8 +23,9 @@ dependencies = [
 aws = ["boto3==1.44.3"]
 # Macchine attive da Redshift con connessione diretta, come la v1 (MACHINES_SOURCE=diretta).
 redshift = ["redshift_connector==2.2.0"]
-# Il server del Docker (Linux), come la v1.
-server = ["gunicorn==27.0.1"]
+# Il server del Docker (Linux), come la v1; i worker di uvicorn per Gunicorn stanno nel
+# pacchetto uvicorn-worker (`uvicorn.workers` dentro uvicorn è segnato come superato).
+server = ["gunicorn==27.0.1", "uvicorn-worker==0.4.0"]
 
 [project.scripts]
 cycle-validation = "cycle_validation.cli:app"

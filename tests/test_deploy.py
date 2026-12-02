@@ -127,6 +127,7 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
     assert "pip check" in dockerfile and "pyproject.toml" not in dockerfile
     assert "COPY app_backend.py ./" in dockerfile
     assert 'CMD ["gunicorn", "app_backend:app"' in dockerfile
+    assert '"--worker-class", "uvicorn_worker.UvicornWorker"' in dockerfile
     assert 'CV_ENV_SECRET="ambiente-finto"' in dockerfile
     assert 'REDSHIFT_DATABASE="db_finto"' in dockerfile
     assert "FROM schema_x.tabella_y WHERE work_center_usage_cd = 'TO'" in dockerfile
