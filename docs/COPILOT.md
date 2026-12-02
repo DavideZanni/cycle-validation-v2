@@ -96,10 +96,32 @@ runs/prove-velocita`. ✅ Impostazioni del PC pulite.
 Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
 frontend e la QA.
 
-1. **Aggiornare** (2.1): porta questo `COPILOT.md`.
-   - **Deve uscire:** `... passed` e nessun `failed`.
-   - **Mandami:** la foto dell'ultima riga.
-2. **Macchine attive (MG60): la v2 legge Redshift dal PC** (0 $, pochi secondi). In QA e
+1. **Aggiornare** (2.1). Porta la v2 riorganizzata come la v1: `app_backend.py` (le rotte)
+   e `requirements.txt` (versioni `==` con hash) accanto al Dockerfile, le parti del servizio
+   in `src\cycle_validation\api_utils\` al posto di `api\`.
+   - **Deve uscire:** circa 11 righe `tolto: src\cycle_validation\api\...` (la cartella vecchia),
+     poi `... passed` e nessun `failed`.
+   - **Mandami:** la foto delle righe `tolto:` e dell'ultima riga.
+2. **La voce «CV v2» di `launch.json`** (0 $). Avviava `cycle_validation.api.entry:app`, che non
+   c'è più: ora è `app_backend:app`. Il blocco cerca i `launch.json` con la voce vecchia, ne fa
+   una copia (`launch.json.prima-di-app-backend`) e cambia solo quella parola.
+
+   ```powershell
+   $vecchi = Get-ChildItem (Resolve-Path "..\..").Path -Filter launch.json -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw) -match 'cycle_validation\.api\.entry:app' }
+   if (-not $vecchi) { "FERMO: nessun launch.json con la voce vecchia (forse è già cambiata)" } else { foreach ($x in $vecchi) { Copy-Item $x.FullName "$($x.FullName).prima-di-app-backend" -Force; (Get-Content $x.FullName -Raw) -replace 'cycle_validation\.api\.entry:app', 'app_backend:app' | Set-Content $x.FullName -NoNewline -Encoding utf8; "cambiato: " + $x.Directory.Parent.Name + "\.vscode\launch.json" } }
+   ```
+
+   Poi avvia **«CV v2»** da Run and Debug e, quando nel terminale c'è `Application startup
+   complete`, in un altro terminale:
+
+   ```powershell
+   Invoke-RestMethod http://127.0.0.1:8003/cycle_validation/health
+   ```
+
+   - **Deve uscire:** `cambiato: ...\.vscode\launch.json`, poi `status ok` e `code 200`. Se
+     «CV v2» si ferma con un errore: foto delle ultime righe del terminale a Claude.
+   - **Mandami:** la foto delle due risposte.
+3. **Macchine attive (MG60): la v2 legge Redshift dal PC** (0 $, pochi secondi). In QA e
    produzione non cambia niente: il servizio legge Redshift con il secret della v1
    (`MACHINES_SOURCE=diretta`); questo serve solo alle prove sul PC.
    - ✅ 2-12: DBeaver entra con **utente e password** (accesso `native`, driver Redshift) e il suo
@@ -123,7 +145,7 @@ frontend e la QA.
      AccessDenied...`: `aws sso login` e rilancia.
    - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
 
-3. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
+4. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
    corso, nel terminale (0 $):
 
    ```powershell
@@ -132,7 +154,7 @@ frontend e la QA.
 
    - **Deve uscire:** `file EJ200 rimasti: 0`.
    - **Mandami:** la foto della riga.
-4. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
+5. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
    «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
    circa 14 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
    un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
@@ -140,7 +162,7 @@ frontend e la QA.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
      conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
-5. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
+6. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
    `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
 
    ```powershell
@@ -149,12 +171,17 @@ frontend e la QA.
 
    - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
      spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
+     Nel Dockerfile nuovo: `COPY requirements.txt`, due volte `pip install --require-hashes
+     --no-deps -r requirements.txt`, `pip check`, `COPY app_backend.py` e `CMD ["gunicorn",
+     "app_backend:app", ...]`; niente `pyproject.toml`.
    - **Mandami:** la foto (i valori aziendali sono già coperti).
-6. **Salvare** (2.2, blocco 1 e blocco 2).
-   - **Deve uscire:** tra le righe `M` anche `config/settings.azienda.yaml`; il push senza
+7. **Salvare** (2.2, blocco 1 e blocco 2).
+   - **Deve uscire:** tra le righe `A`/`M`/`D` anche `app_backend.py`, `requirements.txt`,
+     `src/cycle_validation/api_utils/...` (e `D` per `src/cycle_validation/api/...`),
+     `Dockerfile` e `config/settings.azienda.yaml`; il push senza
      `[ahead ...]`.
    - **Mandami:** la foto della parte finale.
-7. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
+8. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
    frontend QA un MOS e un DR.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
@@ -180,8 +207,8 @@ frontend e la QA.
 
 **Cosa fa:** scarica il repository personale; controlla di essere nella cartella
 `app_cycle_validation_v2` (se no scrive `FERMO` e non tocca niente); toglie i file che non ci sono
-più (`tolto: ...`); copia codice, test, prompt, impostazioni, varianti, campagna, errori noti e
-documenti; lancia i test. **Non tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`,
+più (`tolto: ...`); copia `app_backend.py`, `requirements.txt`, codice, test, prompt,
+impostazioni, varianti, campagna, errori noti e documenti; lancia i test. **Non tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`,
 `vendor/`, `config/settings.azienda.yaml`.
 
 ```powershell
@@ -191,7 +218,7 @@ $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\v
 $ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
-if ($ok) { Copy-Item "$tmp\pyproject.toml", "$tmp\uv.lock", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
+if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\uv.lock", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -215,7 +242,7 @@ fuori (git li ignora). Due blocchi: commit, poi push.
 
 ```powershell
 git rm -r -q --ignore-unmatch eval/casi/sintetici eval/modelli
-git add src tests docs examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
+git add app_backend.py requirements.txt src tests docs examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
 if (Test-Path vendor) { git add vendor }
 git status --short
 git commit -m "v2: aggiornamento dal repository personale"
@@ -230,7 +257,7 @@ manda niente)
 
 ```powershell
 $branch = git branch --show-current
-$fuori = git show --name-only --format= HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|docs|examples|eval/casi/sintetici|eval/varianti|eval/modelli|config|prompts|vendor)/|^app_cycle_validation_v2/(pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
+$fuori = git show --name-only --format= HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|docs|examples|eval/casi/sintetici|eval/varianti|eval/modelli|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
 if ($branch -ne "feature/cycle-validation-v2") {
   "FERMO: sei sul branch '$branch', non su feature/cycle-validation-v2. Niente push."
 } elseif ($fuori) {

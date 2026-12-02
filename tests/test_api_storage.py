@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from cycle_validation.api.storage import CIVIL, EJ200, FeedbackStore, SessionStore
+from cycle_validation.api_utils.storage import CIVIL, EJ200, FeedbackStore, SessionStore
 from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.stores import InMemoryObjectStore, S3ObjectStore
 

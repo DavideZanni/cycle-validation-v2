@@ -13,6 +13,8 @@ ROOT = Path(__file__).parents[1]
 COPILOT = ROOT / "docs" / "COPILOT.md"
 # Quello che il codice e i test leggono dal repository (oltre a docs/).
 NEEDED = (
+    "app_backend.py",
+    "requirements.txt",
     "src",
     "tests",
     "prompts",

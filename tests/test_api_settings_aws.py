@@ -3,8 +3,9 @@ from typing import Any
 
 import pytest
 
-from cycle_validation.api.aws import CloudWatchMetrics, bootstrap_environment
-from cycle_validation.api.settings import load_app_config
+from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
+from cycle_validation.api_utils.secret_loader import bootstrap_environment
+from cycle_validation.api_utils.settings import load_app_config
 from cycle_validation.errors import ConfigError
 from cycle_validation.kb.pointer import DEFAULT_CIVIL_POINTER, DEFAULT_EJ200_POINTER
 
@@ -93,7 +94,7 @@ def test_bootstrap_errors_do_not_leak_content() -> None:
 
 
 def test_app_from_env_validates_first_then_needs_the_machines_source() -> None:
-    from cycle_validation.api.main import create_app_from_env
+    from app_backend import create_app_from_env
 
     with pytest.raises(ConfigError, match="BUCKETNAME"):
         create_app_from_env({})
@@ -104,7 +105,7 @@ def test_app_from_env_validates_first_then_needs_the_machines_source() -> None:
 def test_app_from_env_uses_the_given_factory(tmp_path: Any) -> None:
     from api_support import Env
 
-    from cycle_validation.api.main import create_app_from_env
+    from app_backend import create_app_from_env
 
     env = Env(tmp_path)
     app = create_app_from_env(ENV, lambda config: env.services)
@@ -139,3 +140,24 @@ def test_knowledge_pointers_have_standard_keys_and_can_be_turned_off() -> None:
     )
     assert changed.civil_knowledge_pointer == "altro/current.json"
     assert changed.ej200_knowledge_pointer is None  # vuoto = catalogo a chiave fissa
+
+
+def test_app_backend_builds_the_app_only_when_gunicorn_asks_for_it(
+    monkeypatch: Any,
+) -> None:
+    """`gunicorn app_backend:app`: importare il file non costruisce niente; `app` si costruisce
+    alla prima richiesta e poi resta la stessa."""
+    import app_backend
+
+    made: list[object] = []
+
+    def fake() -> object:
+        made.append(object())
+        return made[-1]
+
+    monkeypatch.delitem(vars(app_backend), "app", raising=False)
+    monkeypatch.setattr(app_backend, "create_app_from_env", fake)
+    assert made == []
+    first = app_backend.app
+    assert app_backend.app is first and made == [first]
+    vars(app_backend).pop("app")  # la finta non resta per gli altri test

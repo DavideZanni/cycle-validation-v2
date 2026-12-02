@@ -4,34 +4,38 @@ version = "0.1.0"
 description = "Validazione dei cicli di riparazione contro manuali e dati strutturati"
 readme = "README.md"
 requires-python = ">=3.12"
+# Versioni fissate (==): il Docker installa `requirements.txt`, fatto da `uv.lock`
+# (DOCUMENTAZIONE, «Dipendenze»).
 dependencies = [
-    "anthropic[bedrock]>=2.14.0",
-    "fastapi>=0.162.5",
-    "pillow>=13.0.0",
-    "pydantic>=2.9",
-    "pypdfium2>=5.0",
-    "python-multipart>=0.0.33",
-    "pyyaml>=6.0",
-    "typer>=0.15",
-    "uvicorn>=0.54.0",
+    "anthropic[bedrock]==2.14.0",
+    "fastapi==0.162.5",
+    "pillow==13.0.0",
+    "pydantic==2.14.3",
+    "pypdfium2==5.15.2",
+    "python-multipart==0.0.33",
+    "pyyaml==6.0.3",
+    "typer==0.29.1",
+    "uvicorn==0.54.0",
 ]
 
 [project.optional-dependencies]
 # Client AWS (S3, Bedrock per la trascrizione, CloudWatch): servono in azienda, non ai test.
-aws = ["boto3>=1.35"]
+aws = ["boto3==1.44.3"]
 # Macchine attive da Redshift con connessione diretta, come la v1 (MACHINES_SOURCE=diretta).
-redshift = ["redshift_connector>=2.1"]
+redshift = ["redshift_connector==2.2.0"]
+# Il server del Docker (Linux), come la v1.
+server = ["gunicorn==27.0.1"]
 
 [project.scripts]
 cycle-validation = "cycle_validation.cli:app"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
-    "mypy>=1.13",
-    "pytest>=8.3",
-    "ruff>=0.8",
-    "types-pyyaml>=6.0",
+    "httpx==0.28.1",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+    "types-pyyaml==6.0.12.20261113",
 ]
 
 [build-system]
@@ -43,7 +47,7 @@ packages = ["src/cycle_validation"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tests"]
+pythonpath = ["tests", "."]  # "." per `app_backend.py`, accanto al Dockerfile
 addopts = "-q"
 
 [tool.ruff]
@@ -54,17 +58,24 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["E501", "RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+# come la v1: `src/` nel percorso prima degli import
+"app_backend.py" = ["E402"]
+
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["typer.Argument", "typer.Option"]
 
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["src"]
+files = ["src", "app_backend.py"]
 
 [[tool.mypy.overrides]]
 # Librerie senza annotazioni di tipo.
-module = ["pypdfium2", "pypdfium2.*", "boto3", "boto3.*", "botocore", "botocore.*"]
+module = [
+    "pypdfium2", "pypdfium2.*", "boto3", "boto3.*", "botocore", "botocore.*",
+    "redshift_connector",  # facoltativo (extra `redshift`): sul PC può mancare
+]
 ignore_missing_imports = true
 
 [tool.uv]

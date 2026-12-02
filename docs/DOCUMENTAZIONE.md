@@ -710,8 +710,13 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 
 ### 13.1 Avvio
 
-`uv run uvicorn cycle_validation.api.entry:app --port 8000` (in azienda gunicorn
-nell'immagine; in locale porta 8003 al posto della v1). Il servizio si monta dalle variabili
+Come la v1: `app_backend.py`, accanto al Dockerfile e a `requirements.txt`, ha le rotte e
+l'avvio; le sue parti stanno in `src/cycle_validation/api_utils/` (`utils.py` le funzioni di
+supporto, `models.py` richieste e risposte, `production.py` il montaggio, `auth.py`,
+`storage.py`, `runner.py`, `secret_loader.py`, `cloudwatch_metrics.py`). In locale
+`uv run uvicorn app_backend:app --port 8000` (porta 8003 al posto della v1); nell'immagine
+`gunicorn app_backend:app`. L'app si costruisce alla prima richiesta di Gunicorn o uvicorn:
+importare il file non avvia niente. Il servizio si monta dalle variabili
 d'ambiente (13.6): le controlla tutte prima e le elenca insieme se qualcosa manca, senza valori
 dei secret. Con `CV_ENV_SECRET` (il secret «di ambiente» della v1) le chiavi del secret
 diventano variabili, senza sovrascrivere quelle già impostate.
@@ -732,8 +737,10 @@ Il frontend di oggi usa le rotte storiche (`/conversation`, `/upload`, `/ej200/�
 
 ### 13.3 La risposta
 
-Successo: `{"state": "succeeded", "result": {"file_name", "payload", "error": null}, "error":
-null, "error_info": null}` (EJ200 anche `job_id`, `finished_at`). Errore imprevisto sul civile:
+Ogni rotta dichiara il modello della risposta (`response_model`, in `api_utils/models.py`):
+FastAPI controlla quello che esce, un campo non dichiarato è un errore. Successo: `{"state":
+"succeeded", "result": {"file_name", "payload", "error": null}, "error": null, "error_info":
+null}` (EJ200 anche `job_id`, `finished_at`). Errore imprevisto sul civile:
 200 con `state: failed` e il solo tipo dell'errore. Errori previsti: 400/415 file, 422 scelta o
 «Modulo sbagliato», 503 conoscenza o sorgente, 501 EJ200 spento, 401/403 accesso. Al massimo 6
 validazioni insieme (`API_MAX_WORKERS`), file fino a 50 MB (`API_MAX_UPLOAD_MB`).
@@ -798,7 +805,7 @@ spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'
 Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se ci sono ERRATO
 o `_pipeline_errors`; altrimenti «Validation Passed», anche con dei Warning.
 
-### 13.5 Chi è l'utente (`api/auth.py`)
+### 13.5 Chi è l'utente (`api_utils/auth.py`)
 
 - `API_AUTH=sdk` (azienda; scelto da solo se c'è `AUTH_INTROSPECT_URL`): i middleware della v1
   dalla libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`. Token dal cookie (401), permessi da
@@ -845,7 +852,7 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
 ```json
 {
   "name": "CV v2 (porta 8003)", "type": "debugpy", "request": "launch", "module": "uvicorn",
-  "args": ["cycle_validation.api.entry:app", "--port", "8003"],
+  "args": ["app_backend:app", "--port", "8003"],
   "cwd": "${workspaceFolder}/<repository aziendale>/app_cycle_validation_v2",
   "python": "${workspaceFolder}/<repository aziendale>/app_cycle_validation_v2/.venv/Scripts/python.exe",
   "env": {
@@ -864,7 +871,7 @@ MG88 (testi su disco solo durante la validazione, sezione 10.2); con `false` l'u
 501. `http://127.0.0.1:8003/` risponde 401
 `Login richiesto.`: la prova passa da `http://localhost:3000`.
 
-Senza login: `uv run uvicorn cycle_validation.api.entry:app --port 8000` (o `docker build -t
+Senza login: `uv run uvicorn app_backend:app --port 8000` (o `docker build -t
 cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`), poi
 `/cycle_validation/health`.
 
@@ -1071,8 +1078,19 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
 - Primo passaggio **con EJ200 spento**.
 - La pull request verso `develop` porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
-- Il Dockerfile del repository personale è generico (Python 3.14, gunicorn, extra `aws` e
-  `redshift`): in azienda vale quello di `qa`.
+- Il Dockerfile del repository personale è generico (Python 3.14): in azienda vale quello di
+  `qa`. Tutti e due copiano `requirements.txt` (non `pyproject.toml`), `app_backend.py`, `src`,
+  `config`, `prompts` e avviano `gunicorn app_backend:app`.
+
+**Dipendenze.** In `pyproject.toml` ogni versione è fissa (`==`), anche quelle di sviluppo;
+`uv.lock` fissa anche le dipendenze delle dipendenze. `requirements.txt` (quello che installa il
+Docker) si fa da `uv.lock` con gli hash, con il comando scritto nella sua seconda riga:
+`uv export --frozen --no-dev --extra aws --extra redshift --extra server --no-emit-project
+--format requirements-txt -o requirements.txt`. Il Docker installa con `pip install
+--require-hashes --no-deps -r requirements.txt` (solo quelle versioni, file controllati), poi
+`pip check`; quello di `qa` rifà il giro dopo la libreria di accesso, che porta le sue.
+`tests/test_requirements.py` controlla che i tre file dicano le stesse versioni. Per cambiare
+una dipendenza: la versione in `pyproject.toml`, `uv lock`, l'export, i test.
 
 I passi sono in `COPILOT.md`, sezione 6.
 
@@ -1105,6 +1123,8 @@ I passi sono in `COPILOT.md`, sezione 6.
 ## 18. Cartelle e file
 
 ```
+app_backend.py                  il servizio: rotte e avvio (sezione 13), accanto al Dockerfile
+requirements.txt                le dipendenze del Docker, versioni == e hash (sezione 16)
 config/settings.yaml            impostazioni (sezione 12)
 config/profiles/                mos.yaml, dr.yaml, ej200.yaml
 prompts/                        operation_check.md, extract_cycle.md, extract_cycle_ej200.md
@@ -1129,7 +1149,7 @@ src/cycle_validation/           ogni cartella ha in `__init__.py` l'elenco dei s
 ├── verdict/                    citazioni, regole finali, consolidamento
 ├── report/                     report.json, report.md, payload, lista dei manuali
 ├── services/                   macchine attive, Redshift
-├── api/                        servizio FastAPI, accesso, sessioni e feedback su S3
+├── api_utils/                  le parti del servizio (le rotte sono in app_backend.py)
 ├── cli/                        i comandi (sezione 14), un file per gruppo
 └── evaluation/                 prove, copie cieche (anche EJ200), campagna, banco, fotografie, prova EJ200
 ```
@@ -1146,7 +1166,7 @@ uv sync --all-groups --extra aws
 uv run pytest -q              # la suite, offline
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy src               # tipi (strict)
+uv run mypy                   # tipi (strict): src e app_backend.py
 ```
 
 Tutte e quattro prima di ogni commit. La suite non usa rete né credenziali (`tests/fakes.py`).

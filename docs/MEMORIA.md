@@ -276,6 +276,10 @@ Le regole sono in `CLAUDE.md`. In più:
   l'utente; EJ200 in QA solo dopo che il civile funziona lì.
 - Il secret «di ambiente» della v1 si passa con `CV_ENV_SECRET` (in locale da `launch.json`, in
   servizio dal Dockerfile scritto da `qa`).
+- Struttura come gli altri servizi aziendali (2-12, chiesto dall'utente): `app_backend.py` con le
+  rotte e `requirements.txt` accanto al Dockerfile, le parti del servizio in `api_utils/`; ogni
+  rotta dichiara la risposta; dipendenze `==`, Docker con `--require-hashes` e `pip check`.
+  `launch.json` di «CV v2»: `app_backend:app`.
 - Harness² così com'è non si usa; l'idea è MG94.
 
 ---

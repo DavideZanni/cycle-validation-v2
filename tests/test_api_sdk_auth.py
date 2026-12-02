@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from test_api import session_body
 
-from cycle_validation.api.settings import load_app_config
+from cycle_validation.api_utils.settings import load_app_config
 from cycle_validation.errors import ConfigError
 
 BASE = "/cycle_validation"
@@ -180,7 +180,7 @@ def test_sdk_mode_without_the_library_does_not_start(tmp_path: Path) -> None:
 
 
 def test_the_environment_secret_name_comes_from_cv_env_secret() -> None:
-    from cycle_validation.api import main
+    import app_backend as main
 
     read: list[str] = []
 

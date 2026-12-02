@@ -554,7 +554,7 @@ def test_the_knowledge_is_loaded_when_the_service_starts(tmp_path: Path) -> None
     # MIGLIORIE B7: l'attesa del download sta all'avvio, non sulla prima validazione
     from fastapi.testclient import TestClient
 
-    from cycle_validation.api.app import create_app
+    from app_backend import create_app
 
     calls: list[str] = []
     env = Env(tmp_path, warmup=lambda: calls.append("preload"))
@@ -567,7 +567,7 @@ def test_the_knowledge_is_loaded_when_the_service_starts(tmp_path: Path) -> None
 def test_a_knowledge_that_cannot_be_read_stops_the_service_at_start(tmp_path: Path) -> None:
     from fastapi.testclient import TestClient
 
-    from cycle_validation.api.app import create_app
+    from app_backend import create_app
     from cycle_validation.errors import KnowledgeError
 
     def broken() -> None:
@@ -583,7 +583,7 @@ def test_the_runner_preloads_the_knowledge_of_each_profile() -> None:
 
     from support import make_deps
 
-    from cycle_validation.api.runner import PipelineRunner
+    from cycle_validation.api_utils.runner import PipelineRunner
 
     loaded: list[str] = []
 
@@ -608,7 +608,7 @@ def test_a_broken_optional_profile_does_not_stop_the_others() -> None:
 
     from support import make_deps
 
-    from cycle_validation.api.runner import PipelineRunner
+    from cycle_validation.api_utils.runner import PipelineRunner
     from cycle_validation.errors import KnowledgeError, ProfileUnavailableError
 
     state = {"ej200_ok": False}
@@ -632,3 +632,34 @@ def test_a_broken_optional_profile_does_not_stop_the_others() -> None:
     state["ej200_ok"] = True
     runner._check_available("ej200")
     assert runner.broken == {}
+
+
+# --- risposte dichiarate ------------------------------------------------------------------
+
+
+def test_every_route_declares_its_response_and_extra_fields_are_refused(tmp_path: Path) -> None:
+    """Ogni rotta di `app_backend.py` dichiara il modello di risposta: FastAPI controlla quello
+    che esce. Un campo non dichiarato è un errore, non un dato in più per il frontend."""
+    from fastapi.routing import APIRoute
+    from pydantic import ValidationError
+
+    from app_backend import create_app
+    from cycle_validation.api_utils.models import ValidationResult
+
+    def api_routes(routes: list[Any]) -> list[APIRoute]:
+        # i router inclusi restano dentro il loro (FastAPI recente): si scende
+        found: list[APIRoute] = []
+        for route in routes:
+            if isinstance(route, APIRoute):
+                found.append(route)
+            elif hasattr(route, "original_router"):
+                found += api_routes(route.original_router.routes)
+        return found
+
+    routes = api_routes(create_app(Env(tmp_path).services).routes)
+    assert len(routes) >= 15
+    assert [r.path for r in routes if r.response_model is None] == []
+    with pytest.raises(ValidationError):
+        ValidationResult.model_validate({"state": "succeeded", "altro": 1})
+    with pytest.raises(ValidationError):
+        ValidationResult.model_validate({"state": "forse"})

@@ -12,7 +12,7 @@ Le cartelle, nell'ordine in cui lavora una validazione (`pipeline.py`):
 - `verdict/`: citazioni verificate, regole finali, conteggi e stato;
 - `report/`: i file del report e il JSON per il frontend;
 - `domain/`: i tipi di base (ciclo, esito, report);
-- `api/`: il servizio web per il frontend;
+- `api_utils/`: le parti del servizio web (le rotte sono in `app_backend.py`);
 - `cli/`: la riga di comando;
 - `evaluation/`: le prove sui cicli (campagne, copie cieche, banco, EJ200 sul PC);
 - `services/`: le macchine attive (file o Redshift).

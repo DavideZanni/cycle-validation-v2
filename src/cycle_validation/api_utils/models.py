@@ -1,4 +1,9 @@
-"""Modelli di richiesta e di risposta: stessi campi e stessi vincoli del sistema attuale."""
+"""Modelli di richiesta e di risposta: stessi campi e stessi vincoli della v1.
+
+Ogni rotta di `app_backend.py` dichiara il suo modello di risposta (`response_model`): FastAPI
+controlla quello che esce e la forma resta quella che il frontend si aspetta. I campi
+facoltativi delle risposte che non sono stati impostati non escono (`response_model_exclude_
+unset`): così una risposta civile non ha `job_id` e una sessione salvata ha `id`."""
 
 import re
 from typing import Any, Literal
@@ -85,3 +90,74 @@ class Ej200Feedback(BaseModel):
 
     sessionId: str = Field(pattern=SESSION_ID.pattern)
     vote: Literal["up", "down"]
+
+
+# --- Risposte -----------------------------------------------------------------------------
+
+
+class _Response(BaseModel):
+    """Una risposta: niente campi in più di quelli dichiarati."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class HealthResponse(_Response):
+    status: Literal["ok"]
+    code: int
+
+
+class FlowStartResponse(_Response):
+    """La prima domanda del flusso (civile: è un DR?; EJ200: carica il ciclo)."""
+
+    message: str
+
+
+class DrChoiceResponse(_Response):
+    is_dr: bool
+    next_message: str
+
+
+class OkResponse(_Response):
+    """Sessione salvata (con il suo `id`), sessione cancellata, feedback salvato."""
+
+    ok: bool
+    id: str | None = None
+
+
+class ValidationOutput(_Response):
+    """Il risultato per il frontend: il nome del file e il JSON della v1 (`payload`)."""
+
+    file_name: str
+    payload: dict[str, Any] | None
+    error: Any = None
+
+
+class ValidationResult(_Response):
+    """La risposta di una validazione, come `ValidationResult` della v1. Le rotte militari
+    aggiungono `job_id` e `finished_at`."""
+
+    state: Literal["succeeded", "failed"]
+    result: ValidationOutput | None = None
+    error: str | None = None
+    error_info: dict[str, Any] | None = None
+    job_id: str | None = None
+    finished_at: str | None = None
+
+
+class Choice(_Response):
+    value: str
+    label: str
+    enabled: bool
+
+
+class ChoiceStep(_Response):
+    id: str
+    label: str
+    options: list[Choice]
+    when: dict[str, str] | None = None
+
+
+class ValidationOptions(_Response):
+    """L'albero delle scelte iniziali (civile MOS o DR, militare) per il frontend."""
+
+    steps: list[ChoiceStep]

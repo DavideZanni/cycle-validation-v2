@@ -38,7 +38,7 @@ def _field_names(values: dict[str, Any]) -> str:
 
 def _redshift_connector() -> Any:
     try:
-        import redshift_connector  # type: ignore[import-not-found]
+        import redshift_connector
     except ImportError as error:
         raise CycleValidationError(
             "Per --diretto serve redshift_connector: lancia il comando con "

@@ -1,6 +1,6 @@
-"""Adattatori AWS del livello API. Ricevono client già costruiti (boto3 non è importato qui):
-metrica di costo su CloudWatch e bootstrap delle variabili da Secrets Manager.
-Nessun valore di secret viene mai scritto nei log o negli errori."""
+"""Il secret di ambiente, come `load_secrets` della v1: le variabili del servizio lette da
+Secrets Manager. Riceve un client già costruito (boto3 non è importato qui). Nessun valore di
+secret viene mai scritto nei log o negli errori."""
 
 import json
 import os
@@ -8,26 +8,6 @@ from collections.abc import MutableMapping
 from typing import Any
 
 from cycle_validation.errors import ConfigError
-
-METRIC_NAMESPACE = "Chatbot/CV"
-METRIC_NAME = "llmInvokationCost"
-
-
-class CloudWatchMetrics:
-    """Pubblica il costo LLM di un run. Un errore di metrica non deve far fallire la validazione."""
-
-    def __init__(self, client: Any) -> None:
-        self._client = client
-        self.failures = 0
-
-    def llm_cost(self, usd: float) -> None:
-        try:
-            self._client.put_metric_data(
-                Namespace=METRIC_NAMESPACE,
-                MetricData=[{"MetricName": METRIC_NAME, "Value": float(usd), "Unit": "None"}],
-            )
-        except Exception:
-            self.failures += 1
 
 
 def bootstrap_environment(

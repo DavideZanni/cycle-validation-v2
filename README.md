@@ -12,7 +12,7 @@ uv sync --all-groups --extra aws
 uv run pytest -q                   # suite completa, offline
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy src
+uv run mypy                        # src e app_backend.py
 uv run cycle-validation kb-check examples/sintetico/knowledge
 uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/sintetico/ciclo.json \
     --knowledge examples/sintetico/knowledge --machines examples/sintetico/macchine_attive.json
@@ -20,8 +20,10 @@ uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/s
 
 `run` senza `--cycle-json` legge il ciclo con il parser o con il modello (serve Bedrock).
 
-Il codice è in `src/cycle_validation/`: ogni cartella dice nel suo `__init__.py` che cosa
-contiene, file per file.
+Il servizio, come la v1: `app_backend.py` (le rotte; `uv run uvicorn app_backend:app`) e
+`requirements.txt` (le dipendenze del Docker, versioni `==` e hash, fatto da `uv.lock`) accanto
+al Dockerfile. Il codice è in `src/cycle_validation/`: ogni cartella dice nel suo
+`__init__.py` che cosa contiene, file per file.
 
 Documenti (in `docs/`, scritti in modo semplice):
 

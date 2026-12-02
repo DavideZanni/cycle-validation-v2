@@ -14,13 +14,13 @@ from fastapi.testclient import TestClient
 from support import scripted_judge
 from test_kb_published import EJ200, POINTER, publish_ej200, publish_example
 
-from cycle_validation.api.aws import CloudWatchMetrics
-from cycle_validation.api.production import (
+from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
+from cycle_validation.api_utils.production import (
     ProductionConfig,
     assemble_services,
     load_production_config,
 )
-from cycle_validation.api.settings import AppConfig, load_app_config
+from cycle_validation.api_utils.settings import AppConfig, load_app_config
 from cycle_validation.errors import ConfigError, KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.services.redshift import fetch_with_data_api
@@ -463,7 +463,7 @@ def _fake_boto3(monkeypatch: pytest.MonkeyPatch, store: InMemoryObjectStore) -> 
 def test_the_service_starts_from_the_environment_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from cycle_validation.api.main import create_app_from_env
+    from app_backend import create_app_from_env
 
     made = _fake_boto3(monkeypatch, _published())
     environ = {
@@ -486,7 +486,7 @@ def test_the_service_starts_from_the_environment_alone(
 
 
 def test_missing_boto3_is_explained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from cycle_validation.api.main import build_services
+    from app_backend import build_services
 
     monkeypatch.setitem(sys.modules, "boto3", None)
     with pytest.raises(ConfigError, match="--extra aws"):

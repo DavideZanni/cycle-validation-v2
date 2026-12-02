@@ -30,7 +30,7 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   con errori; l'utente è autorizzato a usarle come le stampe civili (fuori dalle cartelle
   git; errori noti per impronta e numero di operazione; metriche). Codici veri mai scritti.
 - Prima di ogni commit: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`,
-  `uv run mypy src`.
+  `uv run mypy` (controlla `src` e `app_backend.py`).
 - Si scrive in italiano, in modo molto semplice. In `docs/` restano quattro file:
   `DOCUMENTAZIONE.md` (com'è fatto e come funziona oggi tutto il progetto, anche installare,
   configurare e avviare il servizio; niente date né storia), `COPILOT.md` (lavoro sul PC e

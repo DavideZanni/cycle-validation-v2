@@ -122,6 +122,11 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
     assert dockerfile.splitlines()[3] == "FROM python:3.14.10-slim"
     assert "update-ca-certificates" in dockerfile and "torch" not in dockerfile
     assert f'pip install "./vendor/{WHEEL}[auth]"' in dockerfile
+    # le dipendenze da requirements.txt (== e hash), due giri attorno alla libreria, pip check
+    assert dockerfile.count("pip install --require-hashes --no-deps -r requirements.txt") == 2
+    assert "pip check" in dockerfile and "pyproject.toml" not in dockerfile
+    assert "COPY app_backend.py ./" in dockerfile
+    assert 'CMD ["gunicorn", "app_backend:app"' in dockerfile
     assert 'CV_ENV_SECRET="ambiente-finto"' in dockerfile
     assert 'REDSHIFT_DATABASE="db_finto"' in dockerfile
     assert "FROM schema_x.tabella_y WHERE work_center_usage_cd = 'TO'" in dockerfile

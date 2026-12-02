@@ -6,10 +6,11 @@ tabella delle macchine, impostazioni con l'id del modello) non ci stanno. Il com
 aziendale della v2:
 
 - base e certificati come la v1 (la riga `FROM` e le istruzioni che parlano di certificati);
-- la libreria di accesso `chatbot_ai_sdk` come nei requirements della v1 (stesso `.whl` di
-  `vendor/`, stesse aggiunte, per esempio `[auth]`);
+- le dipendenze della v2 da `requirements.txt` (versioni `==` e hash), poi la libreria di
+  accesso `chatbot_ai_sdk` come nei requirements della v1 (stesso `.whl` di `vendor/`, stesse
+  aggiunte, per esempio `[auth]`), di nuovo i requirements e `pip check`;
 - le variabili aziendali come righe `ENV`;
-- gunicorn come il Dockerfile della v2.
+- gunicorn su `app_backend:app`, come il Dockerfile della v2.
 
 Sposta anche `buildspec.yml` sulla cartella della v2 (`cd app_cycle_validation_v2`) e, con
 `--torna-alla-v1`, la rimette com'era. Funzioni pure: i file li legge e scrive la CLI.
@@ -33,7 +34,7 @@ _TRANSCRIPTS = re.compile(r"^(\s*save_transcripts\s*:\s*)\S+", re.MULTILINE)
 _LONG_NUMBER = re.compile(r"\d{6,}")
 
 CMD = (
-    'CMD ["gunicorn", "cycle_validation.api.entry:app", "--worker-class", '
+    'CMD ["gunicorn", "app_backend:app", "--worker-class", '
     '"uvicorn.workers.UvicornWorker", "--workers", "1", "--bind", "0.0.0.0:8000", '
     '"--timeout", "600", "--graceful-timeout", "120", "--keep-alive", "75"]'
 )
@@ -103,16 +104,24 @@ def render_dockerfile(image: V1Image, wheel: str, extras: str, env: dict[str, st
     ]
     if certificates:
         parts += ["", "# certificati, come la v1", certificates]
+    pinned = "pip install --require-hashes --no-deps -r requirements.txt"
     parts += [
         "",
+        "# dipendenze: versioni esatte (==) e hash di requirements.txt; la libreria di accesso",
+        "# porta le sue: se ne cambia una fissata, il secondo giro la rimette e pip check dice",
+        "# se tutto sta insieme",
+        "COPY requirements.txt ./",
         "COPY vendor ./vendor",
-        f'RUN pip install --upgrade pip && pip install "./vendor/{wheel}{extras}"',
+        "RUN pip install --upgrade pip \\",
+        f"    && {pinned} \\",
+        f'    && pip install "./vendor/{wheel}{extras}" \\',
+        f"    && {pinned} \\",
+        "    && pip check",
         "",
-        "COPY pyproject.toml README.md ./",
+        "COPY app_backend.py ./",
         "COPY src ./src",
         "COPY config ./config",
         "COPY prompts ./prompts",
-        'RUN pip install gunicorn ".[aws,redshift]"',
         "",
         f"ENV {variables}",
         "",
