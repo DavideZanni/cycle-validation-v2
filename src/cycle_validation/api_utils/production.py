@@ -9,6 +9,7 @@ Oltre alle variabili di `settings.py` servono solo queste:
 | `REDSHIFT_DATABASE` | — | il database di Redshift (con `diretta` e `data_api`) |
 | `REDSHIFT_SECRET_NAME` | `SECRET_NAME` | con `diretta`: il secret di Redshift della v1 |
 | `REDSHIFT_HOST`, `REDSHIFT_PORT` | dal secret | con `diretta`: host e porta al posto di quelli del secret (sul PC quelli di DBeaver) |
+| `REDSHIFT_SSL` | `si` | `no`: senza SSL, come DBeaver sul PC; solo con `REDSHIFT_HOST` |
 | `REDSHIFT_WORKGROUP` | — | Redshift Serverless; oppure `REDSHIFT_CLUSTER_ID` per un cluster |
 | `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | — | per un cluster: utente (credenziali IAM) o secret |
 | `MACHINES_QUERY` | query standard | la query, prima colonna = targa |
@@ -22,7 +23,8 @@ Una sola sorgente delle macchine, obbligatoria: senza, ogni targa uscirebbe WARN
 - `diretta`: come la v1. Connessione a Redshift con `redshift_connector` e host, porta, utente
   e password del secret (lo stesso `SECRET_NAME` della v1). Va bene dove gira la v1 (su AWS).
   Sul PC l'host del secret non si raggiunge: con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) si usa
-  quello di DBeaver, con le stesse credenziali del secret (MG60).
+  quello di DBeaver, con le stesse credenziali del secret (MG60); quell'host non accetta SSL:
+  `REDSHIFT_SSL=no`.
 - `data_api`: Redshift Data API (HTTPS), con `REDSHIFT_WORKGROUP` o `REDSHIFT_CLUSTER_ID`.
 - `file`: `MACHINES_FILE`.
 - `nessuna`: solo per le prove in locale. Ogni targa esce WARNING «non verificabile».
@@ -113,6 +115,7 @@ class DirectRedshift:
     ttl_s: float = DEFAULT_TTL_S
     host: str | None = None  # al posto di quello del secret (sul PC, MG60)
     port: int | None = None
+    ssl: bool = True  # spento solo con `host` (l'host di DBeaver non accetta SSL)
 
 
 @dataclass(frozen=True)
@@ -182,6 +185,13 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     raw_port = _text(environ, "REDSHIFT_PORT")
     if raw_port is not None and not raw_port.isdigit():
         problems.append(f"REDSHIFT_PORT: atteso un numero di porta, trovato {raw_port!r}.")
+    raw_ssl = (_text(environ, "REDSHIFT_SSL") or "si").lower()
+    if raw_ssl not in {"si", "sì", "no"}:
+        problems.append(f"REDSHIFT_SSL: atteso si o no, trovato {raw_ssl!r}.")
+    host = _text(environ, "REDSHIFT_HOST")
+    if raw_ssl == "no" and host is None:
+        # verso l'host del secret (QA e produzione) sempre con SSL
+        problems.append("REDSHIFT_SSL=no vale solo con REDSHIFT_HOST (le prove sul PC).")
     if database is None or secret is None:
         return None
     return DirectRedshift(
@@ -189,8 +199,9 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
         secret_name=secret,
         query=_text(environ, "MACHINES_QUERY") or DEFAULT_QUERY,
         ttl_s=_ttl(environ, problems),
-        host=_text(environ, "REDSHIFT_HOST"),
+        host=host,
         port=int(raw_port) if raw_port and raw_port.isdigit() else None,
+        ssl=raw_ssl != "no",
     )
 
 
@@ -301,7 +312,12 @@ def _machines(
 
         return redshift_machine_registry(
             secret_connection(
-                read_secret, redshift_driver, direct.database, host=direct.host, port=direct.port
+                read_secret,
+                redshift_driver,
+                direct.database,
+                host=direct.host,
+                port=direct.port,
+                ssl=direct.ssl,
             ),
             direct.query,
             ttl_s=direct.ttl_s,

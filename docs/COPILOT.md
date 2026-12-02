@@ -96,8 +96,8 @@ runs/prove-velocita`. ✅ Impostazioni del PC pulite.
 Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
 frontend e la QA.
 
-1. **Aggiornare** (2.1) prima di rilanciare il punto 3: porta il messaggio d'errore nuovo di
-   `macchine` (la causa precisa). ✅ 2-12: il giro precedente ha dato solo `passed`.
+1. **Aggiornare** (2.1) prima di rilanciare il punto 3: porta `macchine --senza-ssl`.
+   ✅ 2-12: i giri di prima hanno dato solo `passed`.
    - **Deve uscire:** `... passed` e nessun `failed`.
    - **Mandami:** niente, se è così.
 2. ✅ 2-12: «CV v2» parte da `app_backend:app` (il `launch.json` era già cambiato) e `health`
@@ -108,29 +108,28 @@ frontend e la QA.
    - ✅ 2-12: DBeaver entra con **utente e password** (accesso `native`, driver Redshift) e il suo
      host **risponde dal PC** sulla 5439; la query delle macchine attive dà più di 400 targhe.
      L'host del secret della v1 invece dal PC non si raggiunge (`OperationalError`).
-   - Ora si prova la v2 con **l'host di DBeaver e utente e password del secret della v1**. Il
-     blocco legge host e porta dalla configurazione di DBeaver (non li stampa) e lancia
-     `macchine`, che scrive solo il confronto con il secret e il numero di macchine. Prima fai
-     `aws sso login` (0.4): il secret si legge da AWS.
+   - ✅ 2-12 sera: l'host di DBeaver con il secret della v1 dà `Registro macchine non
+     raggiungibile (InterfaceError, Server refuses SSL)`: la rete arriva, ma quell'host non
+     accetta SSL e `redshift_connector` lo usa di serie. Ora si prova **senza SSL, come
+     DBeaver**, solo verso l'host di DBeaver (verso quello del secret, in QA e produzione, resta
+     sempre acceso). Il blocco legge host e porta dalla configurazione di DBeaver (non li
+     stampa); la prima riga dice come si collega DBeaver (solo nomi e sì/no, niente valori). Poi
+     `macchine` scrive solo il confronto con il secret e il numero di macchine. Serve l'accesso
+     AWS valido (0.4): il secret si legge da AWS.
 
    ```powershell
-   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" } } } }
-   if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta --out data/macchine_attive.json }
+   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $acc = @($k.handlers.PSObject.Properties | Where-Object { $_.Value.enabled } | ForEach-Object { $_.Name }); "DBeaver: driver $($p.Value.driver); accesi: " + $(if ($acc) { $acc -join ", " } else { "nessuno" }) + "; ssl nelle proprietà: " + $(if ("$($k.properties | ConvertTo-Json -Compress)" -match '(?i)"ssl[^"]*"\s*:\s*"?(\w+)') { $Matches[1] } else { "-" }) } } }
+   if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta --senza-ssl --out data/macchine_attive.json }
    ```
 
-   - ✅ 2-12 sera: l'host di DBeaver con il secret della v1 dà `Registro macchine non
-     raggiungibile (InterfaceError)`, senza la causa. Ora il messaggio la dice (mai host né
-     utente): rilancia lo stesso blocco dopo l'Aggiornare.
-   - **Deve uscire:** `Dalla v1: ...`, `Host dato: diverso da quello del secret; porta ...`, poi
-     `Macchine attive: N (...)` con N più di 400. Se invece esce `Registro macchine non
-     raggiungibile (InterfaceError, ...)`, conta la parte dopo la virgola:
+   - **Deve uscire:** `DBeaver: driver ...; accesi: ...`, `Dalla v1: ...`, `Host dato: diverso
+     da quello del secret; porta uguale; senza SSL.`, poi `Macchine attive: N (...)` con N più
+     di 400. Se invece esce `Registro macchine non raggiungibile (InterfaceError, ...)`, conta la
+     parte dopo la virgola:
      - `il server rifiuta l'accesso: utente o password (codice 28000)`: la rete arriva, ma
-       l'utente del secret su quel Redshift non entra (password cambiata, o utente che lì non
-       c'è). Si prova con l'utente di DBeaver (Claude scrive il passo).
-     - `communication error: SSLCertVerificationError` (o un altro nome con `SSL`): la rete
-       arriva, il certificato no.
-     - `communication error: ConnectionRefusedError`, `TimeoutError`, `gaierror` o
-       `connection time out`: la rete non arriva come per DBeaver.
+       l'utente del secret su quel Redshift non entra. Si prova con l'utente di DBeaver (Claude
+       scrive il passo).
+     - `communication error: ...` o `connection time out`: foto a Claude.
      Con `ExpiredToken` o `non letto: AccessDenied...`: `aws sso login` e rilancia.
    - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
 

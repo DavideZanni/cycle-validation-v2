@@ -298,6 +298,7 @@ def test_direct_reads_the_secret_and_connects_like_the_v1(tmp_path: Path) -> Non
             "user": "u",
             "password": "p",
             "timeout": 20,
+            "ssl": True,
         }
     ]
     with pytest.raises(ConfigError, match="redshift_connector"):
@@ -340,8 +341,24 @@ def test_direct_on_the_pc_uses_the_given_host_with_the_secret_credentials(tmp_pa
         "user": "u",
         "password": "p",
     }
+    assert driver.calls[0]["ssl"] is True
     with pytest.raises(ConfigError, match="REDSHIFT_PORT"):
         load_production_config({**environ, "REDSHIFT_PORT": "cinque"})
+
+
+def test_redshift_ssl_off_only_with_the_given_host() -> None:
+    """MG60: l'host di DBeaver sul PC non accetta SSL; verso l'host del secret (QA e
+    produzione) l'SSL resta sempre acceso."""
+    environ = {"MACHINES_SOURCE": "diretta", "REDSHIFT_DATABASE": "dwh", "SECRET_NAME": "rs"}
+    on_pc = {**environ, "REDSHIFT_HOST": "pc.example", "REDSHIFT_SSL": "No"}
+    direct = load_production_config(on_pc).direct
+    assert direct is not None and direct.ssl is False
+    direct = load_production_config(environ).direct
+    assert direct is not None and direct.ssl is True
+    with pytest.raises(ConfigError, match="REDSHIFT_SSL=no vale solo con REDSHIFT_HOST"):
+        load_production_config({**environ, "REDSHIFT_SSL": "no"})
+    with pytest.raises(ConfigError, match="REDSHIFT_SSL: atteso si o no"):
+        load_production_config({**on_pc, "REDSHIFT_SSL": "spento"})
 
 
 def test_direct_failure_is_a_source_problem(tmp_path: Path) -> None:

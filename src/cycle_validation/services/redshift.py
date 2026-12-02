@@ -92,11 +92,13 @@ def secret_connection(
     timeout_s: int = 20,
     host: str | None = None,
     port: int | None = None,
+    ssl: bool = True,
 ) -> Callable[[], Any]:
     """Come la v1 (`RedshiftConnector`): a ogni lettura dell'elenco rilegge il secret (una
     password ruotata funziona senza riavvio) e apre una connessione con host, porta, utente e
     password del secret. `host` e `port`, se dati, prendono il posto di quelli del secret: sul PC
-    l'indirizzo che si raggiunge (quello di DBeaver, MG60). `driver` è il modulo
+    l'indirizzo che si raggiunge (quello di DBeaver, MG60). `ssl=False` solo con `host` (lo
+    controlla chi chiama): l'host di DBeaver sul PC non accetta SSL. `driver` è il modulo
     `redshift_connector`."""
 
     def connect() -> Any:
@@ -111,6 +113,7 @@ def secret_connection(
             user=str(values.get("username") or ""),
             password=str(values.get("password") or ""),
             timeout=timeout_s,
+            ssl=ssl,
         )
 
     return connect

@@ -53,6 +53,8 @@ def _direct_fetch(
     query: str,
     host: str | None = None,
     port: int | None = None,
+    *,
+    ssl: bool = True,
 ) -> list[str]:
     """Come la v1 (`RedshiftConnector`): host, porta, utente e password dal secret; `host` e
     `port`, se dati, al posto di quelli del secret (sul PC quelli di DBeaver, MG60)."""
@@ -61,7 +63,7 @@ def _direct_fetch(
     if not database:
         raise CycleValidationError("Manca il nome del database: indicalo con --database.")
     connect = secret_connection(
-        lambda: values, _redshift_connector(), database, host=host, port=port
+        lambda: values, _redshift_connector(), database, host=host, port=port, ssl=ssl
     )
     return fetch_active_machines(connect, query)
 
@@ -217,6 +219,14 @@ def export_machines(
         int | None,
         typer.Option(help="Porta al posto di quella del secret (con --host o --diretto)."),
     ] = None,
+    senza_ssl: Annotated[
+        bool,
+        typer.Option(
+            "--senza-ssl",
+            help="Connessione senza SSL, come DBeaver sul PC (solo con --host: l'host di DBeaver "
+            "risponde «Server refuses SSL», MG60).",
+        ),
+    ] = False,
     out: Annotated[Path, typer.Option(help="File da scrivere.")] = Path(
         "data/macchine_attive.json"
     ),
@@ -237,6 +247,9 @@ def export_machines(
     if porta is not None and not (indirizzo or diretto):
         # con la Data API la porta non serve: meglio dirlo che ignorarla
         raise fail(CycleValidationError("--porta vale solo con --host o --diretto."))
+    if senza_ssl and not indirizzo:
+        # mai senza SSL verso l'host del secret: solo verso quello dato a mano sul PC
+        raise fail(CycleValidationError("--senza-ssl vale solo con --host."))
     found = find_in_v1(v1) if v1 is not None else None
     if found is not None:
         typer.echo(
@@ -323,13 +336,15 @@ def export_machines(
         same_port = porta is None or str(porta) == str(values.get("port") or 5439)
         typer.echo(
             f"Host dato: {'uguale a' if same_host else 'diverso da'} quello del secret; porta "
-            f"{'uguale' if same_port else 'diversa'}."
+            f"{'uguale' if same_port else 'diversa'}" + ("; senza SSL." if senza_ssl else ".")
         )
     try:
         if diretto or indirizzo:
             kind = "connessione diretta" + (" con l'host dato" if indirizzo else "")
             query = machines_query(tabella)
-            tags = sorted(set(_direct_fetch(values, database, query, indirizzo, porta)))
+            tags = sorted(
+                set(_direct_fetch(values, database, query, indirizzo, porta, ssl=not senza_ssl))
+            )
         else:
             region, parameters = data_api_target(values, arn, database)
             client = _aws_client("redshift-data", region or regione)

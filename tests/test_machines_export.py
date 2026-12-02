@@ -374,11 +374,13 @@ def test_direct_connection_like_the_v1(tmp_path: Path, monkeypatch: pytest.Monke
     assert "Macchine attive: 2 (Redshift connessione diretta)" in result.output
 
 
+@pytest.mark.parametrize("senza_ssl", [False, True])
 def test_macchine_with_the_dbeaver_host_connects_directly_and_never_prints_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, senza_ssl: bool
 ) -> None:
     """MG60: `--host` (quello di DBeaver, che il PC raggiunge) al posto dell'host del secret,
-    con utente e password del secret. A schermo solo il confronto e il numero."""
+    con utente e password del secret. A schermo solo il confronto e il numero. SSL acceso, o
+    spento con `--senza-ssl` (l'host di DBeaver risponde «Server refuses SSL»)."""
     calls: list[dict[str, Any]] = []
 
     class Driver:
@@ -419,11 +421,14 @@ def test_macchine_with_the_dbeaver_host_connects_directly_and_never_prints_it(
             "5440",
             "--out",
             str(out),
+            *(["--senza-ssl"] if senza_ssl else []),
         ],
     )
     assert result.exit_code == 0, result.output
     assert (calls[0]["host"], calls[0]["port"], calls[0]["password"]) == ("pc.example", 5440, "p")
-    assert "Host dato: diverso da quello del secret; porta diversa." in result.output
+    assert calls[0]["ssl"] is not senza_ssl
+    ending = "; senza SSL." if senza_ssl else "."
+    assert f"Host dato: diverso da quello del secret; porta diversa{ending}" in result.output
     assert "Macchine attive: 2 (Redshift connessione diretta con l'host dato)" in result.output
     assert "pc.example" not in result.output and "c1.x" not in result.output
     assert json.loads(out.read_text(encoding="utf-8")) == ["TM-1", "TM-2"]
@@ -453,3 +458,12 @@ def test_porta_alone_is_refused_instead_of_ignored(tmp_path: Path) -> None:
     )
     assert result.exit_code == 1
     assert "--porta vale solo con --host o --diretto." in result.output
+
+
+def test_senza_ssl_is_refused_without_the_given_host(tmp_path: Path) -> None:
+    """Verso l'host del secret (quello di QA e produzione) mai senza SSL."""
+    result = CliRunner().invoke(
+        cli.app, ["macchine", "--v1", str(_v1(tmp_path)), "--diretto", "--senza-ssl"]
+    )
+    assert result.exit_code == 1
+    assert "--senza-ssl vale solo con --host." in result.output

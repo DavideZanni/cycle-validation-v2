@@ -129,8 +129,10 @@ Le regole sono in `CLAUDE.md`. In più:
   (2-12: accesso «native», utente e password; l'host di DBeaver risponde dal PC sulla 5439; la
   query delle macchine attive dà più di 400 targhe in 0,1 s). Idea (MG60): sul PC la v2 usa
   l'host di DBeaver (`REDSHIFT_HOST`, `macchine --host`) con le credenziali del secret della v1.
-  2-12 sera: dà `InterfaceError` (in `redshift_connector` è rete, certificato o accesso
-  rifiutato con codice 28000); ora il messaggio dice quale, senza host né utente.
+  2-12 sera: dà `InterfaceError, Server refuses SSL`: la rete arriva, ma l'host di DBeaver non
+  accetta SSL (DBeaver si collega senza). `redshift_connector` usa SSL di serie: sul PC si spegne
+  con `macchine --senza-ssl` e `REDSHIFT_SSL=no`, solo con l'host dato (mai verso quello del
+  secret, cioè in QA e produzione).
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.
