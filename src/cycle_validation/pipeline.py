@@ -225,7 +225,12 @@ async def arun_validation(
         if CheckName.OPERATION_DESCRIPTION in rest:
             operation_task = asyncio.ensure_future(
                 check_operations(
-                    ctx, deps.session, deps.settings.agent, deps.system_prompt, session_modes
+                    ctx,
+                    deps.session,
+                    deps.settings.agent,
+                    deps.system_prompt,
+                    session_modes,
+                    timings,
                 )
             )
         try:

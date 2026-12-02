@@ -498,7 +498,10 @@ conteggi del ciclo (`warning_da_guardare`, `warning_non_controllabili`), report 
   quota di errori (errati / righe non N/A). Le righe d'integrità non contano.
 - **Metadati del run:** id, data, nome e SHA-256 del PDF, profilo, selettori DR, versione della
   conoscenza, modello, impronta dei prompt, versione della v2.
-- **Tempi** (`ingest`, `extract`, `checks`, `total`) e **consumi** (token, cache, costo in $,
+- **Tempi** (`ingest`, `extract`, `checks`, `total`; dentro `checks` le tornate di sessioni,
+  una dopo l'altra: `sessions_first` manuale e lingue insieme, `sessions_search` seconda ricerca
+  dei «fuori tema», `sessions_confirm` conferme degli ERRATO, solo quelle che ci sono state) e
+  **consumi** (token, cache, costo in $,
   passi, sessioni in linea, con ricerca, di conferma).
 
 ---
@@ -676,7 +679,7 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 | `agent.aws_region` | vuoto | regione Bedrock (vuoto = dell'ambiente) |
 | `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni |
 | `agent.max_turns` / `inline_max_turns` / `extraction_max_turns` | 10 / 3 / 3 | passi massimi |
-| `agent.concurrency` | 12 | sessioni insieme per ciclo (MG105: con 6 il ciclo durava il 24% in più) |
+| `agent.concurrency` | 12 | sessioni insieme per ciclo (MG105: con 6 il ciclo durava circa il 20% in più) |
 | `agent.retries`, `retry_backoff_s`, `invalid_output_retries` | 2, 2.0, 1 | nuovi tentativi |
 | `agent.session_timeout_s` / `extraction_timeout_s` / `validation_timeout_s` | 90 / 300 / 480 | tempi massimi |
 | `agent.read_limit`, `read_window`, `read_before`, `grep_max_context` | 40, 30, 15, 10 | GRASP |
@@ -895,7 +898,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `eval rigioca` | una variante che cambia solo `agent.final_rules` sulle prove del riferimento; per ogni falso OK la **forma** della riga citata (lettere → x, cifre → 9); riepilogo in `runs/rigioca-<variante>-<insieme>` | no |
 | `eval banco` | sulle 14 stampe vere mette un errore alla volta (numero, limite, massimo/minimo, azione, DR) e conta quanti ne trova il codice e i falsi allarmi; poi la lettura contro la v1 (`--giri` 5) | no |
 | `eval riepilogo` | riscrive `riepilogo.md`; con `--attesi` ricalcola le prove con gli errori noti di adesso | no |
-| `eval tempi` | dove va il tempo delle prove di `--cartella`, dai loro `report.json`: per prova mediana, 9 cicli su 10, massimo e totale; peso di lettura, estrazione e controlli; sessioni per ciclo e quante lavorano insieme; quota di attesa del modello; quanto pesa l'operazione più lenta. Poi una riga per ciclo, dal più lento. Solo numeri, impronte e numeri di operazione | no |
+| `eval tempi` | dove va il tempo delle prove di `--cartella`, dai loro `report.json`: per prova mediana, 9 cicli su 10, massimo e totale; peso di lettura, estrazione e controlli; sessioni per ciclo e quante lavorano insieme; quota di attesa del modello; le tre tornate di sessioni (prima, seconda ricerca, conferme: in quanti cicli e quanto durano). Poi una riga per ciclo, dal più lento, con le tornate dell'ultima prova. Solo numeri, impronte e numeri di operazione | no |
 | `eval chiamata-diretta` | una domanda finta a Bedrock: dice se modello, regione e accesso funzionano | < 1 cent |
 | `eval fotografia` | copia la conoscenza da S3 in una cartella datata | no |
 

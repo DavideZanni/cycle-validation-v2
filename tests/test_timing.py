@@ -7,6 +7,7 @@ from typer.testing import CliRunner
 
 from cycle_validation import cli
 from cycle_validation.checks.base import make_result
+from cycle_validation.checks.operation import CONFIRM_ROUND, FIRST_ROUND
 from cycle_validation.domain.check import CheckName, Reason, Target, Usage
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import Report, RunMeta
@@ -25,8 +26,11 @@ from cycle_validation.evaluation.trials import (
 from cycle_validation.report.builder import build_report, write_outputs
 
 
-def _report(fingerprint: str, total_s: int, slow_s: int) -> Report:
-    """Un ciclo di tre operazioni: la 030 è la più lenta (`slow_s`), le altre 2 s."""
+def _report(
+    fingerprint: str, total_s: int, slow_s: int, rounds: dict[str, int] | None = None
+) -> Report:
+    """Un ciclo di tre operazioni: la 030 è la più lenta (`slow_s`), le altre 2 s. `rounds`: le
+    tornate misurate (prove dal 2-12); senza, una prova di prima."""
     cycle = Cycle(
         operations=[
             Operation(operation_number=number, operation_description="TESTO")
@@ -66,9 +70,10 @@ def _report(fingerprint: str, total_s: int, slow_s: int) -> Report:
         meta,
         cycle,
         results,
-        timings_ms={**timings, "total": total_s * 1000},
+        timings_ms={**timings, **(rounds or {}), "total": total_s * 1000},
         pipeline_errors=[],
         blocked=False,
+        session_modes={"search": 3, "conferma": 2} if rounds else {},
     )
 
 
@@ -77,13 +82,14 @@ def _trials(tmp_path: Path) -> Path:
     known_file.write_text("cicli: {}\n", "utf-8")
     known = load_known_errors(known_file)
     root = tmp_path / "prove"
+    slow = {FIRST_ROUND: 6000, CONFIRM_ROUND: 9000}
     plan = {
-        "baseline": (9, {"aaaa1111": (20, 16), "bbbb2222": (10, 6)}),
-        "base": (10, {"aaaa1111": (16, 14), "bbbb2222": (8, 4)}),
+        "baseline": (9, {"aaaa1111": (20, 16, None), "bbbb2222": (10, 6, None)}),
+        "base": (10, {"aaaa1111": (16, 14, slow), "bbbb2222": (8, 4, {FIRST_ROUND: 7000})}),
     }
     for name, (hour, cycles) in plan.items():
         folder = root / f"2030-{name}"
-        reports = [_report(fp, total, slow) for fp, (total, slow) in cycles.items()]
+        reports = [_report(fp, *times) for fp, times in cycles.items()]
         for report in reports:
             write_outputs(report, folder / report.meta.pdf_sha256[:8])
         scores = [score_cycle(r, known) for r in reports]
@@ -91,17 +97,21 @@ def _trials(tmp_path: Path) -> Path:
     return root
 
 
-def test_a_cycle_time_says_phases_sessions_and_the_slowest_operation() -> None:
-    time = cycle_time(_report("aaaa1111", 20, 16), "aaaa1111")
+def test_a_cycle_time_says_phases_sessions_and_rounds() -> None:
+    time = cycle_time(_report("aaaa1111", 20, 16, {FIRST_ROUND: 6000}), "aaaa1111")
     assert (time.total_ms, time.ingest_ms, time.checks_ms) == (20000, 100, 19900)
     assert (time.sessions, time.session_ms, time.model_ms) == (3, 20000, 18000)
-    assert (time.slowest_op, time.slowest_ms, time.slowest_sessions) == ("030", 16000, 1)
+    assert time.rounds == {FIRST_ROUND: (6000, 3)}
     assert round(time.together, 2) == 1.01
+    assert cycle_time(_report("aaaa1111", 20, 16), "aaaa1111").rounds == {}
 
 
 def test_the_times_of_each_trial_and_of_each_cycle(tmp_path: Path) -> None:
     trials = trial_times(_trials(tmp_path))
     assert [t.name for t in trials] == ["baseline", "base"]
+    assert (
+        render_trial_times(trials[0])[2] == "  tornate: non misurate (prova fatta prima del 2-12)"
+    )
     head = render_trial_times(trials[1])
     assert head[0] == (
         "01-01 10:00 base: 2 cicli · mediana 8,0 s · 9 su 10 entro 16,0 s · massimo 16,0 s "
@@ -109,10 +119,12 @@ def test_the_times_of_each_trial_and_of_each_cycle(tmp_path: Path) -> None:
     )
     assert "controlli 99%" in head[1] and "3 sessioni" in head[1]
     assert "attesa del modello 90%" in head[1]
-    assert head[2].startswith("  coda: l'operazione più lenta occupa in media il ")
+    assert head[2] == (
+        "  tornate: prima in 2 cicli, mediana 6,5 s · conferme in 1 cicli, mediana 9,0 s"
+    )
     assert render_cycle_times(trials) == [
-        "aaaa1111  baseline 20,0 s · base 16,0 s | più lenta: 030 (14,0 s, 1 sessione, 2 turni)",
-        "bbbb2222  baseline 10,0 s · base 8,0 s | più lenta: 030 (4,0 s, 1 sessione, 2 turni)",
+        "aaaa1111  baseline 20,0 s · base 16,0 s | prima 6,0 s (3) + conferme 9,0 s (2)",
+        "bbbb2222  baseline 10,0 s · base 8,0 s | prima 7,0 s (3)",
     ]
 
 

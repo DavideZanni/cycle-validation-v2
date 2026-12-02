@@ -82,7 +82,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Lettura della stampa | ✅ | modello | parser, gratis e sempre uguale |
 | Ricerca nel manuale | ✅ | per somiglianza (OpenSearch) | per codice esatto |
 | 2900 documenti | ✅ | non misurato | stesso testo al modello; 4,2 s, 164 MB (finto) |
-| Costo e tempo | ✅ | non misurati | 0,0072-0,0109 $, 10-14 s; con MG105 (2-12) −24% di tempo: 13 s sulle 14 stampe note |
+| Costo e tempo | ✅ | non misurati | 0,0072-0,0109 $, 10-14 s; con MG105 (2-12) −16% di tempo: 14 s sulle 14 stampe note (6 prove) |
 | Prove automatiche e test | ✅ | no | campagne, copie cieche, prova senza modello, banco di prova (310 errori messi sulle 14 stampe), oltre 1000 test |
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |

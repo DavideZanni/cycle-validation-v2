@@ -22,13 +22,13 @@ di scrivere OK.
 | Provata su | 14 stampe note + i cicli veri del grande + copie cieche | negli stessi insiemi | 3 stampe finte con `prova-ej200`; dal frontend in locale (MG88): 5 validazioni riuscite il 1-12 |
 | Errori trovati | 43 su 45 stabili (piccolo), 31 su 31 (grande) | inclusi | copie cieche 6 su 7, 0 sfuggite; nessun elenco degli errori (MG90 scartata) |
 | Falsi errori | 0 | 0 | 0 (su poche operazioni) |
-| Costo, tempo a ciclo | 0,007-0,013 $, 13 s (MG105, 2-12) | uguale | 0,012 $, 16-22 s (prima di MG105) |
+| Costo, tempo a ciclo | 0,007-0,013 $, 14 s (MG105, 2-12) | uguale | 0,012 $, 16-22 s (prima di MG105) |
 | Conoscenza | di prova: mancano M4, M5, M6 e la classe dell'acido (grande ingestion) | come MOS | campione QA di 47 documenti; alcune fonti non sono su S3 |
 | Giudizio | funziona ed è misurata | funziona ed è misurata (meno confronti con la v1) | funziona, misurata solo con le copie cieche e «solo italiano» (MG93) |
 
 **La base di oggi:** MG102 (verde con «Da guardare a mano: …» quando mancano solo dettagli
 d'officina o un numero che il manuale non scrive), MG99, MG100, MG95, MG103 (limite contro la
-riga citata, «sino (a)» è un massimo), MG105 (12 sessioni del modello insieme: −24% di tempo). Il codice è stato pulito il 1-12 (MG104): via SDK,
+riga citata, «sino (a)» è un massimo), MG105 (12 sessioni del modello insieme: −16% di tempo). Il codice è stato pulito il 1-12 (MG104): via SDK,
 esperimenti finiti e impostazioni delle prove (ora codice fisso; le chiavi vecchie si ignorano
 con un avviso nel log); comandi in `src/cycle_validation/cli/`; un blocco Aggiornare vecchio dà
 `FERMO`.

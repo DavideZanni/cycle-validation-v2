@@ -14,6 +14,8 @@ from cycle_validation.agent.prompt import (
 from cycle_validation.agent.session import SessionOutcome, SessionRequest, SessionStatus
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.operation import (
+    CONFIRM_ROUND,
+    FIRST_ROUND,
     OperationJob,
     check_operations,
     decide_operation,
@@ -352,8 +354,9 @@ def test_a_contradiction_found_again_by_every_confirmation_stays_wrong() -> None
 def test_a_contradiction_that_a_confirmation_does_not_find_is_an_unstable_warning() -> None:
     for confirm in ("coerente", "non_verificabile"):
         stats: dict[str, int] = {}
+        rounds: dict[str, int] = {}
         results, errors = asyncio.run(
-            check_operations(ctx([op()]), _flipping(confirm), SETTINGS, "s", stats)
+            check_operations(ctx([op()]), _flipping(confirm), SETTINGS, "s", stats, rounds)
         )
         result = results[0]
         assert (result.verdict, result.reason) == (Verdict.WARNING, Reason.GIUDIZIO_INSTABILE)
@@ -361,6 +364,8 @@ def test_a_contradiction_that_a_confirmation_does_not_find_is_an_unstable_warnin
         assert result.evidence  # la riga della contraddizione resta, per chi controlla a mano
         assert errors == []
         assert stats["conferma"] == 2
+        # MG105: le tornate che ci sono state, con il loro tempo (qui niente seconda ricerca)
+        assert sorted(rounds) == [CONFIRM_ROUND, FIRST_ROUND]
 
 
 def test_a_confirmation_that_fails_technically_does_not_keep_the_error() -> None:

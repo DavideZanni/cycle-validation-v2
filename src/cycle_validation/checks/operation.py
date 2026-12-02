@@ -21,6 +21,7 @@ import contextvars
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from time import perf_counter
 
 from pydantic import ValidationError
 
@@ -685,6 +686,20 @@ async def _run(
     )
 
 
+# Le tre tornate di sessioni di un ciclo, una dopo l'altra (MG105, `eval tempi`): la prima
+# (manuale e lingue insieme), la seconda ricerca dei «fuori tema» (MG45), le conferme degli
+# ERRATO. Ogni tornata aspetta la fine della precedente: il ciclo dura la somma.
+FIRST_ROUND = "sessions_first"
+SEARCH_ROUND = "sessions_search"
+CONFIRM_ROUND = "sessions_confirm"
+
+
+def _lap(rounds: dict[str, int] | None, name: str, began: float) -> None:
+    """Scrive in `rounds` i millisecondi della tornata `name`, partita a `began`."""
+    if rounds is not None:
+        rounds[name] = round((perf_counter() - began) * 1000)
+
+
 def _refused_out_of_scope(decided: list[tuple[CheckResult, PipelineError | None]]) -> set[int]:
     """Le operazioni «fuori tema» non accettate (MG45): solo queste rifanno la ricerca."""
     return {
@@ -703,6 +718,7 @@ async def _second_search(
     jobs: list[OperationJob],
     decided: list[tuple[CheckResult, PipelineError | None]],
     stats: dict[str, int] | None,
+    rounds: dict[str, int] | None,
 ) -> list[PipelineError]:
     """I «fuori tema» non accettati (MG45) si rifanno cercando in tutti i documenti del ciclo. Un
     giudizio nuovo (CORRETTO o ERRATO, con citazione verificata) prende il posto del primo e la
@@ -719,7 +735,9 @@ async def _second_search(
         stats["ricerca"] = len(pairs)
     if not pairs:
         return []
+    began = perf_counter()
     outcomes = await _run(session, [job.request for _, job in pairs], settings)
+    _lap(rounds, SEARCH_ROUND, began)
     errors: list[PipelineError] = []
     for (i, job), outcome in zip(pairs, outcomes, strict=True):
         result, error = decide_operation(job, outcome, settings)
@@ -741,9 +759,11 @@ async def check_operations(
     settings: AgentSettings,
     system_prompt: str,
     stats: dict[str, int] | None = None,
+    rounds: dict[str, int] | None = None,
 ) -> tuple[list[CheckResult], list[PipelineError]]:
     """`stats`, se dato, riceve il numero di sessioni "inline" e "search" pianificate e,
-    se ce ne sono, quelle di "conferma" delle contraddizioni."""
+    se ce ne sono, quelle di "conferma" delle contraddizioni. `rounds`, se dato, riceve i
+    millisecondi di ogni tornata di sessioni che c'è stata (`FIRST_ROUND`, ...)."""
     if settings.validation_timeout_s is not None:
         _DEADLINE.set(asyncio.get_running_loop().time() + settings.validation_timeout_s)
     # La pianificazione interroga la knowledge base (rete, file): fuori dal loop degli eventi,
@@ -767,7 +787,9 @@ async def check_operations(
     )
     if stats is not None and batches:
         stats["lingue"] = len(batches)
+    began = perf_counter()
     every = await _run(session, [job.request for job in jobs] + language_requests, settings)
+    _lap(rounds, FIRST_ROUND, began)
     outcomes, language_outcomes = every[: len(jobs)], list(every[len(jobs) :])
     if batches:
         language_outcomes = [
@@ -781,7 +803,9 @@ async def check_operations(
     ]
     errors = [error for _, error in decided if error is not None]
 
-    errors += await _second_search(ctx, session, settings, system_prompt, jobs, decided, stats)
+    errors += await _second_search(
+        ctx, session, settings, system_prompt, jobs, decided, stats, rounds
+    )
 
     repeats = settings.confirm_contradiction
     doubtful = [
@@ -802,7 +826,9 @@ async def check_operations(
         ]
         if stats is not None:
             stats["conferma"] = len(requests) + len(language_requests)
+        began = perf_counter()
         every = await _run(session, requests + language_requests, settings)
+        _lap(rounds, CONFIRM_ROUND, began)
         confirmations, language_confirmations = every[: len(requests)], every[len(requests) :]
         confirmed = []
         for n, (job, judgement) in enumerate(different):

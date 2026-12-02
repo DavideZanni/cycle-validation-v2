@@ -16,7 +16,7 @@ agent:
   max_turns: 10            # sessioni con ricerca
   inline_max_turns: 3      # sessioni con il testo già nel messaggio
   extraction_max_turns: 3
-  concurrency: 12           # sessioni insieme per ciclo (MG105: 12 invece di 6, tempo −24%)
+  concurrency: 12           # sessioni insieme per ciclo (MG105: 12 invece di 6, tempo −16%)
   retries: 2
   retry_backoff_s: 2.0
   invalid_output_retries: 1

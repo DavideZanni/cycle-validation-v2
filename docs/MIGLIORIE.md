@@ -5,7 +5,7 @@ produzione · 4 molto utile · 3 utile · 2 poco · 1 forse. Come si prova: `DOC
 la storia delle prove è in git.
 
 **Latenza (regola dell'utente):** si confronta sempre il tempo per ciclo con la base; più del
-10% in più si tiene solo se trova errori in più (oggi 13 s a ciclo sulle 14 stampe note, MG105).
+10% in più si tiene solo se trova errori in più (oggi 14 s a ciclo sulle 14 stampe note, MG105).
 
 ## Da fare, in ordine
 
@@ -16,6 +16,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 |---|---|---|:-:|:-:|---|
 | MG99 | Messaggio del fuori tema prudente | quando MG45 rende WARNING un «fuori tema», la cella dice «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare.» `[da guardare]`. Fatta: da vedere dal frontend | 🔶 | 3 | subito |
 | MG88 | EJ200 dal frontend in locale | testi EJ200 su disco solo durante la validazione, niente transcript. 5 validazioni dal frontend riuscite (1-12): resta da vedere che non restino file sul PC (COPILOT 1) | 🔶 | 4 | subito |
+| MG106 | Tornate senza attesa | oggi la seconda ricerca (MG45) e le conferme degli ERRATO partono solo quando è finita tutta la prima tornata: il ciclo dura la somma delle tornate. Con le conferme che partono appena finisce la sessione della propria operazione, i cicli lenti (quelli con errori, 19-29 s) scenderebbero. Prima si misura quanto pesano le tornate (`eval tempi`, COPILOT 1) | ⬜ | 3 | subito |
 | MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile dal PC: la colonna TM si controlla anche in locale. Il codice dopo aver visto com'è fatto il file | ⬜ | 4 | subito |
 | MG93 | Civili «solo italiano» | una misura per EJ200 (variante `solo_italiano`): 22 su 45 e 15 su 31 stabili, 0 falsi errori. Restano falsi OK sulle 060 («superiore a 4X» contro «not to exceed 4X») e sulle 010 con tre numeri cambiati nell'italiano (MG57) | 🔶 | 4 | subito |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3, 0 errati, copie cieche 6 su 7. Si chiude con almeno 30 copie cieche (MG92) e le fonti che mancano su S3 | 🔶 | 5 | subito |
@@ -110,7 +111,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG102 | Dettagli e valori | come MG101, anche per un valore che il manuale non scrive; un valore diverso resta ERRATO | stessi errori, 0 falsi, WARNING per ciclo 3,7 → 2,2 (piccolo) |
 | MG103 | Limite contro la riga citata | regola finale `limite_contro_citazione`; «sino (a)» è un massimo | 0 falsi errori; solo italiano: falsi OK 11,0 → 9,7 |
 | MG104 | Pulizia del codice | tolti SDK, esperimenti finiti, conoscenza remota, impostazioni delle prove (ora codice fisso); comandi in `cli/` | stesse richieste al modello, tutti i test verdi |
-| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 2 prove a testa, in ordine inverso: stessi 28 errori, 0 falsi, 0 errori tecnici su 216, stesso costo; tempo 17 → 13 s a ciclo (−24%). Dove va il tempo, prova per prova: `eval tempi` |
+| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 6 prove (2 a 6 sessioni, 4 a 12; 2-12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; tempo 16,7 → 14,0 s a ciclo (−16%; mediana dei cicli −21%). Il ciclo più lento non scende (27-37 s): lì il tempo è nelle tornate di sessioni una dopo l'altra (MG106). Dove va il tempo: `eval tempi` |
 
 ## Scartate
 
