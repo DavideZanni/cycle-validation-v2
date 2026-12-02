@@ -124,26 +124,8 @@ modello. Ora si prova più sessioni insieme (V2-V3).
 non serve (è già in locale): il tempo è tutto nelle sessioni del modello. I 3 DR davano
 «errore» perché il blocco validava tutto come MOS: non conta per la misura.
 
-V2. **Base e più sessioni insieme, una dopo l'altra** (circa 0,35 $, 10-15 minuti). Due prove
-   sugli stessi 10 cicli, nella stessa cartella nuova `runs\prove-velocita`, così il carico di
-   Bedrock è lo stesso: prima `baseline` (6 sessioni insieme), poi `concorrenza_12` (12). Tutte e
-   due salvano i transcript come ogni prova, così il tempo si confronta alla pari.
-
-   ```powershell
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-   $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-   $dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
-   if (Test-Path runs/prove-velocita) { Move-Item runs/prove-velocita ("runs/archivio-" + (Get-Date -Format "yyyyMMdd-HHmm") + "-velocita") }
-   uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/baseline.yaml --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita
-   uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/concorrenza_12.yaml --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita
-   ```
-
-   - **Deve uscire:** per ognuna delle due prove una riga per ciclo e in fondo `Prova «baseline»:
-     ...` e `Prova «concorrenza_12»: ... · costo ... $`. Se esce `ATTENZIONE: prova non
-     valida` oppure tante righe con `ERRORE_TECNICO`: Bedrock rifiuta troppe richieste insieme,
-     fermati e foto a Claude.
-   - **Mandami:** la foto delle due righe finali.
+✅ V2 (2-12, 10:41 e 10:45): `baseline` e `concorrenza_12` sugli stessi cicli: tutte e due
+visti 28 su 28, 0 falsi errori, 0,18 $. Il tempo per ciclo è nel riepilogo (V3).
 
 V3. **Il riepilogo** (0 $): apri `runs\prove-velocita\riepilogo.md` (si può fotografare).
    - **Deve uscire:** la tabella con `baseline` e `concorrenza_12`: errori trovati, falsi errori,
@@ -151,8 +133,8 @@ V3. **Il riepilogo** (0 $): apri `runs\prove-velocita\riepilogo.md` (si può fot
    - **Mandami:** la foto della tabella.
 
 Si tiene `concorrenza_12` solo se trova gli stessi errori, 0 falsi errori, nessun
-`ERRORE_TECNICO` in più e il tempo per ciclo scende di almeno il 20%. Se in V1 la lettura o
-l'estrazione pesano più dei controlli, la strada è un'altra: Claude lo dice con le foto.
+`ERRORE_TECNICO` in più e il tempo per ciclo scende di almeno il 20%. Errori e falsi errori
+sono già a posto (V2): decide solo il tempo.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 
