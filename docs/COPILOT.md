@@ -113,31 +113,16 @@ nel log.
 
 Con i risultati sistemiamo i cancelli di `V1_CONTRO_V2.md` e si va in QA.
 
-**Velocità (MG105), quando vuoi** (dopo i punti 1 e 2, in ordine; in tutto circa 0,45 $)
+**Velocità (MG105), quando vuoi** (in ordine; circa 0,35 $)
 
 Oggi un ciclo MOS o DR dura 10-14 s, uno EJ200 16-22 s. La conoscenza civile è già scaricata
 all'avvio, quindi durante un ciclo S3 non conta: il tempo va quasi tutto nelle sessioni del
-modello. Prima si misura dove va il tempo (V1), poi si prova più sessioni insieme (V2-V3).
+modello. Ora si prova più sessioni insieme (V2-V3).
 
-V0. **Aggiornare** (2.1): porta la variante `concorrenza_12`. **Mandami:** l'ultima riga dei
-   test.
-
-V1. **Dove va il tempo** (circa 0,10 $, 3-5 minuti). Valida uno alla volta i 10 cicli noti
-   delle prove (gli stessi di 3.2) e per ognuno scrive solo i tempi delle quattro fasi: niente
-   testo dei manuali.
-
-   ```powershell
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-   $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-   $dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
-   foreach ($f in $dieci) { $id = (Get-FileHash $f.FullName).Hash.Substring(0, 8).ToLower(); Remove-Item runs/ultimo/payload.json -ErrorAction SilentlyContinue; uv run cycle-validation run $f.FullName --knowledge $v --config data/settings.yaml *> $null; if (Test-Path runs/ultimo/payload.json) { $p = (Get-Content runs/ultimo/payload.json -Raw -Encoding utf8 | ConvertFrom-Json).profile; "{0}  lettura {1,6} ms · estrazione {2,6} ms · controlli {3,6} ms · totale {4,6} ms" -f $id, $p.ingest, $p.extract, $p.checks, $p.total } else { "$id  errore: validazione non riuscita" } }
-   ```
-
-   - **Deve uscire:** 10 righe come `aaaa1111  lettura    350 ms · estrazione   2100 ms ·
-     controlli   9800 ms · totale  12300 ms`. Con `errore` su tutte le righe: accesso AWS
-     scaduto (0.4).
-   - **Mandami:** la foto delle 10 righe.
+✅ V0-V1 (2-12): aggiornato; tempi delle fasi su 10 cicli MOS: lettura 50-120 ms, estrazione
+1-3 ms, **controlli 17,7-25 s, cioè il 99% del totale** (18-25 s). Scaricare la conoscenza
+non serve (è già in locale): il tempo è tutto nelle sessioni del modello. I 3 DR davano
+«errore» perché il blocco validava tutto come MOS: non conta per la misura.
 
 V2. **Base e più sessioni insieme, una dopo l'altra** (circa 0,35 $, 10-15 minuti). Due prove
    sugli stessi 10 cicli, nella stessa cartella nuova `runs\prove-velocita`, così il carico di
