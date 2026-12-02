@@ -127,72 +127,37 @@ Le prossime idee (MG106, MG107) danno poco: dopo la produzione. ✅ Impostazioni
    - **Mandami:** la foto della parte finale.
 5. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
    frontend QA un MOS e un DR.
-6. **Macchine attive (MG60): dove sono e come ci si collega** (0 $). Oggi dal PC le targhe escono
-   N/A, perché Redshift non si raggiunge. Si cerca un file con le macchine attive, leggibile dal
-   PC, e come si collegano a Redshift la v1 e gli altri progetti. Due parti.
-
-   **6a. Domanda a Copilot.** Copilot su **Ask** (non Agent), chat nuova; apri dal workspace
-   anche gli altri progetti di `ProgettoDocumenti`, così Copilot li vede. Incolla tutto il testo:
-
-   ```text
-   #codebase Lavora solo in lettura: non modificare nessun file e non lanciare comandi. Cerca in
-   tutto il workspace (tutti i progetti di ProgettoDocumenti, anche la v1 app_cycle_validation,
-   notebook, script, pipeline, job pianificati, Lambda, Glue, Step Functions, Terraform o
-   CloudFormation, buildspec, Dockerfile, docker-compose, .env.example, launch.json, README) e
-   rispondi alle domande qui sotto.
-
-   Parole da cercare: redshift, redshift_connector, redshift-data, psycopg2, sqlalchemy, 5439,
-   UNLOAD, COPY, work_center, work_center_cd, work_center_usage_cd, verify_active_TM, TM,
-   macchine, machines, active, targa, export, nightly, cron, schedule, EventBridge.
-
-   1. File delle macchine attive: c'è un posto dove le macchine attive (o tutti i work center)
-      vengono scritte in un file (CSV, Parquet, JSON, Excel), per esempio un UNLOAD da Redshift
-      su S3, un export notturno o un job pianificato? Per ognuno: progetto, file e numero di
-      riga del codice che lo scrive; dove finisce il file (percorso con il bucket coperto); ogni
-      quanto viene scritto; formato e nomi delle colonne; se c'è la colonna work_center_usage_cd
-      o un'altra che dice «attiva».
-   2. Letture da Redshift: ogni posto del codice che legge da Redshift. Per ognuno: progetto,
-      file e funzione; come si collega (redshift_connector diretto, Redshift Data API, JDBC,
-      SQLAlchemy); da dove prende host, porta, database, utente e password (nome della
-      variabile d'ambiente, chiave del secret di Secrets Manager, file di configurazione, ruolo
-      IAM); se è un cluster o un workgroup serverless; le colonne lette e il filtro della query.
-   3. Rete e permessi: dove gira chi legge da Redshift (ECS, Lambda, SageMaker, PC); quali
-      permessi IAM servono (per esempio secretsmanager:GetSecretValue,
-      redshift-data:ExecuteStatement, redshift:GetClusterCredentials); se ci sono VPC, subnet o
-      security group per raggiungere Redshift; se c'è un modo previsto per collegarsi dal PC
-      (tunnel, bastion, VPN, script ensure-*-tunnels).
-   4. Collegamenti salvati nel workspace: connessioni SQL salvate in .vscode/settings.json
-      (SQLTools), file .sql, notebook con connessioni a Redshift.
-
-   Regole per la risposta: scrivi solo nomi di progetti, file, funzioni, variabili, colonne e
-   numeri di riga. Al posto di ogni valore vero scrivi VALORE_SUL_PC: host, account, bucket,
-   ARN, nome del secret, nome del database, schema e tabella, utenti, password, codici di
-   macchine. Se una cosa non la trovi, scrivi «non trovato» e dove hai cercato. Alla fine una
-   tabella: cosa, dove (progetto/file:riga), come.
-   ```
-
-   **6b. I collegamenti salvati sul PC** (fuori dal workspace: Copilot non li vede). Stampa solo
-   se ci sono, quanti e con quale driver; mai host, utenti o password.
+6. **Macchine attive (MG60): il collegamento a Redshift dal PC** (0 $). Si tiene Redshift, come
+   la v1 (niente file).
+   - ✅ 2-12: **da DBeaver il PC raggiunge Redshift** (una connessione con login SSO dal
+     browser): la query delle macchine attive dà più di 400 targhe in 0,1 s. Un altro progetto
+     legge Redshift con `redshift_connector` e host, porta, database, utente e password da
+     variabili d'ambiente riempite dal secret della pipeline: è lo stesso modo del servizio
+     (`MACHINES_SOURCE=diretta`, con il secret della v1), che in QA resta così.
+   - Dalla v2 sul PC invece non va (Data API: `AccessDenied`; diretta col secret:
+     `OperationalError`). Ora si guarda **come si collega DBeaver**, per fare lo stesso dal
+     Python solo in locale. Il blocco legge la configurazione di DBeaver e stampa solo il tipo di
+     accesso, i nomi delle impostazioni (i valori solo per quelle innocue: plugin, regione,
+     porta, ssl) e se l'host di DBeaver risponde. Mai host, database, utenti o password.
 
    ```powershell
-   $dbeaver = Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue
-   foreach ($f in $dbeaver) { $c = (Get-Content $f.FullName -Raw | ConvertFrom-Json).connections; "DBeaver: " + @($c.PSObject.Properties).Count + " collegamenti, driver: " + ((@($c.PSObject.Properties.Value.driver) | Sort-Object -Unique) -join ", ") }
-   if (-not $dbeaver) { "DBeaver: nessun collegamento salvato" }
-   $vs = "$env:APPDATA\Code\User\settings.json"; if (Test-Path $vs) { $t = Get-Content $vs -Raw; "VS Code: SQLTools " + $(if ($t -match '"sqltools\.connections"') { "con collegamenti" } else { "senza collegamenti" }) + ", la parola redshift compare " + ([regex]::Matches($t, "(?i)redshift")).Count + " volte" }
-   "ODBC: " + ((Get-OdbcDsn -ErrorAction SilentlyContinue | ForEach-Object { $_.DriverName } | Sort-Object -Unique) -join ", ")
-   "pgpass: " + $(if (Test-Path "$env:APPDATA\postgresql\pgpass.conf") { "c'è" } else { "non c'è" })
-   $n = aws redshift describe-clusters --query "length(Clusters)" --output text 2>$null; "cluster Redshift visibili: " + $(if ($LASTEXITCODE -eq 0) { $n } else { "nessun accesso" })
-   $n = aws redshift-serverless list-workgroups --query "length(workgroups)" --output text 2>$null; "workgroup serverless visibili: " + $(if ($LASTEXITCODE -eq 0) { $n } else { "nessun accesso" })
+   $sicuri = '^(plugin_name|credentials_provider|idc_region|region|listen_port|ssl|sslmode|iam|idp_response_timeout|auth-model|authModel)$'
+   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $c = $p.Value; $k = $c.configuration; if ("$($c.provider) $($c.driver) $($k.url)" -notmatch "(?i)redshift") { continue }
+   "collegamento: provider " + $c.provider + " · driver " + $c.driver + " · accesso " + $k.'auth-model' + " · password salvata " + $c.'save-password' + " · tipo " + $k.type
+   foreach ($g in "properties", "provider-properties", "auth-properties") { if ($k.$g) { "  " + $g + ": " + (($k.$g.PSObject.Properties | ForEach-Object { if ($_.Name -match $sicuri) { $_.Name + "=" + $_.Value } else { $_.Name } }) -join ", ") } }
+   if ($k.handlers) { "  handlers: " + (($k.handlers.PSObject.Properties | ForEach-Object { $_.Name + "=" + $_.Value.enabled }) -join ", ") }
+   $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { [int]$k.port } else { 5439 }
+   "  porta " + $porta + " · host di DBeaver raggiungibile dal PC: " + (Test-NetConnection $h -Port $porta -InformationLevel Quiet -WarningAction SilentlyContinue) } }
    ```
 
-   - **Deve uscire:** da Copilot le risposte 1-4 e la tabella finale, con `VALORE_SUL_PC` al posto
-     dei valori veri. Dal blocco sei righe: `DBeaver: ...`, `VS Code: ...`, `ODBC: ...`,
-     `pgpass: ...`, poi cluster e workgroup: un numero oppure `nessun accesso` (il tuo accesso
-     AWS non li può vedere: va bene, è una risposta). Prima del blocco fai `aws sso login` (0.4),
-     così `nessun accesso` non vuol dire solo accesso scaduto. Il blocco non stampa i messaggi
-     di errore di AWS, che contengono l'account.
-   - **Mandami:** le foto della risposta di Copilot e del blocco. Se nella risposta di Copilot
-     vedi un valore vero (bucket, host, nome di una tabella), coprilo prima della foto.
+   - **Deve uscire:** una riga `collegamento: provider ... · driver ... · accesso ... · password
+     salvata ... · tipo ...`, poi le righe `properties: ...` (nomi, e i valori solo di plugin,
+     regione, porta, ssl), forse `handlers: ...`, e `porta ... · host di DBeaver raggiungibile
+     dal PC: True`. Se non esce niente: DBeaver tiene i collegamenti altrove; foto a Claude.
+   - **Mandami:** la foto del blocco. Poi, in DBeaver, tasto destro sul collegamento →
+     *Modifica connessione* → la scheda **Principale** con il riquadro *Autenticazione* (che tipo
+     di accesso è scelto) e la scheda **Proprietà del driver**: copri con il dito host, database,
+     utente e tutti gli URL o indirizzi prima della foto.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 
