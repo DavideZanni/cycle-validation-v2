@@ -895,6 +895,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `eval rigioca` | una variante che cambia solo `agent.final_rules` sulle prove del riferimento; per ogni falso OK la **forma** della riga citata (lettere → x, cifre → 9); riepilogo in `runs/rigioca-<variante>-<insieme>` | no |
 | `eval banco` | sulle 14 stampe vere mette un errore alla volta (numero, limite, massimo/minimo, azione, DR) e conta quanti ne trova il codice e i falsi allarmi; poi la lettura contro la v1 (`--giri` 5) | no |
 | `eval riepilogo` | riscrive `riepilogo.md`; con `--attesi` ricalcola le prove con gli errori noti di adesso | no |
+| `eval tempi` | dove va il tempo delle prove di `--cartella`, dai loro `report.json`: per prova mediana, 9 cicli su 10, massimo e totale; peso di lettura, estrazione e controlli; sessioni per ciclo e quante lavorano insieme; quota di attesa del modello; quanto pesa l'operazione più lenta. Poi una riga per ciclo, dal più lento. Solo numeri, impronte e numeri di operazione | no |
 | `eval chiamata-diretta` | una domanda finta a Bedrock: dice se modello, regione e accesso funzionano | < 1 cent |
 | `eval fotografia` | copia la conoscenza da S3 in una cartella datata | no |
 

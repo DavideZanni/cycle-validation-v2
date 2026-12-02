@@ -110,7 +110,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG102 | Dettagli e valori | come MG101, anche per un valore che il manuale non scrive; un valore diverso resta ERRATO | stessi errori, 0 falsi, WARNING per ciclo 3,7 → 2,2 (piccolo) |
 | MG103 | Limite contro la riga citata | regola finale `limite_contro_citazione`; «sino (a)» è un massimo | 0 falsi errori; solo italiano: falsi OK 11,0 → 9,7 |
 | MG104 | Pulizia del codice | tolti SDK, esperimenti finiti, conoscenza remota, impostazioni delle prove (ora codice fisso); comandi in `cli/` | stesse richieste al modello, tutti i test verdi |
-| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 2 prove a testa, in ordine inverso: stessi 28 errori, 0 falsi, 0 errori tecnici su 216, stesso costo; tempo 17 → 13 s a ciclo (−24%) |
+| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 2 prove a testa, in ordine inverso: stessi 28 errori, 0 falsi, 0 errori tecnici su 216, stesso costo; tempo 17 → 13 s a ciclo (−24%). Dove va il tempo, prova per prova: `eval tempi` |
 
 ## Scartate
 

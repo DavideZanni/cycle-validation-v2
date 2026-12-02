@@ -92,9 +92,9 @@ Fatto oggi: **velocità (MG105).** Il 99% del tempo di un ciclo è nelle session
 testa in ordine inverso: stessi 28 errori, 0 falsi, 0 errori tecnici, stesso costo, **17 → 13 s
 a ciclo (−24%)**. Ora è la base; la variante di prova non serve più.
 
-1. **Aggiornare** (2.1).
-   - **Deve uscire:** `tolto: eval\varianti\concorrenza_12.yaml` (la prova è finita: ora è la
-     base), poi `... passed` e nessun `failed`.
+1. **Aggiornare** (2.1): porta anche il comando `eval tempi` (punti 3 e 4).
+   - **Deve uscire:** `tolto: eval\varianti\concorrenza_12.yaml` se non l'hai già visto (la prova
+     è finita: ora è la base), poi `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
 2. **Impostazioni del PC** (0 $). `data/settings.yaml` vale in locale e, copiato da `qa`, in QA:
    una chiave scritta lì vince sul codice. Il blocco ne fa una copia
@@ -106,14 +106,55 @@ a ciclo (−24%)**. Ora è la base; la variante di prova non serve più.
    $f = "data/settings.yaml"; Copy-Item $f "$f.prima-di-MG105" -Force; $via = '^\s*(concurrency|skip_missing_task|use_bedrock)\s*:'
    $righe = Get-Content $f -Encoding utf8; $righe | Where-Object { $_ -match $via } | ForEach-Object { "tolta: " + $_.Trim() }
    $righe | Where-Object { $_ -notmatch $via } | Set-Content $f -Encoding utf8
-   uv run python -c "from cycle_validation.config import load_settings; s = load_settings('data/settings.yaml'); print('sessioni insieme:', s.agent.concurrency)"
+   uv run python -c "from pathlib import Path; from cycle_validation.config import load_settings; print('sessioni insieme:', load_settings(Path('data/settings.yaml')).agent.concurrency)"
    ```
 
    - **Deve uscire:** da 0 a 3 righe `tolta: ...`, poi `sessioni insieme: 12` **senza**
      l'avviso «Impostazioni tolte». Se esce un errore: foto a Claude (la copia è
      `data\settings.yaml.prima-di-MG105`).
-   - **Mandami:** la foto.
-3. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
+   - ✅ 2-12: tolte `use_bedrock`, `concurrency: 6` e `skip_missing_task`. Il controllo finale
+     dava `AttributeError: 'str' object has no attribute 'is_file'` (errore del blocco, ora
+     corretto): **lancia solo l'ultima riga** (`uv run python -c ...`). Non rilanciare le prime
+     tre: la copia `.prima-di-MG105` verrebbe sovrascritta con il file già pulito.
+   - **Mandami:** la foto della riga `sessioni insieme: 12`.
+3. **Dove va il tempo nelle 4 prove di stamattina** (0 $, pochi secondi). Legge i `report.json`
+   di `runs\prove-velocita` e scrive solo numeri, impronte e numeri di operazione.
+
+   ```powershell
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   uv run cycle-validation eval tempi --cartella runs/prove-velocita
+   ```
+
+   - **Deve uscire:** per ogni prova tre righe:
+     `02-12 10:15 baseline: 14 cicli · mediana ... s · 9 su 10 entro ... s · massimo ... s
+     (aaaa1111) · totale ... s`, poi `fasi: lettura ...% · estrazione ...% · controlli ...% · per
+     ciclo (mediana) N sessioni, X insieme · attesa del modello ...%` e `coda: l'operazione più
+     lenta occupa in media il ...% dei controlli`. Poi `Per ciclo, dal più lento` e una riga per
+     ciclo: `aaaa1111  baseline 34,0 s · concorrenza_12 33,0 s | più lenta: 040 (29,5 s, 2
+     sessioni, 7 turni)`.
+   - **Mandami:** la foto di tutto (sono solo numeri).
+4. **Nuova prova della base con 12 sessioni** (circa 0,36 $, 8-10 minuti). Due ripetizioni
+   della base di adesso, letta da `data/settings.yaml` pulito (non più dalla variante), sugli
+   stessi cicli e nella stessa cartella delle prove di stamattina. Si chiama `base_12`, così il
+   riepilogo la confronta con la `baseline` a 6 sessioni. Alla fine rifà i tempi del punto 3.
+
+   ```powershell
+   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+   $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+   $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+   $dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
+   $n = uv run python -c "from pathlib import Path; from cycle_validation.config import load_settings; print(load_settings(Path('data/settings.yaml')).agent.concurrency)"
+   if ("$n".Trim() -ne "12") { "FERMO: sessioni insieme $n, non 12: rifai il punto 2" } else { 1..2 | ForEach-Object { uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/baseline.yaml --nome base_12 --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita }; uv run cycle-validation eval tempi --cartella runs/prove-velocita }
+   ```
+
+   - **Deve uscire:** per ognuna delle due prove una riga per ciclo e `Prova «base_12»: ... ·
+     costo ... $`, poi le righe dei tempi come al punto 3, con anche `base_12`. Atteso: mediana
+     e totale di `base_12` vicini a `concorrenza_12` (circa 13 s a ciclo). Con `FERMO`: niente è
+     partito. Con `ATTENZIONE: prova non valida` o tante righe `ERRORE_TECNICO`: fermati e foto
+     a Claude.
+   - **Mandami:** la foto delle due righe `Prova «base_12»` e la foto dei tempi; poi apri
+     `runs\prove-velocita\riepilogo.md` e la foto della tabella in alto.
+5. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
    corso, nel terminale (0 $):
 
    ```powershell
@@ -122,7 +163,7 @@ a ciclo (−24%)**. Ora è la base; la variante di prova non serve più.
 
    - **Deve uscire:** `file EJ200 rimasti: 0`.
    - **Mandami:** la foto della riga.
-4. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
+6. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
    «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
    circa 13 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
    un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
@@ -130,7 +171,7 @@ a ciclo (−24%)**. Ora è la base; la variante di prova non serve più.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
      conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
-5. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
+7. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
    `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
 
    ```powershell
@@ -140,11 +181,11 @@ a ciclo (−24%)**. Ora è la base; la variante di prova non serve più.
    - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
      spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
    - **Mandami:** la foto (i valori aziendali sono già coperti).
-6. **Salvare** (2.2, blocco 1 e blocco 2).
+8. **Salvare** (2.2, blocco 1 e blocco 2).
    - **Deve uscire:** tra le righe `M` anche `config/settings.azienda.yaml`; il push senza
      `[ahead ...]`.
    - **Mandami:** la foto della parte finale.
-7. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
+9. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
    frontend QA un MOS e un DR.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)

@@ -1,6 +1,6 @@
 """Comandi delle prove sui cicli (`eval ...`): scegliere i cicli, copie cieche, una prova,
-la campagna, la prova senza modello, il banco, le regole finali rigiocate, il riepilogo, la
-fotografia della conoscenza e la chiamata di prova a Bedrock."""
+la campagna, la prova senza modello, il banco, le regole finali rigiocate, il riepilogo, i
+tempi, la fotografia della conoscenza e la chiamata di prova a Bedrock."""
 
 import asyncio
 import re
@@ -56,6 +56,7 @@ from cycle_validation.evaluation.replay import (
     write_replay,
 )
 from cycle_validation.evaluation.snapshot import snapshot_version, take_snapshot
+from cycle_validation.evaluation.timing import render_cycle_times, render_trial_times, trial_times
 from cycle_validation.evaluation.trials import (
     BASE_NAME,
     SUMMARY_REPORT,
@@ -1011,6 +1012,22 @@ def eval_trials_summary(
             f"{trial.cost_usd:.2f} $"
         )
     typer.echo(f"Riepilogo: {summary}")
+
+
+@eval_app.command("tempi")
+def eval_times(
+    cartella: Annotated[Path, typer.Option(help="Cartella delle prove.")] = Path("runs/prove"),
+) -> None:
+    """Dove va il tempo delle prove della cartella (MG105), dai loro report.json: gratis."""
+    trials = trial_times(cartella)
+    if not trials:
+        raise fail(CycleValidationError(f"Nessuna prova in {cartella}."))
+    for trial in trials:
+        for line in render_trial_times(trial):
+            typer.echo(line)
+    typer.echo("Per ciclo, dal più lento (mediana delle ripetizioni):")
+    for line in render_cycle_times(trials):
+        typer.echo(line)
 
 
 @eval_app.command("fotografia")

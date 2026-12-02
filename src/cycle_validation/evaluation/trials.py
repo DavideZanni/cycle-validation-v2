@@ -830,11 +830,20 @@ def _read_trials(paths: Iterable[Path]) -> Iterator[tuple[Path, Trial]]:
         yield path, trial
 
 
+def trial_folders(root: Path) -> list[tuple[Path, Trial]]:
+    """Le prove valide della cartella con la loro cartella, dalla più vecchia. Una prova in cui
+    il modello non ha risposto (`Trial.unusable`) si salta: non misura niente."""
+    found = [
+        (path.parent, trial)
+        for path, trial in _read_trials(root.glob(f"*/{TRIAL_FILE}"))
+        if not trial.unusable
+    ]
+    return sorted(found, key=lambda item: item[1].started_at)
+
+
 def load_trials(root: Path) -> list[Trial]:
-    """Tutte le prove valide della cartella, dalla più vecchia. Una prova in cui il modello non
-    ha risposto (`Trial.unusable`) si salta: non misura niente."""
-    trials = [t for _, t in _read_trials(root.glob(f"*/{TRIAL_FILE}")) if not t.unusable]
-    return sorted(trials, key=lambda t: t.started_at)
+    """Tutte le prove valide della cartella, dalla più vecchia (`trial_folders`)."""
+    return [trial for _, trial in trial_folders(root)]
 
 
 def rescore_trials(root: Path, known: KnownErrors) -> int:
