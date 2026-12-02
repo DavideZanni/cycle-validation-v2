@@ -1,7 +1,0 @@
-nome: concorrenza_12
-descrizione: "Velocità (MG105): 12 sessioni del modello insieme invece di 6 (agent.concurrency). Niente altro cambia."
-ipotesi: "Il tempo di un ciclo è quasi tutto nelle sessioni del modello; con più sessioni insieme i cicli con tante operazioni finiscono prima"
-atteso: "Stessi errori trovati e 0 falsi errori; costo uguale; tempo per ciclo più basso sui cicli lunghi (si tiene solo con almeno −20%); nessun ERRORE_TECNICO per troppe richieste a Bedrock"
-base: baseline
-agent:
-  concurrency: 12

@@ -900,6 +900,7 @@ MIN_WARNING_SAVING = 1.0
 MAX_CYCLE_MS = 10 * 60 * 1000
 MAX_COST_RATIO = 2.0
 BASE_NAME = "base"
+BASELINE_NAME = "baseline"  # la variante radice: la base quando non ci sono prove «base»
 
 
 class Variant(_Strict):
@@ -1003,6 +1004,9 @@ def build_variants(trials: Sequence[Trial], reference: str = BASE_NAME) -> list[
             )
         )
     base = next((v for v in variants if v.name.casefold() == reference.casefold()), None)
+    if base is None and reference.casefold() == BASE_NAME:
+        # Senza prove «base» vale la variante radice `baseline` (prove con --variante, MG105).
+        base = next((v for v in variants if v.name.casefold() == BASELINE_NAME), None)
     variants.sort(key=lambda v: v.rank_key(), reverse=True)
     for variant in variants:
         variant.decision = _decide(variant, base)

@@ -96,7 +96,7 @@ class AgentSettings(_Strict):
     inline_max_turns: int = Field(default=3, ge=1, le=10)
     extraction_max_turns: int = Field(default=3, ge=1, le=10)
     # Sessioni insieme, nuovi tentativi dopo un guasto e dopo una risposta fuori schema.
-    concurrency: int = Field(default=6, ge=1, le=32)
+    concurrency: int = Field(default=12, ge=1, le=32)  # MG105
     retries: int = Field(default=2, ge=0, le=5)
     retry_backoff_s: float = Field(default=2.0, ge=0)
     invalid_output_retries: int = Field(default=1, ge=0, le=3)

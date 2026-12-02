@@ -52,7 +52,9 @@ def test_the_config_option_replaces_the_starting_settings(folder: Path, tmp_path
     other.write_text("agent:\n  retries: 0\n", encoding="utf-8")
     variant = load_variant(folder / "baseline.yaml", config_override=other)
     assert variant.settings.agent.retries == 0
-    assert variant.settings.agent.concurrency == 6  # predefinito: la config originale non c'è più
+    assert (
+        variant.settings.agent.concurrency == 12
+    )  # predefinito (MG105): la config originale non c'è più
 
 
 @pytest.mark.parametrize(
@@ -83,7 +85,7 @@ def test_an_inheritance_cycle_is_rejected(folder: Path) -> None:
 def test_the_variants_in_the_project_are_valid() -> None:
     folder = ROOT / "eval" / "varianti"
     names = sorted(path.stem for path in folder.glob("*.yaml"))
-    assert names == ["baseline", "concorrenza_12", "solo_italiano"]
+    assert names == ["baseline", "solo_italiano"]
     for name in names:
         variant = load_variant(folder / f"{name}.yaml", project_root=ROOT)
         assert variant.chain[0] == "baseline"

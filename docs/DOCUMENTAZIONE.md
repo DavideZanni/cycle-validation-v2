@@ -543,7 +543,7 @@ anche su più righe.
 (`</rationale>`, `<parameter …>`) si taglia lì, e le citazioni scritte dentro si recuperano (il
 codice le verifica come le altre); un percorso intero di un file diventa il solo nome.
 
-**Esecuzione** (`agent/runner.py`): 6 sessioni insieme per ciclo; un guasto si riprova 2 volte
+**Esecuzione** (`agent/runner.py`): 12 sessioni insieme per ciclo (MG105); un guasto si riprova 2 volte
 (attesa crescente da 2 s), un output storto 1 volta; 90 s per sessione (poi errore tecnico, senza
 riprovare); 480 s per tutte le sessioni di un ciclo (poi si chiude con quello che c'è).
 Ragionamento `low` nei controlli, `high` nella lettura del PDF.
@@ -676,7 +676,7 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 | `agent.aws_region` | vuoto | regione Bedrock (vuoto = dell'ambiente) |
 | `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni |
 | `agent.max_turns` / `inline_max_turns` / `extraction_max_turns` | 10 / 3 / 3 | passi massimi |
-| `agent.concurrency` | 6 | sessioni insieme per ciclo |
+| `agent.concurrency` | 12 | sessioni insieme per ciclo (MG105: con 6 il ciclo durava il 24% in più) |
 | `agent.retries`, `retry_backoff_s`, `invalid_output_retries` | 2, 2.0, 1 | nuovi tentativi |
 | `agent.session_timeout_s` / `extraction_timeout_s` / `validation_timeout_s` | 90 / 300 / 480 | tempi massimi |
 | `agent.read_limit`, `read_window`, `read_before`, `grep_max_context` | 40, 30, 15, 10 | GRASP |
@@ -1105,7 +1105,7 @@ config/profiles/                mos.yaml, dr.yaml, ej200.yaml
 prompts/                        operation_check.md, extract_cycle.md, extract_cycle_ej200.md
 eval/errori-noti.yaml           errori noti dei cicli di prova, per impronta
 eval/campagna.yaml              l'elenco della campagna
-eval/varianti/                  baseline (la base delle prove), solo_italiano (la misura per EJ200), concorrenza_12 (velocità, MG105)
+eval/varianti/                  baseline (la base delle prove) e solo_italiano (la misura per EJ200)
 examples/sintetico/             ciclo e conoscenza inventati, per provare tutto offline
 tests/                          la suite (offline), con un finto per ogni servizio
 tests/fixtures/casi/            cicli inventati con l'esito atteso (MOS, DR, EJ200)

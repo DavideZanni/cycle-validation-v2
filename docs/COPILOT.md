@@ -78,22 +78,42 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 |---|---|---|
 | ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
 | ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; copie cieche (MG92) 6 trovate su 7, 1 da guardare, 0 sfuggite |
-| 👉 | 4b · Prove a mano dal frontend: MOS, DR ed EJ200 (sezione 4) | oggi, 1-12 |
+| 👉 | 4b · Base con MG105, prove dal frontend (sezione 4), poi QA | oggi, 2-12 |
 | ⬜ | 4c · EJ200: copie cieche fino a 30 (MG42) | dopo le prove dal frontend |
 | ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
 | ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
 
 ---
 
-**👉 Adesso (1-12), in ordine**
+**👉 Adesso (2-12), in ordine: dalla base nuova alla QA**
 
-Fatti oggi: `prova-ej200` (MG91 vista), classifica dei manuali (MG61), campagna di MG93 (0
-falsi errori), MG103 nella base, pulizia del codice (MG104), revisione del codice, EJ200 dal
-frontend in locale (MG88); Aggiornare e Salvare (push riuscito, 16:06); le due righe EJ200 in
-`launch.json`. Sera: dal frontend 5 validazioni EJ200 e 2 civili, tutte `200 OK`, nessun errore
-nel log.
+Fatto oggi: **velocità (MG105).** Il 99% del tempo di un ciclo è nelle sessioni del modello
+(lettura del PDF 50-120 ms, estrazione 1-3 ms). Con 12 sessioni insieme invece di 6, due prove a
+testa in ordine inverso: stessi 28 errori, 0 falsi, 0 errori tecnici, stesso costo, **17 → 13 s
+a ciclo (−24%)**. Ora è la base; la variante di prova non serve più.
 
-1. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
+1. **Aggiornare** (2.1).
+   - **Deve uscire:** `tolto: eval\varianti\concorrenza_12.yaml` (la prova è finita: ora è la
+     base), poi `... passed` e nessun `failed`.
+   - **Mandami:** la foto dell'ultima riga.
+2. **Impostazioni del PC** (0 $). `data/settings.yaml` vale in locale e, copiato da `qa`, in QA:
+   una chiave scritta lì vince sul codice. Il blocco ne fa una copia
+   (`data\settings.yaml.prima-di-MG105`), toglie la riga `concurrency` (se c'è ancora il 6 vecchio)
+   e le due chiavi vecchie dell'avviso «Impostazioni tolte» (`skip_missing_task`, `use_bedrock`),
+   poi ricarica le impostazioni. Non tocca il modello né le altre righe.
+
+   ```powershell
+   $f = "data/settings.yaml"; Copy-Item $f "$f.prima-di-MG105" -Force; $via = '^\s*(concurrency|skip_missing_task|use_bedrock)\s*:'
+   $righe = Get-Content $f -Encoding utf8; $righe | Where-Object { $_ -match $via } | ForEach-Object { "tolta: " + $_.Trim() }
+   $righe | Where-Object { $_ -notmatch $via } | Set-Content $f -Encoding utf8
+   uv run python -c "from cycle_validation.config import load_settings; s = load_settings('data/settings.yaml'); print('sessioni insieme:', s.agent.concurrency)"
+   ```
+
+   - **Deve uscire:** da 0 a 3 righe `tolta: ...`, poi `sessioni insieme: 12` **senza**
+     l'avviso «Impostazioni tolte». Se esce un errore: foto a Claude (la copia è
+     `data\settings.yaml.prima-di-MG105`).
+   - **Mandami:** la foto.
+3. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
    corso, nel terminale (0 $):
 
    ```powershell
@@ -102,59 +122,30 @@ nel log.
 
    - **Deve uscire:** `file EJ200 rimasti: 0`.
    - **Mandami:** la foto della riga.
-2. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Se vedi un
-   Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
-   limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per esempio su c5ff3cd6
-   030) è MG102: va bene.
+4. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
+   «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
+   circa 13 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
+   un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
+   esempio su c5ff3cd6 030) è MG102: va bene.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
-     conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole. I log del terminale non
-     bastano: dicono solo che la v2 ha risposto.
-
-Con i risultati sistemiamo i cancelli di `V1_CONTRO_V2.md` e si va in QA.
-
-**Velocità (MG105), quando vuoi** (in ordine; circa 0,36 $)
-
-Oggi un ciclo MOS o DR dura 10-14 s, uno EJ200 16-22 s. La conoscenza civile è già scaricata
-all'avvio, quindi durante un ciclo S3 non conta: il tempo va quasi tutto nelle sessioni del
-modello. Ora si ripete la prova con più sessioni insieme (V4-V5).
-
-✅ V0-V1 (2-12): aggiornato; tempi delle fasi su 10 cicli MOS: lettura 50-120 ms, estrazione
-1-3 ms, **controlli 17,7-25 s, cioè il 99% del totale** (18-25 s). Scaricare la conoscenza
-non serve (è già in locale): il tempo è tutto nelle sessioni del modello. I 3 DR davano
-«errore» perché il blocco validava tutto come MOS: non conta per la misura.
-
-✅ V2-V3 (2-12, prima prova): tutte e due 28 su 28, 0 falsi errori, 0 errori tecnici, 0,18 $.
-Tempo: `baseline` 16 s a ciclo (3 min 40 s in tutto), `concorrenza_12` 13 s (2 min 55 s):
-circa −19/−20%, proprio sul limite. Il ciclo più lento non migliora (25 s contro 27 s). Il
-riepilogo dice «da ripetere»: servono 2 prove per variante.
-
-V4. **Ripetere, in ordine inverso** (circa 0,36 $, 6-8 minuti). Stessa cartella (non si
-   archivia), prima `concorrenza_12` e poi `baseline`: se la seconda prova della mattina è
-   sempre più veloce per il carico di Bedrock, così si vede.
+     conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
+5. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
+   `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
 
    ```powershell
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-   $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-   $dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
-   if (-not (Test-Path runs/prove-velocita/riepilogo.md)) { "FERMO: manca runs\prove-velocita con la prima prova (V2). Niente lanciato." } else {
-   uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/concorrenza_12.yaml --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita
-   uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/baseline.yaml --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita }
+   uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
    ```
 
-   - **Deve uscire:** come V2: `Prova «concorrenza_12»: visti 28 su 28 ...` e poi `Prova
-     «baseline»: visti 28 su 28 ...`, falsi errori 0.
-   - **Mandami:** la foto delle due righe finali.
-
-V5. **Il riepilogo** (0 $): apri di nuovo `runs\prove-velocita\riepilogo.md`.
-   - **Deve uscire:** nella «Classifica delle varianti» 2 prove per variante, il **tempo per
-     ciclo** e la **decisione** (non più «da ripetere»); nella tabella «Le prove» 4 righe.
-   - **Mandami:** la foto delle due tabelle.
-
-Si tiene `concorrenza_12` solo se il riepilogo la sceglie (stessi errori, 0 falsi errori,
-tempo almeno −20% sulle 2 prove). Se resta sotto il −20%, si scarta: un guadagno di 2-3 s non
-vale il rischio di 72 richieste insieme a Bedrock nel servizio (6 validazioni × 12 sessioni).
+   - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
+     spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
+   - **Mandami:** la foto (i valori aziendali sono già coperti).
+6. **Salvare** (2.2, blocco 1 e blocco 2).
+   - **Deve uscire:** tra le righe `M` anche `config/settings.azienda.yaml`; il push senza
+     `[ahead ...]`.
+   - **Mandami:** la foto della parte finale.
+7. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
+   frontend QA un MOS e un DR.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)
 

@@ -156,6 +156,21 @@ def test_the_rule_picks_the_best_variant(tmp_path: Path) -> None:
     assert "## Scelta migliore" in summary and "**«lingue»**" in summary
 
 
+def test_without_base_trials_the_baseline_variant_is_the_reference(tmp_path: Path) -> None:
+    from cycle_validation.evaluation.trials import build_variants
+
+    trials = [
+        _trial(tmp_path, "baseline", 1, ["005"]),
+        _trial(tmp_path, "baseline", 2, ["005"]),
+        _trial(tmp_path, "altra", 3, ["005"]),
+        _trial(tmp_path, "altra", 4, ["005"]),
+    ]
+    variants = {v.name: v for v in build_variants(trials)}
+    # prima diceva «valida (manca la base)» per tutte e due (riepilogo di MG105, 2-12)
+    assert variants["baseline"].decision == "riferimento"
+    assert variants["altra"].decision.startswith("non si tiene: pari alla base")
+
+
 def test_a_variant_that_loses_a_stable_error_is_not_kept(tmp_path: Path) -> None:
     from cycle_validation.evaluation.trials import build_variants
 
