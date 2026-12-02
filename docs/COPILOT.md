@@ -96,10 +96,10 @@ runs/prove-velocita`. ✅ Impostazioni del PC pulite.
 Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
 frontend e la QA.
 
-1. **Aggiornare** (2.1), di nuovo: il primo giro (2-12) ha tolto `api\` e portato
-   `app_backend.py`, ma un test guardava il Dockerfile aziendale di `qa` (corretto).
+1. **Aggiornare** (2.1) prima di rilanciare il punto 3: porta il messaggio d'errore nuovo di
+   `macchine` (la causa precisa). ✅ 2-12: il giro precedente ha dato solo `passed`.
    - **Deve uscire:** `... passed` e nessun `failed`.
-   - **Mandami:** la foto dell'ultima riga.
+   - **Mandami:** niente, se è così.
 2. ✅ 2-12: «CV v2» parte da `app_backend:app` (il `launch.json` era già cambiato) e `health`
    risponde `ok 200`.
 3. **Macchine attive (MG60): la v2 legge Redshift dal PC** (0 $, pochi secondi). In QA e
@@ -118,12 +118,20 @@ frontend e la QA.
    if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta --out data/macchine_attive.json }
    ```
 
+   - ✅ 2-12 sera: l'host di DBeaver con il secret della v1 dà `Registro macchine non
+     raggiungibile (InterfaceError)`, senza la causa. Ora il messaggio la dice (mai host né
+     utente): rilancia lo stesso blocco dopo l'Aggiornare.
    - **Deve uscire:** `Dalla v1: ...`, `Host dato: diverso da quello del secret; porta ...`, poi
-     `Macchine attive: N (Redshift connessione diretta con l'host dato). Scritte in
-     data\macchine_attive.json.` con N più di 400. Se esce `Redshift non letto: ...` o
-     `Registro macchine non raggiungibile (...)`: l'utente del secret non entra da quell'host;
-     foto a Claude (si pensa a un'altra strada). Con `ExpiredToken` o `non letto:
-     AccessDenied...`: `aws sso login` e rilancia.
+     `Macchine attive: N (...)` con N più di 400. Se invece esce `Registro macchine non
+     raggiungibile (InterfaceError, ...)`, conta la parte dopo la virgola:
+     - `il server rifiuta l'accesso: utente o password (codice 28000)`: la rete arriva, ma
+       l'utente del secret su quel Redshift non entra (password cambiata, o utente che lì non
+       c'è). Si prova con l'utente di DBeaver (Claude scrive il passo).
+     - `communication error: SSLCertVerificationError` (o un altro nome con `SSL`): la rete
+       arriva, il certificato no.
+     - `communication error: ConnectionRefusedError`, `TimeoutError`, `gaierror` o
+       `connection time out`: la rete non arriva come per DBeaver.
+     Con `ExpiredToken` o `non letto: AccessDenied...`: `aws sso login` e rilancia.
    - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
 
 4. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in

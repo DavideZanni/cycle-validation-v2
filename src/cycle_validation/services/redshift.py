@@ -42,8 +42,33 @@ def fetch_active_machines(connect: Callable[[], Any], query: str = DEFAULT_QUERY
             connection.close()
     except Exception as exc:
         raise SourceUnavailableError(
-            f"Registro macchine non raggiungibile ({type(exc).__name__})."
+            f"Registro macchine non raggiungibile ({connection_failure(exc)})."
         ) from exc
+
+
+# Codici SQLSTATE che dicono «il server ha risposto ma non fa entrare».
+_REFUSED = {"28000": "utente o password", "28P01": "password"}
+
+
+def connection_failure(exc: BaseException) -> str:
+    """La causa di un errore di connessione, senza host, utente né testo del server: dal PC
+    serve sapere se la rete non arriva, se il certificato non va o se il server rifiuta
+    l'accesso (MG60). `redshift_connector` mette nel primo argomento il messaggio del server
+    (un dizionario con il codice in `C`) o una frase fissa, nel secondo l'errore di rete."""
+    name = type(exc).__name__
+    args = getattr(exc, "args", ())
+    first = args[0] if args else None
+    if isinstance(first, dict):
+        code = str(first.get("C") or "?")
+        if code in _REFUSED:
+            return f"{name}, il server rifiuta l'accesso: {_REFUSED[code]} (codice {code})"
+        return f"{name}, il server risponde con il codice {code}"
+    cause = next((a for a in args[1:] if isinstance(a, BaseException)), None) or exc.__cause__
+    if first in ("communication error", "connection time out") and cause is not None:
+        return f"{name}, {first}: {type(cause).__name__}"
+    if first in ("Server refuses SSL", "connection time out"):
+        return f"{name}, {first}"
+    return name
 
 
 def redshift_machine_registry(

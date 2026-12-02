@@ -4,7 +4,11 @@ from typing import Any
 import pytest
 
 from cycle_validation.errors import SourceUnavailableError
-from cycle_validation.services.redshift import fetch_active_machines, redshift_machine_registry
+from cycle_validation.services.redshift import (
+    connection_failure,
+    fetch_active_machines,
+    redshift_machine_registry,
+)
 
 QUERY = "SELECT work_center_cd FROM work_centers WHERE work_center_usage_cd = 'TO'"
 
@@ -78,3 +82,42 @@ def test_the_active_list_is_refreshed_after_its_time_to_live() -> None:
     assert not registry.is_active("TM-2002")  # ancora in cache
     now["t"] = 61.0
     assert registry.is_active("TM-2002")
+
+
+class InterfaceError(Exception):
+    """Come quella di redshift_connector: il primo argomento è il messaggio del server o una
+    frase fissa, il secondo l'errore di rete."""
+
+
+SERVER = {"S": "FATAL", "C": "28000", "M": 'password authentication failed for user "utente-x"'}
+
+
+@pytest.mark.parametrize(
+    ("exc", "expected"),
+    [
+        (InterfaceError(SERVER), "il server rifiuta l'accesso: utente o password (codice 28000)"),
+        (InterfaceError({"C": "3D000"}), "il server risponde con il codice 3D000"),
+        (
+            InterfaceError("communication error", ConnectionResetError("host-x")),
+            "communication error: ConnectionResetError",
+        ),
+        (InterfaceError("Server refuses SSL"), "Server refuses SSL"),
+    ],
+)
+def test_the_connection_failure_says_why_without_host_or_user(
+    exc: Exception, expected: str
+) -> None:
+    def connect() -> Any:
+        raise exc
+
+    with pytest.raises(SourceUnavailableError) as raised:
+        fetch_active_machines(connect, QUERY)
+    message = str(raised.value)
+    assert f"(InterfaceError, {expected})." in message
+    assert "utente-x" not in message and "host-x" not in message
+
+
+def test_an_unknown_failure_shows_only_its_type() -> None:
+    assert connection_failure(InterfaceError("Unable to determine ip for host host-x")) == (
+        "InterfaceError"
+    )
