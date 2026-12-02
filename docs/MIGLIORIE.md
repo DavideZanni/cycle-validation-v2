@@ -16,7 +16,6 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 |---|---|---|:-:|:-:|---|
 | MG99 | Messaggio del fuori tema prudente | quando MG45 rende WARNING un «fuori tema», la cella dice «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare.» `[da guardare]`. Fatta: da vedere dal frontend | 🔶 | 3 | subito |
 | MG88 | EJ200 dal frontend in locale | testi EJ200 su disco solo durante la validazione, niente transcript. 5 validazioni dal frontend riuscite (1-12): resta da vedere che non restino file sul PC (COPILOT 1) | 🔶 | 4 | subito |
-| MG106 | Tornate senza attesa | oggi la seconda ricerca (MG45) e le conferme degli ERRATO partono solo quando è finita tutta la prima tornata: il ciclo dura la somma delle tornate. Con le conferme che partono appena finisce la sessione della propria operazione, i cicli lenti (quelli con errori, 19-29 s) scenderebbero. Prima si misura quanto pesano le tornate (`eval tempi`, COPILOT 1) | ⬜ | 3 | subito |
 | MG60 | Macchine attive su S3 | file notturno con le macchine attive, leggibile dal PC: la colonna TM si controlla anche in locale. Il codice dopo aver visto com'è fatto il file | ⬜ | 4 | subito |
 | MG93 | Civili «solo italiano» | una misura per EJ200 (variante `solo_italiano`): 22 su 45 e 15 su 31 stabili, 0 falsi errori. Restano falsi OK sulle 060 («superiore a 4X» contro «not to exceed 4X») e sulle 010 con tre numeri cambiati nell'italiano (MG57) | 🔶 | 4 | subito |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3, 0 errati, copie cieche 6 su 7. Si chiude con almeno 30 copie cieche (MG92) e le fonti che mancano su S3 | 🔶 | 5 | subito |
@@ -25,6 +24,8 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG70 | Casi aziendali rivisti | cicli veri con esito atteso riga per riga | ⬜ | 2 | in QA |
 | MG63 | Prova ombra in QA | la v2 riceve una copia delle richieste della v1 e si confrontano | ⬜ | 3 | in QA |
 | MG65 | Ciclo dai dati strutturati | il ciclo da una tabella invece che dal PDF | ⬜ | 2 | dopo la produzione |
+| MG106 | Tornate senza attesa | la seconda ricerca (MG45) e le conferme degli ERRATO partono appena finisce la sessione della propria operazione, senza aspettare tutta la prima tornata. Misura (2-12, 2 prove `base_12`): ci sono solo in 1-2 cicli su 14 (4,8-12,3 s); toglierebbe circa 1 s a ciclo in media, fino a 12 s su un ciclo lento | ⬜ | 2 | dopo la produzione |
+| MG107 | Sessioni con ricerca più corte | la prima tornata dura quanto la sua sessione più lenta: 6-18 s (mediana 8,5 s), è quasi tutto il ciclo. Le più lente sono quelle che cercano nel manuale con tanti passi. Prima si misura quale sessione è la più lenta e con quanti passi, poi si prova a darle il testo giusto nel primo messaggio | ⬜ | 2 | dopo la produzione |
 
 ## Più avanti
 
@@ -111,7 +112,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG102 | Dettagli e valori | come MG101, anche per un valore che il manuale non scrive; un valore diverso resta ERRATO | stessi errori, 0 falsi, WARNING per ciclo 3,7 → 2,2 (piccolo) |
 | MG103 | Limite contro la riga citata | regola finale `limite_contro_citazione`; «sino (a)» è un massimo | 0 falsi errori; solo italiano: falsi OK 11,0 → 9,7 |
 | MG104 | Pulizia del codice | tolti SDK, esperimenti finiti, conoscenza remota, impostazioni delle prove (ora codice fisso); comandi in `cli/` | stesse richieste al modello, tutti i test verdi |
-| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 6 prove (2 a 6 sessioni, 4 a 12; 2-12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; tempo 16,7 → 14,0 s a ciclo (−16%; mediana dei cicli −21%). Il ciclo più lento non scende (27-37 s): lì il tempo è nelle tornate di sessioni una dopo l'altra (MG106). Dove va il tempo: `eval tempi` |
+| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 8 prove (2-12; 2 a 6 sessioni, 2 con la variante a 12, 4 della base a 12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici (0 su 432 nella base), stesso costo; tempo 16,7 → 13,7 s a ciclo con la base (−18%). Un ciclo ha 8-10 sessioni: con 12 partono tutte subito. Il ciclo dura quanto la sessione più lenta della prima tornata (MG107); conferme e seconda ricerca solo in 1-2 cicli su 14 (MG106). Dove va il tempo: `eval tempi` |
 
 ## Scartate
 

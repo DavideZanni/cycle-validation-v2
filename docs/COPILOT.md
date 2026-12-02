@@ -87,50 +87,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **👉 Adesso (2-12), in ordine: dalla base nuova alla QA**
 
-Fatto oggi: **velocità (MG105).** Il 99% del tempo di un ciclo è nelle sessioni del modello
-(lettura del PDF 50-120 ms, estrazione 1-3 ms); dentro le sessioni il tempo è tutto attesa del
-modello (il lavoro locale non pesa). 6 prove sugli stessi 14 cicli: 2 a 6 sessioni insieme, 4 a
-12 (2 con la variante, 2 `base_12` con `data/settings.yaml` pulito): sempre 28 errori su 28, 0
-falsi, 0 errori tecnici, stesso costo; **16,7 → 14,0 s a ciclo (−16%; mediana dei cicli −21%)**.
-Con 12 i cicli di mezzo scendono; i più lenti no (5ff17062, f355dc3c, 04ecaabe, 2d724fba: 19-29
-s; massimo 27-37 s). Un ciclo ha 9-10 sessioni: con 12 partono tutte subito, quindi più di 12
-non serve. ✅ Impostazioni del PC pulite (tolte `use_bedrock`, `concurrency: 6`,
-`skip_missing_task`; la prova `base_12` è partita, quindi le sessioni sono 12).
+Fatto oggi: **velocità (MG105)**, con 8 prove sugli stessi 14 cicli (`runs\prove-velocita`;
+`eval tempi` per vedere dove va il tempo). 12 sessioni insieme invece di 6: sempre 28 errori su
+28, 0 falsi, 0 errori tecnici, stesso costo; **16,7 → 13,7 s a ciclo (−18%)**. Il 99% del tempo
+è attesa del modello. Un ciclo ha 8-10 sessioni e con 12 partono tutte subito: il ciclo dura
+quanto la sessione più lenta (6-18 s). Conferme e seconda ricerca solo in 1-2 cicli su 14.
+Le prossime idee (MG106, MG107) danno poco: dopo la produzione. ✅ Impostazioni del PC pulite.
 
-1. **Aggiornare** (2.1): porta la misura delle **tornate**. Il controllo delle operazioni fa
-   fino a tre giri di sessioni, uno dopo l'altro: la prima tornata (manuale e lingue insieme), la
-   seconda ricerca dei «fuori tema» (MG45) e le conferme degli ERRATO. Ora il tempo di ogni
-   tornata si salva nel report (solo numeri) e `eval tempi` lo mostra.
-   - **Deve uscire:** `... passed` e nessun `failed`.
-   - **Mandami:** la foto dell'ultima riga.
-2. **Dove va il tempo nei cicli lenti** (circa 0,36 $, 8-10 minuti). Altre due prove
-   `base_12`, nella stessa cartella: le prime con le tornate misurate. Poi `base_12` ha 4
-   ripetizioni contro le 2 della `baseline`. Alla fine stampa i tempi.
-
-   ```powershell
-   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-   $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-   $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-   $dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
-   $n = uv run python -c "from pathlib import Path; from cycle_validation.config import load_settings; print(load_settings(Path('data/settings.yaml')).agent.concurrency)"
-   if ("$n".Trim() -ne "12") { "FERMO: sessioni insieme $n, non 12: foto a Claude" } else { 1..2 | ForEach-Object { uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/baseline.yaml --nome base_12 --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita }; uv run cycle-validation eval tempi --cartella runs/prove-velocita }
-   ```
-
-   - **Deve uscire:** per ognuna delle due prove `Prova «base_12»: visti 28 su 28 · ... falsi
-     errori 0 ... · costo ... $`. Poi i tempi: per ogni prova tre righe; la terza, per le due
-     prove nuove, è `tornate: prima in 14 cicli, mediana ... s · ricerca in N cicli, mediana ... s
-     · conferme in M cicli, mediana ... s` (per le prove vecchie `tornate: non misurate`). Infine
-     una riga per ciclo che finisce con le tornate dell'ultima prova, per esempio `| prima 9,8 s
-     (9) + conferme 12,1 s (4)` (tra parentesi le sessioni). Con `ATTENZIONE: prova non valida` o
-     tante righe `ERRORE_TECNICO`: fermati e foto a Claude.
-   - **Mandami:** la foto delle due righe `Prova «base_12»`, la foto di tutti i tempi e la
-     tabella in alto di `runs\prove-velocita\riepilogo.md`.
-
-Con le tornate si decide MG106 (`MIGLIORIE.md`): se nei cicli lenti le conferme o la seconda
-ricerca pesano quanto la prima tornata, si fanno partire appena finisce la sessione della propria
-operazione, senza aspettare tutte le altre.
-
-3. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
+1. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
    corso, nel terminale (0 $):
 
    ```powershell
@@ -139,7 +103,7 @@ operazione, senza aspettare tutte le altre.
 
    - **Deve uscire:** `file EJ200 rimasti: 0`.
    - **Mandami:** la foto della riga.
-4. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
+2. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
    «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
    circa 14 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
    un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
@@ -147,7 +111,7 @@ operazione, senza aspettare tutte le altre.
    - **Deve uscire:** quello che dice ogni prova della sezione 4.
    - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
      conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
-5. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
+3. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
    `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
 
    ```powershell
@@ -157,11 +121,11 @@ operazione, senza aspettare tutte le altre.
    - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
      spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
    - **Mandami:** la foto (i valori aziendali sono già coperti).
-6. **Salvare** (2.2, blocco 1 e blocco 2).
+4. **Salvare** (2.2, blocco 1 e blocco 2).
    - **Deve uscire:** tra le righe `M` anche `config/settings.azienda.yaml`; il push senza
      `[ahead ...]`.
    - **Mandami:** la foto della parte finale.
-7. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
+5. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
    frontend QA un MOS e un DR.
 
 **⬜ Passo 5 · Grande ingestion e QA** (per ultima)

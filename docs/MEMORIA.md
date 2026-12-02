@@ -28,7 +28,7 @@ di scrivere OK.
 
 **La base di oggi:** MG102 (verde con «Da guardare a mano: …» quando mancano solo dettagli
 d'officina o un numero che il manuale non scrive), MG99, MG100, MG95, MG103 (limite contro la
-riga citata, «sino (a)» è un massimo), MG105 (12 sessioni del modello insieme: −16% di tempo). Il codice è stato pulito il 1-12 (MG104): via SDK,
+riga citata, «sino (a)» è un massimo), MG105 (12 sessioni del modello insieme: −18% di tempo; il ciclo dura quanto la sessione più lenta, `eval tempi`). Il codice è stato pulito il 1-12 (MG104): via SDK,
 esperimenti finiti e impostazioni delle prove (ora codice fisso; le chiavi vecchie si ignorano
 con un avviso nel log); comandi in `src/cycle_validation/cli/`; un blocco Aggiornare vecchio dà
 `FERMO`.
