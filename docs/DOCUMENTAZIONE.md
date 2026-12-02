@@ -654,7 +654,7 @@ Da **Redshift**, come la v1 (tabella della v1, prima colonna la targa, filtro
 
 | `MACHINES_SOURCE` | Come | Dove |
 |---|---|---|
-| `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY`, 20 s per collegarsi | **servizio** |
+| `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY`, 20 s per collegarsi; con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) l'host al posto di quello del secret, con le stesse credenziali | **servizio**; sul PC con l'host di DBeaver (MG60) |
 | `data_api` | Redshift Data API | alternativa |
 | `file` | `MACHINES_FILE`: lista di targhe o `{"active": [...]}` | prove |
 | `nessuna` | ogni targa N/A `CONTROLLO_SPENTO` | **PC** (Redshift non si raggiunge) |
@@ -820,6 +820,7 @@ scritto da `qa`.
 | `MACHINES_QUERY` | **sì** | prima colonna = targa |
 | `REDSHIFT_DATABASE` | con `diretta`, `data_api` | il database |
 | `REDSHIFT_SECRET_NAME` / `SECRET_NAME` | no | il secret di Redshift (come la v1) |
+| `REDSHIFT_HOST`, `REDSHIFT_PORT` | no | con `diretta`: host e porta al posto di quelli del secret (sul PC quelli di DBeaver, che si raggiungono) |
 | `REDSHIFT_WORKGROUP`, `REDSHIFT_CLUSTER_ID`, `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | con `data_api` | dove e come |
 | `MACHINES_FILE`, `MACHINES_TTL_S` | con `file` / no | file delle macchine; rilettura (900 s) |
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` (EJ200 vuoto = `EJ200_CATALOG_KEY`) |
@@ -906,7 +907,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 
 | Comando | Cosa fa |
 |---|---|
-| `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero) |
+| `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta`: un altro host con le credenziali del secret (sul PC quello di DBeaver), mai stampato |
 | `qa` | prepara la pubblicazione in QA (sezione 16); `--torna-alla-v1` la annulla |
 | `ej200-manuali <pdf o cartelle>…` | i manuali citati dalle stampe EJ200, cercati su S3 per nome (vedi sotto) |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (vedi sotto) |

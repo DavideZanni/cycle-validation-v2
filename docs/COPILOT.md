@@ -99,37 +99,29 @@ frontend e la QA.
 1. **Aggiornare** (2.1): porta questo `COPILOT.md`.
    - **Deve uscire:** `... passed` e nessun `failed`.
    - **Mandami:** la foto dell'ultima riga.
-2. **Macchine attive (MG60): come si collega DBeaver** (0 $, pochi secondi). Si tiene Redshift,
-   come la v1 (niente file). In QA e produzione non cambia niente: il servizio legge Redshift
-   con il secret della v1 (`MACHINES_SOURCE=diretta`); questo serve solo alle prove sul PC.
-   - ✅ 2-12: **da DBeaver il PC raggiunge Redshift** (una connessione con login SSO dal
-     browser): la query delle macchine attive dà più di 400 targhe in 0,1 s. Un altro progetto
-     legge Redshift con `redshift_connector` e host, porta, database, utente e password da
-     variabili d'ambiente riempite dal secret della pipeline: è lo stesso modo del servizio.
-   - Dalla v2 sul PC invece non va (Data API: `AccessDenied`; diretta col secret:
-     `OperationalError`). Ora si guarda **come si collega DBeaver**, per fare lo stesso dal
-     Python solo in locale. Il blocco legge la configurazione di DBeaver e stampa solo il tipo di
-     accesso, i nomi delle impostazioni (i valori solo per quelle innocue: plugin, regione,
-     porta, ssl) e se l'host di DBeaver risponde. Mai host, database, utenti o password.
+2. **Macchine attive (MG60): la v2 legge Redshift dal PC** (0 $, pochi secondi). In QA e
+   produzione non cambia niente: il servizio legge Redshift con il secret della v1
+   (`MACHINES_SOURCE=diretta`); questo serve solo alle prove sul PC.
+   - ✅ 2-12: DBeaver entra con **utente e password** (accesso `native`, driver Redshift) e il suo
+     host **risponde dal PC** sulla 5439; la query delle macchine attive dà più di 400 targhe.
+     L'host del secret della v1 invece dal PC non si raggiunge (`OperationalError`).
+   - Ora si prova la v2 con **l'host di DBeaver e utente e password del secret della v1**. Il
+     blocco legge host e porta dalla configurazione di DBeaver (non li stampa) e lancia
+     `macchine`, che scrive solo il confronto con il secret e il numero di macchine. Prima fai
+     `aws sso login` (0.4): il secret si legge da AWS.
 
    ```powershell
-   $sicuri = '^(plugin_name|credentials_provider|idc_region|region|listen_port|ssl|sslmode|iam|idp_response_timeout|auth-model|authModel)$'
-   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $c = $p.Value; $k = $c.configuration; if ("$($c.provider) $($c.driver) $($k.url)" -notmatch "(?i)redshift") { continue }
-   "collegamento: provider " + $c.provider + " · driver " + $c.driver + " · accesso " + $k.'auth-model' + " · password salvata " + $c.'save-password' + " · tipo " + $k.type
-   foreach ($g in "properties", "provider-properties", "auth-properties") { if ($k.$g) { "  " + $g + ": " + (($k.$g.PSObject.Properties | ForEach-Object { if ($_.Name -match $sicuri) { $_.Name + "=" + $_.Value } else { $_.Name } }) -join ", ") } }
-   if ($k.handlers) { "  handlers: " + (($k.handlers.PSObject.Properties | ForEach-Object { $_.Name + "=" + $_.Value.enabled }) -join ", ") }
-   $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { [int]$k.port } else { 5439 }
-   "  porta " + $porta + " · host di DBeaver raggiungibile dal PC: " + (Test-NetConnection $h -Port $porta -InformationLevel Quiet -WarningAction SilentlyContinue) } }
+   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" } } } }
+   if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta --out data/macchine_attive.json }
    ```
 
-   - **Deve uscire:** una riga `collegamento: provider ... · driver ... · accesso ... · password
-     salvata ... · tipo ...`, poi le righe `properties: ...` (nomi, e i valori solo di plugin,
-     regione, porta, ssl), forse `handlers: ...`, e `porta ... · host di DBeaver raggiungibile
-     dal PC: True`. Se non esce niente: DBeaver tiene i collegamenti altrove; foto a Claude.
-   - **Mandami:** la foto del blocco. Poi, in DBeaver, tasto destro sul collegamento →
-     *Modifica connessione* → la scheda **Principale** con il riquadro *Autenticazione* (che tipo
-     di accesso è scelto) e la scheda **Proprietà del driver**. Prima di ogni foto copri host,
-     database, utente, schema, tabella, codici di macchina e tutti gli URL o indirizzi.
+   - **Deve uscire:** `Dalla v1: ...`, `Host dato: diverso da quello del secret; porta ...`, poi
+     `Macchine attive: N (Redshift connessione diretta con l'host dato). Scritte in
+     data\macchine_attive.json.` con N più di 400. Se esce `Redshift non letto: ...` o
+     `Registro macchine non raggiungibile (...)`: l'utente del secret non entra da quell'host;
+     foto a Claude (si pensa a un'altra strada). Con `ExpiredToken` o `non letto:
+     AccessDenied...`: `aws sso login` e rilancia.
+   - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
 
 3. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
    corso, nel terminale (0 $):

@@ -309,6 +309,41 @@ def test_direct_reads_the_secret_and_connects_like_the_v1(tmp_path: Path) -> Non
         )
 
 
+def test_direct_on_the_pc_uses_the_given_host_with_the_secret_credentials(tmp_path: Path) -> None:
+    """MG60: sul PC l'host del secret non si raggiunge; REDSHIFT_HOST e REDSHIFT_PORT (quelli di
+    DBeaver) prendono il suo posto, utente e password restano quelli del secret."""
+    environ = {
+        "MACHINES_SOURCE": "diretta",
+        "REDSHIFT_DATABASE": "dwh",
+        "SECRET_NAME": "rs",
+        "REDSHIFT_HOST": "pc.example",
+        "REDSHIFT_PORT": "5440",
+    }
+    production = ProductionConfig(
+        settings_file=SETTINGS,
+        knowledge_workdir=tmp_path / "k",
+        direct=load_production_config(environ).direct,
+    )
+    driver = Driver([("TM-1001",)])
+    services = assemble_services(
+        _app_config(ej200_enabled=False),
+        production,
+        store=_published(),
+        session_factory=_session,
+        secrets=Secrets(),
+        redshift_driver=driver,
+    )
+    assert services.runner._deps_for("mos").machines.is_active("TM-1001")
+    assert {k: driver.calls[0][k] for k in ("host", "port", "user", "password")} == {
+        "host": "pc.example",
+        "port": 5440,
+        "user": "u",
+        "password": "p",
+    }
+    with pytest.raises(ConfigError, match="REDSHIFT_PORT"):
+        load_production_config({**environ, "REDSHIFT_PORT": "cinque"})
+
+
 def test_direct_failure_is_a_source_problem(tmp_path: Path) -> None:
     class Down(Driver):
         def connect(self, **kwargs: Any) -> Any:

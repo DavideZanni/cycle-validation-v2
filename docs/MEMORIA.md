@@ -126,9 +126,12 @@ Le regole sono in `CLAUDE.md`. In più:
   dal secret `SECRET_NAME`, il database scritto nel codice della v1. **Dal PC la v2 non lo
   raggiunge** (Data API: `AccessDeniedException`; diretta col secret: `OperationalError`): in
   locale `MACHINES_SOURCE=nessuna`, in servizio `diretta` come la v1. Però **DBeaver sul PC sì**
-  (2-12: login SSO dal browser, la query delle macchine attive dà più di 400 targhe in 0,1 s):
-  si prova a collegare la v2 in locale nello stesso modo (MG60). Un altro progetto aziendale
-  legge Redshift come la v2 in servizio (`redshift_connector`, credenziali dal secret).
+  (2-12: accesso «native», utente e password; l'host di DBeaver risponde dal PC sulla 5439; la
+  query delle macchine attive dà più di 400 targhe in 0,1 s). Idea (MG60): sul PC la v2 usa
+  l'host di DBeaver (`REDSHIFT_HOST`, `macchine --host`) con le credenziali del secret della v1.
+  Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
+  credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
+  di altri progetti non si usano mai.
 - **Ingestion** (progetto knowledge-index, sul PC; non in questo repository): si lancia da
   SageMaker (non ancora su ECS). Il tipo del documento lo decide la cartella (RDR, RN, EF; EF
   nell'ingestion si chiama RI); il codice lo legge dal contenuto. Nessun tetto nel codice: il

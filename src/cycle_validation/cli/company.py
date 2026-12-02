@@ -47,15 +47,23 @@ def _redshift_connector() -> Any:
     return redshift_connector
 
 
-def _direct_fetch(values: dict[str, Any], database: str | None, query: str) -> list[str]:
-    """Come la v1 (`RedshiftConnector`): host, porta, utente e password dal secret."""
+def _direct_fetch(
+    values: dict[str, Any],
+    database: str | None,
+    query: str,
+    host: str | None = None,
+    port: int | None = None,
+) -> list[str]:
+    """Come la v1 (`RedshiftConnector`): host, porta, utente e password dal secret; `host` e
+    `port`, se dati, al posto di quelli del secret (sul PC quelli di DBeaver, MG60)."""
     from cycle_validation.services.redshift import fetch_active_machines, secret_connection
 
     if not database:
         raise CycleValidationError("Manca il nome del database: indicalo con --database.")
-    return fetch_active_machines(
-        secret_connection(lambda: values, _redshift_connector(), database), query
+    connect = secret_connection(
+        lambda: values, _redshift_connector(), database, host=host, port=port
     )
+    return fetch_active_machines(connect, query)
 
 
 _COMPANY_ENV = ("CV_ENV_SECRET", "REDSHIFT_DATABASE", "MACHINES_QUERY")
@@ -197,6 +205,17 @@ def export_machines(
             "della Data API."
         ),
     ] = False,
+    indirizzo: Annotated[
+        str | None,
+        typer.Option(
+            "--host",
+            help="Host di Redshift al posto di quello del secret, con le credenziali del secret "
+            "(sul PC quello di DBeaver, MG60). Vuol dire --diretto. Non si stampa mai.",
+        ),
+    ] = None,
+    porta: Annotated[
+        int | None, typer.Option(help="Porta al posto di quella del secret (con --host).")
+    ] = None,
     out: Annotated[Path, typer.Option(help="File da scrivere.")] = Path(
         "data/macchine_attive.json"
     ),
@@ -294,10 +313,19 @@ def export_machines(
             typer.echo(f"Database del cluster non letto: {_aws_error(error)}.")
         else:
             typer.echo("Database del cluster: " + ("trovato." if database else "NON trovato."))
+    if indirizzo:
+        # solo il confronto: host e porta non si stampano mai
+        same_host = indirizzo.strip().lower() == str(values.get("host") or "").strip().lower()
+        same_port = porta is None or str(porta) == str(values.get("port") or 5439)
+        typer.echo(
+            f"Host dato: {'uguale a' if same_host else 'diverso da'} quello del secret; porta "
+            f"{'uguale' if same_port else 'diversa'}."
+        )
     try:
-        if diretto:
-            kind = "connessione diretta"
-            tags = sorted(set(_direct_fetch(values, database, machines_query(tabella))))
+        if diretto or indirizzo:
+            kind = "connessione diretta" + (" con l'host dato" if indirizzo else "")
+            query = machines_query(tabella)
+            tags = sorted(set(_direct_fetch(values, database, query, indirizzo, porta)))
         else:
             region, parameters = data_api_target(values, arn, database)
             client = _aws_client("redshift-data", region or regione)

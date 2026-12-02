@@ -372,3 +372,58 @@ def test_direct_connection_like_the_v1(tmp_path: Path, monkeypatch: pytest.Monke
     assert json.loads(out.read_text(encoding="utf-8")) == ["TM-1", "TM-2"]
     assert (seen["database"], seen["port"]) == ("db", 5439)
     assert "Macchine attive: 2 (Redshift connessione diretta)" in result.output
+
+
+def test_macchine_with_the_dbeaver_host_connects_directly_and_never_prints_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MG60: `--host` (quello di DBeaver, che il PC raggiunge) al posto dell'host del secret,
+    con utente e password del secret. A schermo solo il confronto e il numero."""
+    calls: list[dict[str, Any]] = []
+
+    class Driver:
+        def connect(self, **kwargs: Any) -> Any:
+            calls.append(kwargs)
+
+            class Cursor:
+                def execute(self, sql: str) -> None:
+                    pass
+
+                def fetchall(self) -> list[tuple[str]]:
+                    return [("TM-2",), ("TM-1",)]
+
+                def close(self) -> None:
+                    pass
+
+            class Connection:
+                def cursor(self) -> Cursor:
+                    return Cursor()
+
+                def close(self) -> None:
+                    pass
+
+            return Connection()
+
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: Driver())
+    out = tmp_path / "m.json"
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "macchine",
+            "--v1",
+            str(_v1(tmp_path)),
+            "--host",
+            "pc.example",
+            "--porta",
+            "5440",
+            "--out",
+            str(out),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert (calls[0]["host"], calls[0]["port"], calls[0]["password"]) == ("pc.example", 5440, "p")
+    assert "Host dato: diverso da quello del secret; porta diversa." in result.output
+    assert "Macchine attive: 2 (Redshift connessione diretta con l'host dato)" in result.output
+    assert "pc.example" not in result.output and "c1.x" not in result.output
+    assert json.loads(out.read_text(encoding="utf-8")) == ["TM-1", "TM-2"]

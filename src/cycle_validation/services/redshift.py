@@ -65,19 +65,23 @@ def secret_connection(
     database: str,
     *,
     timeout_s: int = 20,
+    host: str | None = None,
+    port: int | None = None,
 ) -> Callable[[], Any]:
     """Come la v1 (`RedshiftConnector`): a ogni lettura dell'elenco rilegge il secret (una
     password ruotata funziona senza riavvio) e apre una connessione con host, porta, utente e
-    password del secret. `driver` è il modulo `redshift_connector`."""
+    password del secret. `host` e `port`, se dati, prendono il posto di quelli del secret: sul PC
+    l'indirizzo che si raggiunge (quello di DBeaver, MG60). `driver` è il modulo
+    `redshift_connector`."""
 
     def connect() -> Any:
         values = read_secret()
-        host = str(values.get("host") or "").strip()
-        if not host:
+        address = host or str(values.get("host") or "").strip()
+        if not address:
             raise SourceUnavailableError("Nel secret di Redshift manca host.")
         return driver.connect(
-            host=host,
-            port=int(values.get("port") or 5439),
+            host=address,
+            port=port or int(values.get("port") or 5439),
             database=database,
             user=str(values.get("username") or ""),
             password=str(values.get("password") or ""),
