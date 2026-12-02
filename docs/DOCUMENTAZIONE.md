@@ -1105,7 +1105,7 @@ config/profiles/                mos.yaml, dr.yaml, ej200.yaml
 prompts/                        operation_check.md, extract_cycle.md, extract_cycle_ej200.md
 eval/errori-noti.yaml           errori noti dei cicli di prova, per impronta
 eval/campagna.yaml              l'elenco della campagna
-eval/varianti/                  baseline (la base delle prove) e solo_italiano (la misura per EJ200)
+eval/varianti/                  baseline (la base delle prove), solo_italiano (la misura per EJ200), concorrenza_12 (velocità, MG105)
 examples/sintetico/             ciclo e conoscenza inventati, per provare tutto offline
 tests/                          la suite (offline), con un finto per ogni servizio
 tests/fixtures/casi/            cicli inventati con l'esito atteso (MOS, DR, EJ200)

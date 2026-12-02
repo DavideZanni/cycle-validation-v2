@@ -83,7 +83,7 @@ def test_an_inheritance_cycle_is_rejected(folder: Path) -> None:
 def test_the_variants_in_the_project_are_valid() -> None:
     folder = ROOT / "eval" / "varianti"
     names = sorted(path.stem for path in folder.glob("*.yaml"))
-    assert names == ["baseline", "solo_italiano"]
+    assert names == ["baseline", "concorrenza_12", "solo_italiano"]
     for name in names:
         variant = load_variant(folder / f"{name}.yaml", project_root=ROOT)
         assert variant.chain[0] == "baseline"
