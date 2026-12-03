@@ -88,9 +88,9 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 **Piano per il responsabile (4-11 dicembre)**
 
 - **Venerdì 4:** chiudo il codice, con lo stesso standard degli altri servizi aziendali.
-- **Lunedì 7:** porto le due pipeline in QA.
-- **Martedì 8:** verifico in QA, con prove dal frontend su cicli MOS e DR veri.
-- **Mercoledì 9:** confronto i risultati con la v1 e correggo quello che serve.
+- **Lunedì 7:** porto le due pipeline in QA e faccio le prime prove dal frontend.
+- **Martedì 8:** festa.
+- **Mercoledì 9:** verifico in QA su cicli MOS e DR veri, confrontando i risultati con la v1.
 - **Giovedì 10:** margine per verifiche e punti rimasti aperti.
 - **Venerdì 11:** integrazione finale e preparazione al rilascio.
 
