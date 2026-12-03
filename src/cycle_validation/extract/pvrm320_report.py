@@ -109,6 +109,14 @@ _TASK_NOTE = re.compile(
     r"(?![\dA-Za-z-])",
     re.IGNORECASE,
 )
+# MG113: nella riga NOTE la stampa scrive i manuali da seguire con il loro task, una coppia
+# per riga: «<manuale> TASK <codice>», «<manuale> SUBTASK <codice>» (il manuale anche con uno
+# spazio tra lettere e cifre). Il codice si legge come quello della nota in testata.
+_NOTE_PAIR = re.compile(
+    r"(?<![A-Z0-9])(?P<manual>[A-Z]{2,5} ?\d{3,7})\s+(?:SUB)?TASK\s+(?=(?P<rest>.{0,40}))"
+)
+# Richiesta di riparazione nella nota in testata dei DR («S26/00001»): non è un tipo di lavoro.
+_REQUEST = re.compile(r"\bS\d{2}/\d{4,6}\b")
 # Riparazione e nota nella testata di ogni pagina.
 _PAGE_REPAIR_NOTE = re.compile(
     r"^[ \t]*RIPARAZIONE[ \t]*:[ \t]*(?P<repair>\S+)(?:[ \t]+(?P<note>\S.*?))?[ \t]*$",
@@ -127,6 +135,34 @@ def note_task(note: str | None) -> str | None:
     if match["kind"]:
         return f"{match['section']} {match['kind'].upper()} {match['number']}"
     return match["section"]
+
+
+def operation_type(note: str | None) -> str | None:
+    """Il tipo di lavoro scritto nella nota in testata, come la v1 lo mostra in alto: la nota
+    senza i task e senza la richiesta dei DR («BLENDING 72-00-00-200-801» → «BLENDING»).
+    Senza testo: None."""
+    text = _REQUEST.sub(" ", _TASK_NOTE.sub(" ", note or ""))
+    text = " ".join(text.split()).strip(" -,:;/")
+    return text if re.search(r"[A-Za-z]{2}", text) else None
+
+
+def note_row_sources(operations: list[Operation]) -> list[Source]:
+    """MG113: le fonti scritte nella riga NOTE, una per manuale e riparazione, con il task
+    accanto (la prima volta che compare: l'inglese ripete l'italiano)."""
+    found: dict[tuple[str, str], Source] = {}
+    for operation in operations:
+        if not operation.note_row:
+            continue
+        for match in _NOTE_PAIR.finditer(operation.operation_description):
+            manual = "".join(match["manual"].split())
+            key = (normalize_code(operation.repair_code or ""), normalize_code(manual))
+            if key not in found:
+                found[key] = Source(
+                    manual=manual,
+                    task=note_task(match["rest"]),
+                    repair_code=operation.repair_code,
+                )
+    return list(found.values())
 
 
 # segnaposto tra le parti della descrizione (la riga di asterischi tra italiano e inglese)
@@ -531,16 +567,34 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         )
 
     sources: list[Source] = []
+    header_tasks: dict[str, str] = {}
+    # MG113: le coppie manuale-task della riga NOTE (cicli civili), per riparazione
+    pairs = [] if ej200 else note_row_sources(built)
     # una fonte per riparazione: ogni pagina ha in testata la sua riparazione e, nella colonna
-    # NOTE, il task del manuale per quella riparazione
+    # NOTE, il task del manuale per quella riparazione. Con le coppie della riga NOTE le fonti
+    # sono quelle (come la v1), più il manuale del piè di pagina se non c'è già; il task della
+    # testata resta a parte (MG36)
     first: tuple[str | None, str | None] = (head.get("repair_code"), head.get("note"))
     repairs: list[tuple[str | None, str | None]] = list(repair_notes.items()) or [first]
     for repair_code, note in repairs:
         if not note and repair_code == first[0]:
             note = first[1]
+        if (header_task := note_task(note)) is not None:
+            header_tasks[repair_code or ""] = header_task
         manual = repair_oems.get(repair_code or "") or oem
-        if manual and "/" not in manual:
-            sources.append(Source(manual=manual, task=note_task(note), repair_code=repair_code))
+        mine = [
+            pair
+            for pair in pairs
+            if normalize_code(pair.repair_code or "") == normalize_code(repair_code or "")
+        ]
+        sources.extend(mine)
+        if not manual or "/" in manual:
+            continue
+        if not mine:
+            sources.append(Source(manual=manual, task=header_task, repair_code=repair_code))
+        elif normalize_code(manual) not in {normalize_code(pair.manual) for pair in mine}:
+            sources.append(Source(manual=manual, repair_code=repair_code))
+    sources.extend(pair for pair in pairs if pair not in sources)
     text = " ".join(op.operation_description for op in built)
     cited: dict[str, str | None] = {}
     for match in _REFERENCE.finditer(text):
@@ -552,6 +606,8 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         cycle_description=head.get("cycle_description"),
         engine_model=head.get("engine_model"),
         repair_code=head.get("repair_code"),
+        operation_type=operation_type(head.get("note")),
         sources=sources,
         operations=built,
+        header_tasks=header_tasks,
     )

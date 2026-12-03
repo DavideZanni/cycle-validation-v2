@@ -184,9 +184,15 @@ In più:
 - unisce un'operazione su più pagine (banner `CONTINUAZIONE` / `C O N T I N U A`), tenendo la
   descrizione scritta accanto a «CONTINUA ALLA PAGINA SEGUENTE»;
 - «OPERAZIONE EVENTUALE» (anche `* … *`, stampe EJ200): il titolo passa all'operazione dopo;
-- una fonte per ogni riparazione, con la nota della testata e il manuale del piè di pagina; il
-  task si cerca in tutta la nota (`TASK …`, `CIR <sezione>`, `BLENDING <task>`); `SUBTASK` vale
-  come task;
+- le fonti, come la v1 (MG113): nei cicli civili una per ogni coppia `<manuale> TASK <codice>`
+  o `<manuale> SUBTASK <codice>` della riga NOTE (di solito il manuale del motore e l'SPM),
+  più il manuale del piè di pagina se non c'è già; senza coppie, una fonte per riparazione con
+  il manuale del piè di pagina e il task della nota in testata (`TASK …`, `CIR <sezione>`,
+  `BLENDING <task>`);
+- il **task della testata** (`header_tasks`) è solo quello della nota in testata, per la regola
+  «task contro testata» (6.2);
+- il **tipo di operazione** (`operation_type`, la riga in alto nel frontend) è la nota in testata
+  senza task e senza la richiesta dei DR (`S00/00000`): «BLENDING», «APPL. LUBRIFIC. SECCO»;
 - toglie asterischi di cornice e righe di soli segni;
 - un blocco senza numero che non continua nulla è un errore (mai righe perse in silenzio).
 
@@ -272,7 +278,9 @@ In ordine:
 
 1. **Task contro testata** (MOS e DR): il task SP.ORIG. accanto all'operazione è della stessa
    famiglia del task della testata ma diverso: ERRATO `TASK_DIVERSO_DALLA_TESTATA`. Famiglie
-   diverse (altro processo) o testata senza task: non si confronta.
+   diverse (altro processo) o testata senza task: non si confronta. Il task della testata è
+   quello della nota in testata, non quelli della riga NOTE: con quelli, sulle 14 stampe, 4
+   falsi errori.
 2. Nessun task: N/A `CAMPO_ASSENTE`.
 3. **MOS e DR:** ogni task si cerca nei manuali delle fonti con lo stesso repair code (se
    nessuna, in tutte); il capitolo 70 prima nell'SPM. Tutti trovati: CORRETTO. Un codice

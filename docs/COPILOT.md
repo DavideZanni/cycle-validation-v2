@@ -103,29 +103,27 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Le chat della barra a sinistra
+#### Passo 0 · Le fonti come la v1 (MG113)
 
-**Cosa fa:** prova la correzione del 3-12. Le chat c'erano su S3 (125), ma la v2 rispondeva
-all'elenco con una forma diversa da quella della v1 e il frontend vedeva sempre «No
-conversations yet». Ora l'elenco, l'apertura, il salvataggio e la cancellazione delle chat
-civili rispondono come la v1. Nella stessa prova guardi i testi più corti (MG112): il perché
-in una frase, la descrizione dell'operazione fino a circa 150 caratteri. **Costa:** pochi
-centesimi.
+**Cosa fa:** prova la correzione del 3-12. La v2 ora legge le fonti dalla riga NOTE, come la
+v1: il manuale del motore e l'SPM, ognuno con il suo task (prima solo il manuale del piè di
+pagina, a volte con il task sbagliato o senza). In alto compare anche il tipo di operazione.
+Le chat (MG111) e i testi corti (MG112) vanno già bene. **Costa:** circa 0,20 $.
 
 1. **Aggiornare** (2.1), poi riavvia «CV v2» e aspetta `Application startup complete`.
-2. Ricarica `http://localhost:3000` e apri Cycle Validation.
-3. Clicca **una volta** «New conversation», scegli civile e fai l'upload di un ciclo MOS.
-4. Ricarica la pagina.
+2. Dal frontend, in una chat nuova, carica di nuovo il ciclo MOS del lubrificante «con errori».
+3. **Prova del piccolo** (3.2), con nella terza riga `$nome = "mg113"; $insieme = "piccolo"`.
+   Cambiano i documenti dati al modello, quindi si confrontano errori, falsi errori e tempo
+   con la base.
 
-- **Deve uscire:** al punto 2 a sinistra le chat vecchie (anche quelle della v1, al massimo dei
-  30 giorni passati); al punto 3 la chat nuova a sinistra già al primo clic e il risultato, con
-  commenti di una o due righe e le descrizioni lunghe che finiscono con « …»; al punto 4 la chat
-  nuova ancora lì.
-- **Mandami:** la foto della barra a sinistra dopo il punto 4 e una foto dei risultati (dimmi
-  se i testi vanno bene così o li vuoi ancora più corti). Se al primo clic la chat non
-  compare: F12 → **Network** (filtro `cycle_validation`), foto delle colonne Name e Status.
+- **Deve uscire:**
+  - al punto 2, in Sources **due righe** (Manual), ognuna con il suo task; in alto, accanto
+    alla descrizione del ciclo, il tipo di operazione (`APPL. LUBRIFIC. SECCO`);
+  - al punto 3, la riga finale `Prova «mg113»: …` senza `ATTENZIONE`.
+- **Mandami:** la foto di Sources e della riga in alto (punto 2); la foto della riga finale
+  della prova e del riepilogo con «mg113» accanto a «base» (punto 3).
 
-**Poi, la stessa cosa per EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
+**Quando hai tempo: le chat EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
 
 ```text
 Rispondi solo leggendo il codice, senza modificare niente. Per le chat EJ200 (militari) del

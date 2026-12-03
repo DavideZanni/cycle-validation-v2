@@ -119,3 +119,7 @@ class Cycle(_Strict):
     sources: list[Source] = Field(default_factory=list)
     operations: list[Operation] = Field(default_factory=list)
     dr_record: dict[str, Any] | None = None
+    # il task scritto nella nota in testata, per riparazione ("" se la stampa non la dice):
+    # è il «task della testata» di MG36. None quando non si sa (ciclo letto dal modello): la
+    # regola usa allora i task delle fonti (MG113)
+    header_tasks: dict[str, str] | None = None

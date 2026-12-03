@@ -118,15 +118,18 @@ def header_task_mismatch(cycle: Cycle, operation: Operation) -> tuple[str, str] 
     match = _FULL_TASK.match(code)
     if match is None:
         return None
+    if cycle.header_tasks is not None:
+        # la stampa dice qual è la nota in testata: solo quella (MG113: i task della riga NOTE
+        # sono fonti, non la testata; con loro la regola darebbe falsi errori)
+        written = [(repair or None, task) for repair, task in cycle.header_tasks.items()]
+    else:
+        written = [(source.repair_code, source.task) for source in cycle.sources if source.task]
     header = [
-        normalize_code(source.task)
-        for source in cycle.sources
-        if source.task
-        and (
-            operation.repair_code is None
-            or source.repair_code is None
-            or normalize_code(source.repair_code) == normalize_code(operation.repair_code)
-        )
+        normalize_code(task)
+        for repair, task in written
+        if operation.repair_code is None
+        or repair is None
+        or normalize_code(repair) == normalize_code(operation.repair_code)
     ]
     if code in header:
         return None
