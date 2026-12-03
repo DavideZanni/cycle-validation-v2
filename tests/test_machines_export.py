@@ -547,3 +547,36 @@ def test_the_given_database_is_compared_with_the_v1_one_never_printed(
     assert f"Database dato: {said} quello della v1." in result.output
     assert seen["database"] == given
     assert "db_v1" not in result.output and "db_pc" not in result.output
+
+
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        ('"Schema_X"."tabella_y"', "uguale a quella della v1"),
+        ("altro.tabella_y", "stesso nome di quella della v1, ma prima del punto è diversa"),
+        ("altro.altra", "diversa da quella della v1"),
+    ],
+)
+def test_the_given_table_is_compared_with_the_v1_one_never_printed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given: str, said: str
+) -> None:
+    """MG60: sul PC si passa la tabella della query di DBeaver; a schermo solo il confronto."""
+    seen: dict[str, Any] = {}
+
+    class Driver:
+        def connect(self, **kwargs: Any) -> Any:
+            raise OSError("fermo qui")
+
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: Driver())
+    import cycle_validation.services.redshift as redshift
+
+    real = redshift.machines_query
+    monkeypatch.setattr(redshift, "machines_query", lambda t: real(seen.setdefault("t", t)))
+    result = CliRunner().invoke(
+        cli.app,
+        ["macchine", "--v1", str(_v1(tmp_path)), "--host", "pc.example", "--tabella", given],
+    )
+    assert f"Tabella data: {said}." in result.output
+    assert '"' not in seen["t"]
+    assert "tabella_y" not in result.output and "altra" not in result.output

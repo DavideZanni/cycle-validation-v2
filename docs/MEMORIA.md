@@ -137,6 +137,10 @@ Le regole sono in `CLAUDE.md`. In più:
   (`macchine --database`, letto dalla configurazione di DBeaver, mai stampato). Ultima strada:
   `macchine --utente-mio` (utente e password chiesti nascosti, solo in memoria) e la CV v2 in
   locale con `MACHINES_SOURCE=file`: niente password in `launch.json`.
+  3-12, 10:00: il database di DBeaver è **uguale** a quello della v1, e la query dà ancora
+  `42P01`: il problema è il nome della tabella (quello trovato nel codice della v1 lì non c'è).
+  Si prova il nome della query di DBeaver (`macchine --tabella`, chiesto nascosto, mai
+  stampato); se resta `42P01`, `--utente-mio`.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.

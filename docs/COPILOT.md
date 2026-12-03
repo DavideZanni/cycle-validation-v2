@@ -105,33 +105,45 @@ Per riuscirci la v2 deve sapere quattro cose:
 |---|---|---|
 | 1 | **dove** collegarsi | ✅ all'indirizzo di DBeaver |
 | 2 | **chi** entra | ✅ l'utente del secret: il server lo accetta |
-| 3 | **in quale database** guardare | ❌ quello della v1 è sbagliato: ora si usa quello di DBeaver |
-| 4 | **quale tabella** leggere | quella della v1 (la stessa della tua query in DBeaver) |
+| 3 | **in quale database** guardare | ✅ è lo stesso per la v1 e per DBeaver |
+| 4 | **quale tabella** leggere | ❌ il nome preso dal codice della v1 lì non c'è: ora si usa quello della tua query in DBeaver |
 
-**Prima:** `aws sso login`, se non l'hai fatto oggi.
+**Prima:**
 
-**Copia il blocco da qui**, non dal terminale con la freccia su: quello vecchio non passa il
-database. Il blocco prende indirizzo, porta e database da DBeaver e non li mostra.
+1. `aws sso login`, se non l'hai fatto oggi.
+2. In DBeaver apri la query che ti dà le macchine attive (più di 400). Guarda la parola subito
+   dopo `FROM`, fino allo spazio prima di `WHERE`: è il nome della tabella. Selezionala e
+   copiala (Ctrl+C).
+   - Se ha un punto in mezzo (`qualcosa.qualcosa`), va bene così.
+   - Se non ha il punto: in alto, nella barra di DBeaver, c'è lo **schema** scelto. Il nome da
+     dare è `schema.tabella`, con il punto in mezzo.
+
+**Copia il blocco da qui**, non dal terminale con la freccia su. Il blocco prende indirizzo,
+porta e database da DBeaver e non li mostra. Poi ti chiede la tabella: incollala (tasto destro
+o Ctrl+V) e premi Invio. Mentre la incolli non si vede niente: è normale, così non finisce
+nelle foto.
 
 ```powershell
 foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
-if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
+$t = Read-Host "Tabella dopo FROM in DBeaver" -MaskInput
+if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; if ($t) { $extra += "--tabella", $t }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
 ```
 
 **Deve uscire**, in quest'ordine:
 
 1. `DBeaver: database trovato`
-2. `Database dato: diverso da quello della v1.`
-3. `Host dato: diverso da quello del secret; porta uguale.`
-4. `Macchine attive: N (...)`, con N **più di 400**.
+2. `Tabella data: ...` (dice solo se è uguale o diversa da quella della v1, mai il nome)
+3. `Database dato: uguale a quello della v1.`
+4. `Host dato: diverso da quello del secret; porta uguale.`
+5. `Macchine attive: N (...)`, con N **più di 400**.
 
 **Se invece esce** `Registro macchine non raggiungibile (...)`, guarda cosa c'è tra parentesi:
 
 | Tra parentesi c'è | Cosa fare |
 |---|---|
-| `tabella non trovata` | mandami la foto |
-| `non ha il permesso` oppure `rifiuta l'accesso` | rilancia solo la **seconda riga**, scrivendo ` --utente-mio` prima di `--out`. Ti chiede utente e password di DBeaver: mentre scrivi non si vede niente ed è normale. Non si salvano |
-| `Server refuses SSL` | rilancia solo la **seconda riga**, scrivendo ` --senza-ssl` prima di `--out` |
+| `tabella non trovata` | rilancia il blocco, scrivendo ` --utente-mio` prima di `--out`: così entri con il tuo utente, come in DBeaver. Ti chiede utente e password di DBeaver: mentre scrivi non si vede niente ed è normale. Non si salvano |
+| `non ha il permesso` oppure `rifiuta l'accesso` | come sopra: ` --utente-mio` prima di `--out` |
+| `Server refuses SSL` | rilancia il blocco, scrivendo ` --senza-ssl` prima di `--out` |
 | `TokenRetrievalError` o `ExpiredToken` | `aws sso login`, poi rilancia il blocco |
 
 **Mandami:** la foto delle ultime righe. Mai foto di password, secret o della finestra di

@@ -47,6 +47,20 @@ def _redshift_connector() -> Any:
     return redshift_connector
 
 
+def _compare_tables(given: str, v1: str) -> str:
+    """Tabella data a mano contro quella della v1, senza dire i nomi."""
+
+    def parts(name: str) -> list[str]:
+        return name.replace('"', "").strip().lower().split(".")
+
+    mine, theirs = parts(given), parts(v1)
+    if mine == theirs:
+        return "uguale a quella della v1"
+    if mine[-1] == theirs[-1]:
+        return "stesso nome di quella della v1, ma prima del punto è diversa"
+    return "diversa da quella della v1"
+
+
 def _direct_fetch(
     values: dict[str, Any],
     database: str | None,
@@ -303,6 +317,12 @@ def export_machines(
             "Nel secret di ambiente: SECRET_NAME "
             + ("trovato." if secret else "NON trovato. Campi: " + _field_names(environment))
         )
+    if tabella:
+        # copiata dalla query di DBeaver: le virgolette non servono
+        tabella = tabella.replace('"', "").strip()
+    if tabella and found is not None and found.table:
+        # solo il confronto: il nome della tabella non si stampa
+        typer.echo(f"Tabella data: {_compare_tables(tabella, found.table)}.")
     tabella = tabella or (found.table if found else None)
     if not secret or not tabella:
         raise fail(CycleValidationError("Servono il nome del secret e la tabella delle macchine."))
