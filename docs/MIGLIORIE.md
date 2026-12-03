@@ -15,10 +15,11 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
 |---|---|---|:-:|:-:|---|
 | MG99 | Messaggio del fuori tema prudente | quando MG45 rende WARNING un «fuori tema», la cella dice «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare.» `[da guardare]`. Fatta: da vedere dal frontend | 🔶 | 3 | subito |
+| MG113 | Fonti dalla riga NOTE | come la v1, una fonte per ogni «<manuale> TASK/SUBTASK <codice>» della riga NOTE (10 stampe su 14: manuale del motore e SPM); oggi la v2 prende solo il manuale del piè di pagina e il task della nota di testata (5 stampe con il task SPM sul manuale del motore, 5 senza task). Il «task della testata» di MG36 resta quello della nota di testata: con i task della riga NOTE darebbe 4 falsi errori sulle 14. Cambia i documenti dati al modello: serve una prova del piccolo | ⬜ | 4 | subito |
 | MG108 | Tabella delle macchine in QA | dal PC funziona la tabella della query di DBeaver, diversa da quella che la v2 trova nel codice della v1 (e che `qa` mette in QA): capire quale usa davvero la v1 | ⬜ | 5 | prima della QA |
 | MG93 | Civili «solo italiano» | una misura per EJ200 (variante `solo_italiano`): 22 su 45 e 15 su 31 stabili, 0 falsi errori. Restano falsi OK sulle 060 («superiore a 4X» contro «not to exceed 4X») e sulle 010 con tre numeri cambiati nell'italiano (MG57) | 🔶 | 4 | subito |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3, 0 errati, copie cieche 6 su 7. Si chiude con almeno 30 copie cieche (MG92) e le fonti che mancano su S3 | 🔶 | 5 | subito |
-| MG52 | Fonte della nota | una fonte per ogni coppia manuale-task della nota in testata, come la v1. Sulle 14 stampe nessuna nota ha più di un task: si rivede con i cicli della QA | ⬜ | 3 | in QA |
+| MG52 | Fonte della nota | una fonte per ogni coppia manuale-task della nota in testata, come la v1. Sulle 14 stampe nessuna nota ha più di un task: si rivede con i cicli della QA. Le coppie della riga NOTE: MG113 | ⬜ | 3 | in QA |
 | MG50 | DR senza serial | procedura DR dal «D.R. CASE #» (fatto); le recommendation restano da decidere con le persone | 🔶 | 3 | in QA |
 | MG70 | Casi aziendali rivisti | cicli veri con esito atteso riga per riga | ⬜ | 2 | in QA |
 | MG63 | Prova ombra in QA | la v2 riceve una copia delle richieste della v1 e si confrontano | ⬜ | 3 | in QA |
