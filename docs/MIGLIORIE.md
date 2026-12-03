@@ -86,6 +86,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG55 | Più operazioni insieme | le lingue di 8 operazioni in una sessione | costo −45%, tempo −50% |
 | MG56 | Cache di Bedrock | istruzioni, strumenti e storia in cache | |
 | MG58 | Risultato già calcolato | stesso PDF e stessa conoscenza: risposta subito e 0 $ | |
+| MG60 | Macchine attive dal PC | host, porta e database di DBeaver con l'utente del secret della v1 (`macchine --host`, valori in `data/pc.env`); «CV v2» con `MACHINES_SOURCE=file`. In servizio `diretta` come la v1 | 3269 macchine; collegamento 0,3 s, lettura 0,2 s (3-12) |
 | MG61 | Ingestion guidata | il comando `manuali` mette in classifica i manuali che servono | 31 cicli: 6 manuali, 3 mancano, 2 con task mancanti |
 | MG69 | Python 3.14 | Aggiornare scrive `.python-version` con `3.14` | niente più `$env:UV_PYTHON` |
 | MG75 | Limiti al contrario tra le lingue | dal codice | prima il modello 3-4 volte su 6 |
@@ -101,6 +102,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG85 | Metriche di controllo | falsi OK, mancati come WARNING o N/A, esiti decisi | |
 | MG86 | Date e limiti ripetuti | trovati dal banco | |
 | MG87 | Falsi OK sulle copie cieche | regola finale `parola_limite_contro_citazione` | falsi OK 0,7 → 0,3 a prova |
+| MG88 | EJ200 dal frontend in locale | testi EJ200 su disco solo durante la validazione, niente transcript | 5 validazioni riuscite (1-12); nessun file rimasto (3-12) |
 | MG91 | Codice quasi uguale | fonte EJ200 a un carattere da un codice del catalogo: «Forse intendevi …?» `[da guardare]` | 2 fonti su 3 della stampa da 26 |
 | MG92 | Copie cieche EJ200 | `prova-ej200 --copie-cieche` | 7 copie: 6 trovate, 1 da guardare, 0 sfuggite |
 | MG95 | «Scheda mancante» meno rumorosa | non scatta nella riga NOTE, nelle precauzioni, per rivestimento o lubrificante nei controlli | 14 stampe giuste: 7 avvisi → 0 |
@@ -111,8 +113,6 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG102 | Dettagli e valori | come MG101, anche per un valore che il manuale non scrive; un valore diverso resta ERRATO | stessi errori, 0 falsi, WARNING per ciclo 3,7 → 2,2 (piccolo) |
 | MG103 | Limite contro la riga citata | regola finale `limite_contro_citazione`; «sino (a)» è un massimo | 0 falsi errori; solo italiano: falsi OK 11,0 → 9,7 |
 | MG104 | Pulizia del codice | tolti SDK, esperimenti finiti, conoscenza remota, impostazioni delle prove (ora codice fisso); comandi in `cli/` | stesse richieste al modello, tutti i test verdi |
-| MG60 | Macchine attive dal PC | host, porta e database di DBeaver con l'utente del secret della v1 (`macchine --host`, valori in `data/pc.env`); «CV v2» con `MACHINES_SOURCE=file`. In servizio `diretta` come la v1 | 3269 macchine; collegamento 0,3 s, lettura 0,2 s (3-12) |
-| MG88 | EJ200 dal frontend in locale | testi EJ200 su disco solo durante la validazione, niente transcript | 5 validazioni riuscite (1-12); nessun file rimasto (3-12) |
 | MG105 | Velocità: più sessioni insieme | 12 sessioni del modello insieme per ciclo invece di 6 (il 99% del tempo è nelle sessioni) | 8 prove (2-12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; 16,7 → 13,7 s a ciclo (−18%); rifatta il 3-12: 28 su 28, 13,6-14,7 s. Dove va il tempo: `eval tempi` |
 | MG109 | Redshift che non risponde | dopo un errore di lettura delle macchine si riprova dopo 60 s: prima ogni operazione del ciclo riaspettava il collegamento (fino a 20 s) | test; nel log i tempi di ogni lettura e di ogni validazione (3-12) |
 | MG110 | Servizio come gli altri servizi | `app_backend.py` e `requirements.txt` accanto al Dockerfile, `api_utils/` con i file degli altri servizi (anche `logger.py` ed `ec2_to_s3.py`), risposte dichiarate, dipendenze `==` con hash, worker `uvicorn-worker` | stesse risposte (98 su 98) e stessa velocità (2-12) |
