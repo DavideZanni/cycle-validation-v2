@@ -12,8 +12,7 @@ Cosa fare sul PC, un passo alla volta, con i comandi pronti. Come funziona il pr
 | **Copilot** | sempre in **Ask**: legge e lancia prove, **non cambia mai il codice** |
 
 Sezioni: 0 prima di iniziare · 1 cosa fare adesso · 2 aggiornare e salvare · 3 prove sui cicli
-civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6
-QA.
+civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 QA.
 
 ---
 
@@ -74,120 +73,163 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ## 1. Cosa fare adesso
 
+**Dove siamo**
+
 | | Tappa | Stato |
 |---|---|---|
-| ✅ | 1-3 · Preparare, campagne, migliorie | 28-11: versione finale salvata sul ramo (0 falsi errori, 42-43/45 e 31/31, 0,006-0,010 $ e 10-13 s a ciclo) |
-| ✅ | 4 · EJ200 sul PC (passo 4q) | 29-11: gira su 3 stampe su 3, 0 errati; copie cieche (MG92) 6 trovate su 7, 1 da guardare, 0 sfuggite |
-| 👉 | 4b · Base con MG105, macchine attive dal PC (MG60), prove dal frontend (sezione 4), poi QA | oggi, 2-12 |
-| ⬜ | 4c · EJ200: copie cieche fino a 30 (MG42) | dopo le prove dal frontend |
-| ⬜ | 5 · Grande ingestion, prova di controllo, QA | dopo |
-| ⬜ | 6 · Produzione (`develop` → `main`) | quando i cancelli di `V1_CONTRO_V2.md` sono ✅ |
+| ✅ | Preparare, provare e migliorare la v2 (anche EJ200 sul PC) | fatto entro il 29-11 |
+| ✅ | v2 più veloce (−18%) e ordinata come la v1 | fatto il 2-12 |
+| 👉 | Macchine attive dal PC, prove dal frontend, QA | **adesso** |
+| ⬜ | EJ200: più copie cieche (MG42) | dopo le prove dal frontend |
+| ⬜ | Grande ingestion, poi QA | dopo |
+| ⬜ | Produzione | quando `V1_CONTRO_V2.md` è tutto ✅ |
+
+**Una regola:** se Claude dice di aver cambiato il codice, prima fai **Aggiornare** (2.1).
+
+### 👉 I passi, in ordine
+
+Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi vedere) e
+**Mandami** (la foto da mandare a Claude).
 
 ---
 
-**👉 Adesso (2-12), in ordine: dalla base nuova alla QA**
+#### Passo 1 · Leggere le macchine attive dal PC
 
-Fatto oggi: **velocità (MG105)**, 8 prove sugli stessi 14 cicli: 12 sessioni insieme invece di
-6, sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; **16,7 → 13,7 s a ciclo
-(−18%)**. Il ciclo dura quanto la sua sessione più lenta (6-18 s); le prossime idee (MG106,
-MG107) danno poco: dopo la produzione. Dove va il tempo: `eval tempi --cartella
-runs/prove-velocita`. ✅ Impostazioni del PC pulite.
+**Cosa fa:** la v2 chiede a Redshift l'elenco delle macchine attive e lo salva in
+`data\macchine_attive.json`. Serve solo sul PC: in QA e produzione la v2 le legge già come la v1.
+**Costa:** niente.
 
-Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
-frontend e la QA.
+Per riuscirci la v2 deve sapere quattro cose:
 
-1. **Aggiornare** (2.1) prima di rilanciare il punto 3: porta il blocco nuovo (database di
-   DBeaver) e i messaggi con la causa. ✅ i giri di prima hanno dato solo `passed`.
-   - **Deve uscire:** `... passed` e nessun `failed`.
-   - **Mandami:** niente, se è così.
-2. ✅ 2-12: «CV v2» parte da `app_backend:app` (il `launch.json` era già cambiato) e `health`
-   risponde `ok 200`.
-3. **Macchine attive (MG60): la v2 legge Redshift dal PC** (0 $, pochi secondi). In QA e
-   produzione non cambia niente: il servizio legge Redshift con il secret della v1
-   (`MACHINES_SOURCE=diretta`); questo serve solo alle prove sul PC.
-   - ✅ 2-12: DBeaver entra con **utente e password** (accesso `native`, driver Redshift) e il suo
-     host **risponde dal PC** sulla 5439; la query delle macchine attive dà più di 400 targhe.
-     L'host del secret della v1 invece dal PC non si raggiunge (`OperationalError`).
-   - ✅ 2-12 sera: `InterfaceError, Server refuses SSL`. ✅ 3-12 mattina, stesso blocco: **con
-     SSL l'utente del secret entra**, ma la tabella della v1 nel database della v1 non c'è
-     (`42P01`). DBeaver usa un altro database: ora il blocco prende anche quello dalla
-     configurazione di DBeaver (non lo stampa) e lo passa a `macchine`, che dice solo se è
-     uguale o diverso da quello della v1. Il blocco legge host, porta e database da DBeaver;
-     la prima riga dice come si collega DBeaver (solo nomi e sì/no). Serve l'accesso AWS
-     valido (0.4): il secret si legge da AWS.
+| | Cosa | A che punto siamo |
+|---|---|---|
+| 1 | **dove** collegarsi | ✅ all'indirizzo di DBeaver |
+| 2 | **chi** entra | ✅ l'utente del secret: il server lo accetta |
+| 3 | **in quale database** guardare | ❌ quello della v1 è sbagliato: ora si usa quello di DBeaver |
+| 4 | **quale tabella** leggere | quella della v1 (la stessa della tua query in DBeaver) |
 
-   ```powershell
-   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; $acc = @($k.handlers.PSObject.Properties | Where-Object { $_.Value.enabled } | ForEach-Object { $_.Name }); "DBeaver: driver $($p.Value.driver); accesi: " + $(if ($acc) { $acc -join ", " } else { "nessuno" }) + "; database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
-   if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
-   ```
+**Prima:** `aws sso login`, se non l'hai fatto oggi.
 
-   - **Deve uscire:** `DBeaver: driver ...; database trovato`, `Dalla v1: ...`, `Database dato:
-     diverso da quello della v1.`, `Host dato: diverso da quello del secret; porta uguale.`, poi
-     `Macchine attive: N (...)` con N più di 400. Altrimenti, dopo `Registro macchine non
-     raggiungibile (...)`:
-     - `tabella non trovata in questo database (codice 42P01)` anche con il database di
-       DBeaver: foto a Claude (si guarda in DBeaver in quale schema sta la tabella).
-     - `l'utente non ha il permesso sulla tabella (codice 42501)`: l'utente del secret entra ma
-       non legge quella tabella; si prova con il tuo utente: rilancia la **seconda riga**
-       aggiungendo ` --utente-mio` prima di `--out` (chiede `Utente` e `Password` di DBeaver,
-       nascosti, solo per questa lettura).
-     - `Server refuses SSL`: aggiungi ` --senza-ssl` prima di `--out` e rilancia.
-     Con `TokenRetrievalError`, `ExpiredToken` o `non letto: AccessDenied...`: `aws sso
-     login` e rilancia.
-   - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
+**Copia il blocco da qui**, non dal terminale con la freccia su: quello vecchio non passa il
+database. Il blocco prende indirizzo, porta e database da DBeaver e non li mostra.
 
-4. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in
-   corso, nel terminale (0 $):
+```powershell
+foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
+if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
+```
 
-   ```powershell
-   $d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti: " + @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count
-   ```
+**Deve uscire**, in quest'ordine:
 
-   - **Deve uscire:** `file EJ200 rimasti: 0`.
-   - **Mandami:** la foto della riga.
-5. **Le prove dal frontend** (sezione 4, dalla prova 1 alla 7; la 7 è EJ200). Prima **riavvia
-   «CV v2»** (Run and Debug): le impostazioni si leggono all'avvio. Un ciclo civile ora dura
-   circa 14 s. Se vedi un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
-   un divieto o un limite» è MG99: va bene. Più OK verdi con «Da guardare a mano: …» (per
-   esempio su c5ff3cd6 030) è MG102: va bene.
-   - **Deve uscire:** quello che dice ogni prova della sezione 4.
-   - **Mandami:** le foto dell'intestazione dei risultati (per EJ200 solo l'intestazione con i
-     conteggi, niente operazioni) e i tempi delle prove 2 e 7 a parole.
-6. **Preparare la QA** (0 $): rifà il Dockerfile e copia le impostazioni appena pulite in
-   `config/settings.azienda.yaml` (con 12 sessioni). Cicli militari spenti, come la prima volta.
+1. `DBeaver: database trovato`
+2. `Database dato: diverso da quello della v1.`
+3. `Host dato: diverso da quello del secret; porta uguale.`
+4. `Macchine attive: N (...)`, con N **più di 400**.
 
-   ```powershell
-   uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
-   ```
+**Se invece esce** `Registro macchine non raggiungibile (...)`, guarda cosa c'è tra parentesi:
 
-   - **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.` (0 va bene se erano già
-     spostati) e `Dockerfile scritto (valori aziendali coperti):` con le righe, senza `Errore`.
-     Nel Dockerfile nuovo: `COPY requirements.txt`, due volte `pip install --require-hashes
-     --no-deps -r requirements.txt`, `pip check`, `COPY app_backend.py` e `CMD ["gunicorn",
-     "app_backend:app", "--worker-class", "uvicorn_worker.UvicornWorker", ...]`; niente
-     `pyproject.toml`.
-   - **Mandami:** la foto (i valori aziendali sono già coperti).
-7. **Salvare** (2.2, blocco 1 e blocco 2).
-   - **Deve uscire:** tra le righe `A`/`M`/`D` anche `app_backend.py`, `requirements.txt`,
-     `src/cycle_validation/api_utils/...` (e `D` per `src/cycle_validation/api/...`),
-     `Dockerfile` e `config/settings.azienda.yaml`; il push senza
-     `[ahead ...]`.
-   - **Mandami:** la foto della parte finale.
-8. **QA** (sezione 6, punto 1): la pull request verso `develop` quando lo decidi tu; poi dal
-   frontend QA un MOS e un DR.
+| Tra parentesi c'è | Cosa fare |
+|---|---|
+| `tabella non trovata` | mandami la foto |
+| `non ha il permesso` oppure `rifiuta l'accesso` | rilancia solo la **seconda riga**, scrivendo ` --utente-mio` prima di `--out`. Ti chiede utente e password di DBeaver: mentre scrivi non si vede niente ed è normale. Non si salvano |
+| `Server refuses SSL` | rilancia solo la **seconda riga**, scrivendo ` --senza-ssl` prima di `--out` |
+| `TokenRetrievalError` o `ExpiredToken` | `aws sso login`, poi rilancia il blocco |
 
-**⬜ Passo 5 · Grande ingestion e QA** (per ultima)
+**Mandami:** la foto delle ultime righe. Mai foto di password, secret o della finestra di
+configurazione di DBeaver.
 
-1. Ingestion di tutti i documenti civili, con le 2 schede LEAP di M5.
-   Dalla classifica del 1-12 (`runs\manuali-da-ingestionare.txt`, sul PC): M4, M5 e M6 mancano
-   e i loro PDF non sono sul PC, vanno presi; a M3 manca il capitolo di 1 task; i 3 task di M1
-   sono nel testo ma non come titolo (correzione dell'indice, MEMORIA sezione 10).
-2. Sezione [5](#5-dopo-una-nuova-ingestion): blocchi A e B, archiviare (3.3), cicli veri (3.1)
-   e una prova della base sul grande (3.2, 0,25 $).
-   - **Mandami:** riga finale e riepilogo.
-3. Dimmi il puntatore della conoscenza scelta; poi Salvare (2.2) e QA (sezione 6).
+---
+
+#### Passo 2 · Dare le macchine attive alla «CV v2»
+
+**Cosa fa:** dal frontend la colonna delle targhe smette di uscire N/A.
+**Cosa fare:** niente per ora. Dopo il passo 1, Claude ti scrive le righe da mettere in
+`launch.json`.
+
+---
+
+#### Passo 3 · Controllare che non restino testi EJ200 sul PC
+
+**Cosa fa:** conta i file EJ200 rimasti nella cartella temporanea. Devono essere zero.
+**Prima:** ferma «CV v2», oppure aspetta che non ci siano validazioni in corso. **Costa:** niente.
+
+```powershell
+$d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti: " + @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count
+```
+
+- **Deve uscire:** `file EJ200 rimasti: 0`
+- **Mandami:** la foto della riga.
+
+---
+
+#### Passo 4 · Le prove dal frontend
+
+**Cosa fa:** provi la v2 come la userà un utente: le 7 prove della **sezione 4** (la 7 è EJ200).
+**Prima:** riavvia «CV v2» (legge le impostazioni solo quando parte). **Costa:** pochi centesimi.
+
+Un ciclo civile dura circa 14 secondi. Queste due cose **vanno bene**, non sono errori:
+
+- un Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
+  limite»;
+- un OK verde con sotto «Da guardare a mano: …» (per esempio su c5ff3cd6 030).
+
+- **Deve uscire:** quello che dice ogni prova della sezione 4.
+- **Mandami:** la foto dell'intestazione dei risultati di ogni prova (per EJ200 solo
+  l'intestazione con i numeri) e, a parole, quanto ci hanno messo le prove 2 e 7.
+
+---
+
+#### Passo 5 · Preparare la QA
+
+**Cosa fa:** rifà il Dockerfile aziendale e copia le impostazioni provate sul PC in
+`config/settings.azienda.yaml`. I cicli militari restano spenti. **Costa:** niente.
+
+```powershell
+uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
+```
+
+- **Deve uscire:**
+  - `buildspec: percorsi spostati sulla v2: N.` (anche 0 va bene);
+  - `Dockerfile scritto (valori aziendali coperti):` con sotto le righe del Dockerfile;
+  - nessun `Errore`.
+
+  Tra le righe del Dockerfile devono esserci `requirements.txt`, `pip check`, `app_backend.py`
+  e `uvicorn_worker.UvicornWorker`. Non deve esserci `pyproject.toml`.
+- **Mandami:** la foto (i valori aziendali sono già nascosti).
+
+---
+
+#### Passo 6 · Salvare
+
+**Cosa fa:** salva la v2 nel repository aziendale. Lancia i due blocchi della **sezione 2.2**.
+
+- **Deve uscire:** nell'elenco anche `app_backend.py`, `requirements.txt`, `Dockerfile`,
+  `config/settings.azienda.yaml` e i file di `src/cycle_validation/api_utils/`; alla fine nessun
+  `[ahead ...]`.
+- **Mandami:** la foto della parte finale.
+
+---
+
+#### Passo 7 · QA
+
+**Cosa fa:** porta la v2 nell'ambiente di prova dell'azienda. Segui la **sezione 6**, punto 1,
+quando lo decidi tu.
+
+---
+
+### ⬜ Dopo: la grande ingestion
+
+1. **Ingestion** di tutti i documenti civili, con le 2 schede LEAP di M5. Cosa manca, secondo
+   l'elenco del 1-12 sul PC (`runs\manuali-da-ingestionare.txt`):
+   - M4, M5 e M6: mancano, e i PDF non sono sul PC;
+   - M3: manca il capitolo di 1 task;
+   - M1: 3 task ci sono nel testo ma non come titolo (MEMORIA sezione 10).
+2. **Sezione 5:** blocchi A e B, poi archiviare le prove (3.3), scegliere i cicli veri (3.1) e
+   una prova della base sul grande (3.2, 0,25 $).
+   - **Mandami:** la riga finale e il riepilogo.
+3. Dimmi quale conoscenza hai scelto; poi Salvare (2.2) e QA (sezione 6).
 
 **Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word.
+
 
 ---
 
@@ -333,20 +375,10 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 ## 4. Prove dal frontend
 
 **Come si avvia:** VS Code → **Run and Debug** → **«CV v2»** → avvia; poi nel browser
-`http://localhost:3000`. **Costa:** qualche centesimo per ciclo. Le targhe escono sempre
-N/A (dal PC il database delle macchine non si raggiunge): è normale. Le righe rosse
-`ECONNREFUSED` nel terminale del frontend (altri progetti spenti) non contano.
-
-**Prima volta con EJ200 (MG88):** in `.vscode\launch.json`, nella voce «CV v2 (porta 8003)»,
-dentro `"env"`, cambia `"EJ200_VALIDATION_ENABLED": "false"` in `"true"` e aggiungi sotto:
-
-```json
-"EJ200_KNOWLEDGE_POINTER": "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json",
-```
-
-A mano (Copilot non deve modificarlo); poi ferma e riavvia «CV v2». I testi dei manuali EJ200
-stanno sul PC solo mentre una validazione EJ200 è in corso e si cancellano alla fine; niente
-transcript. Con `false` il caricamento EJ200 risponde `501 Not Implemented`.
+`http://localhost:3000`. **Costa:** qualche centesimo per ciclo. Le targhe escono N/A finché la
+«CV v2» non ha le macchine attive (sezione 1, punto 2). Le righe rosse `ECONNREFUSED` nel
+terminale del frontend (altri progetti spenti) non contano. EJ200 è acceso in `launch.json`
+(1-12); se l'upload EJ200 risponde `501`: MEMORIA, tabella dei problemi.
 
 Le prove, in ordine:
 

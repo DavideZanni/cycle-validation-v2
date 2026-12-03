@@ -52,8 +52,8 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 
 1. ✅ Aggiornare dopo la pulizia (MG104) e MG88, Salvare (push riuscito, 1-12 16:06), righe EJ200
    in `launch.json`; ✅ EJ200 dal frontend risponde (1-12 sera: 5 EJ200 e 2 civili, tutte `200 OK`);
-2. controllare che non restino testi EJ200 sul PC (COPILOT 1); prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4, con le due righe di
-   `launch.json` per EJ200; si vedono anche MG99 e MG102);
+2. macchine attive dal PC (MG60, COPILOT 1, passo 1); controllare che non restino testi EJ200 sul PC (passo 3); prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4; EJ200 già acceso in
+   `launch.json`; si vedono anche MG99 e MG102);
 3. sistemare i cancelli e andare in QA: pull request verso `develop`, prova dal frontend QA
    (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima: i cancelli di
    `V1_CONTRO_V2.md` con la grande ingestion vanno rivisti se si va in QA prima;
@@ -250,7 +250,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `Read-Host` in un blocco incollato prende una riga vuota | il terminale legge la riga dopo | niente `Read-Host` |
 | `ej200-manuali` fermo minuti | ricerca su tutto il bucket | `--cerca` obbligatorio |
 | Tante chat con i nomi delle operazioni nel pannello di Claude in VS Code | la vecchia sessione SDK salvava le chat | non succede più: la v2 chiama Bedrock direttamente (MG104) |
-| Dal frontend EJ200 `upload … 501 Not Implemented` | `EJ200_VALIDATION_ENABLED` `false` in `launch.json` | le due righe di COPILOT sezione 4 (MG88) |
+| Dal frontend EJ200 `upload … 501 Not Implemented` | `EJ200_VALIDATION_ENABLED` `false` in `launch.json` | in `launch.json`, voce «CV v2», dentro `"env"`: `"EJ200_VALIDATION_ENABLED": "true"` e `"EJ200_KNOWLEDGE_POINTER": "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"`; poi riavviare (MG88) |
 | Copilot rifiuta un file o un comando | esclusione su `data/` | lo lancia l'utente |
 | Il bucket in una foto | `data/bucket.txt` aperto | non ripeterlo; chiudere il file |
 
