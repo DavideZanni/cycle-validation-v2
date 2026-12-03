@@ -185,6 +185,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `42P01` da `macchine` | tabella non trovata in quel database | la tabella della query di DBeaver in `data/pc.env` |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati | grande ingestion |
 | La stessa descrizione a volte ERRATO, a volte CORRETTO | il modello non risponde sempre uguale | c'è la conferma; prima di «correggere» rifare 3 volte |
+| Test `test_macchine_writes_…` fallito sul PC | `REDSHIFT_TABLE` di `data/pc.env` nel terminale | risolto il 3-12: i test non vedono quelle variabili |
 | Test con `WinError 1314` | collegamenti simbolici su Windows | nei test solo copie |
 | `Impostazioni tolte, ignorate: …` nel log | chiavi vecchie in `data/settings.yaml` | niente |
 | Un blocco va avanti senza il file | righe incollate una alla volta | il comando dentro `if (…) { … }` sulla stessa riga |
