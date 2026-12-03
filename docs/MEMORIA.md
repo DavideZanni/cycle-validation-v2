@@ -144,7 +144,10 @@ Le regole sono in `CLAUDE.md`. In più:
   stampato). **3-12, 10:15: riuscito**: utente del secret, host e database di DBeaver, tabella
   della query di DBeaver (diversa da quella trovata nel codice della v1): 3269 macchine in
   `data/macchine_attive.json`. La tabella sta in `data/pc.env` (`REDSHIFT_TABLE`, mai in git);
-  la «CV v2» usa `MACHINES_SOURCE=file` (3-12 10:44: parte, log con data e ora). Rileggere: COPILOT 2.3. Da capire per la QA: quale tabella usa davvero la v1.
+  la «CV v2» usa `MACHINES_SOURCE=file` (3-12 10:44: parte, log con data e ora). Rileggere: COPILOT 2.3.
+  3-12: prova dei tempi (COPILOT 1, passo 1). Trovato e corretto: con Redshift che non risponde
+  ogni operazione del ciclo riprovava il collegamento (fino a 20 s ciascuna, sotto lo stesso lock);
+  ora dopo un errore si riprova dopo 60 s. Nel log i tempi di ogni lettura e di ogni validazione. Da capire per la QA: quale tabella usa davvero la v1.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.

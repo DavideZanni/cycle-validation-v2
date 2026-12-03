@@ -177,6 +177,12 @@ class PipelineRunner:
             )
             return reused
         report = await self._validate(profile, request, deps)
+        logger.info(
+            "Validazione %s (%s) finita in %.1f s",
+            report.meta.run_id,
+            profile,
+            perf_counter() - began,
+        )
         if key is not None and report.meta.knowledge_version == key[6] and _reusable(report):
             self._cache.put(key, report)
         return report

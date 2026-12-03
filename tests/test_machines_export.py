@@ -599,3 +599,61 @@ def test_the_table_can_come_from_the_pc_file_variable(
     )
     assert "Tabella data: stesso nome di quella della v1, ma prima del punto" in result.output
     assert "altro" not in result.output
+
+
+class _TwoMachines:
+    """Un driver finto: due macchine, e conta i collegamenti."""
+
+    def __init__(self) -> None:
+        self.connections = 0
+
+    def connect(self, **kwargs: Any) -> Any:
+        self.connections += 1
+
+        class Cursor:
+            def execute(self, sql: str) -> None:
+                pass
+
+            def fetchall(self) -> list[tuple[str]]:
+                return [("TM-2",), ("TM-1",)]
+
+            def close(self) -> None:
+                pass
+
+        class Connection:
+            def cursor(self) -> Cursor:
+                return Cursor()
+
+            def close(self) -> None:
+                pass
+
+        return Connection()
+
+
+def test_volte_measures_each_connection_and_sums_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Per misurare: `--volte 3` si collega e legge tre volte; una riga per prova e il
+    riassunto (da-a e media). Il file si scrive una volta, con l'ultima lettura."""
+    driver = _TwoMachines()
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: driver)
+    out = tmp_path / "m.json"
+    args = ["macchine", "--v1", str(_v1(tmp_path)), "--host", "pc.example", "--out", str(out)]
+    result = CliRunner().invoke(cli.app, [*args, "--volte", "3"])
+    assert result.exit_code == 0, result.output
+    assert driver.connections == 3
+    assert "Secret di Redshift letto in" in result.output
+    for i in (1, 2, 3):
+        assert f"Prova {i}: collegamento " in result.output
+    assert "Tempi su 3 prove: collegamento " in result.output and "(media " in result.output
+    assert "Macchine attive: 2" in result.output
+    once = CliRunner().invoke(cli.app, args)
+    assert "Prova 1" not in once.output
+    assert "Tempi: collegamento " in once.output and "lettura " in once.output
+
+
+def test_volte_needs_a_direct_connection(tmp_path: Path) -> None:
+    result = CliRunner().invoke(cli.app, ["macchine", "--v1", str(_v1(tmp_path)), "--volte", "2"])
+    assert result.exit_code != 0
+    assert "--volte vale solo con --host o --diretto" in result.output

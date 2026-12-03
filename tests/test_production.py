@@ -346,6 +346,18 @@ def test_direct_on_the_pc_uses_the_given_host_with_the_secret_credentials(tmp_pa
         load_production_config({**environ, "REDSHIFT_PORT": "cinque"})
 
 
+def test_the_table_from_the_pc_file_gives_the_v1_query() -> None:
+    """Sul PC la tabella sta in `data/pc.env` (`REDSHIFT_TABLE`): senza `MACHINES_QUERY` la
+    query è quella della v1 su quella tabella; `MACHINES_QUERY`, se c'è, vince."""
+    environ = {"MACHINES_SOURCE": "diretta", "REDSHIFT_DATABASE": "dwh", "SECRET_NAME": "rs"}
+    direct = load_production_config({**environ, "REDSHIFT_TABLE": '"schema_x"."tab_y"'}).direct
+    assert direct is not None
+    assert "FROM schema_x.tab_y WHERE work_center_usage_cd = 'TO'" in direct.query
+    given = {**environ, "REDSHIFT_TABLE": "schema_x.tab_y", "MACHINES_QUERY": "SELECT 1"}
+    direct = load_production_config(given).direct
+    assert direct is not None and direct.query == "SELECT 1"
+
+
 def test_redshift_ssl_off_only_with_the_given_host() -> None:
     """MG60: l'host di DBeaver sul PC non accetta SSL; verso l'host del secret (QA e
     produzione) l'SSL resta sempre acceso."""

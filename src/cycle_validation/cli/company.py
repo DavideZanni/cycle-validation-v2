@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import time
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -69,6 +70,7 @@ def _direct_fetch(
     port: int | None = None,
     *,
     ssl: bool = True,
+    times: dict[str, float] | None = None,
 ) -> list[str]:
     """Come la v1 (`RedshiftConnector`): host, porta, utente e password dal secret; `host` e
     `port`, se dati, al posto di quelli del secret (sul PC quelli di DBeaver, MG60)."""
@@ -79,7 +81,30 @@ def _direct_fetch(
     connect = secret_connection(
         lambda: values, _redshift_connector(), database, host=host, port=port, ssl=ssl
     )
-    return fetch_active_machines(connect, query)
+    return fetch_active_machines(connect, query, times)
+
+
+def _seconds(values: list[float]) -> str:
+    """Un tempo, o da-a e media se sono più prove."""
+    if len(values) == 1:
+        return f"{values[0]:.1f} s"
+    return f"{min(values):.1f}-{max(values):.1f} s (media {sum(values) / len(values):.1f} s)"
+
+
+def _timing_lines(rounds: list[dict[str, float]]) -> list[str]:
+    """I tempi delle letture: una riga per prova (se più di una) e il riassunto."""
+    lines = []
+    if len(rounds) > 1:
+        lines = [
+            f"Prova {i}: collegamento {r['collegamento']:.1f} s, lettura {r['lettura']:.1f} s."
+            for i, r in enumerate(rounds, 1)
+        ]
+    lines.append(
+        f"Tempi{f' su {len(rounds)} prove' if len(rounds) > 1 else ''}: collegamento "
+        f"{_seconds([r['collegamento'] for r in rounds])}, lettura "
+        f"{_seconds([r['lettura'] for r in rounds])}."
+    )
+    return lines
 
 
 _COMPANY_ENV = ("CV_ENV_SECRET", "REDSHIFT_DATABASE", "MACHINES_QUERY")
@@ -259,6 +284,15 @@ def export_machines(
     out: Annotated[Path, typer.Option(help="File da scrivere.")] = Path(
         "data/macchine_attive.json"
     ),
+    volte: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            max=20,
+            help="Quante volte collegarsi e leggere (con --host o --diretto): per misurare i "
+            "tempi. Il file si scrive con l'ultima lettura.",
+        ),
+    ] = 1,
 ) -> None:
     """Scarica da Redshift l'elenco delle macchine attive (come la v1: `work_center_usage_cd =
     'TO'`) e lo scrive in un file JSON da passare a `run --machines`. Stampa solo il numero di
@@ -276,6 +310,9 @@ def export_machines(
     if porta is not None and not (indirizzo or diretto):
         # con la Data API la porta non serve: meglio dirlo che ignorarla
         raise fail(CycleValidationError("--porta vale solo con --host o --diretto."))
+    if volte > 1 and not (indirizzo or diretto):
+        # la Data API non ha un collegamento da misurare
+        raise fail(CycleValidationError("--volte vale solo con --host o --diretto."))
     if senza_ssl and not indirizzo:
         # mai senza SSL verso l'host del secret: solo verso quello dato a mano sul PC
         raise fail(CycleValidationError("--senza-ssl vale solo con --host."))
@@ -333,7 +370,9 @@ def export_machines(
     tabella = tabella or (found.table if found else None)
     if not secret or not tabella:
         raise fail(CycleValidationError("Servono il nome del secret e la tabella delle macchine."))
+    began = time.perf_counter()
     values = read(secret, "Secret di Redshift")
+    secret_s = time.perf_counter() - began
     arn = str(values.pop("__arn__"))
     if database and found is not None and found.database and not found.database_key:
         # solo il confronto: il nome del database non si stampa
@@ -391,13 +430,29 @@ def export_machines(
         if diretto or indirizzo:
             kind = "connessione diretta" + (" con l'host dato" if indirizzo else "")
             query = machines_query(tabella)
-            tags = sorted(
-                set(_direct_fetch(values, database, query, indirizzo, porta, ssl=not senza_ssl))
-            )
+            rounds: list[dict[str, float]] = []
+            for _ in range(volte):
+                rounds.append({})
+                tags = sorted(
+                    set(
+                        _direct_fetch(
+                            values,
+                            database,
+                            query,
+                            indirizzo,
+                            porta,
+                            ssl=not senza_ssl,
+                            times=rounds[-1],
+                        )
+                    )
+                )
         else:
             region, parameters = data_api_target(values, arn, database)
             client = _aws_client("redshift-data", region or regione)
+            began = time.perf_counter()
             tags = sorted(set(fetch_with_data_api(client, parameters, machines_query(tabella))))
+            rounds = []
+            typer.echo(f"Tempo della Data API: {time.perf_counter() - began:.1f} s.")
             kind = "serverless" if "WorkgroupName" in parameters else "cluster"
     except CycleValidationError as error:
         raise fail(error) from error
@@ -407,4 +462,7 @@ def export_machines(
         raise fail(CycleValidationError("La query non ha restituito nessuna macchina attiva."))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(tags, indent=0), encoding="utf-8")
+    typer.echo(f"Secret di Redshift letto in {secret_s:.1f} s.")
+    for line in _timing_lines(rounds) if rounds else []:
+        typer.echo(line)
     typer.echo(f"Macchine attive: {len(tags)} (Redshift {kind}). Scritte in {out}.")

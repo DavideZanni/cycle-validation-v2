@@ -23,23 +23,37 @@ from cycle_validation.errors import CycleValidationError, SourceUnavailableError
 from cycle_validation.services.machines import LazyMachineRegistry
 
 DEFAULT_TTL_S = 900.0
+# Dopo un errore di lettura, quanto aspettare prima di riprovare (vedi LazyMachineRegistry).
+RETRY_AFTER_S = 60.0
 _FAILED = {"FAILED", "ABORTED"}
 DEFAULT_QUERY = "SELECT DISTINCT work_center_cd FROM work_centers WHERE work_center_usage_cd = 'TO'"
 
 
-def fetch_active_machines(connect: Callable[[], Any], query: str = DEFAULT_QUERY) -> list[str]:
-    """Esegue la query e restituisce le targhe della prima colonna."""
+def fetch_active_machines(
+    connect: Callable[[], Any],
+    query: str = DEFAULT_QUERY,
+    times: dict[str, float] | None = None,
+) -> list[str]:
+    """Esegue la query e restituisce le targhe della prima colonna. Se `times` è dato, ci
+    scrive i secondi del collegamento (secret e connessione) e della lettura (query)."""
     try:
+        began = time.perf_counter()
         connection = connect()
+        connected = time.perf_counter()
+        if times is not None:
+            times["collegamento"] = connected - began
         try:
             cursor = connection.cursor()
             try:
                 cursor.execute(query)
-                return [str(row[0]).strip() for row in cursor.fetchall() if row[0] is not None]
+                tags = [str(row[0]).strip() for row in cursor.fetchall() if row[0] is not None]
             finally:
                 cursor.close()
         finally:
             connection.close()
+        if times is not None:
+            times["lettura"] = time.perf_counter() - connected
+        return tags
     except Exception as exc:
         raise SourceUnavailableError(
             f"Registro macchine non raggiungibile ({connection_failure(exc)})."
@@ -89,7 +103,9 @@ def redshift_machine_registry(
     """Registro che interroga il database alla prima domanda e rinnova l'elenco ogni `ttl_s`
     secondi: in un servizio che resta acceso una macchina attivata o dismessa dopo l'avvio
     non deve produrre un esito su dati vecchi."""
-    return LazyMachineRegistry(lambda: fetch_active_machines(connect, query), ttl_s, clock)
+    return LazyMachineRegistry(
+        lambda: fetch_active_machines(connect, query), ttl_s, clock, RETRY_AFTER_S
+    )
 
 
 def secret_connection(
@@ -197,7 +213,9 @@ def data_api_registry(
     clock: Callable[[], float] = time.monotonic,
 ) -> LazyMachineRegistry:
     """Come `redshift_machine_registry`, ma con la Data API."""
-    return LazyMachineRegistry(lambda: fetch_with_data_api(client, parameters, query), ttl_s, clock)
+    return LazyMachineRegistry(
+        lambda: fetch_with_data_api(client, parameters, query), ttl_s, clock, RETRY_AFTER_S
+    )
 
 
 # --- elenco delle macchine attive per le prove sul PC ------------------------------------------

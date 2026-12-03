@@ -2,6 +2,7 @@
 (`work_center_usage_cd = 'TO'`); in locale un file JSON con l'elenco delle targhe attive."""
 
 import json
+import logging
 import threading
 import time
 from collections.abc import Callable, Iterable
@@ -10,6 +11,8 @@ from typing import Protocol
 
 from cycle_validation.errors import CheckDisabledError, ConfigError, SourceUnavailableError
 from cycle_validation.text import normalize_code
+
+logger = logging.getLogger(__name__)
 
 
 class MachineRegistry(Protocol):
@@ -52,7 +55,10 @@ class LazyMachineRegistry:
     (None = per sempre: adatto a un run da CLI, non a un servizio).
 
     `fetch` restituisce le targhe attive: in azienda è la query su Redshift.
-    Un errore di caricamento non viene memorizzato: la domanda successiva riprova.
+    Un errore di caricamento non si tiene: si riprova alla domanda dopo, ma non prima di
+    `retry_after_s` secondi. Nel frattempo ogni domanda risponde subito con lo stesso errore:
+    senza la pausa, con Redshift che non risponde, ogni operazione del ciclo aspetterebbe di
+    nuovo il tempo massimo del collegamento (20 s), e con lei le altre validazioni.
     Un elenco vuoto è trattato come errore di caricamento: non dimostra che ogni macchina
     è inattiva, e un guasto tecnico non deve diventare un esito ERRATO.
     """
@@ -62,12 +68,16 @@ class LazyMachineRegistry:
         fetch: Callable[[], Iterable[str]],
         ttl_s: float | None = None,
         clock: Callable[[], float] = time.monotonic,
+        retry_after_s: float = 0.0,
     ) -> None:
         self._fetch = fetch
         self._ttl = ttl_s
         self._clock = clock
+        self._retry_after = retry_after_s
         self._loaded: StaticMachineRegistry | None = None
         self._loaded_at = 0.0
+        # l'ultimo errore e quando è successo: fino a `retry_after_s` dopo non si riprova
+        self._failure: tuple[float, SourceUnavailableError] | None = None
         self._lock = threading.Lock()
 
     def is_active(self, tag: str) -> bool:
@@ -77,22 +87,51 @@ class LazyMachineRegistry:
     def _current(self) -> StaticMachineRegistry:
         expired = self._ttl is not None and self._clock() - self._loaded_at >= self._ttl
         if self._loaded is None or expired:
+            if self._failure is not None and self._clock() - self._failure[0] < self._retry_after:
+                raise SourceUnavailableError(str(self._failure[1]))
             try:
-                loaded = StaticMachineRegistry(self._fetch())
-            except SourceUnavailableError:
+                loaded = self._load()
+            except SourceUnavailableError as exc:
+                self._failure = (self._clock(), exc)
                 raise
-            except Exception as exc:
-                raise SourceUnavailableError(
-                    f"Registro macchine non raggiungibile: {type(exc).__name__}"
-                ) from exc
+            self._failure = None
+            self._loaded = loaded
+            self._loaded_at = self._clock()
+        return self._loaded
+
+    def _load(self) -> StaticMachineRegistry:
+        """Legge l'elenco; ogni errore diventa SourceUnavailableError. Nel log quanto costa:
+        la validazione che lo legge aspetta, e con lei quelle che chiedono una targa nello
+        stesso momento."""
+        began = time.perf_counter()
+        try:
+            loaded = StaticMachineRegistry(self._fetch())
             if not len(loaded):
                 # nessuna macchina attiva è un guasto della sorgente, non una prova di inattività
                 raise SourceUnavailableError(
                     "Il registro delle macchine attive è vuoto: stato non verificabile."
                 )
-            self._loaded = loaded
-            self._loaded_at = self._clock()
-        return self._loaded
+        except SourceUnavailableError as exc:
+            logger.warning(
+                "Macchine attive non lette dopo %.1f s: %s", time.perf_counter() - began, exc
+            )
+            raise
+        except Exception as exc:
+            logger.warning(
+                "Macchine attive non lette dopo %.1f s: %s",
+                time.perf_counter() - began,
+                type(exc).__name__,
+            )
+            raise SourceUnavailableError(
+                f"Registro macchine non raggiungibile: {type(exc).__name__}"
+            ) from exc
+        logger.info(
+            "Macchine attive: %d lette in %.1f s%s",
+            len(loaded),
+            time.perf_counter() - began,
+            " (rilette: erano scadute)" if self._loaded is not None else "",
+        )
+        return loaded
 
 
 def load_machine_registry(path: Path | None) -> MachineRegistry:

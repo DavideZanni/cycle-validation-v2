@@ -171,6 +171,57 @@ def test_lazy_registry_loads_once_and_retries_after_failure() -> None:
     assert len(calls) == 2
 
 
+def test_after_a_failure_the_registry_waits_before_trying_again() -> None:
+    """Con Redshift che non risponde, ogni operazione del ciclo aspetterebbe di nuovo il
+    collegamento: dopo un errore si riprova solo passata la pausa, e intanto la risposta è
+    subito lo stesso errore."""
+    now = [0.0]
+    calls: list[int] = []
+
+    def fetch() -> list[str]:
+        calls.append(1)
+        if len(calls) == 1:
+            raise ConnectionError("rete")
+        return ["TM-1"]
+
+    registry = LazyMachineRegistry(fetch, ttl_s=900, clock=lambda: now[0], retry_after_s=60)
+    for _ in range(5):
+        with pytest.raises(SourceUnavailableError, match="ConnectionError"):
+            registry.is_active("TM-1")
+    assert len(calls) == 1
+    now[0] = 61.0
+    assert registry.is_active("TM-1")
+    assert len(calls) == 2
+
+
+def test_the_lazy_registry_logs_how_long_each_load_takes(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Nel log del servizio: quante macchine, in quanti secondi, e se era una rilettura."""
+    now = [0.0]
+    answers: list[Exception | list[str]] = [ConnectionError("rete"), ["TM-1", "TM-2"], ["TM-1"]]
+
+    def fetch() -> list[str]:
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    registry = LazyMachineRegistry(fetch, ttl_s=60, clock=lambda: now[0])
+    with caplog.at_level("INFO", logger="cycle_validation.services.machines"):
+        with pytest.raises(SourceUnavailableError):
+            registry.is_active("TM-1")
+        registry.is_active("TM-1")
+        now[0] = 61.0
+        registry.is_active("TM-1")
+    messages = [r.getMessage() for r in caplog.records]
+    assert messages[0].startswith("Macchine attive non lette dopo ")
+    assert messages[0].endswith(" s: ConnectionError")
+    assert messages[1].startswith("Macchine attive: 2 lette in ")
+    assert messages[2].startswith("Macchine attive: 1 lette in ")
+    assert messages[2].endswith("(rilette: erano scadute)")
+
+
 def test_manifest_line_counts_avoid_reading_the_documents(
     knowledge: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -654,12 +654,18 @@ Da **Redshift**, come la v1 (tabella della v1, prima colonna la targa, filtro
 
 | `MACHINES_SOURCE` | Come | Dove |
 |---|---|---|
-| `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY`, 20 s per collegarsi; con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) l'host al posto di quello del secret, con le stesse credenziali; `REDSHIFT_SSL=no` (solo con `REDSHIFT_HOST`) senza SSL, come DBeaver sul PC | **servizio**; sul PC con l'host di DBeaver (MG60) |
+| `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY` (o `REDSHIFT_TABLE`: la tabella, con la query della v1), 20 s per collegarsi; con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) l'host al posto di quello del secret, con le stesse credenziali; `REDSHIFT_SSL=no` (solo con `REDSHIFT_HOST`) senza SSL, come DBeaver sul PC | **servizio**; sul PC con l'host di DBeaver (MG60) |
 | `data_api` | Redshift Data API | alternativa |
 | `file` | `MACHINES_FILE`: lista di targhe o `{"active": [...]}` | **PC**: il file lo scrive `macchine` con l'host di DBeaver (MG60) |
 | `nessuna` | ogni targa N/A `CONTROLLO_SPENTO` | solo se manca il file |
 
-Nel servizio l'elenco si rilegge ogni 15 minuti (`MACHINES_TTL_S`).
+Nel servizio l'elenco si legge alla prima targa da controllare e si rilegge ogni 15 minuti
+(`MACHINES_TTL_S`): la validazione che lo legge aspetta, e con lei quelle che chiedono una targa
+nello stesso momento. Dopo un errore si riprova solo dopo 60 secondi; intanto ogni targa esce
+subito WARNING (senza la pausa ogni operazione riaspetterebbe i 20 s del collegamento). Nel log:
+`Macchine attive: N lette in X s` (con `(rilette: erano scadute)` alla rilettura) oppure
+`Macchine attive non lette dopo X s: motivo`; per ogni validazione `Validazione <run> (<profilo>)
+finita in X s`.
 
 ---
 
@@ -835,6 +841,7 @@ scritto da `qa`.
 | `REDSHIFT_DATABASE` | con `diretta`, `data_api` | il database |
 | `REDSHIFT_SECRET_NAME` / `SECRET_NAME` | no | il secret di Redshift (come la v1) |
 | `REDSHIFT_HOST`, `REDSHIFT_PORT` | no | con `diretta`: host e porta al posto di quelli del secret (sul PC quelli di DBeaver, che si raggiungono) |
+| `REDSHIFT_TABLE` | no | senza `MACHINES_QUERY`: la tabella delle macchine, con la query della v1 (sul PC in `data/pc.env`) |
 | `REDSHIFT_SSL` | no (`si`) | `no`: connessione senza SSL, come DBeaver sul PC; vale solo con `REDSHIFT_HOST` (verso l'host del secret sempre SSL) |
 | `REDSHIFT_WORKGROUP`, `REDSHIFT_CLUSTER_ID`, `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | con `data_api` | dove e come |
 | `MACHINES_FILE`, `MACHINES_TTL_S` | con `file` / no | file delle macchine; rilettura (900 s) |
@@ -922,7 +929,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 
 | Comando | Cosa fa |
 |---|---|
-| `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta`: un altro host con le credenziali del secret (sul PC quello di DBeaver), mai stampato; `--porta` solo con `--host` o `--diretto`; `--senza-ssl` (solo con `--host`): senza SSL, come DBeaver; `--utente-mio` (solo con `--host`): chiede utente e password nascosti (le proprie credenziali di DBeaver) al posto di quelli del secret, mai scritti né stampati; `--tabella` (o la variabile `REDSHIFT_TABLE`, che sul PC sta in `data/pc.env`): la tabella da leggere al posto di quella trovata nella v1 (le virgolette si tolgono); a schermo solo se è uguale o diversa da quella della v1, mai il nome |
+| `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta`: un altro host con le credenziali del secret (sul PC quello di DBeaver), mai stampato; `--porta` solo con `--host` o `--diretto`; `--senza-ssl` (solo con `--host`): senza SSL, come DBeaver; `--utente-mio` (solo con `--host`): chiede utente e password nascosti (le proprie credenziali di DBeaver) al posto di quelli del secret, mai scritti né stampati; `--tabella` (o la variabile `REDSHIFT_TABLE`, che sul PC sta in `data/pc.env`): la tabella da leggere al posto di quella trovata nella v1 (le virgolette si tolgono); a schermo solo se è uguale o diversa da quella della v1, mai il nome; `--volte N` (con `--host` o `--diretto`, fino a 20): si collega e legge N volte e stampa i tempi (collegamento e lettura, da-a e media); sempre il tempo del secret e dell'ultima lettura |
 | `qa` | prepara la pubblicazione in QA (sezione 16); `--torna-alla-v1` la annulla |
 | `ej200-manuali <pdf o cartelle>…` | i manuali citati dalle stampe EJ200, cercati su S3 per nome (vedi sotto) |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (vedi sotto) |

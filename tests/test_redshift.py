@@ -50,10 +50,15 @@ def test_unreachable_database_is_source_unavailable_and_retried() -> None:
             raise ConnectionError("giù")
         return connect_factory(ROWS)()
 
-    registry = redshift_machine_registry(connect, QUERY)
+    now = [0.0]
+    registry = redshift_machine_registry(connect, QUERY, clock=lambda: now[0])
     with pytest.raises(SourceUnavailableError):
         registry.is_active("TM-1001")
     state["up"] = True
+    # si riprova dopo la pausa (RETRY_AFTER_S), non a ogni targa
+    with pytest.raises(SourceUnavailableError):
+        registry.is_active("TM-1001")
+    now[0] = 61.0
     assert registry.is_active("TM-1001")
 
 

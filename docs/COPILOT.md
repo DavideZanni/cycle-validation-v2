@@ -93,17 +93,83 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 1 · Controllare che non restino testi EJ200 sul PC
+#### Passo 1 · Provare le macchine attive: funzionano e quanto costano
 
-**Cosa fa:** conta i file EJ200 rimasti nella cartella temporanea. Devono essere zero.
-**Prima:** ferma «CV v2», oppure aspetta che non ci siano validazioni in corso. **Costa:** niente.
+**Cosa fa:** misura il collegamento a Redshift e quanto pesa sulla v2, in cinque prove: i tempi
+del collegamento, la v2 che legge Redshift come farà in QA, la rilettura dopo un po', cosa
+succede se Redshift non risponde, e il confronto con il file. **Costa:** qualche centesimo
+(una decina di validazioni). **Prima:** `aws sso login`, se non l'hai fatto oggi.
+
+**1a. Quanto ci mette a collegarsi** (5 volte di fila)
 
 ```powershell
-$d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti: " + @(Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue).Count
+foreach ($r in Get-Content data\pc.env) { if ($r -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$') { Set-Item "env:$($Matches[1])" $Matches[2] } }; "Tabella nel file: " + $(if ($env:REDSHIFT_TABLE) { "sì" } else { "NO" })
+foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
+if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --volte 5 --out data/macchine_attive.json }
 ```
 
-- **Deve uscire:** `file EJ200 rimasti: 0`
-- **Mandami:** la foto della riga.
+- **Deve uscire:** `Secret di Redshift letto in X s`, poi `Prova 1:` … `Prova 5:` con
+  `collegamento X s, lettura Y s`, poi `Tempi su 5 prove: ...` e `Macchine attive:` circa 3269.
+- **Mandami:** la foto delle righe con i tempi.
+
+**1b. Host, porta e database di DBeaver nel file del PC** (una volta sola)
+
+**Cosa fa:** scrive in `data\pc.env` host, porta e database del collegamento di DBeaver, senza
+stamparli. Servono alla «CV v2» per leggere Redshift da sola (1c).
+
+```powershell
+foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
+if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $righe = @(Get-Content data\pc.env | Where-Object { $_ -notmatch '^(REDSHIFT_HOST|REDSHIFT_PORT|REDSHIFT_DATABASE)=' }); $righe += "REDSHIFT_HOST=$h", "REDSHIFT_PORT=$porta"; if ($db) { $righe += "REDSHIFT_DATABASE=$db" }; Set-Content data\pc.env $righe -Encoding utf8; "pc.env: host, porta" + $(if ($db) { " e database" } else { "" }) + " scritti (non stampati)." }
+```
+
+- **Deve uscire:** `DBeaver: database trovato` e `pc.env: host, porta e database scritti (non
+  stampati).`
+- **Mandami:** la foto delle due righe. Mai foto del file.
+
+**1c. La «CV v2» legge Redshift come in QA**
+
+In `launch.json`, voce «CV v2»:
+
+1. sotto la riga `"cwd": ...` **aggiungi** una riga `"envFile"` con lo stesso percorso di
+   `"cwd"` più `/data/pc.env`. Esempio: se `"cwd"` è `"${workspaceFolder}/.../app_cycle_validation_v2",`
+   scrivi `"envFile": "${workspaceFolder}/.../app_cycle_validation_v2/data/pc.env",` (al posto
+   di `...` quello che c'è nella tua riga `"cwd"`);
+2. dentro `"env"`: `"MACHINES_SOURCE": "diretta",` al posto di `"file"`; **togli**
+   `"MACHINES_FILE": "data/macchine_attive.json",`; **aggiungi** `"MACHINES_TTL_S": "120",`
+   (rilegge l'elenco ogni 2 minuti invece di 15: solo per la prova);
+3. salva e riavvia «CV v2».
+
+Dal frontend valida **tre cicli civili diversi** (con lo stesso PDF la v2 riusa il risultato e
+non misura niente): il primo e il secondo uno dopo l'altro, il terzo **dopo più di 2 minuti**.
+Segnati quali sono: servono in 1e.
+
+- **Deve uscire** nel terminale di «CV v2»:
+  - alla prima validazione `Macchine attive: N lette in X s` (N circa 3269);
+  - per ogni ciclo `Validazione ... finita in X s`;
+  - al terzo ciclo `Macchine attive: N lette in X s (rilette: erano scadute)`;
+  - nel frontend la colonna delle targhe **non** N/A (OK, o ERRATO se la targa non è attiva).
+- **Mandami:** la foto del terminale con le righe `Macchine attive` e `Validazione`.
+
+**1d. Se Redshift non risponde**
+
+In `launch.json`, dentro `"env"` di «CV v2», **aggiungi** `"REDSHIFT_PORT": "1",` (una porta
+sbagliata: vince su quella del file). Salva, riavvia «CV v2», valida un **quarto** ciclo civile.
+
+- **Deve uscire:** **una sola** riga `Macchine attive non lette dopo X s: ...` (X al massimo
+  20); la validazione finisce lo stesso, con le targhe in WARNING (non ERRATO). La v2 riprova
+  solo dopo 60 secondi: le altre targhe non riaspettano.
+- **Mandami:** la foto delle righe `Macchine attive` e `Validazione`.
+
+**1e. Il confronto con il file, poi tutto come prima**
+
+In `launch.json`, voce «CV v2»: **togli** le righe `"envFile"`, `"REDSHIFT_PORT"` e
+`"MACHINES_TTL_S"`; rimetti `"MACHINES_SOURCE": "file", "MACHINES_FILE": "data/macchine_attive.json",`.
+Salva, riavvia «CV v2» e valida di nuovo **i tre cicli di 1c**, nello stesso ordine.
+
+- **Deve uscire:** `Validazione ... finita in X s` per ogni ciclo, e nessuna riga `Macchine
+  attive` (il file si legge all'avvio).
+- **Mandami:** la foto delle righe `Validazione`. Dai tempi di 1c e di 1e si vede quanto costa
+  Redshift.
 
 ---
 

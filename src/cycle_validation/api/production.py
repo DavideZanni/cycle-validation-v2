@@ -13,6 +13,7 @@ Oltre alle variabili di `settings.py` servono solo queste:
 | `REDSHIFT_WORKGROUP` | — | Redshift Serverless; oppure `REDSHIFT_CLUSTER_ID` per un cluster |
 | `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | — | per un cluster: utente (credenziali IAM) o secret |
 | `MACHINES_QUERY` | query standard | la query, prima colonna = targa |
+| `REDSHIFT_TABLE` | — | senza `MACHINES_QUERY`: la tabella, con la query della v1 (sul PC da `data/pc.env`) |
 | `MACHINES_TTL_S` | 900 | ogni quanti secondi si rilegge l'elenco da Redshift |
 | `CYCLE_VALIDATION_CONFIG` | `config/settings.yaml` | il file delle impostazioni |
 | `KNOWLEDGE_WORKDIR` | cartella temporanea | dove si scarica la conoscenza pubblicata |
@@ -67,6 +68,7 @@ from cycle_validation.services.redshift import (
     DEFAULT_QUERY,
     DEFAULT_TTL_S,
     data_api_registry,
+    machines_query,
     redshift_machine_registry,
     secret_connection,
 )
@@ -167,7 +169,7 @@ def _redshift(environ: Mapping[str, str], problems: list[str]) -> RedshiftTarget
         cluster=cluster,
         db_user=user,
         secret_arn=secret,
-        query=_text(environ, "MACHINES_QUERY") or DEFAULT_QUERY,
+        query=_text(environ, "MACHINES_QUERY") or _table_query(environ) or DEFAULT_QUERY,
         ttl_s=_ttl(environ, problems),
     )
 
@@ -197,12 +199,18 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     return DirectRedshift(
         database=database,
         secret_name=secret,
-        query=_text(environ, "MACHINES_QUERY") or DEFAULT_QUERY,
+        query=_text(environ, "MACHINES_QUERY") or _table_query(environ) or DEFAULT_QUERY,
         ttl_s=_ttl(environ, problems),
         host=host,
         port=int(raw_port) if raw_port and raw_port.isdigit() else None,
         ssl=raw_ssl != "no",
     )
+
+
+def _table_query(environ: Mapping[str, str]) -> str | None:
+    """Sul PC la tabella sta in `data/pc.env` (`REDSHIFT_TABLE`): la query è quella della v1."""
+    table = _text(environ, "REDSHIFT_TABLE")
+    return machines_query(table.replace('"', "")) if table else None
 
 
 def _source(environ: Mapping[str, str], problems: list[str]) -> str | None:
