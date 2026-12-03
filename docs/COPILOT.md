@@ -103,6 +103,50 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
+#### Passo 0 · Le chat della barra a sinistra
+
+**Cosa fa:** capisce perché le chat vecchie non ci sono mai e perché «New conversation» spesso
+va in errore al primo clic. La v2 salva ogni chat su S3 (`CycleValidationMemory/ChatSessions/`,
+come la v1), quindi spegnendola non si perde niente: va trovata la chiamata che fallisce.
+**Costa:** niente. Tre cose, con «CV v2» avviata da almeno un minuto.
+
+**a. Le chat salvate su S3** (solo il numero e la data più recente, niente nomi)
+
+```powershell
+$d = @(aws s3api list-objects-v2 --bucket (Get-Content data/bucket.txt) --prefix "Manufacturing AI/CycleValidationMemory/ChatSessions/" --query "Contents[].LastModified" --output json --region eu-south-1 | ConvertFrom-Json)
+"chat salvate: " + $d.Count + " · la più recente: " + ($d | Sort-Object | Select-Object -Last 1)
+```
+
+- **Deve uscire:** `chat salvate: N · la più recente: <data e ora>`.
+
+**b. Il browser:** nella pagina del frontend premi **F12** → scheda **Network** → spunta
+**Preserve log** → nel filtro scrivi `cycle_validation`. Ricarica la pagina, poi clicca **una
+volta** «New conversation», poi prova l'upload di un ciclo MOS.
+
+- **Deve uscire:** una riga per chiamata, con **Status** (200, 401, 404, 422, 500…).
+
+**c. Domanda a Copilot (Ask)**, con aperta la cartella del frontend:
+
+```text
+Rispondi solo leggendo il codice, senza modificare niente. Nel frontend della pagina Cycle
+Validation (civile) e nel backend della v1 (app_cycle_validation/), come sono gestite le chat
+della barra a sinistra? Elenca: 1) cosa succede al clic su «New conversation»: le funzioni
+chiamate in ordine, con metodo e rotta di ogni chiamata al backend, e quando la chat entra
+nella barra; 2) la riga di codice che crea l'id della chat; 3) quando il frontend salva la chat
+(POST .../sessions): subito, dopo ogni messaggio o solo dopo l'upload, e i nomi dei campi del
+body; 4) come legge l'elenco: la rotta esatta (username nel percorso o ?username=), da dove
+prende username, cosa si aspetta in risposta (una lista o un oggetto, con quale campo) e se
+filtra le chat (per useCase o altro); 5) cosa fa se una di queste chiamate fallisce o va in
+timeout, e quale testo mostra; 6) nella v1: le funzioni delle rotte /sessions (salvataggio,
+elenco, apertura, cancellazione), cosa rispondono e quali controlli fanno sull'id. Solo nomi
+di funzioni, rotte e campi, niente dati.
+```
+
+- **Mandami:** la foto della riga di a, la foto della scheda Network (colonne Name, Status e
+  Time), le ultime righe del terminale di «CV v2» e la risposta di Copilot.
+
+---
+
 #### Passo 1 · Le prove dal frontend
 
 **Cosa fa:** provi la v2 come la userà un utente: le 7 prove della **sezione 4** (la 7 è EJ200).
