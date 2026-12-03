@@ -140,7 +140,10 @@ Le regole sono in `CLAUDE.md`. In più:
   3-12, 10:00: il database di DBeaver è **uguale** a quello della v1, e la query dà ancora
   `42P01`: il problema è il nome della tabella (quello trovato nel codice della v1 lì non c'è).
   Si prova il nome della query di DBeaver (`macchine --tabella`, chiesto nascosto, mai
-  stampato); se resta `42P01`, `--utente-mio`.
+  stampato). **3-12, 10:15: riuscito**: utente del secret, host e database di DBeaver, tabella
+  della query di DBeaver (diversa da quella trovata nel codice della v1): 3269 macchine in
+  `data/macchine_attive.json`. La tabella sta in `data/pc.env` (`REDSHIFT_TABLE`, mai in git);
+  la «CV v2» usa `MACHINES_SOURCE=file`. Da capire per la QA: quale tabella usa davvero la v1.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.

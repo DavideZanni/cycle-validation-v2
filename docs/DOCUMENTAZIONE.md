@@ -656,8 +656,8 @@ Da **Redshift**, come la v1 (tabella della v1, prima colonna la targa, filtro
 |---|---|---|
 | `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY`, 20 s per collegarsi; con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) l'host al posto di quello del secret, con le stesse credenziali; `REDSHIFT_SSL=no` (solo con `REDSHIFT_HOST`) senza SSL, come DBeaver sul PC | **servizio**; sul PC con l'host di DBeaver (MG60) |
 | `data_api` | Redshift Data API | alternativa |
-| `file` | `MACHINES_FILE`: lista di targhe o `{"active": [...]}` | prove |
-| `nessuna` | ogni targa N/A `CONTROLLO_SPENTO` | **PC** (Redshift non si raggiunge) |
+| `file` | `MACHINES_FILE`: lista di targhe o `{"active": [...]}` | **PC**: il file lo scrive `macchine` con l'host di DBeaver (MG60) |
+| `nessuna` | ogni targa N/A `CONTROLLO_SPENTO` | solo se manca il file |
 
 Nel servizio l'elenco si rilegge ogni 15 minuti (`MACHINES_TTL_S`).
 
@@ -859,7 +859,7 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
   "env": {
     "AWS_PROFILE": "<come la v1>", "CV_ENV_SECRET": "<come in load_secrets della v1>",
     "FRONTEND_URL": "http://localhost:3000", "CYCLE_VALIDATION_CONFIG": "data/settings.yaml",
-    "MACHINES_SOURCE": "nessuna", "CIVIL_KNOWLEDGE_POINTER": "<puntatore civile>",
+    "MACHINES_SOURCE": "file", "MACHINES_FILE": "data/macchine_attive.json", "CIVIL_KNOWLEDGE_POINTER": "<puntatore civile>",
     "EJ200_VALIDATION_ENABLED": "true", "EJ200_KNOWLEDGE_POINTER": "<puntatore EJ200>",
     "CLOUDWATCH_METRICS": "false"
   }
@@ -867,7 +867,7 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
 ```
 
 Perché: un altro `CV_ENV_SECRET` → `ResourceNotFoundException`; senza `FRONTEND_URL` locale
-ogni POST è 403 `Origine non ammessa.`; Redshift non si raggiunge (targhe N/A); EJ200 acceso solo con
+ogni POST è 403 `Origine non ammessa.`; l'host del secret di Redshift non si raggiunge: le macchine attive si leggono dal file scritto da `macchine` con l'host di DBeaver (senza il file, targhe N/A); EJ200 acceso solo con
 MG88 (testi su disco solo durante la validazione, sezione 10.2); con `false` l'upload EJ200 è
 501. `http://127.0.0.1:8003/` risponde 401
 `Login richiesto.`: la prova passa da `http://localhost:3000`.
@@ -915,7 +915,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 
 | Comando | Cosa fa |
 |---|---|
-| `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta`: un altro host con le credenziali del secret (sul PC quello di DBeaver), mai stampato; `--porta` solo con `--host` o `--diretto`; `--senza-ssl` (solo con `--host`): senza SSL, come DBeaver; `--utente-mio` (solo con `--host`): chiede utente e password nascosti (le proprie credenziali di DBeaver) al posto di quelli del secret, mai scritti né stampati; `--tabella`: la tabella da leggere al posto di quella trovata nella v1 (le virgolette si tolgono); a schermo solo se è uguale o diversa da quella della v1, mai il nome |
+| `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta`: un altro host con le credenziali del secret (sul PC quello di DBeaver), mai stampato; `--porta` solo con `--host` o `--diretto`; `--senza-ssl` (solo con `--host`): senza SSL, come DBeaver; `--utente-mio` (solo con `--host`): chiede utente e password nascosti (le proprie credenziali di DBeaver) al posto di quelli del secret, mai scritti né stampati; `--tabella` (o la variabile `REDSHIFT_TABLE`, che sul PC sta in `data/pc.env`): la tabella da leggere al posto di quella trovata nella v1 (le virgolette si tolgono); a schermo solo se è uguale o diversa da quella della v1, mai il nome |
 | `qa` | prepara la pubblicazione in QA (sezione 16); `--torna-alla-v1` la annulla |
 | `ej200-manuali <pdf o cartelle>…` | i manuali citati dalle stampe EJ200, cercati su S3 per nome (vedi sotto) |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (vedi sotto) |
@@ -1112,6 +1112,9 @@ I passi sono in `COPILOT.md`, sezione 6.
 - **Dati veri solo dove git non guarda:** `data/`, `runs/`, `eval/casi/aziendali/`,
   `eval/casi/mutazioni/`, `eval/risultati/`, `.env`, `corpus cicli/`; in `docs/` entrano solo i
   file nominati in `.gitignore`.
+- **Valori veri del PC** (per ora la tabella delle macchine, `REDSHIFT_TABLE`): in
+  `data/pc.env`, una riga `NOME=valore` per valore. Sta in `data/`: fuori da git e Copilot non lo
+  legge. Host, porta e database non servono lì: il blocco del PC li legge da DBeaver.
 - **Mai a Claude:** `report.md`, `prestazioni.md` interi, `transcripts`, gli errori delle copie
   cieche e del gruppo nascosto, `runs/manuali-da-ingestionare.txt`. Nelle foto possono comparire
   bucket e matricola: Claude non li ripete.

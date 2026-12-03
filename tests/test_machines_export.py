@@ -580,3 +580,22 @@ def test_the_given_table_is_compared_with_the_v1_one_never_printed(
     assert f"Tabella data: {said}." in result.output
     assert '"' not in seen["t"]
     assert "tabella_y" not in result.output and "altra" not in result.output
+
+
+def test_the_table_can_come_from_the_pc_file_variable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sul PC la tabella sta in data/pc.env: il blocco la mette in REDSHIFT_TABLE."""
+
+    class Driver:
+        def connect(self, **kwargs: Any) -> Any:
+            raise OSError("fermo qui")
+
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: Driver())
+    monkeypatch.setenv("REDSHIFT_TABLE", "altro.tabella_y")
+    result = CliRunner().invoke(
+        cli.app, ["macchine", "--v1", str(_v1(tmp_path)), "--host", "pc.example"]
+    )
+    assert "Tabella data: stesso nome di quella della v1, ma prima del punto" in result.output
+    assert "altro" not in result.output

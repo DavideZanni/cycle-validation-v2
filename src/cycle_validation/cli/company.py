@@ -207,7 +207,14 @@ def export_machines(
         typer.Option(help="Cartella della v1: da lì si prendono nome del secret e tabella."),
     ] = None,
     secret: Annotated[str | None, typer.Option(help="Nome o ARN del secret di Redshift.")] = None,
-    tabella: Annotated[str | None, typer.Option(help="Tabella delle macchine.")] = None,
+    tabella: Annotated[
+        str | None,
+        typer.Option(
+            help="Tabella delle macchine. Sul PC sta in data/pc.env (REDSHIFT_TABLE).",
+            envvar="REDSHIFT_TABLE",
+            show_envvar=False,
+        ),
+    ] = None,
     regione: Annotated[
         str | None, typer.Option(help="Regione del secret. Vuoto = ambiente.")
     ] = None,
