@@ -106,6 +106,8 @@ class Operation(_Strict):
     other_machine_tags: Codes = Field(default_factory=list)
     # riga con targa NOTE (stampe PVRM320): una nota sul ciclo, non un'operazione da fare
     note_row: bool = False
+    # riga SCHEDA scritta ma con il codice vuoto (stampe PVRM320): un avviso come la P6
+    sheet_row_empty: bool = False
 
 
 class Cycle(_Strict):

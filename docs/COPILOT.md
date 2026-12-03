@@ -103,11 +103,13 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Le fonti come la v1 (MG113)
+#### Passo 0 · Fonti e task code come la v1 (MG113, MG114)
 
 **Cosa fa:** prova la correzione del 3-12. La v2 ora legge le fonti dalla riga NOTE, come la
 v1: il manuale del motore e l'SPM, ognuno con il suo task (prima solo il manuale del piè di
 pagina, a volte con il task sbagliato o senza). In alto compare anche il tipo di operazione.
+Il codice SP.ORIG. di un'operazione senza scheda va nella colonna Task code e si controlla,
+come nella v1 (MG114); una riga SCHEDA con il codice vuoto dà un Warning che lo dice.
 Le chat (MG111) e i testi corti (MG112) vanno già bene. **Costa:** circa 0,20 $.
 
 1. **Aggiornare** (2.1), poi riavvia «CV v2» e aspetta `Application startup complete`.
@@ -119,9 +121,12 @@ Le chat (MG111) e i testi corti (MG112) vanno già bene. **Costa:** circa 0,20 $
 - **Deve uscire:**
   - al punto 2, in Sources **due righe** (Manual), ognuna con il suo task; in alto, accanto
     alla descrizione del ciclo, il tipo di operazione (`APPL. LUBRIFIC. SECCO`);
+  - al punto 2, nella **040** la colonna Task code non è più vuota (c'è il task SP.ORIG.) e
+    Task Code Feedback non è N/A; nella **030** Scheda Feedback è un Warning «la riga SCHEDA
+    c'è ma il codice della scheda è vuoto»;
   - al punto 3, la riga finale `Prova «mg113»: …` senza `ATTENZIONE`.
-- **Mandami:** la foto di Sources e della riga in alto (punto 2); la foto della riga finale
-  della prova e del riepilogo con «mg113» accanto a «base» (punto 3).
+- **Mandami:** la foto di Sources e della riga in alto, e delle righe 030 e 040 (punto 2); la
+  foto della riga finale della prova e del riepilogo con «mg113» accanto a «base» (punto 3).
 
 **Quando hai tempo: le chat EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
 

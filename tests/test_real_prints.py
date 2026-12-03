@@ -211,3 +211,73 @@ def test_the_operation_type_comes_from_the_header_note() -> None:
     assert types["22f586bb"] == "BLENDING DIFETT"
     assert types["298bc28e"] == "RIMOZ. METALLO IN RILIEVO"
     assert types["8d3c673c"] is None
+
+
+def test_the_sp_orig_task_without_a_sheet_is_a_task_code_like_the_v1() -> None:
+    """Come la v1 (colonna Task code): il codice SP.ORIG. di un'operazione senza scheda è un
+    task citato e si controlla; con la scheda resta il task della scheda."""
+    cycles = _cycles()
+    for fingerprint, cycle in cycles.items():
+        for op in cycle.operations:
+            codes = [normalize_code(code) for code in op.task_codes]
+            if op.original_task and op.process_sheet is None:
+                assert normalize_code(op.original_task) in codes, (fingerprint, op)
+            elif op.process_sheet is not None:
+                assert op.process_sheet.model_dump().get("sp_orig") not in op.task_codes
+    lubricant = {op.operation_number: op for op in cycles["8bdb25d5"].operations}
+    assert lubricant["040"].task_codes == ["70-43-31-640-803"]
+
+
+def test_the_sp_orig_next_to_the_tooling_heading_is_not_lost() -> None:
+    """La colonna SP.ORIG. finita sulla riga «* ATTREZZATURA PREVISTA *»: prima si perdeva
+    con la riga (la v1 la legge: errore sul task code in quella operazione)."""
+    found = [
+        (fingerprint, op.operation_number)
+        for fingerprint, cycle in _cycles().items()
+        for op in cycle.operations
+        if op.original_task == "70-60-00-350-005"
+    ]
+    assert len(found) == 2
+    assert all(number == "030" for _, number in found)
+
+
+def test_the_sp_orig_with_manual_and_section_is_read_whole() -> None:
+    """«SP.ORIG. <manuale> 70-43-31»: il task della scheda è manuale e sezione, non il solo
+    codice del manuale."""
+    sheet = next(
+        op.process_sheet for op in _cycles()["8bdb25d5"].operations if op.operation_number == "030"
+    )
+    assert sheet is not None
+    parts = sheet.model_dump()["sp_orig"].split()
+    assert len(parts) == 2
+    assert parts[1] == "70-43-31"
+
+
+def test_an_empty_sheet_row_is_a_warning_that_says_so() -> None:
+    """La riga SCHEDA c'è ma il codice è vuoto (stampa «con errori» del 3-12): Warning come
+    la P6 (deciso dall'utente il 3-12), con un testo che dice che la riga è vuota."""
+    text = PRINTS.read_text("utf-8")
+    body = re.split(r"^### Testo originale 8bdb25d5\n", text, flags=re.MULTILINE)[1]
+    body = body.split("\n### ", 1)[0]
+    pages = re.findall(r"```text\n(.*?)```", body, flags=re.DOTALL)
+    pages = [
+        re.sub(r"^(SCHEDA : )(\S+)", lambda m: m[1] + " " * len(m[2]), page, flags=re.M)
+        for page in pages
+    ]
+    pdf = PdfDocument(
+        name="vuota.pdf",
+        sha256="0" * 64,
+        size_bytes=1,
+        pages=tuple(PdfPage(number=n, text=page) for n, page in enumerate(pages, start=1)),
+    )
+    cycle = parse_pvrm320_report(pdf)
+    op = next(op for op in cycle.operations if op.operation_number == "030")
+    assert op.process_sheet is None
+    assert op.sheet_row_empty
+    assert op.task_codes == []  # lo SP.ORIG. della riga SCHEDA resta della scheda
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+    results = [r for r in check_process_sheets(ctx) if r.target.index is not None]
+    found = next(r for r in results if cycle.operations[r.target.index].operation_number == "030")
+    assert found.verdict is Verdict.WARNING
+    assert found.reason is Reason.SCHEDA_FORSE_MANCANTE
+    assert "riga SCHEDA" in found.rationale and "vuoto" in found.rationale

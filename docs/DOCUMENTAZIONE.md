@@ -86,7 +86,7 @@ Differenze dalla v1:
 | **Dati TM** | elenco delle targhe con la funzione della macchina |
 | **Macchine attive** | le macchine in uso (Redshift) |
 | **Scheda di processo** | il codice dopo `SCHEDA :` (es. `PG 300`) |
-| **SP.ORIG.** | il task scritto accanto alla scheda |
+| **SP.ORIG.** | il task scritto nella sua colonna, accanto all'operazione o alla scheda |
 | **Recommendation DR** | per serial number e condition: `Repair`, `Accept as is` o `Reject` |
 | **Conoscenza** | i dati di riferimento pubblicati su S3 da **knowledge-index** (il progetto dell'ingestion) |
 | **Versione / `current.json`** | la conoscenza è in cartelle `v/<data e ora>/`; `current.json` dice quale vale |
@@ -191,6 +191,11 @@ In più:
   `BLENDING <task>`);
 - il **task della testata** (`header_tasks`) è solo quello della nota in testata, per la regola
   «task contro testata» (6.2);
+- il codice **SP.ORIG.** (anche sulla riga «* ATTREZZATURA PREVISTA *»; «<manuale> <sezione>»
+  si legge intero): nei cicli civili, in un'operazione senza scheda è un task citato
+  (`task_codes`, colonna Task code, come la v1); con la scheda è il task della scheda; negli
+  EJ200 è sempre un task citato, con lo SP.FIAT;
+- una riga `SCHEDA :` con il codice vuoto segna l'operazione (`sheet_row_empty`);
 - il **tipo di operazione** (`operation_type`, la riga in alto nel frontend) è la nota in testata
   senza task e senza la richiesta dei DR (`S00/00000`): «BLENDING», «APPL. LUBRIFIC. SECCO»;
 - toglie asterischi di cornice e righe di soli segni;
@@ -203,7 +208,8 @@ recommendation).
 Il **ciclo estratto** (`domain/cycle.py`): codice, descrizione, motore, tipo di operazione,
 codice di riparazione, fonti (`manual`, `task`, `repair_code`, `issue`, `section`), operazioni
 (`operation_number`, `operation_description`, `repair_code`, `machine_tag`,
-`other_machine_tags`, `task_codes`, `process_sheet`, `original_task` = SP.ORIG.), dati DR. `-`,
+`other_machine_tags`, `task_codes`, `process_sheet`, `original_task` = SP.ORIG.,
+`sheet_row_empty`), dati DR. `-`,
 `N/A`, `nessuno` valgono «assente».
 
 ### 5.5 Integrità (`extract/integrity.py`)
@@ -326,6 +332,9 @@ responsabile.
 
   Sulle 14 stampe giuste: nessun avviso; tolta la scheda alle 20 operazioni di processo
   speciale, l'avviso c'è sempre (`tests/test_real_prints.py`).
+- Riga `SCHEDA :` scritta ma con il codice vuoto: WARNING `SCHEDA_FORSE_MANCANTE` «la riga
+  SCHEDA c'è ma il codice della scheda è vuoto», anche senza processo speciale; mai ERRATO
+  (come la P6).
 - EJ200: N/A `NON_VERIFICATO_PER_PROFILO`. Prefissi `SWJ`, `SSS`, `SPS`: N/A `ESCLUSO_DA_REGOLA`.
 - Codici confrontati senza spazi, trattini e maiuscole (`CPEC 100-BR` = `CPEC100BR`).
 - Trovata e valida per il motore: CORRETTO (se la scheda non elenca famiglie: «applicabilità non

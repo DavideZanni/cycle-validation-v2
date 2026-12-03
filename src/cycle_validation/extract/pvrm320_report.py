@@ -62,7 +62,11 @@ _DT = re.compile(r"^(?:D\.T\.\s+)?\d{2}-\d{2}-\d{2}$")
 _SP_LINE = re.compile(r"^\s*SP\.(?:ORIG|FIAT)\b")
 # la colonna dei codici in fondo a una riga di testo: «… ADJACENT AREAS. * SP.ORIG. <task> SP.FIAT»
 _SP_TAIL = re.compile(r"\s*\*?\s*\bSP\.(?:ORIG|FIAT)\b.*$")
-_SP_CODE = re.compile(r"\bSP\.(?P<kind>ORIG|FIAT)\.?\s+(?P<code>(?!SP\.)(?=\S*\d)\S+)")
+# «SP.ORIG. <manuale> 70-43-31»: manuale e sezione insieme, non il solo codice del manuale
+_SP_CODE = re.compile(
+    r"\bSP\.(?P<kind>ORIG|FIAT)\.?\s+"
+    r"(?P<code>[A-Z]{2,5}\d{3,7} \d{2}-\d{2}-\d{2}\S*|(?!SP\.)(?=\S*\d)\S+)"
+)
 _TOOLING_HEADER = re.compile(r"^\*?\s*ATTREZZATURA PREVISTA", re.IGNORECASE)
 _TOOLING_CODE = re.compile(r"^[A-Z]\d{7}\s+\S")
 _FILL_IN = re.compile(r"\.{5,}")
@@ -181,6 +185,8 @@ class _Op:
     sp_orig: str | None = None
     sp_fiat: str | None = None
     repair: str | None = None
+    # la riga SCHEDA c'è ma il codice è vuoto
+    sheet_row_empty: bool = False
 
     def take_codes(self, line: str) -> None:
         """Codici SP.ORIG. e SP.FIAT della riga, se ci sono (il primo trovato resta)."""
@@ -195,6 +201,7 @@ class _Op:
         trovato resta)."""
         self.text.extend(other.text)
         self.sheet = self.sheet or other.sheet
+        self.sheet_row_empty = self.sheet_row_empty or other.sheet_row_empty
         self.sp_orig = self.sp_orig or other.sp_orig
         self.sp_fiat = self.sp_fiat or other.sp_fiat
 
@@ -246,6 +253,15 @@ def _add_text(op: _Op, text: str) -> None:
         if op.text and op.text[-1] != _SECTION:
             op.text.append(_SECTION)
         return
+    if _SP_LINE.match(text):
+        op.take_codes(text)
+        return
+    if (tail := _SP_TAIL.search(text)) is not None:
+        # i codici stanno nella loro colonna, finita sulla stessa riga del testo (27-11 sera),
+        # anche su «* ATTREZZATURA PREVISTA *» (3-12): si prendono come task dell'operazione e
+        # non entrano nella descrizione
+        op.take_codes(text[tail.start() :])
+        text = text[: tail.start()]
     if (
         not _HAS_WORD.search(text)  # trattini, «/ .» e altri segni senza lettere né cifre
         or _DT.match(text)
@@ -253,16 +269,6 @@ def _add_text(op: _Op, text: str) -> None:
         or _TOOLING_CODE.match(text)
     ):
         return
-    if _SP_LINE.match(text):
-        op.take_codes(text)
-        return
-    if (tail := _SP_TAIL.search(text)) is not None:
-        # i codici stanno nella loro colonna, finita sulla stessa riga del testo (27-11 sera):
-        # si prendono come task dell'operazione e non entrano nella descrizione
-        op.take_codes(text[tail.start() :])
-        text = text[: tail.start()]
-        if not _HAS_WORD.search(text):
-            return
     if _HEADING.match(text):
         # un titolo tra asterischi resta com'è: anche con un asterisco solo per parte
         # («* XXXX XXXXXX *», stampa EJ200 del 28-11), che altrimenti perderebbe gli asterischi
@@ -492,6 +498,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 if (sheet := _SHEET_LINE.match(line)) is not None:
                     target = current if current is not None else pending
                     target.sheet = target.sheet or sheet["code"] or None
+                    target.sheet_row_empty = target.sheet_row_empty or not sheet["code"]
                     target.take_codes(line)
                 elif current is not None and _SP_LINE.match(line):
                     current.take_codes(line)
@@ -518,6 +525,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             target = current if current is not None else pending
             if (sheet := _SHEET.match(left)) is not None:
                 target.sheet = target.sheet or sheet["code"].strip() or None
+                target.sheet_row_empty = target.sheet_row_empty or not sheet["code"].strip()
             elif left and match["num"]:
                 # la targa sta sulla riga del numero; sotto c'è il centro responsabile, che non è
                 # una macchina e non deve mai finire nel controllo delle macchine attive
@@ -548,8 +556,12 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         tasks = [" ".join(t.upper().split()) for t in _TASK.findall(description)]
         if ej200:
             # EJ200: i codici del data-module (SP.ORIG., SP.FIAT) si verificano come i task
-            # code, come nel servizio precedente. Nei cicli civili il task sta nel testo.
+            # code, come nel servizio precedente.
             tasks += [code for code in (op.sp_orig, op.sp_fiat) if code]
+        elif op.sp_orig and not op.sheet and not op.sheet_row_empty:
+            # civili, come la v1: lo SP.ORIG. senza scheda è il task citato dall'operazione
+            # (con la scheda è il task della scheda)
+            tasks.append(op.sp_orig)
         tasks = list(dict.fromkeys(tasks))
         built.append(
             Operation(
@@ -563,6 +575,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 original_task=op.sp_orig,
                 other_machine_tags=[t for t in op.other_tags if t.upper() != "NOTE"],
                 note_row=(op.tag or "").upper() == "NOTE",
+                sheet_row_empty=op.sheet_row_empty and not op.sheet,
             )
         )
 

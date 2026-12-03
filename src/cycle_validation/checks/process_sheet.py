@@ -190,6 +190,14 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
     if sheet is None:
         # una riga NOTE è una nota sul ciclo, non un'operazione: non chiede la scheda (MG95)
         process = None if operation.note_row else special_process(operation.operation_description)
+        if operation.sheet_row_empty and not operation.note_row:
+            # la riga SCHEDA c'è ma è vuota: avviso come la P6 (deciso dall'utente il 3-12)
+            return make_result(
+                CHECK,
+                target,
+                Reason.SCHEDA_FORSE_MANCANTE,
+                "Scheda mancante: la riga SCHEDA c'è ma il codice della scheda è vuoto.",
+            )
         if process is not None:
             # un avviso, mai ERRATO (regola P6, confermata dall'utente il 27-11 sera)
             return make_result(
