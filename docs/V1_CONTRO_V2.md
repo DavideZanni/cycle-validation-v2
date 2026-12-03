@@ -25,7 +25,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | ✅ | Lettura della stampa contro la v1 | uguale, tranne gli errori noti | operazioni 105 su 105; targhe 104 su 105 e schede 21 su 22: le 2 differenze sono errori noti |
 | ✅ | Falsi OK (errori noti mancati con CORRETTO) | 0 | 0 nelle 12 prove del 30-11 (`base_oggi` e MG102, piccolo e grande); prima 0,3-1,0 a prova sul piccolo. La copia cieca con il limite invertito è trovata 3 prove su 3 |
 | ✅ | Costo per ciclo | ≤ 0,05 $ | 0,0072 $ piccolo, 0,0109 $ grande con MG102 (il più caro 0,025 $); prima 0,011 e 0,019 $ |
-| ✅ | Tempo per ciclo | ≤ 2 min | 10 s piccolo, 14 s grande con MG102 (il più lento 32 s); prima 20 e 30 s |
+| ✅ | Tempo per ciclo | ≤ 2 min | 14 s sulle 14 stampe con MG105 (il più lento 34 s); prima 20 e 30 s |
 | ✅ | Test | 0 `failed` | 0 |
 | ⬜ | `kb-check` dopo la grande ingestion | nessun `Errore:` | — |
 | ⬜ | Prova di controllo sul grande | 0 falsi errori, errori stabili non in calo | — |
@@ -36,10 +36,10 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | | Cosa | Soglia | Oggi |
 |:-:|---|---|---|
 | ❌ | Cancello A | tutto ✅ | no |
-| ❌ | `prova-ej200`: stampe validate | tutte | 3 su 3 validate (conoscenza QA, 47 documenti; 1-12): 15 corretti, 0 errati, 3 da guardare, 18 non controllabili, 0,028 $; la stampa da 26 operazioni non controllata (le sue 3 fonti mancano; 2 sono a un carattere da un codice del catalogo, MG91: «codice simile»). L'elenco degli errori non si può chiedere: la misura sono le copie cieche (sotto) e MG93 (1-12: i civili con l'inglese tolto, 22 su 45 e 15 su 31 stabili, 0 falsi errori, 5 falsi OK veri a prova sul piccolo) |
+| ❌ | `prova-ej200`: stampe validate | tutte | 3 su 3 validate (1-12): 15 corretti, 0 errati, 3 da guardare, 18 non controllabili, 0,028 $; la stampa da 26 operazioni non controllata (mancano le sue 3 fonti, MG91). Senza elenco degli errori la misura sono le copie cieche (sotto) e MG93 (civili senza inglese: 22 su 45 e 15 su 31 stabili, 0 falsi errori) |
 | 🔶 | `prova-ej200`: copie cieche EJ200 (MG92) | 0 sfuggite su almeno 30 copie | 7 copie: 6 ERRATO, 1 da guardare, **0 sfuggite**, 0,015 $. Servono più stampe |
 | ✅ | `prova-ej200`: cartella temporanea cancellata | sempre | sì |
-| ⬜ | EJ200 dal frontend in locale (MG88): testi cancellati dopo la validazione | sempre | sì nei test; sul PC 5 validazioni dal frontend riuscite (1-12), cartella da controllare |
+| ✅ | EJ200 dal frontend in locale (MG88): testi cancellati dopo la validazione | sempre | sì: 5 validazioni dal frontend (1-12), nessun file rimasto (3-12) |
 | ⬜ | ERRATO EJ200 visti da un esperto | 0 falsi | — |
 | ✅ | EJ200 rotta non ferma MOS e DR (MG44) | sì | sì (test) |
 
@@ -49,7 +49,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 |:-:|---|---|---|
 | ❌ | Cancelli A (e B, se va EJ200) | tutto ✅ | no |
 | ⬜ | QA: un MOS e un DR veri, con e senza serial | nessun errore tecnico | — |
-| ⬜ | QA: targhe vere (Redshift) | 0 targhe giuste ERRATO | — |
+| ⬜ | QA: targhe vere (Redshift) | 0 targhe giuste ERRATO | dal PC lette 3269 macchine attive (3-12); in QA da capire quale tabella usa la v1 (MG108) |
 | ⬜ | Esperto su 5-10 risultati QA | 0 falsi, ≥ 80% trovati | — |
 | ⬜ | Avvisi per ciclo in QA | ≤ 5, `[da guardare]` ≤ 2 | 2,2 piccolo, 3,4 grande con MG102 (prima 3,7 e 4,3); sul grande restano 3,0 «evidenza non trovata» e 0,9 «fonte assente» per ciclo, da misurare in QA |
 | ⬜ | Accessi EJ200 in QA | solo `cv_ej200` e `all` | ok nei test |
@@ -74,7 +74,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Parola o materiale cambiati in una lingua | ➖ | la parola sì | azione diversa e «massimo» contro «minimo» dal codice (MG47, MG81); il materiale lo trova la scheda |
 | Scheda sbagliata (motore, materiale, codice) | ➖ | sì (indice schede) | sì, dal codice (MG40); anche nelle stampe DR che la v1 non legge |
 | Scheda tolta | ➖ | errore | avviso «Scheda mancante» (regola decisa) |
-| Macchine non attive | ➖ | registro | stesso registro in produzione |
+| Macchine non attive | ➖ | registro | stesso registro (Redshift); anche sul PC, dal file scritto con `macchine` |
 | Due macchine per un'operazione | ✅ | non sempre | sì (MG37) |
 | Classe dell'acido | ❌ | sì | manca il documento |
 | Stampe DR senza serial (A6) | ✅ | si ferma | le legge |
@@ -82,7 +82,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | Lettura della stampa | ✅ | modello | parser, gratis e sempre uguale |
 | Ricerca nel manuale | ✅ | per somiglianza (OpenSearch) | per codice esatto |
 | 2900 documenti | ✅ | non misurato | stesso testo al modello; 4,2 s, 164 MB (finto) |
-| Costo e tempo | ✅ | non misurati | 0,0072-0,0109 $, 10-14 s; con MG105 (2-12) −18% di tempo: 14 s sulle 14 stampe note (8 prove) |
+| Costo e tempo | ✅ | non misurati | 0,0072-0,0109 $; 14 s a ciclo sulle 14 stampe note (MG105) |
 | Prove automatiche e test | ✅ | no | campagne, copie cieche, prova senza modello, banco di prova (310 errori messi sulle 14 stampe), oltre 1000 test |
 | Frontend e accessi | ➖ | — | stesso payload, stesse regole |
 | Conoscenza nuova senza riavvio | ✅ | — | sì, ogni 5 minuti |
@@ -143,5 +143,5 @@ Le 6 stampe con errori che la v1 valida. ✔ trovato · — mancato.
 Nelle campagne (3 prove) tutte le operazioni di questa tabella sono trovate in 3 prove su 3, e
 nessun falso errore.
 
-*Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, grande
-ingestion, prova di controllo sul grande, QA. EJ200: almeno 30 copie cieche (MG92).*
+*Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, QA,
+grande ingestion e prova di controllo sul grande. EJ200: almeno 30 copie cieche (MG92).*

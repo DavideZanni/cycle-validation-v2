@@ -15,8 +15,7 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
 |---|---|---|:-:|:-:|---|
 | MG99 | Messaggio del fuori tema prudente | quando MG45 rende WARNING un «fuori tema», la cella dice «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un limite: da guardare.» `[da guardare]`. Fatta: da vedere dal frontend | 🔶 | 3 | subito |
-| MG88 | EJ200 dal frontend in locale | testi EJ200 su disco solo durante la validazione, niente transcript. 5 validazioni dal frontend riuscite (1-12): resta da vedere che non restino file sul PC (COPILOT 1, passo 3) | 🔶 | 4 | subito |
-| MG60 | Macchine attive dal PC | la colonna TM controllata anche in locale: `diretta` con l'host di DBeaver (che il PC raggiunge) e le credenziali del secret della v1 (`REDSHIFT_HOST`, `macchine --host`, senza SSL come DBeaver: `REDSHIFT_SSL=no`, `--senza-ssl`; fatto 2-12, da provare sul PC: COPILOT 1, passo 1). In servizio resta `diretta` col secret, come la v1 | 🔶 | 4 | subito |
+| MG108 | Tabella delle macchine in QA | dal PC funziona la tabella della query di DBeaver, diversa da quella che la v2 trova nel codice della v1 (e che `qa` mette in QA): capire quale usa davvero la v1 | ⬜ | 5 | prima della QA |
 | MG93 | Civili «solo italiano» | una misura per EJ200 (variante `solo_italiano`): 22 su 45 e 15 su 31 stabili, 0 falsi errori. Restano falsi OK sulle 060 («superiore a 4X» contro «not to exceed 4X») e sulle 010 con tre numeri cambiati nell'italiano (MG57) | 🔶 | 4 | subito |
 | MG42 | EJ200 sul PC | `prova-ej200`: 3 stampe su 3, 0 errati, copie cieche 6 su 7. Si chiude con almeno 30 copie cieche (MG92) e le fonti che mancano su S3 | 🔶 | 5 | subito |
 | MG52 | Fonte della nota | una fonte per ogni coppia manuale-task della nota in testata, come la v1. Sulle 14 stampe nessuna nota ha più di un task: si rivede con i cicli della QA | ⬜ | 3 | in QA |
@@ -112,7 +111,11 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG102 | Dettagli e valori | come MG101, anche per un valore che il manuale non scrive; un valore diverso resta ERRATO | stessi errori, 0 falsi, WARNING per ciclo 3,7 → 2,2 (piccolo) |
 | MG103 | Limite contro la riga citata | regola finale `limite_contro_citazione`; «sino (a)» è un massimo | 0 falsi errori; solo italiano: falsi OK 11,0 → 9,7 |
 | MG104 | Pulizia del codice | tolti SDK, esperimenti finiti, conoscenza remota, impostazioni delle prove (ora codice fisso); comandi in `cli/` | stesse richieste al modello, tutti i test verdi |
-| MG105 | Velocità: più sessioni insieme | il 99% del tempo di un ciclo è nelle sessioni del modello (lettura del PDF 50-120 ms, estrazione 1-3 ms): 12 sessioni insieme per ciclo invece di 6 | 8 prove (2-12; 2 a 6 sessioni, 2 con la variante a 12, 4 della base a 12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici (0 su 432 nella base), stesso costo; tempo 16,7 → 13,7 s a ciclo con la base (−18%). Un ciclo ha 8-10 sessioni: con 12 partono tutte subito. Il ciclo dura quanto la sessione più lenta della prima tornata (MG107); conferme e seconda ricerca solo in 1-2 cicli su 14 (MG106). Dove va il tempo: `eval tempi` |
+| MG60 | Macchine attive dal PC | host, porta e database di DBeaver con l'utente del secret della v1 (`macchine --host`, valori in `data/pc.env`); «CV v2» con `MACHINES_SOURCE=file`. In servizio `diretta` come la v1 | 3269 macchine; collegamento 0,3 s, lettura 0,2 s (3-12) |
+| MG88 | EJ200 dal frontend in locale | testi EJ200 su disco solo durante la validazione, niente transcript | 5 validazioni riuscite (1-12); nessun file rimasto (3-12) |
+| MG105 | Velocità: più sessioni insieme | 12 sessioni del modello insieme per ciclo invece di 6 (il 99% del tempo è nelle sessioni) | 8 prove (2-12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; 16,7 → 13,7 s a ciclo (−18%). Dove va il tempo: `eval tempi` |
+| MG109 | Redshift che non risponde | dopo un errore di lettura delle macchine si riprova dopo 60 s: prima ogni operazione del ciclo riaspettava il collegamento (fino a 20 s) | test; nel log i tempi di ogni lettura e di ogni validazione (3-12) |
+| MG110 | Servizio come gli altri servizi | `app_backend.py` e `requirements.txt` accanto al Dockerfile, `api_utils/` con i file degli altri servizi (anche `logger.py` ed `ec2_to_s3.py`), risposte dichiarate, dipendenze `==` con hash, worker `uvicorn-worker` | stesse risposte (98 su 98) e stessa velocità (2-12) |
 
 ## Scartate
 

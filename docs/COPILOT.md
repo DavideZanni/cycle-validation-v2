@@ -49,7 +49,7 @@ civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 QA.
 - **Copilot sempre in modalità Ask**, mai Agent o Autopilot. Il codice lo cambia solo Claude.
 - **Mai foto di:** `runs\mutazioni\errori.yaml`, `data\errori-nascosti.yaml`, le stampe in
   `data\nascosti\`, i `report.md`, i `prestazioni.md` interi, i file in `transcripts`,
-  `runs\manuali-da-ingestionare.txt`.
+  `runs\manuali-da-ingestionare.txt`, `data\pc.env`.
 - **Si possono fotografare:** il terminale, i `riepilogo.md`, le tabelle che Claude chiede.
 - **Niente codici veri nei messaggi** (manuali, DR, serial e part number, cicli, bucket,
   account): usa le impronte o le parole.
@@ -77,11 +77,12 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 | | Tappa | Stato |
 |---|---|---|
-| ✅ | Preparare, provare e migliorare la v2 (anche EJ200 sul PC) | fatto entro il 29-11 |
-| ✅ | v2 più veloce (−18%) e ordinata come la v1 | fatto il 2-12 |
-| 👉 | Prove dal frontend (macchine attive dal PC ✅ 3-12), QA | **adesso** |
+| ✅ | Preparare, provare e migliorare la v2 (anche EJ200 sul PC) | entro il 29-11 |
+| ✅ | v2 più veloce (−18%), ordinata come gli altri servizi | 2-12 e 3-12 |
+| ✅ | Macchine attive lette dal PC (3269), nessun testo EJ200 rimasto | 3-12 |
+| 👉 | Tempi come il 2-12, prove dal frontend, QA | **adesso** |
 | ⬜ | EJ200: più copie cieche (MG42) | dopo le prove dal frontend |
-| ⬜ | Grande ingestion, poi QA | dopo |
+| ⬜ | Grande ingestion | dopo |
 | ⬜ | Produzione | quando `V1_CONTRO_V2.md` è tutto ✅ |
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima fai **Aggiornare** (2.1).
@@ -126,7 +127,8 @@ uv run cycle-validation eval tempi --cartella runs/prove-velocita | Tee-Object r
 **Cosa fa:** provi la v2 come la userà un utente: le 7 prove della **sezione 4** (la 7 è EJ200).
 **Prima:** riavvia «CV v2» (legge le impostazioni solo quando parte). **Costa:** pochi centesimi.
 
-Un ciclo civile dura circa 14 secondi. Queste due cose **vanno bene**, non sono errori:
+Un ciclo civile dura circa 14 secondi: nel terminale di «CV v2» ogni ciclo scrive
+`Validazione ... finita in X s`. Queste due cose **vanno bene**, non sono errori:
 
 - un Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
   limite»;
@@ -134,14 +136,16 @@ Un ciclo civile dura circa 14 secondi. Queste due cose **vanno bene**, non sono 
 
 - **Deve uscire:** quello che dice ogni prova della sezione 4.
 - **Mandami:** la foto dell'intestazione dei risultati di ogni prova (per EJ200 solo
-  l'intestazione con i numeri) e, a parole, quanto ci hanno messo le prove 2 e 7.
+  l'intestazione con i numeri) e la foto delle righe `Validazione ... finita in X s`.
 
 ---
 
 #### Passo 3 · Preparare la QA
 
 **Cosa fa:** rifà il Dockerfile aziendale e copia le impostazioni provate sul PC in
-`config/settings.azienda.yaml`. I cicli militari restano spenti. **Costa:** niente.
+`config/settings.azienda.yaml`. I cicli militari restano spenti. **Costa:** niente. **Prima:**
+Claude deve aver chiarito quale tabella delle macchine usare in QA (MG108): oggi `qa` prende
+quella del codice della v1, che dal PC non risponde.
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
@@ -163,8 +167,8 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 **Cosa fa:** salva la v2 nel repository aziendale. Lancia i due blocchi della **sezione 2.2**.
 
 - **Deve uscire:** nell'elenco anche `app_backend.py`, `requirements.txt`, `Dockerfile`,
-  `config/settings.azienda.yaml` e i file di `src/cycle_validation/api/` e `api_utils/`; alla fine nessun
-  `[ahead ...]`.
+  `config/settings.azienda.yaml` e i file di `src/cycle_validation/api/` e `api_utils/`; alla
+  fine nessun `[ahead ...]`.
 - **Mandami:** la foto della parte finale.
 
 ---
@@ -190,7 +194,6 @@ quando lo decidi tu.
 
 **Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word.
 
-
 ---
 
 ## 2. Aggiornare e salvare
@@ -202,8 +205,8 @@ quando lo decidi tu.
 **Cosa fa:** scarica il repository personale; controlla di essere nella cartella
 `app_cycle_validation_v2` (se no scrive `FERMO` e non tocca niente); toglie i file che non ci sono
 più (`tolto: ...`); copia `app_backend.py`, `requirements.txt`, codice, test, prompt,
-impostazioni, varianti, campagna, errori noti e documenti; lancia i test. **Non tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`,
-`vendor/`, `config/settings.azienda.yaml`.
+impostazioni, varianti, campagna, errori noti e documenti; lancia i test. **Non tocca** `data/`,
+`runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/`, `config/settings.azienda.yaml`.
 
 ```powershell
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -287,9 +290,11 @@ if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $e
   apri il file con `code data\pc.env`, il nome va subito dopo l'uguale, Ctrl+S.
 - **Mandami:** la foto delle ultime righe.
 
+---
+
 ## 3. Prove sui cicli civili
 
-Servono dopo la grande ingestion (passo 5). Come funzionano: `DOCUMENTAZIONE.md` 15.2.
+Servono dopo la grande ingestion (sezione 1, «Dopo»). Come funzionano: `DOCUMENTAZIONE.md` 15.2.
 
 ### 3.1 Scegliere i cicli veri
 
@@ -354,10 +359,10 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 ## 4. Prove dal frontend
 
 **Come si avvia:** VS Code → **Run and Debug** → **«CV v2»** → avvia; poi nel browser
-`http://localhost:3000`. **Costa:** qualche centesimo per ciclo. Le targhe escono N/A finché la
-«CV v2» non ha le macchine attive (sezione 1, punto 2). Le righe rosse `ECONNREFUSED` nel
-terminale del frontend (altri progetti spenti) non contano. EJ200 è acceso in `launch.json`
-(1-12); se l'upload EJ200 risponde `501`: MEMORIA, tabella dei problemi.
+`http://localhost:3000`. **Costa:** qualche centesimo per ciclo. Le targhe si controllano con
+le macchine del file (`MACHINES_SOURCE=file`; per rileggerle: 2.3). Le righe rosse
+`ECONNREFUSED` nel terminale del frontend (altri progetti spenti) non contano. EJ200 è acceso in
+`launch.json`; se l'upload EJ200 risponde `501`: MEMORIA, tabella dei problemi.
 
 Le prove, in ordine:
 
@@ -371,8 +376,8 @@ Le prove, in ordine:
 7. **EJ200:** scegli militare e carica una stampa EJ200 delle prove. Nel terminale di CV v2
    `upload ... 200 OK` (non `501`); gli ERRATO devono essere quelli noti della stampa.
 
-**Mandami:** la foto dell'intestazione dei risultati di ogni prova e il tempo delle prove 2 e
-7 a parole. Se qualcosa non va: foto del frontend e del log di CV v2.
+**Mandami:** la foto dell'intestazione dei risultati di ogni prova e delle righe
+`Validazione ... finita in X s`. Se qualcosa non va: foto del frontend e del log di «CV v2».
 
 ---
 
@@ -432,7 +437,7 @@ uv run cycle-validation qa --torna-alla-v1
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --ej200 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
 ```
 
-La conoscenza: nei blocchi c'è quella di prova; quando scegli la tua (passo 5 della sezione 1)
+La conoscenza: nei blocchi c'è quella di prova; quando scegli la tua (dopo la grande ingestion)
 Claude cambia il puntatore qui. Se Claude dice che il comando `qa` è cambiato: rilancia lo
 stesso comando (senza `--ej200` finché i cicli militari sono spenti), poi Salvare.
 

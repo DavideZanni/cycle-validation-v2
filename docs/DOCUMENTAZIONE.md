@@ -881,9 +881,10 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
 ```
 
 Perché: un altro `CV_ENV_SECRET` → `ResourceNotFoundException`; senza `FRONTEND_URL` locale
-ogni POST è 403 `Origine non ammessa.`; l'host del secret di Redshift non si raggiunge: le macchine attive si leggono dal file scritto da `macchine` con l'host di DBeaver (senza il file, targhe N/A); EJ200 acceso solo con
-MG88 (testi su disco solo durante la validazione, sezione 10.2); con `false` l'upload EJ200 è
-501. `http://127.0.0.1:8003/` risponde 401
+ogni POST è 403 `Origine non ammessa.`; l'host del secret di Redshift dal PC non si raggiunge:
+le macchine attive si leggono dal file scritto da `macchine` con l'host di DBeaver (senza il
+file, targhe N/A); EJ200 acceso solo con MG88 (testi su disco solo durante la validazione,
+sezione 10.2), con `false` l'upload EJ200 è 501. `http://127.0.0.1:8003/` risponde 401
 `Login richiesto.`: la prova passa da `http://localhost:3000`.
 
 Senza login: `uv run uvicorn app_backend:app --port 8000` (o `docker build -t
@@ -1221,7 +1222,8 @@ regione, `agent.model`.
 
 - alcuni manuali e capitoli nella conoscenza civile (M4, M5, la classe dell'acido dell'SPM):
   quelle righe escono `FONTE_ASSENTE`; si chiude con la grande ingestion;
-- sul PC le macchine attive non si leggono: targhe N/A `CONTROLLO_SPENTO`;
+- in QA la tabella delle macchine è quella del codice della v1, da confermare (MG108); sul PC
+  si leggono dal file scritto da `macchine`;
 - EJ200 non è provato in QA; sul PC alcune fonti citate non sono su S3 e manca l'elenco degli
   errori messi apposta nelle stampe;
 - il modello non risponde sempre uguale: per questo la conferma degli ERRATO e le prove ripetute.
@@ -1252,7 +1254,7 @@ qualità dell'ingestion.
 | elenco delle attive vuoto = registro non disponibile (WARNING) | voluto: un guasto non diventa ERRATO |
 
 **Da guardare una volta con i dati veri:** l'id del modello (`agent.model`), i marcatori DR
-(`module_check.dr_markers`), la query delle macchine (`MACHINES_QUERY`), la colonna TARGA come
+(`module_check.dr_markers`), la colonna TARGA come
 targa da verificare, i nomi con cui i cicli citano i manuali (`aliases.json`, lato indice).
 
 **Frontend:** il pulsante Confirm resta spento con serial o condition vuoti, quindi un DR senza
