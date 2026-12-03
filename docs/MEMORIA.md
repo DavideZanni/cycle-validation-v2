@@ -133,6 +133,8 @@ Le regole sono in `CLAUDE.md`. In più:
   accetta SSL (DBeaver si collega senza). `redshift_connector` usa SSL di serie: sul PC si spegne
   con `macchine --senza-ssl` e `REDSHIFT_SSL=no`, solo con l'host dato (mai verso quello del
   secret, cioè in QA e produzione).
+  DBeaver (foto 3-12): driver «AWS / Redshift» (JDBC), «Username/password» con un utente
+  **personale** (nome che inizia con `IAM:`), non quello del secret della v1.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.
