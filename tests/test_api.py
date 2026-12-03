@@ -583,7 +583,7 @@ def test_the_runner_preloads_the_knowledge_of_each_profile() -> None:
 
     from support import make_deps
 
-    from cycle_validation.api_utils.runner import PipelineRunner
+    from cycle_validation.api.runner import PipelineRunner
 
     loaded: list[str] = []
 
@@ -608,7 +608,7 @@ def test_a_broken_optional_profile_does_not_stop_the_others() -> None:
 
     from support import make_deps
 
-    from cycle_validation.api_utils.runner import PipelineRunner
+    from cycle_validation.api.runner import PipelineRunner
     from cycle_validation.errors import KnowledgeError, ProfileUnavailableError
 
     state = {"ej200_ok": False}
@@ -644,7 +644,7 @@ def test_every_route_declares_its_response_and_extra_fields_are_refused(tmp_path
     from pydantic import ValidationError
 
     from app_backend import create_app
-    from cycle_validation.api_utils.models import ValidationResult
+    from cycle_validation.api.models import ValidationResult
 
     def api_routes(routes: list[Any]) -> list[APIRoute]:
         # i router inclusi restano dentro il loro (FastAPI recente): si scende

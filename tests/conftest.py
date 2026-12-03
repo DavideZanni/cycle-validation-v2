@@ -1,10 +1,21 @@
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 from pdf_factory import build_pdf
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _root_log_restored() -> Iterator[None]:
+    """L'avvio dell'app accende il log (`api_utils/logger.py`): dopo ogni test si torna come prima."""
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from cycle_validation.api_utils.settings import AppConfig
+from cycle_validation.api.settings import AppConfig
 from cycle_validation.domain.report import Report
 from cycle_validation.kb.stores import WritableObjectStore
 from cycle_validation.pipeline import RunRequest

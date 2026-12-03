@@ -292,7 +292,8 @@ Le regole sono in `CLAUDE.md`. In più:
 - Il secret «di ambiente» della v1 si passa con `CV_ENV_SECRET` (in locale da `launch.json`, in
   servizio dal Dockerfile scritto da `qa`).
 - Struttura come gli altri servizi aziendali (2-12, chiesto dall'utente): `app_backend.py` con le
-  rotte e `requirements.txt` accanto al Dockerfile, le parti del servizio in `api_utils/`; ogni
+  rotte e `requirements.txt` accanto al Dockerfile, in `api_utils/` solo i file degli altri servizi (`utils.py`, `logger.py`,
+  `cloudwatch_metrics.py`; 3-12, chiesto dall'utente), il resto del servizio in `api/`; ogni
   rotta dichiara la risposta; dipendenze `==`, Docker con `--require-hashes` e `pip check`.
   `launch.json` di «CV v2»: `app_backend:app`.
 - Worker di Gunicorn dal pacchetto `uvicorn-worker` (2-12, chiesto dall'utente: `uvicorn.workers`

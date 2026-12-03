@@ -14,13 +14,13 @@ from fastapi.testclient import TestClient
 from support import scripted_judge
 from test_kb_published import EJ200, POINTER, publish_ej200, publish_example
 
-from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
-from cycle_validation.api_utils.production import (
+from cycle_validation.api.production import (
     ProductionConfig,
     assemble_services,
     load_production_config,
 )
-from cycle_validation.api_utils.settings import AppConfig, load_app_config
+from cycle_validation.api.settings import AppConfig, load_app_config
+from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
 from cycle_validation.errors import ConfigError, KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.services.redshift import fetch_with_data_api

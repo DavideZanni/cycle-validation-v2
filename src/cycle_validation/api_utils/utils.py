@@ -12,8 +12,8 @@ from typing import Any
 from fastapi import Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from cycle_validation.api_utils.auth import SERVICE_ALL, SERVICE_EJ200, Identity
-from cycle_validation.api_utils.models import SESSION_ID, ValidationOutput, ValidationResult
+from cycle_validation.api.auth import SERVICE_ALL, SERVICE_EJ200, Identity
+from cycle_validation.api.models import SESSION_ID, ValidationOutput, ValidationResult
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import (
     CycleValidationError,

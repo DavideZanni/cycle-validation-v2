@@ -711,9 +711,13 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 ### 13.1 Avvio
 
 Come la v1: `app_backend.py`, accanto al Dockerfile e a `requirements.txt`, ha le rotte e
-l'avvio; le sue parti stanno in `src/cycle_validation/api_utils/` (`utils.py` le funzioni di
-supporto, `models.py` richieste e risposte, `production.py` il montaggio, `auth.py`,
-`storage.py`, `runner.py`, `secret_loader.py`, `cloudwatch_metrics.py`). In locale
+l'avvio. In `src/cycle_validation/api_utils/` ci sono solo i file degli altri servizi:
+`utils.py` (le funzioni di supporto delle rotte), `logger.py` (il log) e `cloudwatch_metrics.py`.
+Le altre parti stanno in `src/cycle_validation/api/`: `models.py` richieste e risposte,
+`production.py` il montaggio, `settings.py`, `services.py`, `auth.py`, `storage.py`,
+`runner.py`, `secret_loader.py`. All'avvio `logger.py` accende il log: ogni riga con ora,
+livello, modulo e messaggio, al livello di `LOG_LEVEL` (INFO se manca; botocore, urllib3 e
+redshift_connector solo avvisi). In locale
 `uv run uvicorn app_backend:app --port 8000` (porta 8003 al posto della v1); nell'immagine
 `gunicorn app_backend:app`. L'app si costruisce alla prima richiesta di Gunicorn o uvicorn:
 importare il file non avvia niente. Il servizio si monta dalle variabili
@@ -737,7 +741,7 @@ Il frontend di oggi usa le rotte storiche (`/conversation`, `/upload`, `/ej200/�
 
 ### 13.3 La risposta
 
-Ogni rotta dichiara il modello della risposta (`response_model`, in `api_utils/models.py`):
+Ogni rotta dichiara il modello della risposta (`response_model`, in `api/models.py`):
 FastAPI controlla quello che esce, un campo non dichiarato è un errore. Successo: `{"state":
 "succeeded", "result": {"file_name", "payload", "error": null}, "error": null, "error_info":
 null}` (EJ200 anche `job_id`, `finished_at`). Errore imprevisto sul civile:
@@ -805,7 +809,7 @@ spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'
 Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se ci sono ERRATO
 o `_pipeline_errors`; altrimenti «Validation Passed», anche con dei Warning.
 
-### 13.5 Chi è l'utente (`api_utils/auth.py`)
+### 13.5 Chi è l'utente (`api/auth.py`)
 
 - `API_AUTH=sdk` (azienda; scelto da solo se c'è `AUTH_INTROSPECT_URL`): i middleware della v1
   dalla libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`. Token dal cookie (401), permessi da
@@ -823,6 +827,7 @@ scritto da `qa`.
 |---|---|---|
 | `BUCKETNAME`, `REGION_NAME`, `FRONTEND_URL` | sì | bucket, regione, frontend |
 | `CV_ENV_SECRET` | no | il secret «di ambiente» della v1 |
+| `LOG_LEVEL` | no | il livello del log: DEBUG, INFO (se manca), WARNING, ERROR |
 | `MACHINES_SOURCE` | no (dedotta) | `diretta`, `data_api`, `file`, `nessuna` (sezione 11) |
 | `MACHINES_QUERY` | **sì** | prima colonna = targa |
 | `REDSHIFT_DATABASE` | con `diretta`, `data_api` | il database |
@@ -1154,7 +1159,8 @@ src/cycle_validation/           ogni cartella ha in `__init__.py` l'elenco dei s
 ├── verdict/                    citazioni, regole finali, consolidamento
 ├── report/                     report.json, report.md, payload, lista dei manuali
 ├── services/                   macchine attive, Redshift
-├── api_utils/                  le parti del servizio (le rotte sono in app_backend.py)
+├── api/                        le parti del servizio (le rotte sono in app_backend.py)
+├── api_utils/                  come gli altri servizi: utils, logger, cloudwatch_metrics
 ├── cli/                        i comandi (sezione 14), un file per gruppo
 └── evaluation/                 prove, copie cieche (anche EJ200), campagna, banco, fotografie, prova EJ200
 ```

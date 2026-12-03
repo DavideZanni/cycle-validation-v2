@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from test_api import session_body
 
-from cycle_validation.api_utils.settings import load_app_config
+from cycle_validation.api.settings import load_app_config
 from cycle_validation.errors import ConfigError
 
 BASE = "/cycle_validation"

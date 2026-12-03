@@ -12,10 +12,10 @@ from pdf_factory import build_pdf
 from support import example_cycle, make_deps, scripted_judge
 
 from app_backend import create_app
-from cycle_validation.api_utils.auth import Identity
-from cycle_validation.api_utils.runner import PipelineRunner
-from cycle_validation.api_utils.services import ApiServices
-from cycle_validation.api_utils.settings import AppConfig
+from cycle_validation.api.auth import Identity
+from cycle_validation.api.runner import PipelineRunner
+from cycle_validation.api.services import ApiServices
+from cycle_validation.api.settings import AppConfig
 from cycle_validation.extract.pvrm320 import Pvrm320LayoutExtractor
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.pipeline import Dependencies

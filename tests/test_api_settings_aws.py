@@ -3,9 +3,9 @@ from typing import Any
 
 import pytest
 
+from cycle_validation.api.secret_loader import bootstrap_environment
+from cycle_validation.api.settings import load_app_config
 from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
-from cycle_validation.api_utils.secret_loader import bootstrap_environment
-from cycle_validation.api_utils.settings import load_app_config
 from cycle_validation.errors import ConfigError
 from cycle_validation.kb.pointer import DEFAULT_CIVIL_POINTER, DEFAULT_EJ200_POINTER
 

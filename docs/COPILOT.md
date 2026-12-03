@@ -217,7 +217,7 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 **Cosa fa:** salva la v2 nel repository aziendale. Lancia i due blocchi della **sezione 2.2**.
 
 - **Deve uscire:** nell'elenco anche `app_backend.py`, `requirements.txt`, `Dockerfile`,
-  `config/settings.azienda.yaml` e i file di `src/cycle_validation/api_utils/`; alla fine nessun
+  `config/settings.azienda.yaml` e i file di `src/cycle_validation/api/` e `api_utils/`; alla fine nessun
   `[ahead ...]`.
 - **Mandami:** la foto della parte finale.
 

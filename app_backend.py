@@ -3,8 +3,8 @@ stessa forma degli errori della v1 (`app_cycle_validation/app_backend.py`).
 
 Avvio: `gunicorn app_backend:app` (Dockerfile) o `uvicorn app_backend:app` (PC). Il file sta
 accanto al Dockerfile e a `requirements.txt`. Qui ci sono solo le rotte e l'avvio; il resto è in
-`src/cycle_validation/`: le parti del servizio in `api_utils/` (l'elenco è nel suo
-`__init__.py`), la validazione in `pipeline.py`.
+`src/cycle_validation/`: le parti del servizio in `api/` e gli aiuti in `api_utils/` (come gli
+altri servizi; gli elenchi sono nei loro `__init__.py`), la validazione in `pipeline.py`.
 
 Parti del file: le rotte delle sessioni e del feedback (`_sessions_router`), l'applicazione con
 le rotte di validazione e la traduzione degli errori (`create_app`), il montaggio dall'ambiente
@@ -37,8 +37,8 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from cycle_validation.api_utils.auth import PREFIX, IdentityMiddleware, install_sdk_auth
-from cycle_validation.api_utils.models import (
+from cycle_validation.api.auth import PREFIX, IdentityMiddleware, install_sdk_auth
+from cycle_validation.api.models import (
     SESSION_ID,
     ChatSession,
     ConversationRequest,
@@ -51,11 +51,12 @@ from cycle_validation.api_utils.models import (
     ValidationOptions,
     ValidationResult,
 )
-from cycle_validation.api_utils.production import assemble_services, load_production_config
-from cycle_validation.api_utils.secret_loader import bootstrap_environment
-from cycle_validation.api_utils.services import ApiServices
-from cycle_validation.api_utils.settings import AppConfig, load_app_config
-from cycle_validation.api_utils.storage import CIVIL, EJ200, FeedbackStore, SessionStore
+from cycle_validation.api.production import assemble_services, load_production_config
+from cycle_validation.api.secret_loader import bootstrap_environment
+from cycle_validation.api.services import ApiServices
+from cycle_validation.api.settings import AppConfig, load_app_config
+from cycle_validation.api.storage import CIVIL, EJ200, FeedbackStore, SessionStore
+from cycle_validation.api_utils.logger import setup_logging
 from cycle_validation.api_utils.utils import (
     HTTP_ERRORS,
     ApiError,
@@ -473,6 +474,7 @@ def create_app_from_env(
     arriva da `CV_ENV_SECRET`; dopo, `SECRET_NAME` vuol dire quello che vuol dire nella v1 (il
     secret di Redshift). Senza `CV_ENV_SECRET` vale ancora il vecchio `SECRET_NAME`."""
     env: MutableMapping[str, str] = os.environ if environ is None else environ
+    setup_logging(env)
     secret = (env.get("CV_ENV_SECRET") or env.get("SECRET_NAME") or "").strip()
     if secret:
         region = (env.get("REGION_NAME") or "").strip() or None
