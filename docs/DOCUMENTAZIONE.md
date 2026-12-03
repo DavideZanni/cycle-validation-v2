@@ -712,10 +712,12 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 
 Come la v1: `app_backend.py`, accanto al Dockerfile e a `requirements.txt`, ha le rotte e
 l'avvio. In `src/cycle_validation/api_utils/` ci sono solo i file degli altri servizi:
-`utils.py` (le funzioni di supporto delle rotte), `logger.py` (il log) e `cloudwatch_metrics.py`.
+`utils.py` (le funzioni di supporto delle rotte), `logger.py` (il log), `cloudwatch_metrics.py` e
+`ec2_to_s3.py` (il client S3, con 5 s per collegarsi, 20 s per leggere e 3 tentativi; sessioni e
+feedback su S3).
 Le altre parti stanno in `src/cycle_validation/api/`: `models.py` richieste e risposte,
-`production.py` il montaggio, `settings.py`, `services.py`, `auth.py`, `storage.py`,
-`runner.py`, `secret_loader.py`. All'avvio `logger.py` accende il log: ogni riga con ora,
+`production.py` il montaggio, `settings.py`, `services.py`, `auth.py`, `runner.py`,
+`secret_loader.py`. All'avvio `logger.py` accende il log: ogni riga con ora,
 livello, modulo e messaggio, al livello di `LOG_LEVEL` (INFO se manca; botocore, urllib3 e
 redshift_connector solo avvisi). In locale
 `uv run uvicorn app_backend:app --port 8000` (porta 8003 al posto della v1); nell'immagine
@@ -1160,7 +1162,7 @@ src/cycle_validation/           ogni cartella ha in `__init__.py` l'elenco dei s
 ├── report/                     report.json, report.md, payload, lista dei manuali
 ├── services/                   macchine attive, Redshift
 ├── api/                        le parti del servizio (le rotte sono in app_backend.py)
-├── api_utils/                  come gli altri servizi: utils, logger, cloudwatch_metrics
+├── api_utils/                  come gli altri servizi: utils, logger, cloudwatch_metrics, ec2_to_s3
 ├── cli/                        i comandi (sezione 14), un file per gruppo
 └── evaluation/                 prove, copie cieche (anche EJ200), campagna, banco, fotografie, prova EJ200
 ```

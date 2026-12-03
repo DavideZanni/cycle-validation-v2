@@ -16,6 +16,11 @@ QUIET = ("botocore", "boto3", "urllib3", "redshift_connector")
 _LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 
 
+def get_logger(name: str) -> logging.Logger:
+    """Il logger di un modulo (`logger = get_logger(__name__)`), come negli altri servizi."""
+    return logging.getLogger(name)
+
+
 def setup_logging(environ: Mapping[str, str]) -> str:
     """Accende il log del servizio al livello di `LOG_LEVEL` (DEBUG, INFO, WARNING, ERROR;
     se manca o non è valido, INFO). Restituisce il livello usato."""
@@ -31,5 +36,5 @@ def setup_logging(environ: Mapping[str, str]) -> str:
     for name in QUIET:
         logging.getLogger(name).setLevel(logging.WARNING)
     if raw and raw != level:
-        logging.getLogger(__name__).warning("LOG_LEVEL non valido: uso %s", level)
+        get_logger(__name__).warning("LOG_LEVEL non valido: uso %s", level)
     return level

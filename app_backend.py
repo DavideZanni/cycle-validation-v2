@@ -55,7 +55,13 @@ from cycle_validation.api.production import assemble_services, load_production_c
 from cycle_validation.api.secret_loader import bootstrap_environment
 from cycle_validation.api.services import ApiServices
 from cycle_validation.api.settings import AppConfig, load_app_config
-from cycle_validation.api.storage import CIVIL, EJ200, FeedbackStore, SessionStore
+from cycle_validation.api_utils.ec2_to_s3 import (
+    CIVIL,
+    EJ200,
+    FeedbackStore,
+    SessionStore,
+    s3_client,
+)
 from cycle_validation.api_utils.logger import setup_logging
 from cycle_validation.api_utils.utils import (
     HTTP_ERRORS,
@@ -452,7 +458,7 @@ def build_services(config: AppConfig, environ: Mapping[str, str] | None = None) 
     return assemble_services(
         config,
         production,
-        store=S3ObjectStore(boto3.client("s3", region_name=region), config.bucket),
+        store=S3ObjectStore(s3_client(boto3, region), config.bucket),
         cloudwatch=(
             boto3.client("cloudwatch", region_name=region)
             if production.cloudwatch_metrics

@@ -1,13 +1,38 @@
-"""Sessioni e feedback su S3, con le stesse chiavi del sistema attuale.
+"""Dal servizio a S3, come `ec2_to_s3.py` degli altri servizi: il client S3 con tempi e
+tentativi fissi, poi sessioni e feedback con le stesse chiavi del sistema attuale.
 
 Due correzioni rispetto ad allora: il feedback civile è un oggetto per feedback (non più
 un file condiviso in lettura-modifica-scrittura) e un errore di scrittura risale al chiamante.
+Gli altri servizi copiano file con `aws s3 cp`; qui non serve: la conoscenza la scarica
+`kb/published.py` con lo stesso client.
 """
 
 import json
 from typing import Any
 
 from cycle_validation.kb.stores import ObjectNotFoundError, WritableObjectStore
+
+# Come gli altri servizi: un S3 che non risponde dà errore in secondi, non blocca la richiesta.
+CONNECT_TIMEOUT_S = 5
+READ_TIMEOUT_S = 20
+MAX_ATTEMPTS = 3
+
+
+def s3_client(boto3: Any, region: str | None) -> Any:
+    """Il client S3 del servizio. `boto3` arriva da chi chiama (qui non si importa: i test e
+    i comandi senza AWS non lo hanno)."""
+    from botocore.config import Config
+
+    return boto3.client(
+        "s3",
+        region_name=region,
+        config=Config(
+            connect_timeout=CONNECT_TIMEOUT_S,
+            read_timeout=READ_TIMEOUT_S,
+            retries={"max_attempts": MAX_ATTEMPTS},
+        ),
+    )
+
 
 CIVIL = "Manufacturing AI/CycleValidationMemory"
 EJ200 = f"{CIVIL}/EJ200"

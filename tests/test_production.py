@@ -469,7 +469,7 @@ class FakeSecrets:
 def _fake_boto3(monkeypatch: pytest.MonkeyPatch, store: InMemoryObjectStore) -> list[str]:
     made: list[str] = []
 
-    def client(name: str, region_name: str | None = None) -> Any:
+    def client(name: str, region_name: str | None = None, config: Any = None) -> Any:
         made.append(name)
         return {"s3": FakeS3(store), "secretsmanager": FakeSecrets()}.get(name, object())
 

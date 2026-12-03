@@ -1,10 +1,11 @@
 """Metrica di costo su CloudWatch, come `cloudWatchMetrics.py` degli altri servizi: il costo del
 modello di ogni validazione. Riceve un client già costruito (boto3 non è importato qui)."""
 
-import logging
 from typing import Any
 
-logger = logging.getLogger(__name__)
+from cycle_validation.api_utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 METRIC_NAMESPACE = "Chatbot/CV"
 # Il nome resta questo, grafia compresa: cambiarlo crea una metrica nuova su CloudWatch.

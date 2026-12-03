@@ -14,7 +14,7 @@ Le cartelle, nell'ordine in cui lavora una validazione (`pipeline.py`):
 - `domain/`: i tipi di base (ciclo, esito, report);
 - `api/`: le parti del servizio web (le rotte sono in `app_backend.py`);
 - `api_utils/`: gli aiuti del servizio, gli stessi file degli altri servizi (log, metriche,
-  funzioni delle rotte);
+  S3, funzioni delle rotte);
 - `cli/`: la riga di comando;
 - `evaluation/`: le prove sui cicli (campagne, copie cieche, banco, EJ200 sul PC);
 - `services/`: le macchine attive (file o Redshift).

@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from cycle_validation.api.storage import CIVIL, EJ200, FeedbackStore, SessionStore
+from cycle_validation.api_utils.ec2_to_s3 import CIVIL, EJ200, FeedbackStore, SessionStore
 from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.stores import InMemoryObjectStore, S3ObjectStore
 
@@ -64,3 +64,21 @@ def test_write_failure_is_raised_not_swallowed() -> None:
 
     with pytest.raises(SourceUnavailableError):
         FeedbackStore(S3ObjectStore(Down(), "b"), CIVIL).save("sso", "t", "i", {})
+
+
+def test_the_s3_client_has_the_timeouts_of_the_other_services() -> None:
+    from cycle_validation.api_utils.ec2_to_s3 import s3_client
+
+    calls: list[tuple[str, dict[str, Any]]] = []
+
+    class FakeBoto3:
+        def client(self, service: str, **kwargs: Any) -> str:
+            calls.append((service, kwargs))
+            return "client"
+
+    assert s3_client(FakeBoto3(), "eu-south-1") == "client"
+    service, kwargs = calls[0]
+    config = kwargs["config"]
+    assert (service, kwargs["region_name"]) == ("s3", "eu-south-1")
+    assert (config.connect_timeout, config.read_timeout) == (5, 20)
+    assert config.retries == {"max_attempts": 3}
