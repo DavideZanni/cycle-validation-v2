@@ -126,6 +126,11 @@ Le regole sono in `CLAUDE.md`. In più:
 - **Bollini** (guarda solo l'inizio del testo): vuoto o `N/A` grigio, `error…` rosso, `warning…`
   giallo, `no error…` verde, il resto azzurro «Info». «Completed with Errors» con ERRATO o
   `_pipeline_errors`, altrimenti «Validation Passed».
+- **Le chat** (risposta di Copilot del 3-12): l'id lo crea il frontend (`crypto.randomUUID()`);
+  la chat entra nella barra subito, il salvataggio parte appena nasce e dopo ogni messaggio senza
+  aspettare; l'elenco è `GET /sessions/{username}` e il frontend legge `sessions`, tiene solo
+  `useCase` `cv` o `cv_ej200` e toglie quelle di più di 30 giorni. Gli errori delle chat si
+  vedono solo nella console del browser.
 - **Tempi massimi:** frontend 660 s per l'upload, Gunicorn 600 s: la v2 sta sotto i 10 minuti
   (480 s per le sessioni).
 - **La v1 non è un riferimento:** dà errori falsi e giudizi diversi per casi uguali; legge solo
@@ -187,6 +192,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati | grande ingestion |
 | La stessa descrizione a volte ERRATO, a volte CORRETTO | il modello non risponde sempre uguale | c'è la conferma; prima di «correggere» rifare 3 volte |
 | Test `test_macchine_writes_…` fallito sul PC | `REDSHIFT_TABLE` di `data/pc.env` nel terminale | risolto il 3-12: i test non vedono quelle variabili |
+| Dal frontend «No conversations yet», le chat «spariscono» a ogni avvio | la v2 rispondeva all'elenco con una lista, il frontend legge `sessions` (come la v1) | risolto il 3-12: le rotte delle chat civili rispondono come la v1 |
 | Test con `WinError 1314` | collegamenti simbolici su Windows | nei test solo copie |
 | `Impostazioni tolte, ignorate: …` nel log | chiavi vecchie in `data/settings.yaml` | niente |
 | Un blocco va avanti senza il file | righe incollate una alla volta | il comando dentro `if (…) { … }` sulla stessa riga |

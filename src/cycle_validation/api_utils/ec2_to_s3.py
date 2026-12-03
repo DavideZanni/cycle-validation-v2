@@ -72,7 +72,10 @@ class SessionStore:
                 sessions.append(json.loads(self._store.get_bytes(key)))
         return sorted(
             sessions,
-            key=lambda s: str(s.get("updatedAt") or s.get("createdAt") or ""),
+            # come la v1: `updated_at` per le chat salvate con il nome vecchio
+            key=lambda s: str(
+                s.get("updatedAt") or s.get("updated_at") or s.get("createdAt") or ""
+            ),
             reverse=True,
         )
 

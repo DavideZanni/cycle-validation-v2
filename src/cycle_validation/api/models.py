@@ -123,10 +123,35 @@ class DrChoiceResponse(_Response):
 
 
 class OkResponse(_Response):
-    """Sessione salvata (con il suo `id`), sessione cancellata, feedback salvato."""
+    """Sessione EJ200 salvata (con il suo `id`) o cancellata, feedback salvato."""
 
     ok: bool
     id: str | None = None
+
+
+class SessionSaved(_Response):
+    """Chat civile salvata: come la v1 (`save_session`)."""
+
+    status: Literal["success"]
+    session_id: str
+
+
+class SessionDeleted(_Response):
+    """Chat civile cancellata: come la v1 (`delete_session`)."""
+
+    status: Literal["success"]
+
+
+class SessionList(_Response):
+    """Le chat civili dell'utente: come la v1, il frontend legge `sessions`."""
+
+    sessions: list[dict[str, Any]]
+
+
+class SessionOne(_Response):
+    """Una chat civile: come la v1 (`get_single_session`)."""
+
+    session: dict[str, Any]
 
 
 class ValidationOutput(_Response):

@@ -48,6 +48,10 @@ from cycle_validation.api.models import (
     FlowStartResponse,
     HealthResponse,
     OkResponse,
+    SessionDeleted,
+    SessionList,
+    SessionOne,
+    SessionSaved,
     ValidationOptions,
     ValidationResult,
 )
@@ -115,16 +119,21 @@ def _sessions_router(
             raise ApiError(404, "Sessione non trovata.")
         return session
 
-    @router.post(base, response_model=OkResponse, **_OUT)
-    async def save_session(request: Request, session: Annotated[Any, Body()]) -> OkResponse:
-        """Salva (o sovrascrive) una sessione della chat dell'utente."""
+    @router.post(base, response_model=OkResponse if ej200 else SessionSaved, **_OUT)
+    async def save_session(
+        request: Request, session: Annotated[Any, Body()]
+    ) -> OkResponse | SessionSaved:
+        """Salva (o sovrascrive) una sessione della chat dell'utente. Civile: la risposta
+        della v1."""
         data = model.model_validate(session).model_dump()
         sso = identity(request).sso
         if ej200:
             data["track"] = "ej200"
             data["owner"] = sso
         store.save(sso, data["id"], data)
-        return OkResponse(ok=True, id=data["id"])
+        if ej200:
+            return OkResponse(ok=True, id=data["id"])
+        return SessionSaved(status="success", session_id=data["id"])
 
     @router.get(base, response_model=list[dict[str, Any]])
     async def list_own_sessions(request: Request) -> list[dict[str, Any]]:
@@ -135,18 +144,18 @@ def _sessions_router(
 
     if not ej200:
 
-        @router.get(f"{base}/{{username}}", response_model=list[dict[str, Any]])
-        async def list_sessions(request: Request, username: str) -> list[dict[str, Any]]:
-            """Le sessioni civili dell'utente. `{username}` c'è per il frontend della v1 ma non
-            sceglie il proprietario: conta solo l'SSO verificato."""
-            return store.list(identity(request).sso)
+        @router.get(f"{base}/{{username}}", response_model=SessionList)
+        async def list_sessions(request: Request, username: str) -> SessionList:
+            """Le sessioni civili dell'utente, in `sessions` come la v1: il frontend legge
+            `response.data.sessions`. `{username}` c'è per il frontend ma non sceglie il
+            proprietario: conta solo l'SSO verificato."""
+            return SessionList(sessions=store.list(identity(request).sso))
 
-        @router.get(f"{base}/{{username}}/{{session_id}}", response_model=dict[str, Any])
-        async def get_civil(
-            request: Request, username: str, session_id: SessionId
-        ) -> dict[str, Any]:
-            """Una sessione civile dell'utente (`{username}` come sopra)."""
-            return found(request, session_id)
+        @router.get(f"{base}/{{username}}/{{session_id}}", response_model=SessionOne)
+        async def get_civil(request: Request, username: str, session_id: SessionId) -> SessionOne:
+            """Una sessione civile dell'utente, in `session` come la v1 (`{username}` come
+            sopra)."""
+            return SessionOne(session=found(request, session_id))
 
     else:
 
@@ -155,14 +164,16 @@ def _sessions_router(
             """Una sessione EJ200 dell'utente."""
             return found(request, session_id)
 
-    @router.delete(f"{base}/{{session_id}}", response_model=OkResponse, **_OUT)
+    @router.delete(
+        f"{base}/{{session_id}}", response_model=OkResponse if ej200 else SessionDeleted, **_OUT
+    )
     async def delete_session(
         request: Request, session_id: SessionId, username: str | None = None
-    ) -> OkResponse:
+    ) -> OkResponse | SessionDeleted:
         """Cancella una sessione dell'utente. `?username=` è accettato e ignorato, come
-        `{username}` sopra."""
+        `{username}` sopra. Civile: la risposta della v1."""
         store.delete(identity(request).sso, session_id)
-        return OkResponse(ok=True)
+        return OkResponse(ok=True) if ej200 else SessionDeleted(status="success")
 
     @router.post("/ej200/feedback" if ej200 else "/feedback", response_model=OkResponse, **_OUT)
     async def save_feedback(request: Request, body: Annotated[Any, Body()]) -> OkResponse:

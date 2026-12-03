@@ -303,22 +303,42 @@ def session_body(identifier: str = "s1", **extra: Any) -> dict[str, Any]:
 
 
 def test_civil_session_lifecycle_uses_the_verified_sso(env: Env) -> None:
+    """Le risposte sono quelle della v1: il frontend legge `response.data.sessions` (con una
+    lista alla radice vedeva sempre «No conversations yet»)."""
     headers = env.auth("civile")
-    assert (
-        env.client.post(f"{BASE}/sessions", json=session_body(), headers=headers).status_code == 200
-    )
+    saved = env.client.post(f"{BASE}/sessions", json=session_body(), headers=headers)
+    assert saved.status_code == 200
+    assert saved.json() == {"status": "success", "session_id": "s1"}
     keys = env.store.list_keys("")
     assert any("ChatSessions/sso-civile/s1.json" in k for k in keys)
     assert any("ChatSessionsComplete/sso-civile/s1.json" in k for k in keys)
     listed = env.client.get(f"{BASE}/sessions/chiunque", headers=headers).json()
-    assert [s["id"] for s in listed] == ["s1"]
-    assert env.client.get(f"{BASE}/sessions/chiunque/s1", headers=headers).json()["useCase"] == "cv"
+    assert list(listed) == ["sessions"]
+    assert [s["id"] for s in listed["sessions"]] == ["s1"]
+    one = env.client.get(f"{BASE}/sessions/chiunque/s1", headers=headers).json()
+    assert one["session"]["useCase"] == "cv"
     assert env.client.get(f"{BASE}/sessions/x/nope", headers=headers).status_code == 404
-    assert (
-        env.client.delete(f"{BASE}/sessions/s1?username=altro", headers=headers).status_code == 200
-    )
+    deleted = env.client.delete(f"{BASE}/sessions/s1?username=altro", headers=headers)
+    assert deleted.status_code == 200
+    assert deleted.json() == {"status": "success"}
     assert env.client.get(f"{BASE}/sessions/x/s1", headers=headers).status_code == 404
+    assert env.client.get(f"{BASE}/sessions/x", headers=headers).json() == {"sessions": []}
     assert any("ChatSessionsComplete" in k for k in env.store.list_keys(""))
+
+
+def test_civil_sessions_are_listed_by_updated_at_with_the_v1_fallback(env: Env) -> None:
+    """Come la v1: in ordine di `updatedAt`, oppure `updated_at` delle chat vecchie."""
+    headers = env.auth("civile")
+    old = session_body("vecchia", updatedAt="2026-11-01T00:00:00Z")
+    legacy = {k: v for k, v in session_body("v1").items() if k != "updatedAt"}
+    legacy["updated_at"] = "2026-11-20T00:00:00Z"
+    for body in (old, legacy, session_body("nuova", updatedAt="2026-12-01T00:00:00Z")):
+        env.store.put_bytes(
+            f"Manufacturing AI/CycleValidationMemory/ChatSessions/sso-civile/{body['id']}.json",
+            json.dumps(body).encode(),
+        )
+    listed = env.client.get(f"{BASE}/sessions/chiunque", headers=headers).json()["sessions"]
+    assert [s["id"] for s in listed] == ["nuova", "v1", "vecchia"]
 
 
 def test_session_validation(env: Env) -> None:

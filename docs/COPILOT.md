@@ -105,45 +105,33 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 #### Passo 0 · Le chat della barra a sinistra
 
-**Cosa fa:** capisce perché le chat vecchie non ci sono mai e perché «New conversation» spesso
-va in errore al primo clic. La v2 salva ogni chat su S3 (`CycleValidationMemory/ChatSessions/`,
-come la v1), quindi spegnendola non si perde niente: va trovata la chiamata che fallisce.
-**Costa:** niente. Tre cose, con «CV v2» avviata da almeno un minuto.
+**Cosa fa:** prova la correzione del 3-12. Le chat c'erano su S3 (125), ma la v2 rispondeva
+all'elenco con una forma diversa da quella della v1 e il frontend vedeva sempre «No
+conversations yet». Ora l'elenco, l'apertura, il salvataggio e la cancellazione delle chat
+civili rispondono come la v1. **Costa:** niente.
 
-**a. Le chat salvate su S3** (solo il numero e la data più recente, niente nomi)
+1. **Aggiornare** (2.1), poi riavvia «CV v2» e aspetta `Application startup complete`.
+2. Ricarica `http://localhost:3000` e apri Cycle Validation.
+3. Clicca **una volta** «New conversation», scegli civile e fai l'upload di un ciclo MOS.
+4. Ricarica la pagina.
 
-```powershell
-$d = @(aws s3api list-objects-v2 --bucket (Get-Content data/bucket.txt) --prefix "Manufacturing AI/CycleValidationMemory/ChatSessions/" --query "Contents[].LastModified" --output json --region eu-south-1 | ConvertFrom-Json)
-"chat salvate: " + $d.Count + " · la più recente: " + ($d | Sort-Object | Select-Object -Last 1)
-```
+- **Deve uscire:** al punto 2 a sinistra le chat vecchie (anche quelle della v1, al massimo dei
+  30 giorni passati); al punto 3 la chat nuova a sinistra già al primo clic e il risultato; al
+  punto 4 la chat nuova ancora lì.
+- **Mandami:** la foto della barra a sinistra dopo il punto 4. Se al primo clic la chat non
+  compare: F12 → **Network** (filtro `cycle_validation`), foto delle colonne Name e Status.
 
-- **Deve uscire:** `chat salvate: N · la più recente: <data e ora>`.
-
-**b. Il browser:** nella pagina del frontend premi **F12** → scheda **Network** → spunta
-**Preserve log** → nel filtro scrivi `cycle_validation`. Ricarica la pagina, poi clicca **una
-volta** «New conversation», poi prova l'upload di un ciclo MOS.
-
-- **Deve uscire:** una riga per chiamata, con **Status** (200, 401, 404, 422, 500…).
-
-**c. Domanda a Copilot (Ask)**, con aperta la cartella del frontend:
+**Poi, la stessa cosa per EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
 
 ```text
-Rispondi solo leggendo il codice, senza modificare niente. Nel frontend della pagina Cycle
-Validation (civile) e nel backend della v1 (app_cycle_validation/), come sono gestite le chat
-della barra a sinistra? Elenca: 1) cosa succede al clic su «New conversation»: le funzioni
-chiamate in ordine, con metodo e rotta di ogni chiamata al backend, e quando la chat entra
-nella barra; 2) la riga di codice che crea l'id della chat; 3) quando il frontend salva la chat
-(POST .../sessions): subito, dopo ogni messaggio o solo dopo l'upload, e i nomi dei campi del
-body; 4) come legge l'elenco: la rotta esatta (username nel percorso o ?username=), da dove
-prende username, cosa si aspetta in risposta (una lista o un oggetto, con quale campo) e se
-filtra le chat (per useCase o altro); 5) cosa fa se una di queste chiamate fallisce o va in
-timeout, e quale testo mostra; 6) nella v1: le funzioni delle rotte /sessions (salvataggio,
-elenco, apertura, cancellazione), cosa rispondono e quali controlli fanno sull'id. Solo nomi
-di funzioni, rotte e campi, niente dati.
+Rispondi solo leggendo il codice, senza modificare niente. Per le chat EJ200 (militari) del
+frontend: 1) quali rotte chiama per elenco, apertura, salvataggio e cancellazione; 2) cosa si
+aspetta in risposta da ognuna (per esempio response.data.sessions, response.data.session, o
+una lista alla radice); 3) quale useCase mette nel body del salvataggio. Solo nomi di
+funzioni, rotte e campi, niente dati.
 ```
 
-- **Mandami:** la foto della riga di a, la foto della scheda Network (colonne Name, Status e
-  Time), le ultime righe del terminale di «CV v2» e la risposta di Copilot.
+- **Mandami:** la risposta di Copilot.
 
 ---
 

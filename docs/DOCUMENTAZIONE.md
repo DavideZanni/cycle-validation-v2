@@ -742,10 +742,16 @@ diventano variabili, senza sovrascrivere quelle già impostate.
 | `POST /upload` | PDF civile: `file`, `is_dr`, `dr_serial_number`, `dr_condition` |
 | `GET /validation/options`, `POST /validation/upload` | scelta civile/militare e MOS/DR; militare solo con `cv_ej200` o `all` |
 | `GET /ej200/flow/start`, `POST /ej200/upload` | cicli militari |
-| `/sessions…`, `/ej200/sessions…` | chat salvate su S3: elenco, apertura, salvataggio, cancellazione |
+| `/sessions…`, `/ej200/sessions…` | chat salvate su S3 (`CycleValidationMemory/ChatSessions/<utente>/`, più la copia in `ChatSessionsComplete/` che non si cancella): elenco, apertura, salvataggio, cancellazione |
 | `POST /feedback`, `/ej200/feedback` | pollice su/giù |
 
 Il frontend di oggi usa le rotte storiche (`/conversation`, `/upload`, `/ej200/…`).
+
+Le chat civili rispondono come la v1, perché il frontend legge quei campi: elenco `{"sessions":
+[...]}` (in ordine di `updatedAt`, o `updated_at` delle chat vecchie), apertura `{"session":
+{...}}`, salvataggio `{"status": "success", "session_id": ...}`, cancellazione `{"status":
+"success"}`. Il frontend salva la chat appena nasce e dopo ogni messaggio, senza aspettare la
+risposta; se il salvataggio o l'elenco falliscono non mostra errori (solo la console del browser).
 
 ### 13.3 La risposta
 
