@@ -135,12 +135,13 @@ def _sessions_router(
             return OkResponse(ok=True, id=data["id"])
         return SessionSaved(status="success", session_id=data["id"])
 
-    @router.get(base, response_model=list[dict[str, Any]])
-    async def list_own_sessions(request: Request) -> list[dict[str, Any]]:
-        """Le sessioni EJ200 dell'utente (il civile le elenca con `{username}`, sotto)."""
+    @router.get(base, response_model=SessionList)
+    async def list_own_sessions(request: Request) -> SessionList:
+        """Le sessioni EJ200 dell'utente, in `sessions`: il frontend legge
+        `response.data.sessions` come per il civile (che le elenca con `{username}`, sotto)."""
         if not ej200:
             raise ApiError(404, "Percorso non trovato.")
-        return store.list(identity(request).sso)
+        return SessionList(sessions=store.list(identity(request).sso))
 
     if not ej200:
 
@@ -159,10 +160,11 @@ def _sessions_router(
 
     else:
 
-        @router.get(f"{base}/{{session_id}}", response_model=dict[str, Any])
-        async def get_ej200(request: Request, session_id: SessionId) -> dict[str, Any]:
-            """Una sessione EJ200 dell'utente."""
-            return found(request, session_id)
+        @router.get(f"{base}/{{session_id}}", response_model=SessionOne)
+        async def get_ej200(request: Request, session_id: SessionId) -> SessionOne:
+            """Una sessione EJ200 dell'utente, in `session`: il frontend legge
+            `response.data.session`."""
+            return SessionOne(session=found(request, session_id))
 
     @router.delete(
         f"{base}/{{session_id}}", response_model=OkResponse if ej200 else SessionDeleted, **_OUT

@@ -82,6 +82,7 @@ class Ej200Session(BaseModel):
     updatedAt: str
     useCase: str = "ej200"
     messages: list[Any] = Field(default_factory=list)
+    file_key: str | None = None  # il PDF della chat, come nel civile
 
 
 class Ej200Feedback(BaseModel):
@@ -143,13 +144,13 @@ class SessionDeleted(_Response):
 
 
 class SessionList(_Response):
-    """Le chat civili dell'utente: come la v1, il frontend legge `sessions`."""
+    """Le chat (civili o EJ200) dell'utente: come la v1, il frontend legge `sessions`."""
 
     sessions: list[dict[str, Any]]
 
 
 class SessionOne(_Response):
-    """Una chat civile: come la v1 (`get_single_session`)."""
+    """Una chat (civile o EJ200): come la v1 (`get_single_session`)."""
 
     session: dict[str, Any]
 

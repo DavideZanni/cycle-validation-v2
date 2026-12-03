@@ -133,6 +133,12 @@ Le regole sono in `CLAUDE.md`. In più:
   aspettare; l'elenco è `GET /sessions/{username}` e il frontend legge `sessions`, tiene solo
   `useCase` `cv` o `cv_ej200` e toglie quelle di più di 30 giorni. Gli errori delle chat si
   vedono solo nella console del browser.
+- **Le chat EJ200** (risposta di Copilot del 3-12, `api.ts` e `ChatContext.tsx`): elenco
+  `GET /ej200/sessions` (legge `sessions`, oppure niente), apertura `GET /ej200/sessions/{id}`
+  (legge `session`), salvataggio `POST /ej200/sessions` con `useCase` `cv_ej200` e `file_key`,
+  cancellazione `DELETE /ej200/sessions/{id}` senza body; l'utente dal cookie, mai dal
+  percorso. Una chat civile che diventa EJ200 si salva qui e poi si cancella la copia civile.
+  La v2 rispondeva senza `sessions` e `session`: corretto con MG119.
 - **Tempi massimi:** frontend 660 s per l'upload, Gunicorn 600 s: la v2 sta sotto i 10 minuti
   (480 s per le sessioni).
 - **La v1 non è un riferimento:** dà errori falsi e giudizi diversi per casi uguali; legge solo
@@ -261,11 +267,18 @@ Con la grande ingestion (MG73).
 - Un'operazione può continuare alla pagina dopo il banner `*** C O N T I N U A ***`.
 - Una stampa DR scrive caso DR e serial («D.R. CASE #…», «APPLY ON S/N …»); la condition mai.
 - Stampe modificate a mano: le righe toccate stanno in fondo al PDF.
+- **Ciclo combinato** (3-12, MG120): più riparazioni in un ciclo. Testata di un altro programma
+  (non PVRM320), «C I C L O  C O M B I N A T O», `MODELLO` al posto di `PROGETTO`,
+  `RIPARAZIONI : A2A4`; ogni operazione ha il numero nuovo e sotto quello d'origine con la
+  riparazione (`010/A4`); le operazioni si chiudono con righe di `=`. Una riga NOTE per
+  riparazione, con il suo task.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro
   della stessa famiglia (spessore nella procedura): al modello vanno i task vicini (MG115,
-  MG117). `leggi --testi` dice quante righe riceve il modello (3-12).
+  MG117). `leggi --testi` dice quante righe riceve il modello (3-12). Sul lubrificante
+  la famiglia è di 102 righe; con il manuale del motore un'operazione arriva a 148 su 150:
+  la famiglia si allarga solo se l'operazione resta nel messaggio (MG118).
 - Manuale del motore: il terzo gruppo del task dice lo stadio (31 = stadio 6, 32 = stadio 7
   sulle pale LPT viste il 3-12).
 - Le 14 stampe note (9 con errori, 5 giuste): `CONFRONTO_V1_14_CICLI.md`. Gli errori noti, per

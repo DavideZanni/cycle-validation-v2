@@ -354,19 +354,19 @@ def test_session_validation(env: Env) -> None:
 def test_ej200_sessions_ignore_extra_fields_and_set_owner_and_track(env: Env) -> None:
     headers = env.auth("ej200")
     body = {k: v for k, v in session_body().items() if k != "username"}
-    body |= {"username": "altro", "track": "civile", "id": "e1"}
+    body |= {"username": "altro", "track": "civile", "id": "e1", "file_key": "uploads/e1.pdf"}
     assert env.client.post(f"{BASE}/ej200/sessions", json=body, headers=headers).status_code == 200
-    saved = env.client.get(f"{BASE}/ej200/sessions/e1", headers=headers).json()
+    # il frontend legge `response.data.session` e `response.data.sessions`
+    saved = env.client.get(f"{BASE}/ej200/sessions/e1", headers=headers).json()["session"]
     assert saved["track"] == "ej200" and saved["owner"] == "sso-ej" and "username" not in saved
+    assert saved["file_key"] == "uploads/e1.pdf"
     env.client.post(
         f"{BASE}/ej200/sessions",
         json=body | {"id": "e2", "updatedAt": "2027-01-01"},
         headers=headers,
     )
-    assert [s["id"] for s in env.client.get(f"{BASE}/ej200/sessions", headers=headers).json()] == [
-        "e2",
-        "e1",
-    ]
+    listed = env.client.get(f"{BASE}/ej200/sessions", headers=headers).json()["sessions"]
+    assert [s["id"] for s in listed] == ["e2", "e1"]
     assert env.client.delete(f"{BASE}/ej200/sessions/e1", headers=headers).status_code == 200
     assert any("EJ200/ChatSessionsComplete/sso-ej/e1.json" in k for k in env.store.list_keys(""))
 

@@ -557,3 +557,27 @@ def test_another_machine_for_the_same_operation_on_the_next_page_is_kept() -> No
     assert by_number["010"].other_machine_tags == ["QQ/902"]
     # la stessa targa ripetuta su un'altra pagina non conta
     assert by_number["020"].other_machine_tags == []
+
+
+def test_a_combined_cycle_is_read_with_the_new_numbers_and_each_repair() -> None:
+    """MG120: il ciclo combinato si legge come la stampa PVRM320: numeri nuovi, riparazione
+    di ogni operazione dal numero d'origine, continuazione alla pagina dopo, motore."""
+    from pvrm320_report_fixtures import combined_pages
+
+    pdf = as_document(combined_pages())
+    assert is_pvrm320_report(pdf)
+    cycle = parse_pvrm320_report(pdf)
+    found = ops(cycle)
+    assert list(found) == ["005", "010", "015", "020"]
+    assert {number: op.repair_code for number, op in found.items()} == {
+        "005": "B4",
+        "010": "B2",
+        "015": "B4",
+        "020": "B2",
+    }
+    assert found["005"].note_row and found["005"].task_codes == ["72-00-00-300-801"]
+    assert found["010"].machine_tag == "QQ/901"
+    assert "PICK UP THE TEST PART" in found["015"].operation_description
+    assert "MICRON" in found["020"].operation_description
+    assert "PICK UP" not in found["020"].operation_description
+    assert cycle.engine_model == "XX MOTORE-1/MOTORE-2"

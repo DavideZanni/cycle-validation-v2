@@ -164,3 +164,22 @@ def test_a_long_spm_family_brings_the_neighbours_that_fit(tmp_path: Path) -> Non
     assert [(hit.line_start, hit.line_end) for hit in locations] == [(start, start + 5)]
     assert lines[start - 1] == "TASK 70-11-00-640-802"
     assert spm_family_lines(locations[0]) == start + 5 - 1
+
+
+def test_the_spm_family_grows_only_while_the_operation_fits_the_message(tmp_path: Path) -> None:
+    """MG118: con le righe che restano nel messaggio (qui 4) la famiglia prende la procedura
+    ma non l'introduzione; senza limite la prende tutta. Se il task citato da solo non ci sta
+    già, si usano gli strumenti e la famiglia si allarga tutta."""
+    from cycle_validation.resolve.civil import fit_spm_families
+
+    cycle, operation = _cycle("70-11-00-640-803")
+    knowledge = _family_knowledge(tmp_path, FAMILY_LINES)
+    cited = context_locations(cycle, operation, knowledge, families=False)
+    assert [(hit.line_start, hit.line_end) for hit in cited] == [(6, 7)]
+
+    def spans(max_lines: int | None) -> list[tuple[int, int]]:
+        return [(hit.line_start, hit.line_end) for hit in fit_spm_families(cited, max_lines)]
+
+    assert spans(4) == [(4, 7)]
+    assert spans(None) == [(2, 7)]
+    assert spans(1) == [(2, 7)]

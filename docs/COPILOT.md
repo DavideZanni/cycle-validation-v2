@@ -103,18 +103,20 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Prova di MG113–MG117 (righe dell'SPM, prova del piccolo, frontend)
+#### Passo 0 · Prova di MG118–MG120 (righe dell'SPM, chat EJ200, ciclo combinato)
 
-**Cosa fa:** misura le correzioni del 3-12. Già provate dal frontend: fonti e Task code come la
-v1 (MG113, MG114) e la scheda con il suo avviso (MG116). Nella 025 e nella 040 non è cambiato
-niente: il capitolo dell'SPM è probabilmente più lungo di 100 righe, e allora il modello
-riceveva il solo task citato. Nuovo (MG117): si aggiungono i task vicini (prima la procedura)
-finché il testo resta entro 120 righe. **Costa:** punto 2 gratis, circa 0,20 $ la prova, pochi
-centesimi il frontend.
+**Cosa fa:** la prova «mg117» va bene (visti 28 su 28, 0 falsi, 0 in più). Le tue righe dicono
+che la famiglia dell'SPM è di 102 righe e ora entra intera; però nella 065 il totale era 151 su
+150 e l'operazione passava agli strumenti (più lenta). Ora (MG118) la famiglia si allarga solo
+finché l'operazione resta entro 150. Copilot ha detto come il frontend legge le chat EJ200: la
+v2 rispondeva in un altro modo, quindi le chat EJ200 non si vedevano nella barra né si
+riaprivano. Corretto (MG119). Il ciclo combinato ha un'altra testata: la v2 non lo
+riconosceva e il modello di riserva non riusciva a leggerlo («Validation Failed»). Ora il
+parser lo legge (MG120). **Costa:** punto 2 gratis, circa 0,25 $ la prova, pochi centesimi
+il frontend.
 
 1. **Aggiornare** (2.1).
-2. **Righe date al modello** (gratis, senza modello): per ogni operazione dei cicli del
-   lubrificante dice quante righe riceve il modello e quante ne ha il capitolo SPM intero.
+2. **Righe date al modello** (gratis, lo stesso blocco di prima):
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
@@ -124,12 +126,12 @@ $lub = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*lubrific*.pd
 uv run cycle-validation leggi @($lub.FullName) --testi $v --config data/settings.yaml
 ```
 
-3. **Prova del piccolo** (circa 0,20 $). Se hai già fatto la prova «mg113», tienila: serve per
-   il confronto. Copia tutto il blocco: l'ultima riga stampa il riepilogo con tutte le prove.
+3. **Prova del piccolo** (circa 0,25 $). Copia tutto il blocco: l'ultima riga stampa il
+   riepilogo.
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$nome = "mg117"; $insieme = "piccolo"
+$nome = "mg118"; $insieme = "piccolo"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
 $variante = if (Test-Path "eval/varianti/$nome.yaml") { @("--variante", "eval/varianti/$nome.yaml") } else { @() }
@@ -141,30 +143,36 @@ uv run cycle-validation eval prova @cicli --nome $nome --knowledge $v --config d
 uv run cycle-validation eval riepilogo --cartella runs/prove-piccolo
 ```
 
-4. Riavvia «CV v2», aspetta `Application startup complete` e dal frontend, in una chat nuova,
-   carica di nuovo il ciclo del lubrificante **originale** (senza errori).
+4. Riavvia «CV v2», aspetta `Application startup complete` e dal frontend, in una chat nuova
+   (civile), carica il ciclo del lubrificante **originale** (senza errori).
+5. Sempre dal frontend: premi il pulsante militare, apri una chat EJ200 nuova e carica una
+   stampa EJ200 finta (da `C:\stampe-ej200`). Quando ha finito, ricarica la pagina del browser
+   (F5) e clicca la chat EJ200 nella barra a sinistra.
+6. **Ciclo combinato** (gratis): come lo legge il parser.
 
-- **Deve uscire:**
-  - al punto 2, per ogni ciclo una riga per operazione, per esempio
-    `op 040 · SPM 40 righe (famiglia 230) · in linea: sì (40 su 150)`: nella 025 e nella 040
-    le righe date all'SPM sono più di quelle di prima, se ci stanno;
-  - al punto 3, la riga finale `Prova «mg117»: …` senza `ATTENZIONE`;
-  - al punto 4, ancora **Validation Passed**; nella **040** e nella **025** Op. Feedback OK,
-    senza «il manuale non basta» e senza «da guardare a mano» sullo spessore.
-- **Mandami:** la foto del punto 2; la foto della riga finale e del riepilogo con «mg117»,
-  «mg113» (se c'è) e «base» (punto 3); la foto delle righe 025 e 040 (punto 4).
-
-**Quando hai tempo: le chat EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
-
-```text
-Rispondi solo leggendo il codice, senza modificare niente. Per le chat EJ200 (militari) del
-frontend: 1) quali rotte chiama per elenco, apertura, salvataggio e cancellazione; 2) cosa si
-aspetta in risposta da ognuna (per esempio response.data.sessions, response.data.session, o
-una lista alla radice); 3) quale useCase mette nel body del salvataggio. Solo nomi di
-funzioni, rotte e campi, niente dati.
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$comb = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads" -Recurse -Filter "combinata*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
+uv run cycle-validation leggi $comb.FullName --breve --config data/settings.yaml
+uv run cycle-validation leggi $comb.FullName --fonti --config data/settings.yaml
 ```
 
-- **Mandami:** la risposta di Copilot.
+7. Dal frontend, in una chat nuova (civile, «No — MOS cycle»), carica di nuovo `combinata.pdf`.
+
+- **Deve uscire:**
+  - al punto 2, nella **065** `in linea: sì` con un numero fino a 150 (le altre come prima);
+  - al punto 3, la riga finale `Prova «mg118»: …` senza `ATTENZIONE`; nel riepilogo «mg117» e
+    «mg118» con gli stessi errori;
+  - al punto 4, **Validation Passed**; nella **025** e nella **040** Op. Feedback OK, senza «il
+    manuale non basta» e senza «da guardare a mano» sullo spessore;
+  - al punto 5, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi;
+  - al punto 6, il parser della stampa (non il modello) con 15 operazioni; le fonti divise tra
+    le due riparazioni, e ogni operazione con la sua riparazione;
+  - al punto 7, il risultato con la tabella delle operazioni, non «Validation Failed».
+- **Mandami:** la foto del punto 2 (solo la 065 basta), della riga finale e del riepilogo
+  (punto 3), delle righe 025 e 040 (punto 4), della chat EJ200 riaperta dopo F5 (punto 5),
+  dell'uscita del punto 6 e dell'intestazione del risultato del punto 7. Se al punto 7 esce
+  ancora «Validation Failed», la foto delle ultime righe del terminale di «CV v2».
 
 ---
 

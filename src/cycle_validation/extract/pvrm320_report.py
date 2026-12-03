@@ -42,7 +42,16 @@ from cycle_validation.text import normalize_code
 # Glifi che l'estrazione dal PDF o una trascrizione possono restituire al posto di `*`:
 # si riportano tutti all'asterisco prima di leggere le righe.
 _STAR_GLYPHS = str.maketrans(dict.fromkeys("•★∗＊⁎✱", "*"))
-_ROW = re.compile(r"^(?P<left>[^*]{0,22}?)\*\s*(?P<num>\d{3})?\s*\*(?P<right>.*)$")
+# MG120: nel ciclo combinato la colonna NUM. OPER ha, sotto il numero nuovo, il numero e la
+# riparazione d'origine («010/A4»); le righe di continuazione portano solo quello.
+_ROW = re.compile(
+    r"^(?P<left>[^*]{0,22}?)\*\s*"
+    r"(?:(?P<num>\d{3})|(?P<origin>\d{3})/(?P<origin_repair>[A-Z0-9]{1,4}))?"
+    r"\s*\*(?P<right>.*)$"
+)
+# MG120: stampa del ciclo combinato (più riparazioni in un ciclo): stessa tabella, altro
+# programma, separatori «=» al posto del tratteggio.
+_COMBINED = re.compile(r"C\s?I\s?C\s?L\s?O\s+C\s?O\s?M\s?B\s?I\s?N\s?A\s?T\s?O\b")
 _TRAILING_STAR = re.compile(r"\s*\*(?:\s+PRE)?\s*$")
 _STAR_RULE = re.compile(r"^(?:\*\s*){5,}$")
 _DASHES = re.compile(r"^\s*-{10,}\s*$")
@@ -218,7 +227,7 @@ def is_pvrm320_report(pdf: PdfDocument) -> bool:
     """La stampa ha il layout PVRM320 a colonne TARGA / NUM. OPER."""
     text = pdf.text
     return bool(
-        re.search(r"PVRM320", text, re.IGNORECASE)
+        (re.search(r"PVRM320", text, re.IGNORECASE) or _COMBINED.search(text))
         and "C.RESP" in text
         and re.search(r"\bTARGA\b", text)
     )
@@ -351,6 +360,9 @@ def footer_oems(pdf: PdfDocument) -> list[str]:
 def _body(page_text: str) -> tuple[list[str], str | None]:
     """Righe della tabella (senza testata) e riga del piè con l'OEM, se la pagina ne ha una."""
     lines = page_text.translate(_STAR_GLYPHS).splitlines()
+    if _COMBINED.search(page_text):
+        # MG120: nel ciclo combinato le operazioni si chiudono con una riga di «=»
+        lines = ["-" * 20 if _EQUALS.match(line) else line for line in lines]
     start = next((i for i, line in enumerate(lines) if "C.RESP" in line), None)
     if start is None:
         return [], None
@@ -423,6 +435,8 @@ def _header_fields(pdf: PdfDocument) -> dict[str, str]:
         "cycle_code": re.compile(r"^\s*CICLO\s*:\s*(\S+)"),
         "cycle_description": re.compile(r"DESCR\.CICLO\s*:\s*(\S.*?)\s*$"),
         "engine_model": re.compile(r"PROGETTO\.*\s+(\S.*?)\s*$"),
+        # MG120: il ciclo combinato scrive il motore dopo MODELLO (poi, staccato, altro)
+        "model": re.compile(r"^\s*MODELLO\.*\s+(\S+(?: \S+)*)"),
     }
     repair = re.compile(r"RIPARAZIONE\s*:\s*(?P<repair>\S+)(?:\s+(?P<note>\S.*?))?\s*$")
     for page in pdf.pages:
@@ -523,6 +537,8 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 current.absorb(pending)
                 pending = _Op("", page.number)
             target = current if current is not None else pending
+            if match["origin_repair"]:
+                target.repair = target.repair or match["origin_repair"]
             if (sheet := _SHEET.match(left)) is not None:
                 target.sheet = target.sheet or sheet["code"].strip() or None
                 target.sheet_row_empty = target.sheet_row_empty or not sheet["code"].strip()
@@ -543,6 +559,9 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         raise ExtractionError("Nessuna operazione trovata nella stampa PVRM320.")
 
     head = _header_fields(pdf)
+    head.setdefault("engine_model", head.pop("model", ""))
+    if not head["engine_model"]:
+        del head["engine_model"]
     ej200 = "EJ200" in normalize_code(head.get("engine_model") or "")
     built: list[Operation] = []
     for op in operations.values():

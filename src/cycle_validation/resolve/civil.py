@@ -339,6 +339,7 @@ def context_locations(
     *,
     extra_tasks: Sequence[tuple[str | None, str]] = (),
     extra_documents: Sequence[DocumentInfo] = (),
+    families: bool = True,
 ) -> tuple[TaskLocation, ...]:
     """Testo con cui confrontare l'operazione: i suoi task; se non ne ha di risolti,
     i task delle fonti collegate; infine quelli aggiunti dal profilo (per DR). Se nessuno
@@ -347,10 +348,11 @@ def context_locations(
     Una fonte senza task può essere un documento che è tutto un task (LEAP): l'indice gli
     dà come codice del task il codice del documento, quindi si prova quello (e la chiave).
     Un task DR senza manuale si cerca nei manuali citati dal ciclo per l'operazione. Una
-    fonte che cita solo la sezione ATA porta tutti i task di quella sezione."""
+    fonte che cita solo la sezione ATA porta tutti i task di quella sezione. Con
+    `families=False` i task SPM restano quelli citati (li allarga poi `fit_spm_families`)."""
     found = resolve_operation(cycle, operation, kb).found
     if found:
-        return _dedupe([spm_family(hit) for hit in found])
+        return fit_spm_families(found) if families else _dedupe(found)
     sources = linked_sources(cycle, operation)
     pairs: list[tuple[str, str]] = []
     sections: list[TaskLocation] = []
@@ -376,7 +378,25 @@ def context_locations(
         locations = [whole_document(document) for document in extra_documents]
     if not locations:
         locations = list(same_repair_locations(cycle, operation, kb))
-    return _dedupe([spm_family(hit) for hit in locations])
+    return fit_spm_families(locations) if families else _dedupe(locations)
+
+
+def fit_spm_families(
+    locations: Sequence[TaskLocation], max_lines: int | None = None
+) -> tuple[TaskLocation, ...]:
+    """Allarga ogni task SPM alla sua famiglia (`spm_family`). MG118: con `max_lines` (le righe
+    che restano per questi testi nel messaggio) la famiglia si allarga solo finché il totale ci
+    sta: senza, un'operazione che stava nel messaggio passava agli strumenti (151 su 150). Se i
+    task citati da soli non ci stanno già, si usano comunque gli strumenti e si allarga tutto."""
+    result = list(_dedupe(locations))
+    tight = max_lines is not None and sum(item.n_lines for item in result) <= max_lines
+    for index, hit in enumerate(result):
+        limit = SPM_FAMILY_MAX_LINES
+        if tight and max_lines is not None:
+            others = sum(item.n_lines for other, item in enumerate(result) if other != index)
+            limit = min(limit, max_lines - others)
+        result[index] = spm_family(hit, limit)
+    return _dedupe(result)
 
 
 # MG115: righe al massimo del testo di una famiglia di task SPM, perché il testo dato al modello
@@ -411,14 +431,14 @@ def spm_family_lines(location: TaskLocation) -> int | None:
     return max(location.line_end, spans[-1][1]) - min(location.line_start, spans[0][0]) + 1
 
 
-def spm_family(location: TaskLocation) -> TaskLocation:
+def spm_family(location: TaskLocation, max_lines: int = SPM_FAMILY_MAX_LINES) -> TaskLocation:
     """MG115 (3-12): nell'SPM un capitolo è diviso in task della stessa famiglia (stesse prime
     quattro parti del codice): introduzione, procedura, controlli, maneggio. Il ciclo ne cita
     uno (spesso l'introduzione, o i controlli), ma i limiti stanno in un altro (lo spessore
     nella procedura). Al modello si dà il task citato e, uno alla volta, i task vicini: prima
     quello che viene prima (la procedura viene prima dei controlli), poi quello dopo, finché il
-    testo resta entro `SPM_FAMILY_MAX_LINES` righe (MG117: prima, se la famiglia era più lunga,
-    restava il solo task citato)."""
+    testo resta entro `max_lines` righe (di base `SPM_FAMILY_MAX_LINES`; MG117: prima, se la
+    famiglia era più lunga, restava il solo task citato)."""
     spans = _family_spans(location)
     cited = next(
         (i for i, (first, last) in enumerate(spans) if first <= location.line_start <= last),
@@ -429,7 +449,7 @@ def spm_family(location: TaskLocation) -> TaskLocation:
     low = high = cited
 
     def fits(first: int, last: int) -> bool:
-        return spans[last][1] - spans[first][0] + 1 <= SPM_FAMILY_MAX_LINES
+        return spans[last][1] - spans[first][0] + 1 <= max_lines
 
     while True:
         if low > 0 and fits(low - 1, high):

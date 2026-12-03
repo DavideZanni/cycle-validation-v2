@@ -179,6 +179,10 @@ Il parser legge testata (`CICLO`, `DESCR.CICLO`, `PROGETTO`, `RIPARAZIONE`, `NOT
 (TARGA, NUM. OPER, DESCRIZIONE), righe `SCHEDA :` e `SP.ORIG.`, piè di pagina (`RIP: … OEM: …`).
 In più:
 
+- legge anche il **ciclo combinato** (più riparazioni in un ciclo, «C I C L O  C O M B I N A T O»
+  nella testata, MG120): motore dopo `MODELLO`, operazioni chiuse da righe di `=`, numero nuovo
+  dell'operazione e, sotto, numero e riparazione d'origine (`010/A4`), da cui prende la
+  riparazione dell'operazione; le continuazioni ripetono il solo numero d'origine;
 - rimette in ordine le righe delle stampe modificate a mano (in fondo al PDF, a volte senza
   TARGA e NUM. OPER) e le attacca all'operazione giusta;
 - unisce un'operazione su più pagine (banner `CONTINUAZIONE` / `C O N T I N U A`), tenendo la
@@ -626,7 +630,7 @@ La prepara e pubblica **knowledge-index** su S3:
 | quale documento per un nome | il pubblicato più recente; più pubblicazioni diverse = ambiguo |
 | dove cercare un task | manuali delle fonti con lo stesso repair code; se nessuna, tutte |
 | task del capitolo 70 | prima l'SPM |
-| testo di un task SPM per il modello | il task citato e i task della sua famiglia (stesse prime quattro parti: introduzione, procedura, controlli, maneggio) nello stesso documento: si aggiungono uno alla volta i vicini, prima quello che viene prima (la procedura), poi quello dopo, finché il testo resta entro 120 righe (`SPM_FAMILY_MAX_LINES`) (MG115, MG117). `leggi --testi` mostra le righe date e quelle della famiglia intera |
+| testo di un task SPM per il modello | il task citato e i task della sua famiglia (stesse prime quattro parti: introduzione, procedura, controlli, maneggio) nello stesso documento: si aggiungono uno alla volta i vicini, prima quello che viene prima (la procedura), poi quello dopo, finché il testo resta entro 120 righe (`SPM_FAMILY_MAX_LINES`) e l'operazione resta nel messaggio (`inline_max_lines`, 150, con gli altri testi: MG118) (MG115, MG117). `leggi --testi` mostra le righe date e quelle della famiglia intera |
 | task che l'indice non ha | nel testo (`kb/task_text.py`) |
 | fonte con la sola sezione | tutti i task della sezione, in ogni documento del manuale |
 | codice sbagliato o documento mancante | sbagliato se non c'è da nessuna parte e ci sono i fratelli |
@@ -760,7 +764,7 @@ diventano variabili, senza sovrascrivere quelle già impostate.
 | `POST /upload` | PDF civile: `file`, `is_dr`, `dr_serial_number`, `dr_condition` |
 | `GET /validation/options`, `POST /validation/upload` | scelta civile/militare e MOS/DR; militare solo con `cv_ej200` o `all` |
 | `GET /ej200/flow/start`, `POST /ej200/upload` | cicli militari |
-| `/sessions…`, `/ej200/sessions…` | chat salvate su S3 (`CycleValidationMemory/ChatSessions/<utente>/`, più la copia in `ChatSessionsComplete/` che non si cancella): elenco, apertura, salvataggio, cancellazione |
+| `/sessions…`, `/ej200/sessions…` | chat salvate su S3 (`CycleValidationMemory/ChatSessions/<utente>/`, più la copia in `ChatSessionsComplete/` che non si cancella): elenco, apertura, salvataggio, cancellazione. Elenco in `sessions` e apertura in `session`, civile ed EJ200 (il frontend legge `response.data.sessions` e `response.data.session`); `file_key` resta anche nell'EJ200 |
 | `POST /feedback`, `/ej200/feedback` | pollice su/giù |
 
 Il frontend di oggi usa le rotte storiche (`/conversation`, `/upload`, `/ej200/…`).

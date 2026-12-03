@@ -183,3 +183,62 @@ def as_document(pages: list[str], name: str = "ciclo.pdf") -> PdfDocument:
         size_bytes=1,
         pages=tuple(PdfPage(number=i + 1, text=text) for i, text in enumerate(pages)),
     )
+
+
+def combined_pages() -> list[str]:
+    """MG120: ciclo combinato (due riparazioni in un ciclo, contenuto inventato). Altro
+    programma nella testata, motore dopo MODELLO, separatori «=», sotto il numero nuovo il
+    numero e la riparazione d'origine («010/B4»), che le continuazioni ripetono da soli."""
+
+    def head(number: int) -> list[str]:
+        return [
+            " Azienda",
+            " P-ALTRO99",
+            f" * C I C L O   C O M B I N A T O   S E N Z A   T E M P I **   PAG. {number:>3}",
+            "CICLO :   ABCD-1234A100-1                DESCR.CICLO : TEST BLADE STAGE 1",
+            "MODELLO    XX MOTORE-1/MOTORE-2               EDIZIONE",
+            "STATO... AGG.ALTR.UT.                        NOTE.......",
+            "COMBINAZIONE : COMB1                         RIPARAZIONI : B2B4",
+            "=" * 90,
+            "=" * 90,
+            "TARGA       * NUM.   *    DESCRIZIONE  OPERAZIONE                      *",
+            "C.RESP.     * OPER   *                                                 *",
+            "=" * 90,
+        ]
+
+    equals = "=" * 90
+    first = [
+        row("NOTE", "005", ""),
+        row("", "010/B4", ""),
+        row("00000", "", "RIPARARE LA PALA COME DA TASK 72-00-00-300-801"),
+        row(text=STARS),
+        row(text="REPAIR THE BLADE AS PER TASK 72-00-00-300-801"),
+        equals,
+        row("QQ/901", "010", ""),
+        row("", "005/B2", ""),
+        row("RSP002", "", "APPLICARE IL LUBRIFICANTE DI PROVA"),
+        row(text=STARS),
+        row(text="APPLY THE TEST LUBRICANT"),
+        equals,
+        row("QQ/902", "015", ""),
+        row("", "020/B4", ""),
+        row("RSP003", "", "PRELIEVO DEL PEZZO DI PROVA"),
+        row(text=NEXT),
+        equals,
+        " " * 30 + "*** C O N T I N U A ***",
+    ]
+    second = [
+        row(text=CONT),
+        row("QQ/902", "020/B4", "P/N: ............   S/N: ............"),
+        row(text=STARS),
+        row(text="PICK UP THE TEST PART"),
+        equals,
+        row(text="D.T.   01-02-30".rjust(58)),
+        row("QQ/903", "020", ""),
+        row("", "030/B2", ""),
+        row("RSP004", "", "CONTROLLARE LO SPESSORE: DA 10 A 20 MICRON"),
+        row(text=STARS),
+        row(text="CHECK THE THICKNESS: 10 TO 20 MICRON"),
+        equals,
+    ]
+    return ["\n".join(head(1) + first), "\n".join(head(2) + second)]

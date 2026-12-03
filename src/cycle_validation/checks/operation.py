@@ -83,6 +83,7 @@ from cycle_validation.kb.port import DocumentInfo, TaskLocation
 from cycle_validation.resolve.civil import (
     cited_documents,
     context_locations,
+    fit_spm_families,
     inspection_locations,
     is_inspection_task,
     resolve_operation,
@@ -187,35 +188,41 @@ def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
     return facts
 
 
-def _locations(ctx: CheckContext, operation: Operation) -> tuple[TaskLocation, ...]:
+def _locations(
+    ctx: CheckContext, operation: Operation, max_lines: int | None = None
+) -> tuple[TaskLocation, ...]:
     """I testi di riferimento dell'operazione: i task trovati, la procedura della D.R. e, per
-    un'ispezione, la sezione d'ispezione del manuale del motore."""
+    un'ispezione, la sezione d'ispezione del manuale del motore. I task SPM si allargano alla
+    famiglia per ultimi, con le righe che restano entro `max_lines` (MG118)."""
     if ctx.profile.reference_mode == "document":
         documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
         return tuple(whole_document(document) for document in documents)
     procedures = dr_documents(ctx.kb, ctx.selectors, ctx.cycle)
-    locations = context_locations(
+    cited = context_locations(
         ctx.cycle,
         operation,
         ctx.kb,
         extra_tasks=dr_tasks(ctx.kb, ctx.selectors),
         extra_documents=procedures,
+        families=False,
     )
-    if locations:
+    extras: tuple[TaskLocation, ...] = ()
+    if cited:
         # la procedura della D.R. anche quando i task si trovano: per quel pezzo vale di più
-        present = {item.document.key for item in locations}
-        locations += tuple(
+        present = {item.document.key for item in cited}
+        extras += tuple(
             whole_document(document) for document in procedures if document.key not in present
         )
-    if locations and is_inspection(operation):
+    if cited and is_inspection(operation):
         # la sezione d'ispezione del manuale del motore: per i criteri vale più dell'SPM (I8)
-        present_lines = {(item.document.key, item.line_start) for item in locations}
-        locations += tuple(
+        present_lines = {(item.document.key, item.line_start) for item in cited + extras}
+        extras += tuple(
             item
             for item in inspection_locations(ctx.cycle, ctx.kb)
             if (item.document.key, item.line_start) not in present_lines
         )
-    return locations
+    budget = None if max_lines is None else max_lines - sum(item.n_lines for item in extras)
+    return fit_spm_families(cited, budget) + extras
 
 
 # Operazioni d'ispezione e di controllo, in italiano o in inglese (I8).
@@ -295,7 +302,7 @@ def plan_operation_checks(
             immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference))
             continue
         try:
-            locations = _locations(ctx, operation)
+            locations = _locations(ctx, operation, settings.inline_max_lines)
             missing_tasks = _missing_tasks(ctx, operation)
         except SourceUnavailableError as exc:
             immediate.append(
