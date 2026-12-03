@@ -134,7 +134,10 @@ Le regole sono in `CLAUDE.md`. In più:
   con `macchine --senza-ssl` e `REDSHIFT_SSL=no`, solo con l'host dato (mai verso quello del
   secret, cioè in QA e produzione).
   DBeaver (foto 3-12): driver «AWS / Redshift» (JDBC), «Username/password» con un utente
-  **personale** (nome che inizia con `IAM:`), non quello del secret della v1.
+  **personale** (nome che inizia con `IAM:`), non quello del secret della v1. Se l'utente del
+  secret lì non entra: `macchine --utente-mio` (utente e password chiesti nascosti, solo in
+  memoria) scrive `data/macchine_attive.json`, e la CV v2 in locale usa `MACHINES_SOURCE=file`:
+  niente password in `launch.json`.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.

@@ -467,3 +467,54 @@ def test_senza_ssl_is_refused_without_the_given_host(tmp_path: Path) -> None:
     )
     assert result.exit_code == 1
     assert "--senza-ssl vale solo con --host." in result.output
+
+
+def test_utente_mio_asks_hidden_credentials_and_never_prints_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MG60: le credenziali di DBeaver sono personali e diverse da quelle del secret: con
+    `--utente-mio` si chiedono a schermo (nascoste) e vanno solo alla connessione."""
+    calls: list[dict[str, Any]] = []
+
+    class Driver:
+        def connect(self, **kwargs: Any) -> Any:
+            calls.append(kwargs)
+
+            class Cursor:
+                def execute(self, sql: str) -> None:
+                    pass
+
+                def fetchall(self) -> list[tuple[str]]:
+                    return [("TM-1",)]
+
+                def close(self) -> None:
+                    pass
+
+            class Connection:
+                def cursor(self) -> Cursor:
+                    return Cursor()
+
+                def close(self) -> None:
+                    pass
+
+            return Connection()
+
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: Driver())
+    out = tmp_path / "m.json"
+    v1 = str(_v1(tmp_path))
+    args = ["macchine", "--v1", v1, "--host", "pc.example", "--senza-ssl"]
+    result = CliRunner().invoke(
+        cli.app, [*args, "--utente-mio", "--out", str(out)], input="mio-utente\nmia-password\n"
+    )
+    assert result.exit_code == 0, result.output
+    assert (calls[0]["user"], calls[0]["password"], calls[0]["ssl"]) == (
+        "mio-utente",
+        "mia-password",
+        False,
+    )
+    assert "Credenziali: quelle date ora, non quelle del secret." in result.output
+    assert "mio-utente" not in result.output and "mia-password" not in result.output
+    refused = CliRunner().invoke(cli.app, ["macchine", "--v1", v1, "--utente-mio"])
+    assert refused.exit_code == 1
+    assert "--utente-mio vale solo con --host." in refused.output

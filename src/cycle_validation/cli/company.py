@@ -227,6 +227,14 @@ def export_machines(
             "risponde «Server refuses SSL», MG60).",
         ),
     ] = False,
+    utente_mio: Annotated[
+        bool,
+        typer.Option(
+            "--utente-mio",
+            help="Chiede utente e password (nascosti) al posto di quelli del secret: sul PC le "
+            "proprie credenziali di DBeaver (solo con --host). Non si scrivono né si stampano.",
+        ),
+    ] = False,
     out: Annotated[Path, typer.Option(help="File da scrivere.")] = Path(
         "data/macchine_attive.json"
     ),
@@ -250,6 +258,8 @@ def export_machines(
     if senza_ssl and not indirizzo:
         # mai senza SSL verso l'host del secret: solo verso quello dato a mano sul PC
         raise fail(CycleValidationError("--senza-ssl vale solo con --host."))
+    if utente_mio and not indirizzo:
+        raise fail(CycleValidationError("--utente-mio vale solo con --host."))
     found = find_in_v1(v1) if v1 is not None else None
     if found is not None:
         typer.echo(
@@ -338,6 +348,14 @@ def export_machines(
             f"Host dato: {'uguale a' if same_host else 'diverso da'} quello del secret; porta "
             f"{'uguale' if same_port else 'diversa'}" + ("; senza SSL." if senza_ssl else ".")
         )
+    if utente_mio:
+        # le proprie credenziali (quelle di DBeaver): solo in memoria, a schermo restano nascoste
+        values = {
+            **values,
+            "username": typer.prompt("Utente", hide_input=True),
+            "password": typer.prompt("Password", hide_input=True),
+        }
+        typer.echo("Credenziali: quelle date ora, non quelle del secret.")
     try:
         if diretto or indirizzo:
             kind = "connessione diretta" + (" con l'host dato" if indirizzo else "")

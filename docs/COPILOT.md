@@ -127,8 +127,11 @@ frontend e la QA.
      di 400. Se invece esce `Registro macchine non raggiungibile (InterfaceError, ...)`, conta la
      parte dopo la virgola:
      - `il server rifiuta l'accesso: utente o password (codice 28000)`: la rete arriva, ma
-       l'utente del secret su quel Redshift non entra. Si prova con l'utente di DBeaver (Claude
-       scrive il passo).
+       l'utente del secret su quel Redshift non entra (DBeaver usa il tuo utente personale,
+       diverso). Rilancia la **seconda riga** del blocco aggiungendo in fondo, prima di `}`,
+       ` --utente-mio`: chiede `Utente` e `Password` (quelli di DBeaver; mentre scrivi non si vede
+       niente), li usa solo per questa lettura e non li scrive da nessuna parte. Deve uscire
+       anche `Credenziali: quelle date ora, non quelle del secret.`
      - `communication error: ...` o `connection time out`: foto a Claude.
      Con `ExpiredToken` o `non letto: AccessDenied...`: `aws sso login` e rilancia.
    - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
