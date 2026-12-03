@@ -360,6 +360,18 @@ def test_leggi_fonti_shows_codes_in_the_text_that_are_not_tasks(tmp_path: Path) 
     assert "ABC123456" not in result.output
 
 
+def test_leggi_fonti_takes_the_inspection_task_with_a_comma_as_cited(tmp_path: Path) -> None:
+    """Il testo scrive «TASK 72-00-00, INSPECTION 001» con la virgola: è il task citato."""
+    from pdf_factory import build_pdf
+    from pvrm320_report_fixtures import combined_pages
+
+    printed = tmp_path / "combinata.pdf"
+    printed.write_bytes(build_pdf(combined_pages()))
+    result = runner.invoke(cli.app, ["leggi", str(printed), "--fonti"])
+    assert result.exit_code == 0, result.output
+    assert "op 025" not in result.output
+
+
 def test_leggi_lingue_prints_only_the_numbers_that_differ(tmp_path: Path) -> None:
     from pdf_factory import build_pdf
     from pvrm320_report_fixtures import FOOTER, STARS, block, page

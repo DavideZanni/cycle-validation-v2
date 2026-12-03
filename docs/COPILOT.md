@@ -103,41 +103,24 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Frontend: ciclo combinato, lubrificante, chat EJ200 (MG117–MG120)
+#### Passo 0 · Frontend: chat EJ200 dopo F5 (MG119)
 
-**Cosa fa:** il ciclo combinato ora arriva in fondo, ma con quattro problemi, corretti (MG120):
-mancavano le fonti della riparazione A4, le schede della 040, 045 e 055 (scritte senza i due
-punti), il task d'ispezione della 065 era letto a metà, e il task della 005 era segnalato «non
-nel PDF». Righe e prova del piccolo sono fatte e vanno bene. **Costa:** pochi centesimi.
+**Cosa fa:** ciclo combinato e lubrificante sono fatti e vanno bene (3-12). Resta da vedere se
+la chat EJ200 si riapre dopo aver ricaricato la pagina. **Costa:** pochi centesimi.
 
-1. **Aggiornare** (2.1).
-2. **Fonti del ciclo combinato** (gratis):
+1. Se «CV v2» non è acceso, avvialo e aspetta `Application startup complete`.
+2. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
+   `C:\stampe-ej200`).
+3. Quando ha finito, ricarica la pagina (**F5**).
+4. Clicca la chat EJ200 nella barra a sinistra.
 
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$comb = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads" -Recurse -Filter "combinata*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
-uv run cycle-validation leggi $comb.FullName --fonti --config data/settings.yaml
-```
+- **Deve uscire:** dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
+- **Mandami:** la foto della barra a sinistra dopo F5 e della chat riaperta.
 
-3. Riavvia «CV v2» e aspetta `Application startup complete`.
-4. Dal frontend, in una chat nuova (civile, «No — MOS cycle»), carica di nuovo `combinata.pdf`.
-5. In una chat nuova (civile), carica il ciclo del lubrificante **originale** (senza errori).
-6. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
-   `C:\stampe-ej200`). Quando ha finito, ricarica la pagina (F5) e clicca la chat EJ200 nella
-   barra a sinistra.
-
-- **Deve uscire:**
-  - al punto 2, fonti per **A2** e per **A4** (per A4 il manuale del motore con il task di
-    riparazione);
-  - al punto 4, in **Sources** anche le righe **A4**; nella **005** Task Code Feedback OK (non
-    «Valore non ritrovato nel PDF»); nella **040**, **045** e **055** la colonna **Scheda** piena
-    e niente «Manca la scheda di processo»; nella **065** il Task code intero (con
-    «INSPECTION 001») e niente «Fonte assente»; nella **045** niente testo del lubrificante;
-  - al punto 5, **Validation Passed**; nella **025** e nella **040** Op. Feedback OK, senza «il
-    manuale non basta» e senza «da guardare a mano» sullo spessore;
-  - al punto 6, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** l'uscita del punto 2; le foto di tutto il risultato del punto 4 (Sources e tutte
-  le operazioni); le righe 025 e 040 del punto 5; la chat EJ200 riaperta dopo F5 (punto 6).
+**Domanda per chi conosce la riparazione (quando capita):** nel ciclo combinato, la **030**
+(nella v1 la 060) dice prima che la raccordatura non è permessa nelle aree X e Y, e più avanti
+come raccordare nelle aree X e Y. La v1 lo segna come Error (contraddizione), la v2 no. È una
+contraddizione vera o sono due casi diversi? Dimmi la risposta.
 
 ---
 

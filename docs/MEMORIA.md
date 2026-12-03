@@ -276,7 +276,9 @@ Con la grande ingestion (MG73).
   mostra le due operazioni NOTE (le usa solo per le fonti: 3 fonti, A4 compresa), legge la
   scheda senza due punti, legge a metà il task «… INSPECTION 001» e propone il task sbagliato
   (quello del lubrificante). Error sulla 030 della v2 (aree X e Y «contraddittorie»): da
-  giudicare sul manuale.
+  giudicare sul manuale (domanda in COPILOT passo 0). La v2 dal frontend (3-12): «Validation
+  Passed»; la scheda della 055 non è nelle schede di processo (anche per la v1); la 035 ha
+  «verifiche in disaccordo» (2 su 3).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

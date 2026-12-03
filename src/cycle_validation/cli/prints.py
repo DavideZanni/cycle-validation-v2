@@ -158,7 +158,7 @@ def _print_sources(pdf: PdfDocument) -> None:
         others = [
             _reference_shape(match)
             for match in _ATA_REFERENCE.finditer(op.operation_description)
-            if normalize_code(match["code"]) not in cited
+            if normalize_code(match["code"].replace(",", " ")) not in cited
         ]
         if others:
             typer.echo(
