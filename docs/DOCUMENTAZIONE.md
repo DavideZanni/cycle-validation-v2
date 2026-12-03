@@ -236,7 +236,7 @@ provano sulle prove già fatte con `eval rigioca`, a 0 $.
 
 | Regola | Nella base | Cosa fa |
 |---|:-:|---|
-| `fonte_assente_una_volta` (MG83) | sì | lo stesso `FONTE_ASSENTE` si dice una volta, con l'elenco delle operazioni; le altre righe diventano N/A `GIA_SEGNALATO` |
+| `fonte_assente_una_volta` (MG83) | sì | lo stesso `FONTE_ASSENTE` si dice una volta, con l'elenco delle operazioni; le altre righe diventano N/A `GIA_SEGNALATO`. Targa e scheda hanno ognuna la sua fonte: si uniscono solo con sé stesse, non con gli altri controlli della stessa operazione (MG116) |
 | `parola_limite_contro_citazione` (MG87b) | sì | un CORRETTO del modello diventa ERRATO `LIMITE_CONTRO_CITAZIONE` se la descrizione dice «massimo» (o «minimo») in tutte e due le lingue e la riga citata ha solo la parola opposta entro 25 caratteri da un numero in comune («5 MIN» sono minuti) |
 | `limite_contro_citazione` (MG87, MG103) | sì | come sopra, ma con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4»); conta solo un numero con un verso solo nella descrizione («SINO 4X» e «ALMENO 4 VOLTE» insieme: niente). «Sino (a)» è un massimo, come «fino a» |
 
@@ -626,6 +626,7 @@ La prepara e pubblica **knowledge-index** su S3:
 | quale documento per un nome | il pubblicato più recente; più pubblicazioni diverse = ambiguo |
 | dove cercare un task | manuali delle fonti con lo stesso repair code; se nessuna, tutte |
 | task del capitolo 70 | prima l'SPM |
+| testo di un task SPM per il modello | tutta la sua famiglia (stesse prime quattro parti: introduzione, procedura, controlli) nello stesso documento, se sono al massimo 100 righe (`SPM_FAMILY_MAX_LINES`); altrimenti il solo task (MG115) |
 | task che l'indice non ha | nel testo (`kb/task_text.py`) |
 | fonte con la sola sezione | tutti i task della sezione, in ogni documento del manuale |
 | codice sbagliato o documento mancante | sbagliato se non c'è da nessuna parte e ci sono i fratelli |

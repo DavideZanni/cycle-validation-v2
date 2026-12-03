@@ -94,3 +94,51 @@ def test_a_dr_procedure_cited_as_in_the_print_is_found_by_its_number(tmp_path: P
         resolution = resolve_document(name, kb)
         assert resolution.document is procedure, name
     assert resolve_document("D.R. CASE #09999999", kb).document is None
+
+
+FAMILY_LINES = [
+    "# Pratiche standard: lubrificante di prova",
+    "TASK 70-11-00-640-801",
+    "Introduzione: materiali e attrezzi.",
+    "TASK 70-11-00-640-802",
+    "Procedura: spruzzare con uno spessore da 10 a 20 micron.",
+    "TASK 70-11-00-640-803",
+    "Controlli: colore uniforme, prova del nastro.",
+    "TASK 70-11-00-700-801",
+    "Un'altra famiglia: non serve.",
+]
+
+
+def _family_knowledge(tmp_path: Path, lines: list[str]) -> IndexedKnowledgeBase:
+    path = tmp_path / "spm-famiglia.md"
+    path.write_text("\n".join(lines) + "\n", "utf-8")
+    spm = DocumentInfo(key="SPM_DEMO_pb70-11-00_ch2", path=path, code="SPM-DEMO", kind="SPM")
+    return IndexedKnowledgeBase("v", documents=[DOC_72, spm])
+
+
+def test_an_spm_task_brings_its_whole_family(tmp_path: Path) -> None:
+    """MG115: il ciclo cita i controlli, ma lo spessore sta nella procedura dello stesso
+    capitolo. Al modello va tutta la famiglia (stesse prime quattro parti), non le altre."""
+    cycle, operation = _cycle("70-11-00-640-803")
+    locations = context_locations(cycle, operation, _family_knowledge(tmp_path, FAMILY_LINES))
+    assert [(hit.task, hit.line_start, hit.line_end) for hit in locations] == [
+        ("70-11-00-640-803", 2, 7)
+    ]
+
+
+def test_a_source_citing_the_spm_introduction_brings_the_procedure(tmp_path: Path) -> None:
+    operation = Operation(operation_number="025")
+    cycle = Cycle(
+        sources=[Source(manual="SPM-DEMO", task="70-11-00-640-801")], operations=[operation]
+    )
+    locations = context_locations(cycle, operation, _family_knowledge(tmp_path, FAMILY_LINES))
+    assert [(hit.line_start, hit.line_end) for hit in locations] == [(2, 7)]
+
+
+def test_a_too_long_spm_family_keeps_the_cited_task(tmp_path: Path) -> None:
+    from cycle_validation.resolve.civil import SPM_FAMILY_MAX_LINES
+
+    lines = FAMILY_LINES[:5] + ["Riga di prova."] * SPM_FAMILY_MAX_LINES + FAMILY_LINES[5:]
+    cycle, operation = _cycle("70-11-00-640-801")
+    locations = context_locations(cycle, operation, _family_knowledge(tmp_path, lines))
+    assert [(hit.line_start, hit.line_end) for hit in locations] == [(2, 3)]

@@ -167,6 +167,27 @@ def test_a_missing_source_is_said_once_per_cycle() -> None:
     assert final_rules.once_missing_source(cycle, results[4:]) == results[4:]
 
 
+def test_machine_and_sheet_notices_stay_apart() -> None:
+    """MG116: targa e scheda mancanti sulla stessa operazione sono due fonti diverse: la
+    colonna della scheda non dice «già nell'avviso della macchina». La stessa targa mancante
+    su un'altra operazione si unisce ancora."""
+    cycle = _ops("A", "B")
+    target = [Target.operation(n, op) for n, op in enumerate(cycle.operations)]
+    tag = "La macchina non è nei dati delle targhe."
+    results = [
+        make_result(CheckName.MACHINE_TAG, target[0], Reason.FONTE_ASSENTE, tag),
+        make_result(CheckName.PROCESS_SHEET, target[0], Reason.FONTE_ASSENTE, "Scheda Y."),
+        make_result(CheckName.MACHINE_TAG, target[1], Reason.FONTE_ASSENTE, tag),
+    ]
+    out = final_rules.once_missing_source(cycle, results)
+    assert [r.reason for r in out] == [
+        Reason.FONTE_ASSENTE,
+        Reason.FONTE_ASSENTE,
+        Reason.GIA_SEGNALATO,
+    ]
+    assert out[1].rationale == "Scheda Y."
+
+
 def test_a_correct_against_its_own_quote_on_a_limit_becomes_wrong() -> None:
     """MG87: il modello dice CORRETTO, ma la riga che cita dà lo stesso valore con il limite al
     contrario (copia cieca «limite invertito» in tutte e due le lingue)."""

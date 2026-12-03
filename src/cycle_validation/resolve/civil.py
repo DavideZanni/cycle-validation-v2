@@ -350,7 +350,7 @@ def context_locations(
     fonte che cita solo la sezione ATA porta tutti i task di quella sezione."""
     found = resolve_operation(cycle, operation, kb).found
     if found:
-        return _dedupe(found)
+        return _dedupe([spm_family(hit) for hit in found])
     sources = linked_sources(cycle, operation)
     pairs: list[tuple[str, str]] = []
     sections: list[TaskLocation] = []
@@ -376,7 +376,40 @@ def context_locations(
         locations = [whole_document(document) for document in extra_documents]
     if not locations:
         locations = list(same_repair_locations(cycle, operation, kb))
-    return _dedupe(locations)
+    return _dedupe([spm_family(hit) for hit in locations])
+
+
+# MG115: righe al massimo del testo di una famiglia di task SPM; oltre si resta al task citato,
+# perché il testo dato al modello deve restare nel messaggio (`inline_max_lines`).
+SPM_FAMILY_MAX_LINES = 100
+
+
+def spm_family(location: TaskLocation) -> TaskLocation:
+    """MG115 (3-12): nell'SPM un capitolo è diviso in task della stessa famiglia (stesse prime
+    quattro parti del codice): introduzione, procedura, controlli, maneggio. Il ciclo ne cita
+    uno (spesso l'introduzione, o i controlli), ma i limiti stanno in un altro (lo spessore
+    nella procedura). Al modello si dà tutta la famiglia, dal primo all'ultimo task scritto nel
+    documento, se non supera `SPM_FAMILY_MAX_LINES` righe; altrimenti il solo task citato."""
+    document = location.document
+    if (document.kind or "").upper() != STANDARD_PRACTICES_KIND:
+        return location
+    match = _FULL_TASK.match(normalize_code(location.task))
+    if match is None:
+        return location
+    family = match.group(1) + "-"
+    lines = read_lines(document.path)
+    spans = [
+        found
+        for code in sorted(full_task_codes(document.path))
+        if code.startswith(family) and (found := find_task_in_text(lines, code)) is not None
+    ]
+    start = min([location.line_start, *(first for first, _ in spans)])
+    end = max([location.line_end, *(last for _, last in spans)])
+    if (start, end) == (location.line_start, location.line_end):
+        return location
+    if end - start + 1 > SPM_FAMILY_MAX_LINES:
+        return location
+    return location.model_copy(update={"line_start": start, "line_end": end})
 
 
 # Quanti task delle altre operazioni della stessa riparazione si danno, al massimo.

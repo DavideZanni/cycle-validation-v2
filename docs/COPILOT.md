@@ -103,17 +103,27 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Prova del piccolo per MG113 e MG114
+#### Passo 0 · Prova di MG113–MG116 (dal frontend e prova del piccolo)
 
-**Cosa fa:** misura la correzione del 3-12. Dal frontend è già provata (3-12, foto): due fonti
-con il loro task, tipo di operazione in alto, Task code nella 040, Warning della riga SCHEDA
-vuota nella 030. Ora cambiano i documenti dati al modello, quindi si confrontano errori,
-falsi errori e tempo con la base. **Costa:** circa 0,20 $.
+**Cosa fa:** misura le correzioni del 3-12. Fonti e Task code come la v1 (MG113, MG114) sono
+già provate dal frontend. Nuove: per un task dell'SPM il modello riceve tutto il capitolo
+(introduzione, procedura, controlli: MG115); la scheda mancante ha il suo avviso, non più
+«già nell'avviso della macchina» (MG116). **Costa:** circa 0,20 $ la prova, pochi centesimi il
+frontend.
 
-1. **Prova del piccolo** (3.2), con nella terza riga `$nome = "mg113"; $insieme = "piccolo"`.
+1. **Aggiornare** (2.1), poi riavvia «CV v2» e aspetta `Application startup complete`.
+2. Dal frontend, in una chat nuova, carica il ciclo del lubrificante **originale** (senza
+   errori).
+3. **Prova del piccolo** (3.2), con nella terza riga `$nome = "mg113"; $insieme = "piccolo"`.
 
-- **Deve uscire:** la riga finale `Prova «mg113»: …` senza `ATTENZIONE`.
-- **Mandami:** la foto della riga finale e del riepilogo con «mg113» accanto a «base».
+- **Deve uscire:**
+  - al punto 2, ancora **Validation Passed**; nella **030** la colonna Scheda Feedback dice
+    perché la scheda non si controlla (non più «Già segnalato… machine_tag»); nella **040**
+    e nella **025** Op. Feedback OK, senza «il manuale non basta» e senza «da guardare a mano»
+    sullo spessore;
+  - al punto 3, la riga finale `Prova «mg113»: …` senza `ATTENZIONE`.
+- **Mandami:** la foto delle righe 025, 030 e 040 (punto 2); la foto della riga finale e del
+  riepilogo con «mg113» accanto a «base» (punto 3).
 
 **Quando hai tempo: le chat EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
 

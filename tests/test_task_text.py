@@ -244,7 +244,8 @@ def test_an_operation_without_tasks_uses_the_tasks_of_its_repair(tmp_path: Path)
         }
     )
     found = context_locations(cycle, cycle.operations[1], kb)
-    assert [(item.document.key, item.line_start) for item in found] == [("spm.md", 2)]
+    # MG115: con il subtask arriva tutta la sua famiglia SPM, dal task della riga 1
+    assert [(item.document.key, item.line_start) for item in found] == [("spm.md", 1)]
     assert context_locations(cycle, cycle.operations[2], kb) == ()
 
 

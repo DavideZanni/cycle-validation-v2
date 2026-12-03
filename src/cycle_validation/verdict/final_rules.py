@@ -34,6 +34,12 @@ from cycle_validation.verdict.consolidate import compute_counts
 
 FinalRule = Callable[[Cycle, list[CheckResult]], list[CheckResult]]
 
+# MG116 (3-12): le targhe e le schede hanno ognuna la sua fonte (la tabella delle macchine, il
+# catalogo delle schede). Il loro avviso non si unisce a quello di un altro controllo della
+# stessa operazione: la colonna della scheda diceva «già nell'avviso della macchina» e il
+# motivo vero non si vedeva.
+_OWN_SOURCE = frozenset({CheckName.MACHINE_TAG, CheckName.PROCESS_SHEET})
+
 
 def once_missing_source(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
     """MG83 (28-11): la fonte assente si dice una volta sola. Sul grande di `quasi_finale` due
@@ -42,9 +48,10 @@ def once_missing_source(cycle: Cycle, results: list[CheckResult]) -> list[CheckR
     ciclo su 8,9. Resta un WARNING per ogni avviso diverso, con l'elenco delle operazioni; le
     altre righe diventano NON_APPLICABILE GIA_SEGNALATO e dicono dove guardare. Si uniscono
     i FONTE_ASSENTE della stessa operazione (controlli diversi) e quelli con la stessa
-    spiegazione dello stesso controllo (operazioni diverse)."""
+    spiegazione dello stesso controllo (operazioni diverse). Targhe e schede si uniscono solo
+    con sé stesse (MG116)."""
     out: list[CheckResult] = []
-    by_op: dict[int, int] = {}
+    by_op: dict[tuple[int, CheckName | None], int] = {}
     by_text: dict[tuple[CheckName, str], int] = {}
     joined: dict[int, list[CheckResult]] = {}
     for result in results:
@@ -54,8 +61,9 @@ def once_missing_source(cycle: Cycle, results: list[CheckResult]) -> list[CheckR
             out.append(result)
             continue
         key = (result.check, result.rationale)
-        first = by_op.get(index, by_text.get(key))
-        by_op.setdefault(index, len(out) if first is None else first)
+        place = (index, result.check if result.check in _OWN_SOURCE else None)
+        first = by_op.get(place, by_text.get(key))
+        by_op.setdefault(place, len(out) if first is None else first)
         by_text.setdefault(key, len(out) if first is None else first)
         if first is None:
             out.append(result)
