@@ -1258,7 +1258,7 @@ ERRATO falsi. I primi risultati in servizio vanno guardati a mano.
 | «meno di 100 caratteri di testo» | il PDF è una foto | `agent.transcribe_model` |
 | «Modulo sbagliato» su un file giusto | marcatori DR | `module_check.dr_markers` |
 | molte targhe ERRATO | elenco macchine incompleto | sezione 20 |
-| targhe WARNING «registro non raggiungibile» | Redshift non risponde | la causa tra parentesi (accesso rifiutato con il codice, errore di rete o di certificato; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
+| targhe WARNING «registro non raggiungibile» | Redshift non risponde | la causa tra parentesi (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
 | `ATTENZIONE: prova non valida` | il modello non ha risposto | `aws sso login`, poi di nuovo la prova |
 
 Gli errori visti sul PC, con la soluzione: `MEMORIA.md`, sezione «Problemi già visti».

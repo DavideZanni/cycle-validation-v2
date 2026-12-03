@@ -48,6 +48,12 @@ def fetch_active_machines(connect: Callable[[], Any], query: str = DEFAULT_QUERY
 
 # Codici SQLSTATE che dicono «il server ha risposto ma non fa entrare».
 _REFUSED = {"28000": "utente o password", "28P01": "password"}
+# Codici dopo l'accesso riuscito: il problema è nel database, non nella rete né nell'utente.
+_AFTER_LOGIN = {
+    "3D000": "database non trovato",
+    "42P01": "tabella non trovata in questo database",
+    "42501": "l'utente non ha il permesso sulla tabella",
+}
 
 
 def connection_failure(exc: BaseException) -> str:
@@ -62,6 +68,8 @@ def connection_failure(exc: BaseException) -> str:
         code = str(first.get("C") or "?")
         if code in _REFUSED:
             return f"{name}, il server rifiuta l'accesso: {_REFUSED[code]} (codice {code})"
+        if code in _AFTER_LOGIN:
+            return f"{name}, {_AFTER_LOGIN[code]} (codice {code})"
         return f"{name}, il server risponde con il codice {code}"
     cause = next((a for a in args[1:] if isinstance(a, BaseException)), None) or exc.__cause__
     if first in ("communication error", "connection time out") and cause is not None:

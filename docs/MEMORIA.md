@@ -129,15 +129,14 @@ Le regole sono in `CLAUDE.md`. In più:
   (2-12: accesso «native», utente e password; l'host di DBeaver risponde dal PC sulla 5439; la
   query delle macchine attive dà più di 400 targhe in 0,1 s). Idea (MG60): sul PC la v2 usa
   l'host di DBeaver (`REDSHIFT_HOST`, `macchine --host`) con le credenziali del secret della v1.
-  2-12 sera: dà `InterfaceError, Server refuses SSL`: la rete arriva, ma l'host di DBeaver non
-  accetta SSL (DBeaver si collega senza). `redshift_connector` usa SSL di serie: sul PC si spegne
-  con `macchine --senza-ssl` e `REDSHIFT_SSL=no`, solo con l'host dato (mai verso quello del
-  secret, cioè in QA e produzione).
-  DBeaver (foto 3-12): driver «AWS / Redshift» (JDBC), «Username/password» con un utente
-  **personale** (nome che inizia con `IAM:`), non quello del secret della v1. Se l'utente del
-  secret lì non entra: `macchine --utente-mio` (utente e password chiesti nascosti, solo in
-  memoria) scrive `data/macchine_attive.json`, e la CV v2 in locale usa `MACHINES_SOURCE=file`:
-  niente password in `launch.json`.
+  2-12 sera: `InterfaceError, Server refuses SSL` (per questo `macchine --senza-ssl` e
+  `REDSHIFT_SSL=no`, solo con l'host dato: mai verso quello del secret). **3-12 mattina, con
+  SSL: l'utente del secret entra** dall'host di DBeaver; la query dà `42P01` (tabella non
+  trovata) nel database della v1. DBeaver: driver «AWS / Redshift», utente **personale**
+  (prefisso `IAM:`), diverso da quello del secret, e un suo database: si prova quello
+  (`macchine --database`, letto dalla configurazione di DBeaver, mai stampato). Ultima strada:
+  `macchine --utente-mio` (utente e password chiesti nascosti, solo in memoria) e la CV v2 in
+  locale con `MACHINES_SOURCE=file`: niente password in `launch.json`.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.

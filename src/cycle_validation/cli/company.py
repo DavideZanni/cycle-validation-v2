@@ -308,6 +308,10 @@ def export_machines(
         raise fail(CycleValidationError("Servono il nome del secret e la tabella delle macchine."))
     values = read(secret, "Secret di Redshift")
     arn = str(values.pop("__arn__"))
+    if database and found is not None and found.database and not found.database_key:
+        # solo il confronto: il nome del database non si stampa
+        same = database.strip() == found.database.strip()
+        typer.echo(f"Database dato: {'uguale a' if same else 'diverso da'} quello della v1.")
     if not database and found is not None:
         key = found.database_key
         from_key = (

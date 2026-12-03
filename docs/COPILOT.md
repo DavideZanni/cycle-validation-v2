@@ -96,8 +96,8 @@ runs/prove-velocita`. ✅ Impostazioni del PC pulite.
 Prima le macchine attive (punto 2: servono le foto per scrivere il codice), poi le prove dal
 frontend e la QA.
 
-1. **Aggiornare** (2.1) prima di rilanciare il punto 3: porta `macchine --senza-ssl`.
-   ✅ 2-12: i giri di prima hanno dato solo `passed`.
+1. **Aggiornare** (2.1) prima di rilanciare il punto 3: porta il blocco nuovo (database di
+   DBeaver) e i messaggi con la causa. ✅ i giri di prima hanno dato solo `passed`.
    - **Deve uscire:** `... passed` e nessun `failed`.
    - **Mandami:** niente, se è così.
 2. ✅ 2-12: «CV v2» parte da `app_backend:app` (il `launch.json` era già cambiato) e `health`
@@ -108,32 +108,32 @@ frontend e la QA.
    - ✅ 2-12: DBeaver entra con **utente e password** (accesso `native`, driver Redshift) e il suo
      host **risponde dal PC** sulla 5439; la query delle macchine attive dà più di 400 targhe.
      L'host del secret della v1 invece dal PC non si raggiunge (`OperationalError`).
-   - ✅ 2-12 sera: l'host di DBeaver con il secret della v1 dà `Registro macchine non
-     raggiungibile (InterfaceError, Server refuses SSL)`: la rete arriva, ma quell'host non
-     accetta SSL e `redshift_connector` lo usa di serie. Ora si prova **senza SSL, come
-     DBeaver**, solo verso l'host di DBeaver (verso quello del secret, in QA e produzione, resta
-     sempre acceso). Il blocco legge host e porta dalla configurazione di DBeaver (non li
-     stampa); la prima riga dice come si collega DBeaver (solo nomi e sì/no, niente valori). Poi
-     `macchine` scrive solo il confronto con il secret e il numero di macchine. Serve l'accesso
-     AWS valido (0.4): il secret si legge da AWS.
+   - ✅ 2-12 sera: `InterfaceError, Server refuses SSL`. ✅ 3-12 mattina, stesso blocco: **con
+     SSL l'utente del secret entra**, ma la tabella della v1 nel database della v1 non c'è
+     (`42P01`). DBeaver usa un altro database: ora il blocco prende anche quello dalla
+     configurazione di DBeaver (non lo stampa) e lo passa a `macchine`, che dice solo se è
+     uguale o diverso da quello della v1. Il blocco legge host, porta e database da DBeaver;
+     la prima riga dice come si collega DBeaver (solo nomi e sì/no). Serve l'accesso AWS
+     valido (0.4): il secret si legge da AWS.
 
    ```powershell
-   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $acc = @($k.handlers.PSObject.Properties | Where-Object { $_.Value.enabled } | ForEach-Object { $_.Name }); "DBeaver: driver $($p.Value.driver); accesi: " + $(if ($acc) { $acc -join ", " } else { "nessuno" }) + "; ssl nelle proprietà: " + $(if ("$($k.properties | ConvertTo-Json -Compress)" -match '(?i)"ssl[^"]*"\s*:\s*"?(\w+)') { $Matches[1] } else { "-" }) } } }
-   if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta --senza-ssl --out data/macchine_attive.json }
+   foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; $acc = @($k.handlers.PSObject.Properties | Where-Object { $_.Value.enabled } | ForEach-Object { $_.Name }); "DBeaver: driver $($p.Value.driver); accesi: " + $(if ($acc) { $acc -join ", " } else { "nessuno" }) + "; database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
+   if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
    ```
 
-   - **Deve uscire:** `DBeaver: driver ...; accesi: ...`, `Dalla v1: ...`, `Host dato: diverso
-     da quello del secret; porta uguale; senza SSL.`, poi `Macchine attive: N (...)` con N più
-     di 400. Se invece esce `Registro macchine non raggiungibile (InterfaceError, ...)`, conta la
-     parte dopo la virgola:
-     - `il server rifiuta l'accesso: utente o password (codice 28000)`: la rete arriva, ma
-       l'utente del secret su quel Redshift non entra (DBeaver usa il tuo utente personale,
-       diverso). Rilancia la **seconda riga** del blocco aggiungendo in fondo, prima di `}`,
-       ` --utente-mio`: chiede `Utente` e `Password` (quelli di DBeaver; mentre scrivi non si vede
-       niente), li usa solo per questa lettura e non li scrive da nessuna parte. Deve uscire
-       anche `Credenziali: quelle date ora, non quelle del secret.`
-     - `communication error: ...` o `connection time out`: foto a Claude.
-     Con `ExpiredToken` o `non letto: AccessDenied...`: `aws sso login` e rilancia.
+   - **Deve uscire:** `DBeaver: driver ...; database trovato`, `Dalla v1: ...`, `Database dato:
+     diverso da quello della v1.`, `Host dato: diverso da quello del secret; porta uguale.`, poi
+     `Macchine attive: N (...)` con N più di 400. Altrimenti, dopo `Registro macchine non
+     raggiungibile (...)`:
+     - `tabella non trovata in questo database (codice 42P01)` anche con il database di
+       DBeaver: foto a Claude (si guarda in DBeaver in quale schema sta la tabella).
+     - `l'utente non ha il permesso sulla tabella (codice 42501)`: l'utente del secret entra ma
+       non legge quella tabella; si prova con il tuo utente: rilancia la **seconda riga**
+       aggiungendo ` --utente-mio` prima di `--out` (chiede `Utente` e `Password` di DBeaver,
+       nascosti, solo per questa lettura).
+     - `Server refuses SSL`: aggiungi ` --senza-ssl` prima di `--out` e rilancia.
+     Con `TokenRetrievalError`, `ExpiredToken` o `non letto: AccessDenied...`: `aws sso
+     login` e rilancia.
    - **Mandami:** la foto delle righe finali (mai la foto di un secret o di una password).
 
 4. **Nessun testo EJ200 rimasto sul PC (MG88).** Con «CV v2» ferma o senza validazioni in

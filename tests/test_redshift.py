@@ -96,7 +96,8 @@ SERVER = {"S": "FATAL", "C": "28000", "M": 'password authentication failed for u
     ("exc", "expected"),
     [
         (InterfaceError(SERVER), "il server rifiuta l'accesso: utente o password (codice 28000)"),
-        (InterfaceError({"C": "3D000"}), "il server risponde con il codice 3D000"),
+        (InterfaceError({"C": "XX000"}), "il server risponde con il codice XX000"),
+        (InterfaceError({"C": "42P01"}), "tabella non trovata in questo database (codice 42P01)"),
         (
             InterfaceError("communication error", ConnectionResetError("host-x")),
             "communication error: ConnectionResetError",

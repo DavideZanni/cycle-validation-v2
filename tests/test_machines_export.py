@@ -518,3 +518,32 @@ def test_utente_mio_asks_hidden_credentials_and_never_prints_them(
     refused = CliRunner().invoke(cli.app, ["macchine", "--v1", v1, "--utente-mio"])
     assert refused.exit_code == 1
     assert "--utente-mio vale solo con --host." in refused.output
+
+
+@pytest.mark.parametrize(("given", "said"), [("db_v1", "uguale a"), ("db_pc", "diverso da")])
+def test_the_given_database_is_compared_with_the_v1_one_never_printed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given: str, said: str
+) -> None:
+    """MG60: sul PC si passa il database di DBeaver; a schermo solo se è quello della v1."""
+    (tmp_path / "config.py").write_text(V1_CONFIG, encoding="utf-8")
+    (tmp_path / "tm.py").write_text(
+        V1_QUERY
+        + "import redshift_connector\n"
+        + "conn = redshift_connector.connect(host=h, database='db_v1', port=5439)\n",
+        "utf-8",
+    )
+    seen: dict[str, Any] = {}
+
+    class Driver:
+        def connect(self, **kwargs: Any) -> Any:
+            seen.update(kwargs)
+            raise OSError("fermo qui")
+
+    monkeypatch.setattr(cli.company, "_aws_client", lambda service, region: FakeSecrets())
+    monkeypatch.setattr(cli.company, "_redshift_connector", lambda: Driver())
+    result = CliRunner().invoke(
+        cli.app, ["macchine", "--v1", str(tmp_path), "--host", "pc.example", "--database", given]
+    )
+    assert f"Database dato: {said} quello della v1." in result.output
+    assert seen["database"] == given
+    assert "db_v1" not in result.output and "db_pc" not in result.output
