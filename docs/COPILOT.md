@@ -124,8 +124,23 @@ $lub = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*lubrific*.pd
 uv run cycle-validation leggi @($lub.FullName) --testi $v --config data/settings.yaml
 ```
 
-3. **Prova del piccolo** (3.2), con nella terza riga `$nome = "mg117"; $insieme = "piccolo"`.
-   Se hai già fatto la prova «mg113», tienila: serve per il confronto.
+3. **Prova del piccolo** (circa 0,20 $). Se hai già fatto la prova «mg113», tienila: serve per
+   il confronto. Copia tutto il blocco: l'ultima riga stampa il riepilogo con tutte le prove.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$nome = "mg117"; $insieme = "piccolo"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$variante = if (Test-Path "eval/varianti/$nome.yaml") { @("--variante", "eval/varianti/$nome.yaml") } else { @() }
+$dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
+$cicli = @("--attesi", "eval/errori-noti.yaml")
+if ($insieme -eq "grande") { $cicli += @("--lista", "runs/prove-grande/cicli.txt") } else { $cicli += @($dieci.FullName); if (Test-Path runs/mutazioni/lista.txt) { $cicli += @("--lista", "runs/mutazioni/lista.txt", "--attesi", "runs/mutazioni/errori.yaml") }; if (Test-Path data/errori-nascosti.yaml) { $cicli += @("data/nascosti", "--attesi", "data/errori-nascosti.yaml") } }
+"prova «$nome» sull'insieme $insieme" + $(if ($variante) { " con la variante" } else { "" })
+uv run cycle-validation eval prova @cicli --nome $nome --knowledge $v --config data/settings.yaml @variante --cartella "runs/prove-$insieme"
+uv run cycle-validation eval riepilogo --cartella runs/prove-piccolo
+```
+
 4. Riavvia «CV v2», aspetta `Application startup complete` e dal frontend, in una chat nuova,
    carica di nuovo il ciclo del lubrificante **originale** (senza errori).
 
