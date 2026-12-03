@@ -85,6 +85,15 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 | ⬜ | Grande ingestion | dopo |
 | ⬜ | Produzione | quando `V1_CONTRO_V2.md` è tutto ✅ |
 
+**Piano per il responsabile (4-11 dicembre)**
+
+- **Venerdì 4:** chiudo il codice, con lo stesso standard degli altri servizi aziendali.
+- **Lunedì 7:** porto le due pipeline in QA.
+- **Martedì 8:** verifico in QA, con prove dal frontend su cicli MOS e DR veri.
+- **Mercoledì 9:** confronto i risultati con la v1 e correggo quello che serve.
+- **Giovedì 10:** margine per verifiche e punti rimasti aperti.
+- **Venerdì 11:** integrazione finale e preparazione al rilascio.
+
 **Una regola:** se Claude dice di aver cambiato il codice, prima fai **Aggiornare** (2.1).
 
 ### 👉 I passi, in ordine
