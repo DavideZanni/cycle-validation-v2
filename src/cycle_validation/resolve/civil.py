@@ -379,35 +379,68 @@ def context_locations(
     return _dedupe([spm_family(hit) for hit in locations])
 
 
-# MG115: righe al massimo del testo di una famiglia di task SPM; oltre si resta al task citato,
-# perché il testo dato al modello deve restare nel messaggio (`inline_max_lines`).
-SPM_FAMILY_MAX_LINES = 100
+# MG115: righe al massimo del testo di una famiglia di task SPM, perché il testo dato al modello
+# deve restare nel messaggio (`inline_max_lines`, 150, con il resto dell'operazione).
+SPM_FAMILY_MAX_LINES = 120
+
+
+def _family_spans(location: TaskLocation) -> list[tuple[int, int]]:
+    """Le righe (prima, ultima) dei task della stessa famiglia SPM del task di `location`, in
+    ordine nel documento; vuota se il documento non è un SPM o il codice non è un task intero."""
+    document = location.document
+    if (document.kind or "").upper() != STANDARD_PRACTICES_KIND:
+        return []
+    match = _FULL_TASK.match(normalize_code(location.task))
+    if match is None:
+        return []
+    family = match.group(1) + "-"
+    lines = read_lines(document.path)
+    spans = {
+        found
+        for code in full_task_codes(document.path)
+        if code.startswith(family) and (found := find_task_in_text(lines, code)) is not None
+    }
+    return sorted(spans)
+
+
+def spm_family_lines(location: TaskLocation) -> int | None:
+    """Quante righe ha tutta la famiglia SPM del task (per `leggi --testi`); None se non è SPM."""
+    spans = _family_spans(location)
+    if not spans:
+        return None
+    return max(location.line_end, spans[-1][1]) - min(location.line_start, spans[0][0]) + 1
 
 
 def spm_family(location: TaskLocation) -> TaskLocation:
     """MG115 (3-12): nell'SPM un capitolo è diviso in task della stessa famiglia (stesse prime
     quattro parti del codice): introduzione, procedura, controlli, maneggio. Il ciclo ne cita
     uno (spesso l'introduzione, o i controlli), ma i limiti stanno in un altro (lo spessore
-    nella procedura). Al modello si dà tutta la famiglia, dal primo all'ultimo task scritto nel
-    documento, se non supera `SPM_FAMILY_MAX_LINES` righe; altrimenti il solo task citato."""
-    document = location.document
-    if (document.kind or "").upper() != STANDARD_PRACTICES_KIND:
+    nella procedura). Al modello si dà il task citato e, uno alla volta, i task vicini: prima
+    quello che viene prima (la procedura viene prima dei controlli), poi quello dopo, finché il
+    testo resta entro `SPM_FAMILY_MAX_LINES` righe (MG117: prima, se la famiglia era più lunga,
+    restava il solo task citato)."""
+    spans = _family_spans(location)
+    cited = next(
+        (i for i, (first, last) in enumerate(spans) if first <= location.line_start <= last),
+        None,
+    )
+    if cited is None:
         return location
-    match = _FULL_TASK.match(normalize_code(location.task))
-    if match is None:
-        return location
-    family = match.group(1) + "-"
-    lines = read_lines(document.path)
-    spans = [
-        found
-        for code in sorted(full_task_codes(document.path))
-        if code.startswith(family) and (found := find_task_in_text(lines, code)) is not None
-    ]
-    start = min([location.line_start, *(first for first, _ in spans)])
-    end = max([location.line_end, *(last for _, last in spans)])
+    low = high = cited
+
+    def fits(first: int, last: int) -> bool:
+        return spans[last][1] - spans[first][0] + 1 <= SPM_FAMILY_MAX_LINES
+
+    while True:
+        if low > 0 and fits(low - 1, high):
+            low -= 1
+        elif high < len(spans) - 1 and fits(low, high + 1):
+            high += 1
+        else:
+            break
+    start = min(location.line_start, spans[low][0])
+    end = max(location.line_end, spans[high][1])
     if (start, end) == (location.line_start, location.line_end):
-        return location
-    if end - start + 1 > SPM_FAMILY_MAX_LINES:
         return location
     return location.model_copy(update={"line_start": start, "line_end": end})
 

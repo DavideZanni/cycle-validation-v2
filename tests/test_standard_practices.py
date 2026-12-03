@@ -142,3 +142,25 @@ def test_a_too_long_spm_family_keeps_the_cited_task(tmp_path: Path) -> None:
     cycle, operation = _cycle("70-11-00-640-801")
     locations = context_locations(cycle, operation, _family_knowledge(tmp_path, lines))
     assert [(hit.line_start, hit.line_end) for hit in locations] == [(2, 3)]
+
+
+def test_a_long_spm_family_brings_the_neighbours_that_fit(tmp_path: Path) -> None:
+    """MG117: l'introduzione è lunga e non ci sta; la procedura (prima dei controlli citati)
+    e il maneggio (dopo) sì: al modello vanno quei tre task, senza l'introduzione."""
+    from cycle_validation.resolve.civil import SPM_FAMILY_MAX_LINES, spm_family_lines
+
+    lines = [
+        *FAMILY_LINES[:3],
+        *["Riga di prova."] * SPM_FAMILY_MAX_LINES,
+        *FAMILY_LINES[3:7],
+        "TASK 70-11-00-640-804",
+        "Maneggio: guanti puliti.",
+        *FAMILY_LINES[7:],
+    ]
+    cycle, operation = _cycle("70-11-00-640-803")
+    knowledge = _family_knowledge(tmp_path, lines)
+    locations = context_locations(cycle, operation, knowledge)
+    start = 3 + SPM_FAMILY_MAX_LINES + 1
+    assert [(hit.line_start, hit.line_end) for hit in locations] == [(start, start + 5)]
+    assert lines[start - 1] == "TASK 70-11-00-640-802"
+    assert spm_family_lines(locations[0]) == start + 5 - 1

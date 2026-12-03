@@ -10,20 +10,23 @@ from typing import Annotated
 
 import typer
 
+from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.languages import language_parts, number_mismatches
+from cycle_validation.checks.operation import plan_operation_checks
 from cycle_validation.cli.common import (
     app,
     fail,
     pdfs_in,
     read_print_cycles,
 )
-from cycle_validation.config import load_profile, load_settings
+from cycle_validation.config import ProfileConfig, Settings, load_profile, load_settings
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.errors import CycleValidationError
 from cycle_validation.extract.pvrm320 import parse_pvrm320
 from cycle_validation.extract.pvrm320_report import footer_oems, page_structure
 from cycle_validation.ingest.pdf import PdfDocument, read_pdf
 from cycle_validation.kb.local import load_local_knowledge
+from cycle_validation.kb.port import KnowledgeBase, TaskLocation
 from cycle_validation.report.manuals import (
     CycleSeen,
     count_text,
@@ -35,7 +38,9 @@ from cycle_validation.report.manuals import (
     parse_errors,
     screen_lines,
 )
+from cycle_validation.resolve.civil import spm_family_lines
 from cycle_validation.resolve.dr import SERIAL_IN_TEXT, serials_in_text
+from cycle_validation.services.machines import StaticMachineRegistry
 from cycle_validation.text import normalize_code
 
 # Caso DR scritto nel testo della stampa: "D.R. CASE #<numero>". Il serial number
@@ -163,6 +168,41 @@ def _print_sources(pdf: PdfDocument) -> None:
             )
 
 
+def _text_part(location: TaskLocation) -> str:
+    kind = location.document.kind or "documento"
+    family = spm_family_lines(location)
+    whole = f" (famiglia {family})" if family is not None else ""
+    return f"{kind} {location.n_lines} righe{whole}"
+
+
+def _print_texts(
+    pdf: PdfDocument, kb: KnowledgeBase, profile: ProfileConfig, settings: Settings
+) -> None:
+    """`leggi --testi`: per ogni operazione quante righe di quali documenti riceve il modello,
+    quante ne ha la famiglia SPM intera (MG117) e se il testo sta nel messaggio. Senza codici."""
+    cycle = _parsed(pdf)
+    if cycle is None:
+        return
+    ctx = CheckContext(cycle, kb, StaticMachineRegistry([]), profile)
+    jobs, immediate = plan_operation_checks(ctx, settings.agent, "")
+    lines: dict[int, str] = {}
+    for job in jobs:
+        total = sum(item.n_lines for item in job.locations)
+        mode = "sì" if not job.request.use_tools else "no, cerca con Grep e Read"
+        parts = " · ".join(_text_part(item) for item in job.locations)
+        lines[job.index] = (
+            f"  op {job.operation.operation_number} · {parts} · in linea: {mode} "
+            f"({total} su {settings.agent.inline_max_lines})"
+        )
+    for result in immediate:
+        index = result.target.index
+        if index is not None and index not in lines:
+            number = cycle.operations[index].operation_number
+            lines[index] = f"  op {number} · senza modello: {result.reason.value}"
+    for index in sorted(lines):
+        typer.echo(lines[index])
+
+
 def _print_cycle(pdf: PdfDocument, page: int | None) -> None:
     """`leggi` senza modi: la pagina chiesta, caso DR e serial, riparazione, fonti e task."""
     if page is not None and 1 <= page <= len(pdf.pages):
@@ -233,13 +273,23 @@ def read_cycles(
             "riparazioni delle operazioni, senza codici di manuali."
         ),
     ] = False,
+    testi: Annotated[
+        Path | None,
+        typer.Option(
+            help="Cartella della conoscenza: stampa per ogni operazione quante righe di quali "
+            "documenti riceve il modello, quante ne ha la famiglia SPM intera e se il testo "
+            "sta nel messaggio (MG117). Senza modello, senza codici."
+        ),
+    ] = None,
 ) -> None:
     """Legge i cicli con il parser di layout, senza modello né conoscenza (zero token), e
     stampa riparazione, fonti e task citati: serve a scegliere quali cicli provare. Con
     `--pagina` stampa il testo di quella pagina com'è letto dal PDF, per capire un errore."""
     try:
         settings = load_settings(config)
-        limits = load_profile(profile, settings.paths.profiles_dir).file_limits
+        profile_config = load_profile(profile, settings.paths.profiles_dir)
+        limits = profile_config.file_limits
+        knowledge = load_local_knowledge(testi) if testi is not None else None
     except CycleValidationError as error:
         raise fail(error) from error
     for path in pdfs:
@@ -263,6 +313,8 @@ def read_cycles(
             _print_languages(pdf)
         elif fonti:
             _print_sources(pdf)
+        elif knowledge is not None:
+            _print_texts(pdf, knowledge, profile_config, settings)
         else:
             _print_cycle(pdf, pagina)
 

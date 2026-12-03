@@ -626,7 +626,7 @@ La prepara e pubblica **knowledge-index** su S3:
 | quale documento per un nome | il pubblicato più recente; più pubblicazioni diverse = ambiguo |
 | dove cercare un task | manuali delle fonti con lo stesso repair code; se nessuna, tutte |
 | task del capitolo 70 | prima l'SPM |
-| testo di un task SPM per il modello | tutta la sua famiglia (stesse prime quattro parti: introduzione, procedura, controlli) nello stesso documento, se sono al massimo 100 righe (`SPM_FAMILY_MAX_LINES`); altrimenti il solo task (MG115) |
+| testo di un task SPM per il modello | il task citato e i task della sua famiglia (stesse prime quattro parti: introduzione, procedura, controlli, maneggio) nello stesso documento: si aggiungono uno alla volta i vicini, prima quello che viene prima (la procedura), poi quello dopo, finché il testo resta entro 120 righe (`SPM_FAMILY_MAX_LINES`) (MG115, MG117). `leggi --testi` mostra le righe date e quelle della famiglia intera |
 | task che l'indice non ha | nel testo (`kb/task_text.py`) |
 | fonte con la sola sezione | tutti i task della sezione, in ogni documento del manuale |
 | codice sbagliato o documento mancante | sbagliato se non c'è da nessuna parte e ci sono i fratelli |
@@ -934,7 +934,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | Comando | Cosa fa | $ |
 |---|---|:-:|
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--cycle-json`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
-| `leggi <pdf>…` | legge con il parser: riparazione, fonti, task (`--pagina N`, `--struttura N`, `--lingue`, `--fonti`, `--cerca`, `--breve`) | no |
+| `leggi <pdf>…` | legge con il parser: riparazione, fonti, task (`--pagina N`, `--struttura N`, `--lingue`, `--fonti`, `--cerca`, `--breve`). Con `--testi <conoscenza>`: per ogni operazione le righe di quali documenti riceve il modello, le righe della famiglia SPM intera e se il testo sta nel messaggio, senza codici | no |
 | `confronta <giusta> <con errori>` | in quali operazioni e campi due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
 | `manuali <percorsi>…` | i manuali che servono ai cicli; con `--conoscenza` quali mancano (del tutto o con task mancanti). In classifica (MG61): prima quelli degli errori noti (`--errori`), poi quelli che mancano, per numero di operazioni che li chiedono, poi di cicli. A schermo M1, M2…, i codici solo nel file `--out` | no |

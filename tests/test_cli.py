@@ -591,3 +591,23 @@ def test_eval_bench_counts_the_errors_put_on_the_real_prints() -> None:
     assert result.exit_code == 0, result.output
     assert "numero_una_lingua: trovati" in result.output
     assert "Lettura della stampa contro la v1 (13 cicli)" in result.output
+
+
+def test_leggi_testi_prints_the_lines_given_to_the_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MG117: per ogni operazione le righe date al modello e se stanno nel messaggio."""
+    from pdf_factory import build_pdf
+    from pvrm320_report_fixtures import civil_pages
+
+    printed = tmp_path / "stampa.pdf"
+    printed.write_bytes(build_pdf(civil_pages()))
+    monkeypatch.setattr(cli.prints, "_parsed", lambda pdf: example_cycle())
+    result = runner.invoke(cli.app, ["leggi", str(printed), "--testi", str(EXAMPLE_KB)])
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[1:] == [
+        "  op 0010 · documento 5 righe · in linea: sì (5 su 150)",
+        "  op 0020 · documento 4 righe · in linea: sì (4 su 150)",
+        "  op 0030 · documento 4 righe · in linea: sì (4 su 150)",
+        "  op 0040 · senza modello: FONTE_ASSENTE",
+    ]

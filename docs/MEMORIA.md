@@ -263,5 +263,10 @@ Con la grande ingestion (MG73).
 - Stampe modificate a mano: le righe toccate stanno in fondo al PDF.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
+- Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro
+  della stessa famiglia (spessore nella procedura): al modello vanno i task vicini (MG115,
+  MG117). `leggi --testi` dice quante righe riceve il modello (3-12).
+- Manuale del motore: il terzo gruppo del task dice lo stadio (31 = stadio 6, 32 = stadio 7
+  sulle pale LPT viste il 3-12).
 - Le 14 stampe note (9 con errori, 5 giuste): `CONFRONTO_V1_14_CICLI.md`. Gli errori noti, per
   impronta e operazione: `eval/errori-noti.yaml`.

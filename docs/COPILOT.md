@@ -103,27 +103,41 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Prova di MG113–MG116 (dal frontend e prova del piccolo)
+#### Passo 0 · Prova di MG113–MG117 (righe dell'SPM, prova del piccolo, frontend)
 
-**Cosa fa:** misura le correzioni del 3-12. Fonti e Task code come la v1 (MG113, MG114) sono
-già provate dal frontend. Nuove: per un task dell'SPM il modello riceve tutto il capitolo
-(introduzione, procedura, controlli: MG115); la scheda mancante ha il suo avviso, non più
-«già nell'avviso della macchina» (MG116). **Costa:** circa 0,20 $ la prova, pochi centesimi il
-frontend.
+**Cosa fa:** misura le correzioni del 3-12. Già provate dal frontend: fonti e Task code come la
+v1 (MG113, MG114) e la scheda con il suo avviso (MG116). Nella 025 e nella 040 non è cambiato
+niente: il capitolo dell'SPM è probabilmente più lungo di 100 righe, e allora il modello
+riceveva il solo task citato. Nuovo (MG117): si aggiungono i task vicini (prima la procedura)
+finché il testo resta entro 120 righe. **Costa:** punto 2 gratis, circa 0,20 $ la prova, pochi
+centesimi il frontend.
 
-1. **Aggiornare** (2.1), poi riavvia «CV v2» e aspetta `Application startup complete`.
-2. Dal frontend, in una chat nuova, carica il ciclo del lubrificante **originale** (senza
-   errori).
-3. **Prova del piccolo** (3.2), con nella terza riga `$nome = "mg113"; $insieme = "piccolo"`.
+1. **Aggiornare** (2.1).
+2. **Righe date al modello** (gratis, senza modello): per ogni operazione dei cicli del
+   lubrificante dice quante righe riceve il modello e quante ne ha il capitolo SPM intero.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$lub = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*lubrific*.pdf" -ErrorAction SilentlyContinue
+uv run cycle-validation leggi @($lub.FullName) --testi $v --config data/settings.yaml
+```
+
+3. **Prova del piccolo** (3.2), con nella terza riga `$nome = "mg117"; $insieme = "piccolo"`.
+   Se hai già fatto la prova «mg113», tienila: serve per il confronto.
+4. Riavvia «CV v2», aspetta `Application startup complete` e dal frontend, in una chat nuova,
+   carica di nuovo il ciclo del lubrificante **originale** (senza errori).
 
 - **Deve uscire:**
-  - al punto 2, ancora **Validation Passed**; nella **030** la colonna Scheda Feedback dice
-    perché la scheda non si controlla (non più «Già segnalato… machine_tag»); nella **040**
-    e nella **025** Op. Feedback OK, senza «il manuale non basta» e senza «da guardare a mano»
-    sullo spessore;
-  - al punto 3, la riga finale `Prova «mg113»: …` senza `ATTENZIONE`.
-- **Mandami:** la foto delle righe 025, 030 e 040 (punto 2); la foto della riga finale e del
-  riepilogo con «mg113» accanto a «base» (punto 3).
+  - al punto 2, per ogni ciclo una riga per operazione, per esempio
+    `op 040 · SPM 40 righe (famiglia 230) · in linea: sì (40 su 150)`: nella 025 e nella 040
+    le righe date all'SPM sono più di quelle di prima, se ci stanno;
+  - al punto 3, la riga finale `Prova «mg117»: …` senza `ATTENZIONE`;
+  - al punto 4, ancora **Validation Passed**; nella **040** e nella **025** Op. Feedback OK,
+    senza «il manuale non basta» e senza «da guardare a mano» sullo spessore.
+- **Mandami:** la foto del punto 2; la foto della riga finale e del riepilogo con «mg117»,
+  «mg113» (se c'è) e «base» (punto 3); la foto delle righe 025 e 040 (punto 4).
 
 **Quando hai tempo: le chat EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:
 
