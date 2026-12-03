@@ -568,16 +568,40 @@ def test_a_combined_cycle_is_read_with_the_new_numbers_and_each_repair() -> None
     assert is_pvrm320_report(pdf)
     cycle = parse_pvrm320_report(pdf)
     found = ops(cycle)
-    assert list(found) == ["005", "010", "015", "020"]
+    assert list(found) == ["005", "010", "015", "020", "025"]
     assert {number: op.repair_code for number, op in found.items()} == {
         "005": "B4",
         "010": "B2",
         "015": "B4",
         "020": "B2",
+        "025": "B4",
     }
+    # la riga NOTE scrive il manuale dopo il task: è la fonte della riparazione B4
+    assert [(s.manual, s.task, s.repair_code) for s in cycle.sources] == [
+        ("ABC123", "72-00-00-300-801", "B4")
+    ]
+    # la scheda senza i due punti, con il suo SP.ORIG.
+    sheet = found["020"].process_sheet
+    assert sheet is not None and sheet.code == "SSS-901"
+    assert found["020"].original_task == "70-11-00-640-803"
+    # il task d'ispezione per intero, anche con la virgola
+    assert found["025"].task_codes == ["72-00-00 INSPECTION 001"]
     assert found["005"].note_row and found["005"].task_codes == ["72-00-00-300-801"]
     assert found["010"].machine_tag == "QQ/901"
     assert "PICK UP THE TEST PART" in found["015"].operation_description
     assert "MICRON" in found["020"].operation_description
     assert "PICK UP" not in found["020"].operation_description
     assert cycle.engine_model == "XX MOTORE-1/MOTORE-2"
+
+
+def test_the_origin_number_of_a_combined_cycle_is_not_another_operation_row() -> None:
+    """MG120: «010/B4» sotto l'operazione 005 non è la riga dell'operazione 010: il task
+    della 005 sta sulla sua riga e il controllo di lettura non lo segnala."""
+    from pvrm320_report_fixtures import combined_pages
+
+    from cycle_validation.extract.integrity import check_extraction_integrity
+
+    pdf = as_document(combined_pages())
+    outcome = check_extraction_integrity(parse_pvrm320_report(pdf), pdf)
+    assert not outcome.unconfirmed
+    assert [result.reason.value for result in outcome.results] == ["VERIFICATO"]

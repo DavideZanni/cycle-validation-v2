@@ -79,11 +79,14 @@ _SP_CODE = re.compile(
 _TOOLING_HEADER = re.compile(r"^\*?\s*ATTREZZATURA PREVISTA", re.IGNORECASE)
 _TOOLING_CODE = re.compile(r"^[A-Z]\d{7}\s+\S")
 _FILL_IN = re.compile(r"\.{5,}")
-_SHEET = re.compile(r"^SCHEDA\s*:\s*(?P<code>.*)$", re.IGNORECASE)
+# MG120: il ciclo combinato scrive «SCHEDA   <codice>», senza i due punti (allora il codice
+# deve avere una cifra: «SCHEDA DIFETTI» è testo)
+_SHEET = re.compile(r"^SCHEDA(?:\s*:|\s+(?=[A-Z0-9-]*\d)|\s*$)\s*(?P<code>.*)$", re.IGNORECASE)
 # la riga SCHEDA in fondo al blocco è più larga della colonna TARGA e non ha asterischi:
 # "SCHEDA : PG 900        SP.ORIG. X1Y22300001Z999ZZ     SP.XXXX"
 _SHEET_LINE = re.compile(
-    r"^\s*SCHEDA\s*:\s*(?P<code>.*?)\s*(?:\bSP\.(?:ORIG|FIAT)\b.*)?$", re.IGNORECASE
+    r"^\s*SCHEDA(?:\s*:|\s+(?=[A-Z0-9-]*\d)|\s*$)\s*(?P<code>.*?)\s*(?:\bSP\.(?:ORIG|FIAT)\b.*)?$",
+    re.IGNORECASE,
 )
 # riparazione nella testata ripetuta a ogni pagina: vale per le operazioni di quella pagina.
 # Solo spazi e tab, mai l'a capo: un campo vuoto non prende la parola della riga dopo (27-11)
@@ -94,7 +97,8 @@ _PAGE_REPAIR = re.compile(
 # (72-00-00 REPAIR 001). Il codice completo va letto tutto: tagliato alle prime tre coppie
 # non corrisponde a nessun task del manuale. Vale anche SUBTASK, che sta dentro un task.
 _TASK = re.compile(
-    r"\b(?:SUB-?)?TASK\s+(\d{2}-\d{2}-\d{2}(?:-\d{3}-\d{3}|\s+REPAIR\s+\d+)?)(?![\dA-Za-z-])",
+    r"\b(?:SUB-?)?TASK\s+(\d{2}-\d{2}-\d{2}(?:-\d{3}-\d{3}|,?\s+(?:REPAIR|INSPECTION|CHECK)\s+\d+)?)"
+    r"(?![\dA-Za-z-])",
     re.IGNORECASE,
 )
 # Fonti EJ200: il codice dopo la parola RDR, RN o EF ("DELLA RDR EJ00010X-01"); i codici RN
@@ -127,6 +131,12 @@ _TASK_NOTE = re.compile(
 # spazio tra lettere e cifre). Il codice si legge come quello della nota in testata.
 _NOTE_PAIR = re.compile(
     r"(?<![A-Z0-9])(?P<manual>[A-Z]{2,5} ?\d{3,7})\s+(?:SUB)?TASK\s+(?=(?P<rest>.{0,40}))"
+)
+# MG120: anche al contrario, «TASK <codice> DEL MANUALE <manuale>» («... MANUAL <manuale>»),
+# come nella riga NOTE dei cicli combinati.
+_NOTE_PAIR_AFTER = re.compile(
+    r"\b(?:SUB)?TASK\s+(?P<rest>[\d-]{8,20}(?:,?\s+(?:REPAIR|INSPECTION|CHECK)\s+\d{3})?)"
+    r"[\s,.]+(?:(?:DEL|OF)\s+(?:THE\s+)?)?MANUALE?\s+(?P<manual>[A-Z]{2,5} ?\d{3,7})\b"
 )
 # Richiesta di riparazione nella nota in testata dei DR («S26/00001»): non è un tipo di lavoro.
 _REQUEST = re.compile(r"\bS\d{2}/\d{4,6}\b")
@@ -166,7 +176,9 @@ def note_row_sources(operations: list[Operation]) -> list[Source]:
     for operation in operations:
         if not operation.note_row:
             continue
-        for match in _NOTE_PAIR.finditer(operation.operation_description):
+        text = operation.operation_description
+        matches = [*_NOTE_PAIR.finditer(text), *_NOTE_PAIR_AFTER.finditer(text)]
+        for match in sorted(matches, key=lambda item: item.start()):
             manual = "".join(match["manual"].split())
             key = (normalize_code(operation.repair_code or ""), normalize_code(manual))
             if key not in found:
@@ -572,7 +584,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             process_sheet = ProcessSheet.model_validate(
                 {"code": op.sheet, **({"sp_orig": op.sp_orig} if op.sp_orig else {})}
             )
-        tasks = [" ".join(t.upper().split()) for t in _TASK.findall(description)]
+        tasks = [" ".join(t.upper().replace(",", " ").split()) for t in _TASK.findall(description)]
         if ej200:
             # EJ200: i codici del data-module (SP.ORIG., SP.FIAT) si verificano come i task
             # code, come nel servizio precedente.

@@ -64,7 +64,8 @@ def _row_blocks(cycle: Cycle, pdf: PdfDocument) -> dict[int, str]:
     starts: dict[int, int] = {}
     cursor = 0
     for index, operation in enumerate(cycle.operations):
-        number = re.compile(rf"(?<![\w-]){re.escape(operation.operation_number)}(?![\w-])")
+        # «010/A4» è il numero d'origine di un'altra operazione (ciclo combinato, MG120)
+        number = re.compile(rf"(?<![\w/-]){re.escape(operation.operation_number)}(?![\w/-])")
         found = next((i for i in range(cursor, len(lines)) if number.search(lines[i])), None)
         if found is not None:
             starts[index] = found

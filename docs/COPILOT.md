@@ -103,14 +103,15 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Frontend: lubrificante, chat EJ200, ciclo combinato (MG117–MG120)
+#### Passo 0 · Frontend: ciclo combinato, lubrificante, chat EJ200 (MG117–MG120)
 
-**Cosa fa:** righe e prova del piccolo sono fatte e vanno bene: la 065 ora resta nel messaggio
-(147 su 150) e «mg118» trova gli stessi errori di «mg117» (40 su 42, 0 falsi, 0 in più) con
-0,22 $. Il parser legge il ciclo combinato (15 operazioni). Restano le prove dal frontend.
-**Costa:** pochi centesimi.
+**Cosa fa:** il ciclo combinato ora arriva in fondo, ma con quattro problemi, corretti (MG120):
+mancavano le fonti della riparazione A4, le schede della 040, 045 e 055 (scritte senza i due
+punti), il task d'ispezione della 065 era letto a metà, e il task della 005 era segnalato «non
+nel PDF». Righe e prova del piccolo sono fatte e vanno bene. **Costa:** pochi centesimi.
 
-1. **Fonti del ciclo combinato** (gratis):
+1. **Aggiornare** (2.1).
+2. **Fonti del ciclo combinato** (gratis):
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
@@ -118,24 +119,25 @@ $comb = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads" -Recurse -F
 uv run cycle-validation leggi $comb.FullName --fonti --config data/settings.yaml
 ```
 
-2. Riavvia «CV v2» e aspetta `Application startup complete`.
-3. Dal frontend, in una chat nuova (civile), carica il ciclo del lubrificante **originale**
-   (senza errori).
-4. In una chat nuova (civile, «No — MOS cycle»), carica di nuovo `combinata.pdf`.
-5. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
+3. Riavvia «CV v2» e aspetta `Application startup complete`.
+4. Dal frontend, in una chat nuova (civile, «No — MOS cycle»), carica di nuovo `combinata.pdf`.
+5. In una chat nuova (civile), carica il ciclo del lubrificante **originale** (senza errori).
+6. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
    `C:\stampe-ej200`). Quando ha finito, ricarica la pagina (F5) e clicca la chat EJ200 nella
    barra a sinistra.
 
 - **Deve uscire:**
-  - al punto 1, le fonti divise tra le due riparazioni e ogni operazione con la sua
-    riparazione;
-  - al punto 3, **Validation Passed**; nella **025** e nella **040** Op. Feedback OK, senza «il
+  - al punto 2, fonti per **A2** e per **A4** (per A4 il manuale del motore con il task di
+    riparazione);
+  - al punto 4, in **Sources** anche le righe **A4**; nella **005** Task Code Feedback OK (non
+    «Valore non ritrovato nel PDF»); nella **040**, **045** e **055** la colonna **Scheda** piena
+    e niente «Manca la scheda di processo»; nella **065** il Task code intero (con
+    «INSPECTION 001») e niente «Fonte assente»; nella **045** niente testo del lubrificante;
+  - al punto 5, **Validation Passed**; nella **025** e nella **040** Op. Feedback OK, senza «il
     manuale non basta» e senza «da guardare a mano» sullo spessore;
-  - al punto 4, il risultato con la tabella delle operazioni, non «Validation Failed»;
-  - al punto 5, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** l'uscita del punto 1; le righe 025 e 040 (punto 3); l'intestazione e le prime
-  righe del risultato (punto 4; se esce ancora «Validation Failed», le ultime righe del
-  terminale di «CV v2»); la chat EJ200 riaperta dopo F5 (punto 5).
+  - al punto 6, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
+- **Mandami:** l'uscita del punto 2; le foto di tutto il risultato del punto 4 (Sources e tutte
+  le operazioni); le righe 025 e 040 del punto 5; la chat EJ200 riaperta dopo F5 (punto 6).
 
 ---
 

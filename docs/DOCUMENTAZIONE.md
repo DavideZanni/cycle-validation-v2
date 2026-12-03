@@ -182,7 +182,12 @@ In più:
 - legge anche il **ciclo combinato** (più riparazioni in un ciclo, «C I C L O  C O M B I N A T O»
   nella testata, MG120): motore dopo `MODELLO`, operazioni chiuse da righe di `=`, numero nuovo
   dell'operazione e, sotto, numero e riparazione d'origine (`010/A4`), da cui prende la
-  riparazione dell'operazione; le continuazioni ripetono il solo numero d'origine;
+  riparazione dell'operazione; le continuazioni ripetono il solo numero d'origine; la riga
+  `SCHEDA` senza i due punti (il codice deve avere una cifra); nella riga NOTE anche «TASK
+  <codice> DEL MANUALE <manuale>» (o «… MANUAL …»), che dà la fonte di quella riparazione; il
+  controllo di lettura non scambia `010/A4` per la riga dell'operazione 010;
+- legge per intero i task d'ispezione citati nel testo, anche con la virgola («TASK 72-00-00,
+  INSPECTION 001» → `72-00-00 INSPECTION 001`);
 - rimette in ordine le righe delle stampe modificate a mano (in fondo al PDF, a volte senza
   TARGA e NUM. OPER) e le attacca all'operazione giusta;
 - unisce un'operazione su più pagine (banner `CONTINUAZIONE` / `C O N T I N U A`), tenendo la
