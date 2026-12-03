@@ -116,6 +116,8 @@ che guarda i risultati · *dopo la produzione* = non serve per partire.
 | MG105 | Velocità: più sessioni insieme | 12 sessioni del modello insieme per ciclo invece di 6 (il 99% del tempo è nelle sessioni) | 8 prove (2-12): sempre 28 errori su 28, 0 falsi, 0 errori tecnici, stesso costo; 16,7 → 13,7 s a ciclo (−18%); rifatta il 3-12: 28 su 28, 13,6-14,7 s. Dove va il tempo: `eval tempi` |
 | MG109 | Redshift che non risponde | dopo un errore di lettura delle macchine si riprova dopo 60 s: prima ogni operazione del ciclo riaspettava il collegamento (fino a 20 s) | test; nel log i tempi di ogni lettura e di ogni validazione (3-12) |
 | MG110 | Servizio come gli altri servizi | `app_backend.py` e `requirements.txt` accanto al Dockerfile, `api_utils/` con i file degli altri servizi (anche `logger.py` ed `ec2_to_s3.py`), risposte dichiarate, dipendenze `==` con hash, worker `uvicorn-worker` | stesse risposte (98 su 98) e stessa velocità (2-12) |
+| MG111 | Chat come la v1 | elenco, apertura, salvataggio e cancellazione delle chat civili rispondono come la v1 (`{"sessions": [...]}`…): prima il frontend vedeva sempre «No conversations yet» | test; da provare dal frontend (3-12) |
+| MG112 | Testi corti nel frontend | il perché in una frase sola fino a 120 caratteri, la frase del manuale fino a 80, la descrizione dell'operazione fino a circa 150 (scelta dell'utente: i testi riempivano lo schermo) | test; da vedere dal frontend (3-12) |
 
 ## Scartate
 

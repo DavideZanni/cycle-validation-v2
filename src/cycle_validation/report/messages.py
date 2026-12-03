@@ -11,21 +11,25 @@ import re
 
 from cycle_validation.domain.check import (
     OUT_OF_SCOPE_REFUSED,
+    SIMILAR_LEAD,
     CheckName,
     CheckResult,
     Reason,
     out_of_scope_refused,
+    similar_hint,
 )
 
 # Il frontend mostra l'a capo come uno spazio e nel CSV lo mette su più righe (prova del
 # 30-11): le parti si separano con uno spazio. Con le celle che mostrano l'a capo, "\n".
 LINE_BREAK = " "
 # Il frontend mette lo stesso testo nella cella e nella finestra che si apre passando sopra:
-# mai frasi tagliate a metà (scelta dell'utente, 30-11). Frasi intere fino a DETAIL_MAX; una
-# frase sola più lunga resta intera fino a SENTENCE_MAX, poi si ferma a una virgola.
-DETAIL_MAX = 220
-SENTENCE_MAX = 450
-QUOTE_MAX = 160
+# mai frasi tagliate a metà (scelta dell'utente, 30-11) e testi corti, perché tutti insieme
+# riempivano lo schermo (3-12): una frase sola fino a DETAIL_MAX; più lunga si ferma a una
+# virgola. La frase del manuale fino a QUOTE_MAX, la descrizione della stampa fino a
+# DESCRIPTION_MAX.
+DETAIL_MAX = 120
+QUOTE_MAX = 80
+DESCRIPTION_MAX = 150
 _CLAUSE_END = re.compile(r"[,;:](?=\s)|\s(?=\()|\s[-–](?=\s)")
 
 HEADLINES: dict[Reason, str] = {
@@ -105,26 +109,38 @@ def shorten(text: str, limit: int = DETAIL_MAX) -> str:
 
 
 def fit(text: str) -> str:
-    """Il perché nella cella: frasi intere, mai tagliate a metà. Si tengono le frasi che stanno
-    in DETAIL_MAX caratteri; la prima resta intera fino a SENTENCE_MAX, oltre si ferma
-    all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce con il punto."""
+    """Il perché nella cella: una frase sola, mai tagliata a metà. Se è più lunga di
+    DETAIL_MAX si ferma all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce
+    con il punto."""
     text = " ".join(text.split())
-    if len(text) <= DETAIL_MAX:
-        return text
     sentences = _sentences(text)
     first = sentences[0] if sentences else text
-    if len(first) <= SENTENCE_MAX:
-        kept = [first]
-        for item in sentences[1:]:
-            if len(" ".join([*kept, item])) > DETAIL_MAX:
-                break
-            kept.append(item)
-        return " ".join(kept)
-    ends = [match.start() for match in _CLAUSE_END.finditer(first, 0, SENTENCE_MAX)]
+    if len(first) <= DETAIL_MAX:
+        return first
+    ends = [match.start() for match in _CLAUSE_END.finditer(first, 0, DETAIL_MAX)]
     ends = [end for end in ends if end >= DETAIL_MAX // 2]
     if not ends:
-        return shorten(first, SENTENCE_MAX)
+        return shorten(first, DETAIL_MAX)
     return first[: ends[-1]].rstrip(" ,;:-–") + "."
+
+
+# Dove si può fermare la descrizione: dopo una fine di frase o prima del cambio di lingua.
+_DESCRIPTION_END = re.compile(r"(?<=[.;])\s|\s/\s")
+
+
+def short_description(text: str | None) -> str | None:
+    """La descrizione dell'operazione nel frontend: fino a DESCRIPTION_MAX caratteri, fermata
+    a una fine di frase o al cambio di lingua (« / ») dopo metà, altrimenti a fine parola, con
+    « …» per dire che continua. Il controllo legge sempre il testo intero."""
+    if text is None or len(text) <= DESCRIPTION_MAX:
+        return text
+    ends = [
+        match.start()
+        for match in _DESCRIPTION_END.finditer(text, 0, DESCRIPTION_MAX + 1)
+        if DESCRIPTION_MAX // 2 <= match.start() <= DESCRIPTION_MAX
+    ]
+    cut = text[: ends[-1]] if ends else text[: DESCRIPTION_MAX + 1].rsplit(" ", 1)[0]
+    return f"{cut.rstrip(' ,')} …"
 
 
 def _sentences(text: str) -> list[str]:
@@ -154,6 +170,10 @@ def detail(result: CheckResult) -> str:
         text = _model_sentence(text)
     if text:
         text = text[0].upper() + text[1:]
+    if similar_hint(result):
+        # MG91: il suggerimento «Forse intendevi …?» è il punto: resta anche con una frase sola
+        before, hint = text.split(f" {SIMILAR_LEAD} ", 1)
+        return f"{fit(before)} {SIMILAR_LEAD} {hint}"
     return fit(text)
 
 

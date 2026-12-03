@@ -38,6 +38,8 @@ livello e modulo; tempi di Redshift misurati (sezione 4); tempi come il 2-12 (`e
   trova errori in più (30-11);
 - la grande ingestion per ultima, poi QA (30-11);
 - EJ200 dal frontend in locale sì, per mostrare gli esempi (1-12).
+- nel frontend testi corti: il perché in una frase (120 caratteri), la frase del manuale 80,
+  la descrizione dell'operazione circa 150 (3-12, MG112).
 
 **Da fare, in ordine** (COPILOT sezione 1):
 

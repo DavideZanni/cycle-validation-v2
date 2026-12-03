@@ -108,7 +108,9 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 **Cosa fa:** prova la correzione del 3-12. Le chat c'erano su S3 (125), ma la v2 rispondeva
 all'elenco con una forma diversa da quella della v1 e il frontend vedeva sempre «No
 conversations yet». Ora l'elenco, l'apertura, il salvataggio e la cancellazione delle chat
-civili rispondono come la v1. **Costa:** niente.
+civili rispondono come la v1. Nella stessa prova guardi i testi più corti (MG112): il perché
+in una frase, la descrizione dell'operazione fino a circa 150 caratteri. **Costa:** pochi
+centesimi.
 
 1. **Aggiornare** (2.1), poi riavvia «CV v2» e aspetta `Application startup complete`.
 2. Ricarica `http://localhost:3000` e apri Cycle Validation.
@@ -116,9 +118,11 @@ civili rispondono come la v1. **Costa:** niente.
 4. Ricarica la pagina.
 
 - **Deve uscire:** al punto 2 a sinistra le chat vecchie (anche quelle della v1, al massimo dei
-  30 giorni passati); al punto 3 la chat nuova a sinistra già al primo clic e il risultato; al
-  punto 4 la chat nuova ancora lì.
-- **Mandami:** la foto della barra a sinistra dopo il punto 4. Se al primo clic la chat non
+  30 giorni passati); al punto 3 la chat nuova a sinistra già al primo clic e il risultato, con
+  commenti di una o due righe e le descrizioni lunghe che finiscono con « …»; al punto 4 la chat
+  nuova ancora lì.
+- **Mandami:** la foto della barra a sinistra dopo il punto 4 e una foto dei risultati (dimmi
+  se i testi vanno bene così o li vuoi ancora più corti). Se al primo clic la chat non
   compare: F12 → **Network** (filtro `cycle_validation`), foto delle colonne Name e Status.
 
 **Poi, la stessa cosa per EJ200.** Domanda a Copilot (Ask), con aperta la cartella del frontend:

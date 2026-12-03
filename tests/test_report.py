@@ -314,6 +314,21 @@ def test_ej200_payload_has_the_columns_of_the_results_table() -> None:
     }
 
 
+def test_payload_description_is_cut_but_the_report_keeps_it_whole() -> None:
+    """Scelta dell'utente (3-12): nel frontend la descrizione si ferma a circa 150 caratteri;
+    il ciclo del report (e quindi i controlli) ha sempre il testo intero."""
+    italiano = "CONTROLLO VISIVO DELLA SUPERFICIE DI TENUTA PER GRAFFI E AMMACCATURE " * 2
+    whole = f"{italiano.strip()} / VISUAL CHECK OF THE SEALING SURFACE FOR SCRATCHES AND DENTS"
+    cycle = Cycle(
+        repair_code="A3",
+        operations=[Operation(operation_number="010", operation_description=whole)],
+    )
+    built = report().model_copy(update={"cycle": cycle, "results": []})
+    (operation,) = build_legacy_payload(built)["operations"]
+    assert operation["operationDescription"] == f"{italiano.strip()} …"
+    assert built.cycle.operations[0].operation_description == whole
+
+
 def test_warnings_are_split_in_two_kinds() -> None:
     """H15: «da guardare» (un dubbio vero) e «non controllabile» (il programma non ha potuto
     controllare). L'esito resta WARNING."""

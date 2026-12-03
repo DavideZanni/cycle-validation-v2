@@ -117,29 +117,54 @@ def test_shorten_cuts_at_a_word() -> None:
     assert shorten("corto", 20) == "corto"
 
 
-def test_the_reason_is_never_cut_in_the_middle_of_a_sentence() -> None:
-    """Scelta dell'utente (30-11): il frontend mette lo stesso testo nella cella e nella
-    finestra che si apre passando sopra, quindi niente frasi tagliate con «…»."""
-    from cycle_validation.report.messages import DETAIL_MAX, SENTENCE_MAX, fit
+def test_the_reason_is_one_short_sentence_never_cut_in_the_middle() -> None:
+    """Scelte dell'utente: il frontend mette lo stesso testo nella cella e nella finestra che si
+    apre passando sopra, quindi niente frasi tagliate con «…» (30-11); e testi corti, una
+    frase sola, perché tutto insieme riempiva lo schermo (3-12)."""
+    from cycle_validation.report.messages import DETAIL_MAX, QUOTE_MAX, fit
 
+    assert DETAIL_MAX == 120 and QUOTE_MAX == 80
+    # una frase sola: la seconda si toglie anche se ci starebbe
+    assert fit("Prima frase corta. Seconda frase corta.") == "Prima frase corta."
+    short = "Una frase sola che sta nel limite."
+    assert fit(short) == short
+    # una frase più lunga di DETAIL_MAX si ferma all'ultima virgola e finisce con il punto
     long_first = (
         "Il testo del task descrive l'applicazione di un lubrificante secco a film, polimerizzato "
         "a caldo, con grafite in legante inorganico, e il subtask richiede di applicarlo sulle "
-        "superfici di pressione del dovetail senza dire niente dei provini e delle facce."
+        "superfici di pressione del dovetail."
     )
-    assert DETAIL_MAX < len(long_first) <= SENTENCE_MAX
-    # una frase sola più lunga di DETAIL_MAX resta intera; la seconda non ci sta e si toglie
-    assert fit(f"{long_first} Seconda frase.") == long_first
-    # frasi intere finché ci stanno
-    short = "Prima frase corta. Seconda frase corta."
-    assert fit(short) == short
-    many = " ".join(f"Frase numero {n} abbastanza lunga da riempire." for n in range(10))
-    assert fit(many).endswith("riempire.") and len(fit(many)) <= DETAIL_MAX
-    # oltre SENTENCE_MAX si ferma all'ultima virgola e finisce con il punto
+    assert len(long_first) > DETAIL_MAX
+    cut = fit(f"{long_first} Seconda frase.")
+    assert cut.endswith(".") and "…" not in cut and len(cut) <= DETAIL_MAX
+    assert long_first.startswith(cut[:-1])
     huge = ", ".join(["parola " * 12] * 8)
-    assert len(huge) > SENTENCE_MAX
     assert fit(huge).endswith("parola.") and "…" not in fit(huge)
-    assert len(fit(huge)) <= SENTENCE_MAX
+    assert len(fit(huge)) <= DETAIL_MAX
+
+
+def test_the_operation_description_is_cut_near_150_characters() -> None:
+    """Scelta dell'utente (3-12): nel frontend la descrizione della stampa si ferma a circa 150
+    caratteri, a una fine di frase, al cambio di lingua (« / ») o a fine parola, con « …»; il
+    controllo legge sempre il testo intero."""
+    from cycle_validation.report.messages import DESCRIPTION_MAX, short_description
+
+    assert DESCRIPTION_MAX == 150
+    corta = "LAVAGGIO DEL COMPONENTE SECONDO SCHEDA PROCESSO. / WASH THE PART."
+    assert short_description(corta) == corta
+    assert short_description(None) is None
+    italiano = "CONTROLLO VISIVO DELLA SUPERFICIE DI TENUTA PER GRAFFI E AMMACCATURE, " * 2
+    lunga = f"{italiano.strip()} / VISUAL CHECK OF THE SEALING SURFACE FOR SCRATCHES AND DENTS."
+    assert len(italiano.strip()) <= DESCRIPTION_MAX < len(lunga)
+    assert short_description(lunga) == f"{italiano.strip().rstrip(',')} …"
+    frasi = "PULIRE IL PEZZO CON SOLVENTE APPROVATO. " * 6
+    tagliata = short_description(frasi)
+    assert tagliata is not None
+    assert tagliata.endswith("APPROVATO. …") and len(tagliata) <= DESCRIPTION_MAX + 2
+    parole = "PAROLA " * 40
+    a_parola = short_description(parole)
+    assert a_parola is not None
+    assert a_parola.endswith("PAROLA …") and len(a_parola) <= DESCRIPTION_MAX + 2
 
 
 def test_a_refused_out_of_scope_says_why_it_is_a_warning() -> None:
