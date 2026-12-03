@@ -28,7 +28,9 @@ nel manuale». Dove il manuale non dice niente, la v2 lo dice invece di scrivere
 
 **Fatto il 3-12:** macchine attive lette dal PC (MG60): 3269, la «CV v2» parte con
 `MACHINES_SOURCE=file`; nessun testo EJ200 rimasto sul PC (MG88); log del servizio con ora,
-livello e modulo; tempi di Redshift misurati (sezione 4).
+livello e modulo; tempi di Redshift misurati (sezione 4); tempi come il 2-12 (`eval tempi`,
+2 prove): 28 su 28, 0 falsi, 13,6-14,7 s a ciclo, come la media delle 8 prove di MG105: niente
+è cambiato. Il 99% del tempo resta l'attesa del modello.
 
 **Deciso dall'utente:**
 - non si chiede niente al collega del frontend né a chi ha dato le stampe EJ200 (30-11);
@@ -39,11 +41,10 @@ livello e modulo; tempi di Redshift misurati (sezione 4).
 
 **Da fare, in ordine** (COPILOT sezione 1):
 
-1. tempi come il 2-12 (`eval tempi`, per vedere se è cambiato qualcosa);
-2. prove dal frontend in locale: MOS, DR ed EJ200 (COPILOT sezione 4);
-3. `qa`, Salvare, QA: pull request verso `develop`, prova dal frontend QA (targhe vere), poi
+1. prove dal frontend in locale: MOS, DR ed EJ200 (COPILOT sezione 4);
+2. `qa`, Salvare, QA: pull request verso `develop`, prova dal frontend QA (targhe vere), poi
    EJ200 in QA. **Prima:** capire quale tabella delle macchine usa davvero la v1 (sezione 4);
-4. grande ingestion (MG73), poi i cancelli di `V1_CONTRO_V2.md`; produzione quando sono ✅.
+3. grande ingestion (MG73), poi i cancelli di `V1_CONTRO_V2.md`; produzione quando sono ✅.
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda (Markdown o Word: da chiedere).
 **Ingestion e indice:** copia fedele del codice nel repository privato

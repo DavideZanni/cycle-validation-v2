@@ -25,7 +25,7 @@ Si passa quando tutte le righe del cancello sono ✅. Soglie proposte da Claude.
 | ✅ | Lettura della stampa contro la v1 | uguale, tranne gli errori noti | operazioni 105 su 105; targhe 104 su 105 e schede 21 su 22: le 2 differenze sono errori noti |
 | ✅ | Falsi OK (errori noti mancati con CORRETTO) | 0 | 0 nelle 12 prove del 30-11 (`base_oggi` e MG102, piccolo e grande); prima 0,3-1,0 a prova sul piccolo. La copia cieca con il limite invertito è trovata 3 prove su 3 |
 | ✅ | Costo per ciclo | ≤ 0,05 $ | 0,0072 $ piccolo, 0,0109 $ grande con MG102 (il più caro 0,025 $); prima 0,011 e 0,019 $ |
-| ✅ | Tempo per ciclo | ≤ 2 min | 14 s sulle 14 stampe con MG105 (il più lento 34 s); prima 20 e 30 s |
+| ✅ | Tempo per ciclo | ≤ 2 min | 14 s sulle 14 stampe con MG105 (il più lento 34 s; uguale il 3-12); prima 20 e 30 s |
 | ✅ | Test | 0 `failed` | 0 |
 | ⬜ | `kb-check` dopo la grande ingestion | nessun `Errore:` | — |
 | ⬜ | Prova di controllo sul grande | 0 falsi errori, errori stabili non in calo | — |

@@ -79,8 +79,8 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 |---|---|---|
 | ✅ | Preparare, provare e migliorare la v2 (anche EJ200 sul PC) | entro il 29-11 |
 | ✅ | v2 più veloce (−18%), ordinata come gli altri servizi | 2-12 e 3-12 |
-| ✅ | Macchine attive lette dal PC (3269), nessun testo EJ200 rimasto | 3-12 |
-| 👉 | Tempi come il 2-12, prove dal frontend, QA | **adesso** |
+| ✅ | Macchine attive lette dal PC (3269), nessun testo EJ200 rimasto, tempi come il 2-12 | 3-12 |
+| 👉 | Prove dal frontend, QA | **adesso** |
 | ⬜ | EJ200: più copie cieche (MG42) | dopo le prove dal frontend |
 | ⬜ | Grande ingestion | dopo |
 | ⬜ | Produzione | quando `V1_CONTRO_V2.md` è tutto ✅ |
@@ -94,35 +94,7 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 1 · I tempi, come il 2-12
-
-**Cosa fa:** la stessa prova di velocità del 2-12 (`time_distribution`): due prove della base
-sulle 14 stampe note, nella stessa cartella di allora, poi `eval tempi` le mette accanto a quelle
-del 2-12. Così si vede se è cambiato qualcosa. Le macchine attive in questa prova non entrano
-(il controllo delle targhe nelle prove da riga di comando è spento): il loro costo l'abbiamo
-misurato a parte il 3-12 (0,3 s per collegarsi, 0,2 s per leggere, una volta ogni 15 minuti).
-**Costa:** circa 0,36 $, 8-10 minuti.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$dieci = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "*errori*" -or (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "895167b9", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
-1..2 | ForEach-Object { uv run cycle-validation eval prova @($dieci.FullName) --attesi eval/errori-noti.yaml --variante eval/varianti/baseline.yaml --nome oggi --knowledge $v --config data/settings.yaml --cartella runs/prove-velocita }
-uv run cycle-validation eval tempi --cartella runs/prove-velocita | Tee-Object runs\time_distribution-3-12.txt
-```
-
-- **Deve uscire:** due volte `Prova «oggi»: visti 28 su 28 · ... falsi errori 0 ... · costo ...
-  $`; poi i tempi di tutte le prove della cartella, con la riga `oggi: 14 cicli · mediana ... s`
-  accanto a quelle del 2-12 (per esempio `baseline` e `concorrenza_12`). Il testo resta anche in
-  `runs\time_distribution-3-12.txt`. Con `ATTENZIONE: prova non valida` o tante righe
-  `ERRORE_TECNICO`: fermati e foto a Claude.
-- **Mandami:** la foto delle due righe `Prova «oggi»` e la foto dei tempi (le righe delle prove
-  e la tabella «Per ciclo»).
-
----
-
-#### Passo 2 · Le prove dal frontend
+#### Passo 1 · Le prove dal frontend
 
 **Cosa fa:** provi la v2 come la userà un utente: le 7 prove della **sezione 4** (la 7 è EJ200).
 **Prima:** riavvia «CV v2» (legge le impostazioni solo quando parte). **Costa:** pochi centesimi.
@@ -140,7 +112,7 @@ Un ciclo civile dura circa 14 secondi: nel terminale di «CV v2» ogni ciclo scr
 
 ---
 
-#### Passo 3 · Preparare la QA
+#### Passo 2 · Preparare la QA
 
 **Cosa fa:** rifà il Dockerfile aziendale e copia le impostazioni provate sul PC in
 `config/settings.azienda.yaml`. I cicli militari restano spenti. **Costa:** niente. **Prima:**
@@ -162,7 +134,7 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 
 ---
 
-#### Passo 4 · Salvare
+#### Passo 3 · Salvare
 
 **Cosa fa:** salva la v2 nel repository aziendale. Lancia i due blocchi della **sezione 2.2**.
 
@@ -173,7 +145,7 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 
 ---
 
-#### Passo 5 · QA
+#### Passo 4 · QA
 
 **Cosa fa:** porta la v2 nell'ambiente di prova dell'azienda. Segui la **sezione 6**, punto 1,
 quando lo decidi tu.
