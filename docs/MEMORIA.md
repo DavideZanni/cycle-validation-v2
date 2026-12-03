@@ -52,7 +52,8 @@ sul PC (`runs/manuali-da-ingestionare.txt`).
 
 1. ✅ Aggiornare dopo la pulizia (MG104) e MG88, Salvare (push riuscito, 1-12 16:06), righe EJ200
    in `launch.json`; ✅ EJ200 dal frontend risponde (1-12 sera: 5 EJ200 e 2 civili, tutte `200 OK`);
-2. macchine attive dal PC (MG60, COPILOT 1, passo 1); controllare che non restino testi EJ200 sul PC (passo 3); prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4; EJ200 già acceso in
+2. ✅ macchine attive dal PC (MG60, 3-12; «CV v2» parte con `MACHINES_SOURCE=file`); controllare che non
+   restino testi EJ200 sul PC (COPILOT 1, passo 1); prove dal frontend in locale, MOS, DR ed EJ200 (COPILOT sezione 4; EJ200 già acceso in
    `launch.json`; si vedono anche MG99 e MG102);
 3. sistemare i cancelli e andare in QA: pull request verso `develop`, prova dal frontend QA
    (targhe vere), poi EJ200 in QA. La grande ingestion (MG73) per ultima: i cancelli di
@@ -143,7 +144,7 @@ Le regole sono in `CLAUDE.md`. In più:
   stampato). **3-12, 10:15: riuscito**: utente del secret, host e database di DBeaver, tabella
   della query di DBeaver (diversa da quella trovata nel codice della v1): 3269 macchine in
   `data/macchine_attive.json`. La tabella sta in `data/pc.env` (`REDSHIFT_TABLE`, mai in git);
-  la «CV v2» usa `MACHINES_SOURCE=file`. Da capire per la QA: quale tabella usa davvero la v1.
+  la «CV v2» usa `MACHINES_SOURCE=file` (3-12 10:44: parte, log con data e ora). Rileggere: COPILOT 2.3. Da capire per la QA: quale tabella usa davvero la v1.
   Un altro progetto aziendale legge Redshift come la v2 in servizio (`redshift_connector`,
   credenziali dal suo secret, host con un nome aziendale come quello di DBeaver). Le credenziali
   di altri progetti non si usano mai.

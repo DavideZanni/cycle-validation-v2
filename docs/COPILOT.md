@@ -79,7 +79,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 |---|---|---|
 | ✅ | Preparare, provare e migliorare la v2 (anche EJ200 sul PC) | fatto entro il 29-11 |
 | ✅ | v2 più veloce (−18%) e ordinata come la v1 | fatto il 2-12 |
-| 👉 | Macchine attive dal PC (✅ lette il 3-12), prove dal frontend, QA | **adesso** |
+| 👉 | Prove dal frontend (macchine attive dal PC ✅ 3-12), QA | **adesso** |
 | ⬜ | EJ200: più copie cieche (MG42) | dopo le prove dal frontend |
 | ⬜ | Grande ingestion, poi QA | dopo |
 | ⬜ | Produzione | quando `V1_CONTRO_V2.md` è tutto ✅ |
@@ -93,75 +93,7 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 1 · Salvare il nome della tabella in un file del PC
-
-**Cosa fa:** il 3-12 la v2 ha letto le macchine attive dal PC (3269), con il nome della tabella
-preso dalla tua query di DBeaver. Quel nome è un dato vero: non va in git né nelle foto. Lo
-scrivi **una volta** nel file `data\pc.env`. Sta in `data\`, quindi git non lo prende e Copilot
-non lo legge. Da lì lo prendono i comandi. **Costa:** niente.
-
-**1a. Crea il file e aprilo**
-
-```powershell
-$f = "data\pc.env"; if (-not (Test-Path $f)) { Set-Content $f "# Valori veri del PC. Sta in data\: fuori da git, Copilot non lo legge. Mai foto di questo file.`n# Scrivi il valore subito dopo l'uguale, senza virgolette e senza spazi.`nREDSHIFT_TABLE=" -Encoding utf8; "file creato" } else { "il file c'era già" }; code $f
-```
-
-Si apre il file in VS Code. Nell'ultima riga, subito dopo `REDSHIFT_TABLE=`, incolla il nome
-della tabella (quello dopo `FROM` nella query di DBeaver, con il punto in mezzo). Poi **Ctrl+S**
-e chiudi il file.
-
-**1b. Controlla che il file funzioni** (rilegge anche le macchine attive)
-
-**Prima:** `aws sso login`, se non l'hai fatto oggi. **Copia il blocco da qui**, non con la
-freccia su.
-
-```powershell
-foreach ($r in Get-Content data\pc.env) { if ($r -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$') { Set-Item "env:$($Matches[1])" $Matches[2] } }; "Tabella nel file: " + $(if ($env:REDSHIFT_TABLE) { "sì" } else { "NO" })
-foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
-if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
-```
-
-**Deve uscire:**
-
-1. `Tabella nel file: sì`
-2. `DBeaver: database trovato`
-3. `Tabella data: diversa da quella della v1.`
-4. `Macchine attive: N (...)`, con N circa 3269.
-
-Se esce `Tabella nel file: NO`: riapri il file (1a), controlla che il nome sia subito dopo
-l'uguale e salva con Ctrl+S.
-
-**Mandami:** la foto delle ultime righe. Mai foto del file `pc.env`.
-
-**Quando rifarlo:** solo il blocco 1b, quando vuoi l'elenco delle macchine aggiornato (per
-esempio prima di una presentazione). Il file 1a non si tocca più.
-
----
-
-#### Passo 2 · Dare le macchine attive alla «CV v2»
-
-**Cosa fa:** la «CV v2» legge le macchine attive dal file del passo 1. Così dal frontend le
-targhe smettono di uscire N/A. Nel `launch.json` non va nessun dato vero: solo il percorso del
-file. **Costa:** niente.
-
-In `launch.json`, voce «CV v2», dentro `"env"`:
-
-1. **cambia** `"MACHINES_SOURCE": "nessuna"` in `"MACHINES_SOURCE": "file"`;
-2. **aggiungi** subito dopo, sulla stessa riga: `"MACHINES_FILE": "data/macchine_attive.json",`
-3. salva con **Ctrl+S** e **riavvia** «CV v2» (legge le impostazioni solo quando parte).
-
-Il risultato deve essere così (le altre righe di `"env"` restano come sono):
-
-```json
-"MACHINES_SOURCE": "file", "MACHINES_FILE": "data/macchine_attive.json",
-```
-
-**Deve uscire:** «CV v2» parte come sempre, senza errori nel terminale.
-**Mandami:** niente: lo vediamo nelle prove del passo 4 (le targhe non escono più N/A).
-
----
-
-#### Passo 3 · Controllare che non restino testi EJ200 sul PC
+#### Passo 1 · Controllare che non restino testi EJ200 sul PC
 
 **Cosa fa:** conta i file EJ200 rimasti nella cartella temporanea. Devono essere zero.
 **Prima:** ferma «CV v2», oppure aspetta che non ci siano validazioni in corso. **Costa:** niente.
@@ -175,7 +107,7 @@ $d = Join-Path $env:TEMP "cycle-validation\knowledge\ej200"; "file EJ200 rimasti
 
 ---
 
-#### Passo 4 · Le prove dal frontend
+#### Passo 2 · Le prove dal frontend
 
 **Cosa fa:** provi la v2 come la userà un utente: le 7 prove della **sezione 4** (la 7 è EJ200).
 **Prima:** riavvia «CV v2» (legge le impostazioni solo quando parte). **Costa:** pochi centesimi.
@@ -192,7 +124,7 @@ Un ciclo civile dura circa 14 secondi. Queste due cose **vanno bene**, non sono 
 
 ---
 
-#### Passo 5 · Preparare la QA
+#### Passo 3 · Preparare la QA
 
 **Cosa fa:** rifà il Dockerfile aziendale e copia le impostazioni provate sul PC in
 `config/settings.azienda.yaml`. I cicli militari restano spenti. **Costa:** niente.
@@ -212,7 +144,7 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 
 ---
 
-#### Passo 6 · Salvare
+#### Passo 4 · Salvare
 
 **Cosa fa:** salva la v2 nel repository aziendale. Lancia i due blocchi della **sezione 2.2**.
 
@@ -223,7 +155,7 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 
 ---
 
-#### Passo 7 · QA
+#### Passo 5 · QA
 
 **Cosa fa:** porta la v2 nell'ambiente di prova dell'azienda. Segui la **sezione 6**, punto 1,
 quando lo decidi tu.
@@ -321,6 +253,25 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Mandami:** la foto della parte finale.
 
 ---
+
+### 2.3 Rileggere le macchine attive
+
+**Quando:** quando vuoi l'elenco aggiornato (per esempio prima di una presentazione).
+**Costa:** niente. **Prima:** `aws sso login`, se non l'hai fatto oggi. Il nome della tabella
+sta in `data\pc.env` (riga `REDSHIFT_TABLE=`): sta in `data\`, fuori da git, e Copilot non lo
+legge. Mai foto di quel file. Poi riavvia «CV v2», che legge `data/macchine_attive.json`
+(`MACHINES_SOURCE` e `MACHINES_FILE` in `launch.json`).
+
+```powershell
+foreach ($r in Get-Content data\pc.env) { if ($r -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$') { Set-Item "env:$($Matches[1])" $Matches[2] } }; "Tabella nel file: " + $(if ($env:REDSHIFT_TABLE) { "sì" } else { "NO" })
+foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
+if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
+```
+
+- **Deve uscire:** `Tabella nel file: sì`, `DBeaver: database trovato`, `Tabella data: diversa
+  da quella della v1.`, `Macchine attive: N (...)` con N circa 3269. Con `Tabella nel file: NO`:
+  apri il file con `code data\pc.env`, il nome va subito dopo l'uguale, Ctrl+S.
+- **Mandami:** la foto delle ultime righe.
 
 ## 3. Prove sui cicli civili
 
