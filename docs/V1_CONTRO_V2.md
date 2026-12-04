@@ -176,7 +176,13 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | A1 · 050 | OK | Warning «verifiche in disaccordo, 2 su 3» | da controllare (limiti FPI, classe della scheda) |
 | A1 · 060 | OK | Warning non controllabile (rimando a op.10) | ➖ |
 
-Errori veri dei cicli «errori da kaizen», «A3 con errori» e «A1»: da sapere dall'utente (passo A e B di
+| A3 st.6 · esito | 1 Error (025) | Passed, 2 Warning non controllabili (040, 060) | dipende dalla 025 |
+| A3 st.6 · 025 | Error: «crocus cloth 500 grit» non è nell'SPM; propone il divieto della matrice vetrificata (che è della 030) | OK, con «da guardare»: grana 500 non citata, il testo dice solo «fine» | da controllare sull'SPM (subtask …350-029) |
+| A3 st.6 · 040, 060 | OK | Warning non controllabile | ➖ il manuale non dice niente |
+| A3 st.6 · 020, 050 | OK | N/A | ➖ |
+| A3 st.6 · resto | OK (005 non mostrata) | OK, con «da guardare» | ➖ |
+
+Errori veri dei cicli «errori da kaizen», «A3 con errori», «A1» e «A3 stadio 6»: da sapere dall'utente (passo A e B di
 `COPILOT.md`).
 
 *Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, QA,

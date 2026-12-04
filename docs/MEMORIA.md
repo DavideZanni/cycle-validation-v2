@@ -318,6 +318,11 @@ Con la grande ingestion (MG73).
   riparazione è A1); 030 italiano «larghezza», inglese «length». Errori veri: dall'utente.
   15:40: nell'SPM il blending (punto e) dice «attacco con il task …110-033, poi FPI spot
   con il task …230-002»: il task della 040 esiste, l'Error della v1 è falso.
+- Ciclo «A3 stadio 6» (4-12, 15:43): rimozione metallo in rilievo, fonti M2 (subtask …350-029)
+  e M1 (sezione 31, task 200-801), uguali in tutte e due le lingue. v1: 1 Error sulla 025
+  («crocus cloth 500 grit» non nell'SPM). v2: Passed, Warning non controllabili su 040 e 060.
+  Nella stampa: 025 italiano «carta abrasiva grana 500», inglese «crocus cloth 500 grit»; 010
+  il conteggio dei difetti e il timbro solo in italiano; 050 solo in italiano.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro
