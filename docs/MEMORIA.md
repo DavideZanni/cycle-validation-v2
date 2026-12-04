@@ -189,6 +189,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `ATTENZIONE: prova non valida` | come sopra | la prova non conta: rifarla |
 | `FERMO: ... terminale non nella cartella app_cycle_validation_v2` | terminale in un'altra cartella | `cd` nella cartella (COPILOT 0.2), rilanciare |
 | `error: Failed to spawn: pytest` | come sopra | come sopra |
+| Un file nuovo in `docs/` non arriva su GitHub (4-12, `CONTROLLI.md`) | `.gitignore` tiene in git solo i file di `docs/` nominati | aggiungere `!docs/<file>` in `.gitignore` |
 | Nel terminale del frontend `ECONNREFUSED` su `/prc`, `/mrb`, `/me`… | altri progetti spenti in locale | niente |
 | Dal frontend locale ogni POST 403 `Origine non ammessa.` | `FRONTEND_URL` diverso da `http://localhost:3000` | `FRONTEND_URL` nella voce «CV v2» |
 | Avvio: `ResourceNotFoundException` sul secret | `CV_ENV_SECRET` diverso da quello della v1 | lo stesso nome di `load_secrets` della v1 |
