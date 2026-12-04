@@ -103,7 +103,8 @@ def _repair_hint(found: list[DrRecommendation]) -> str:
     )
     if not values:
         return " Nessuna condition di questo serial number prevede la riparazione."
-    return f" La riparazione è prevista con la condition {', '.join(values)}."
+    listed = values[0] if len(values) == 1 else f"{', '.join(values[:-1])} o {values[-1]}"
+    return f" La riparazione è prevista con la condition {listed}."
 
 
 def _not_applicable(item: DrRecommendation, found: list[DrRecommendation]) -> str:

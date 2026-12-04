@@ -14,7 +14,7 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
 from cycle_validation.domain.report import PipelineError, Report, RunMeta
 from cycle_validation.report.builder import build_report, write_outputs
-from cycle_validation.report.legacy_payload import build_legacy_payload, feedback_text
+from cycle_validation.report.legacy_payload import DR_STOP_LEAD, build_legacy_payload, feedback_text
 from cycle_validation.report.markdown_writer import render_markdown
 
 CYCLE = Cycle(
@@ -163,6 +163,16 @@ def test_payload_adds_cycle_level_check_feedback_when_present() -> None:
     assert payload["drRecommendationFeedback"] == (
         "Error found: La DR non permette la riparazione. Reject"
     )
+
+
+def test_payload_shows_the_dr_stop_in_the_pipeline_box() -> None:
+    """MG135: come la v1, il ciclo fermato dal DR va anche nel riquadro «Pipeline issues»."""
+    dr = make_result(CheckName.DR_RECOMMENDATION, Target.cycle(), Reason.DR_NON_APPLICABILE, "R")
+    built = build_report(
+        META, CYCLE, [*RESULTS, dr], timings_ms={}, pipeline_errors=[], blocked=True
+    )
+    (issue,) = build_legacy_payload(built)["_pipeline_errors"]
+    assert issue == f"{DR_STOP_LEAD} La DR non permette la riparazione. R"
 
 
 def _dr_payload(reason: Reason, key: str, serial: str | None = "SN-1") -> dict[str, object]:

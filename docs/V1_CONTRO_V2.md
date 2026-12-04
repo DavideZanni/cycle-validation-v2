@@ -114,7 +114,7 @@ Stesso PDF nella v1 (in azienda) e nella v2 (in locale). Solo le differenze.
 | A4 · 140 | OK | non controllabile | ➖: l'inglese ha «FPI non richiesto», l'italiano no; nessuna lo vede |
 | DR 22f586bb (`-`) · esito | si ferma (dati DR) | 5 Error: 010, 030, 050, 060 (e la scheda) | ✅ v2: gli errori noti, come nella prova senza modello |
 | DR 22f586bb · non detti | — | 030 «remove till 0.2 inch» solo in inglese; 050 materiale TIAL contro INCO718 e classe A | ➖ le operazioni sono già Error per altro |
-| DR con serial (condition 2 = `Accept as is`) | Error DR, ciclo fermo, riquadro «Pipeline issues» | Error DR, ciclo fermo | ➖ tutte e due giuste; la v1 mostra la classe della scheda (dal 4-12 anche la v2, MG133) |
+| DR con serial (condition 2 = `Accept as is`) | Error DR, ciclo fermo, riquadro «Pipeline issues» | Error DR, ciclo fermo | ➖ tutte e due giuste; dal 4-12 anche la v2 mostra la classe (MG133), le condition giuste (MG134) e il riquadro giallo (MG135) |
 
 Da sapere dall'utente: se «op.10» (kaizen, A4) e le frasi solo in italiano (A3 st.6 050, A4 020
 e 160) sono errori veri.

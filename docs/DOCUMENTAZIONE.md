@@ -508,7 +508,7 @@ Le parole si riconoscono senza maiuscole, trattini e punto finale; le condition 
 
 Quando il ciclo si ferma per `DR_NESSUNA_CORRISPONDENZA` o `DR_NON_APPLICABILE`, il messaggio
 dice anche con quali condition lo stesso serial number va riparato («La riparazione è prevista
-con la condition 1, 3.»), oppure che nessuna lo prevede.
+con la condition 1 o 3.»), oppure che nessuna lo prevede.
 
 ---
 
@@ -840,6 +840,9 @@ servizio.
 
 In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repairCode`,
 `cycle_errors_count`, `cycle_errors_count_perc`, `cycle_status`, `_pipeline_errors`, `profile`.
+Quando il DR ferma il ciclo (`DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`), `_pipeline_errors`
+ha anche un testo «Attenzione: validazione fermata dal DR…» con il motivo: il frontend lo mostra
+nel riquadro giallo «Pipeline issues», come nella v1.
 
 - `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`; l'esito DR va nella
   riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima;

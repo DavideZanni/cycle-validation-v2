@@ -33,6 +33,10 @@ from cycle_validation.text import normalize_code
 # «N/A, non verificato per EJ200».
 _PLAIN_NA = (Reason.CAMPO_ASSENTE, Reason.BLOCCATO_A_MONTE)
 
+# Esiti DR che fermano il ciclo e il testo che li annuncia nel riquadro in alto (MG135)
+_DR_STOPS = (Reason.DR_NON_APPLICABILE, Reason.DR_NESSUNA_CORRISPONDENZA)
+DR_STOP_LEAD = "Attenzione: validazione fermata dal DR, le operazioni non sono controllate."
+
 # Dal più grave al meno grave, per scegliere quale testo mostrare per primo in una cella.
 _SEVERITY = {Verdict.ERRATO: 0, Verdict.WARNING: 1, Verdict.CORRETTO: 2, Verdict.NON_APPLICABILE: 3}
 
@@ -181,4 +185,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     }
     if dr is not None:
         payload["drRecommendationFeedback"] = feedback_text(dr)
+        if dr.verdict is Verdict.ERRATO and dr.reason in _DR_STOPS:
+            # MG135: come la v1, il ciclo fermato dal DR si vede anche nel riquadro giallo
+            # «Pipeline issues» in alto (un testo, come quello della v1)
+            payload["_pipeline_errors"].append(f"{DR_STOP_LEAD} {message(dr)}")
     return payload

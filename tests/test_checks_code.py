@@ -587,6 +587,15 @@ def test_dr_without_a_matching_condition_lists_the_repair_conditions() -> None:
     result = _dr("SN-DEMO-001", 7)
     assert result.reason is Reason.DR_NESSUNA_CORRISPONDENZA
     assert message(result).endswith("La riparazione è prevista con la condition 1.")
+    kb = IndexedKnowledgeBase(
+        "t",
+        dr_recommendations=[
+            DrRecommendation(serial_number="SN-X", conditions=(c,), procedure="Repair")
+            for c in (3, 1)
+        ]
+        + [DrRecommendation(serial_number="SN-X", conditions=(2,), procedure="Accept as is")],
+    )
+    assert message(_dr("SN-X", 2, kb=kb)).endswith("prevista con la condition 1 o 3.")
     rejected = _dr("SN-DEMO-002", 1)
     assert rejected.reason is Reason.DR_NON_APPLICABILE
     assert "Nessuna condition di questo serial number prevede la riparazione." in message(rejected)
