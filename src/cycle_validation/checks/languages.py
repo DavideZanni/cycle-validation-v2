@@ -547,6 +547,52 @@ def extreme_mismatch(description: str) -> tuple[str, str] | None:
     return names[italian], names[english]
 
 
+# MG136: il materiale base diverso nelle due lingue («MATERIALE BASE: TIAL» contro «PARENT
+# MATERIAL: INCO718»: la 050 delle due stampe DR con errori). Sulle 14 stampe della v1 solo quelle due; nelle
+# altre 9 operazioni con il materiale le lingue sono d'accordo. Prima lo vedeva solo il modello,
+# come nota di un OK.
+_MATERIAL = {
+    "it": re.compile(r"\bMATERIALE\s+BASE\s*:\s*(?P<name>[A-Z0-9][A-Z0-9 \-]*)", re.IGNORECASE),
+    "en": re.compile(
+        r"\b(?:PARENT|BASE)\s+MATERIAL\s*:\s*(?P<name>[A-Z0-9][A-Z0-9 \-]*)", re.IGNORECASE
+    ),
+}
+# Lo stesso materiale scritto in modi diversi
+_MATERIAL_ALIASES = (("INCONEL", "INCO"), ("TITANIUM", "TIAL"))
+
+
+def _material(text: str, language: str) -> str | None:
+    """Il nome del materiale: la prima parola dopo i due punti («GAMMA» non conta), così le
+    parole che seguono nella stessa riga («ETCHANT: …») non cambiano il confronto."""
+    found = _MATERIAL[language].search(text)
+    if found is None:
+        return None
+    words = [word for word in found["name"].upper().split() if word not in ("GAMMA", "-")]
+    return words[0] if words else None
+
+
+def _same_material(first: str, second: str) -> bool:
+    def key(name: str) -> str:
+        name = re.sub(r"[^A-Z0-9]", "", name)
+        for written, same in _MATERIAL_ALIASES:
+            name = name.replace(written, same)
+        return name
+
+    a, b = key(first), key(second)
+    return not a or not b or a.startswith(b) or b.startswith(a)
+
+
+def material_mismatch(description: str) -> tuple[str, str] | None:
+    """(materiale italiano, materiale inglese) se le due lingue danno un materiale base diverso."""
+    parts = language_blocks(description)
+    if parts is None:
+        return None
+    italian, english = _material(parts[0], "it"), _material(parts[1], "en")
+    if italian is None or english is None or _same_material(italian, english):
+        return None
+    return italian, english
+
+
 # MG47: un'azione diversa nelle due lingue («VERIFICARE CHE SIA STATO RIMOSSO» contro «HAS BEEN
 # BLENDED»). Conta solo se ogni lingua ha un'azione che l'altra non ha: una frase in più in una
 # lingua non basta. Sulle 14 stampe della v1: e9b74c84 040 e 298bc28e 035, nessun falso errore.

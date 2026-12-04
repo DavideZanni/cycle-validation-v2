@@ -59,6 +59,7 @@ from cycle_validation.checks.languages import (
     language_parts,
     limit_direction,
     limit_mismatches,
+    material_mismatch,
     number_mismatches,
     strict_difference,
     without_precautions,
@@ -151,7 +152,7 @@ def _other_dr(ctx: CheckContext) -> dict[int, str]:
 
 
 def _language_difference(operation: Operation) -> str | None:
-    """Un limite al contrario (MG75), «massimo» contro «minimo» (MG81) o un'azione diversa (MG47) tra le due lingue, trovati dal
+    """Un limite al contrario (MG75), «massimo» contro «minimo» (MG81), il materiale base (MG136) o un'azione diversa (MG47) tra le due lingue, trovati dal
     codice: la spiegazione dell'ERRATO, None se le lingue sono d'accordo."""
     description = operation.operation_description
     if limits := limit_mismatches(description):
@@ -165,6 +166,11 @@ def _language_difference(operation: Operation) -> str | None:
             "La descrizione italiana dice «"
             f"{extremes[0]}» e quella inglese «{extremes[1]}» sulla stessa grandezza: una delle "
             "due è sbagliata."
+        )
+    if materials := material_mismatch(description):
+        return (
+            f"La descrizione italiana dice materiale base «{materials[0]}» e quella inglese "
+            f"«{materials[1]}»: una delle due è sbagliata."
         )
     if verbs := action_mismatches(description):
         italian, english = verbs[0]

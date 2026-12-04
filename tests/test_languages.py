@@ -330,3 +330,27 @@ def test_the_same_number_with_a_limit_twice_is_compared_by_count() -> None:
 def test_a_date_in_one_language_does_not_hide_a_changed_number() -> None:
     # banco di prova (27-11 notte): «D.T. 01-02-25» solo in italiano disallineava i numeri
     assert number_mismatches("D.T. 01-02-25 RAGGIO 3 MM, 7 MM / RADIUS 3 MM, 9 MM") == [("7", "9")]
+
+
+def test_a_different_base_material_is_a_mismatch() -> None:
+    """MG136: «MATERIALE BASE: TIAL» contro «PARENT MATERIAL: INCO718»."""
+    from cycle_validation.checks.languages import material_mismatch
+
+    text = "ATTACCO CHIMICO. MATERIALE BASE: TIAL / SWAB ETCH ALL AREAS. PARENT MATERIAL: INCO718"
+    assert material_mismatch(text) == ("TIAL", "INCO718")
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "MATERIALE BASE: GAMMA TIAL / BASE MATERIAL: GAMMA TIAL",
+        "MATERIALE BASE: GAMMA TIAL MORDENTE: CLASSE I / BASE MATERIAL: TIAL ETCHANT: CLASS I",
+        "MATERIALE BASE: INCO718 / PARENT MATERIAL: INCONEL 718",
+        # il materiale in una lingua sola
+        "MATERIALE BASE: TIAL / SWAB ETCH ALL AREAS.",
+    ],
+)
+def test_the_same_base_material_is_not_a_mismatch(description: str) -> None:
+    from cycle_validation.checks.languages import material_mismatch
+
+    assert material_mismatch(description) is None

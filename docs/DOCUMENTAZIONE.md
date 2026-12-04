@@ -393,6 +393,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
      4X»; contano le parole prima del numero);
    - **«massimo» contro «minimo»**, anche senza numero (una parola sola per lingua; «5 MIN»
      sono minuti);
+   - **un materiale base diverso** («MATERIALE BASE: TIAL» contro «PARENT MATERIAL: INCO718»;
+     conta la prima parola, «GAMMA» non conta, «INCONEL» = «INCO»);
    - **un'azione diversa** (rimuovere, raccordare, sostituire, lucidare, sabbiare, saldare,
      pulire): solo se ognuna ha un'azione che l'altra non ha; un'azione dopo «durante», «dopo»,
      «prima di» è una condizione; «ripristinare» = «replace».

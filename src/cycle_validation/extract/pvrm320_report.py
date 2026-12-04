@@ -68,6 +68,9 @@ _DT = re.compile(r"^(?:D\.T\.\s+)?\d{2}-\d{2}-\d{2}$")
 # Riga con i codici del data-module dell'operazione: "SP.ORIG. <codice>   SP.FIAT [<codice>]".
 # Lo SP.FIAT è quasi sempre vuoto. Un codice contiene almeno una cifra, così una sigla vuota
 # non prende come codice la sigla che segue.
+# MG136: riga spostata a sinistra, con una sola colonna di asterischi prima del testo
+# («         *          PARENT MATERIAL: INCO718      *»): è testo dell'operazione in corso
+_SHIFTED = re.compile(r"^\s{5,}\*\s{3,}(?P<text>[^*\s][^*]*?)\s*\*?\s*$")
 _SP_LINE = re.compile(r"^\s*SP\.(?:ORIG|FIAT)\b")
 # la colonna dei codici in fondo a una riga di testo: «… ADJACENT AREAS. * SP.ORIG. <task> SP.FIAT»
 _SP_TAIL = re.compile(r"\s*\*?\s*\bSP\.(?:ORIG|FIAT)\b.*$")
@@ -533,6 +536,8 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                     target.take_codes(line)
                 elif current is not None and _SP_LINE.match(line):
                     current.take_codes(line)
+                elif current is not None and (shifted := _SHIFTED.match(line)) is not None:
+                    _add_text(current, shifted["text"])
                 elif page.reordered and current is not None:
                     # stampa modificata a mano: la riga toccata può aver perso le colonne
                     # TARGA e NUM. OPER, ma sulla pagina sta dentro l'operazione in corso

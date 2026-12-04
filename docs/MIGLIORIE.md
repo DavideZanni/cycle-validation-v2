@@ -9,7 +9,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
 |---|---|---|:-:|:-:|---|
 | MG108 | Tabella delle macchine in QA | dal PC funziona la tabella della query di DBeaver, diversa da quella che `qa` prende dal codice della v1: capire quale usa davvero la v1 | ⬜ | 5 | prima della QA |
-| — | Da vedere dal frontend | MG99, MG111-MG114, MG119, MG121-MG129, MG132, MG133 (classe della scheda come la v1), MG134 (DR fermo: con quale condition si ripara), MG135 (DR fermo: riquadro giallo in alto come la v1): codice fatto e provato con i test; MG124 diventa Error se l'utente conferma che «op.10» è un errore vero | 🔶 | 4 | adesso |
+| — | Da vedere dal frontend | MG99, MG111-MG114, MG119, MG121-MG129, MG132, MG133 (classe della scheda come la v1), MG134 (DR fermo: con quale condition si ripara), MG135 (DR fermo: riquadro giallo in alto come la v1), MG136 (materiale base diverso tra le lingue, dal codice): codice fatto e provato con i test; MG124 diventa Error se l'utente conferma che «op.10» è un errore vero | 🔶 | 4 | adesso |
 | MG73 | Grande ingestion e indice | tutti i documenti civili (classe dell'acido, schede con materiale, M4, M5, M6; i task SPM delle schede, MG127) e le correzioni di MEMORIA sezione 10 | ⬜ | 5 | per ultima, prima della QA vera |
 | MG130 | «Il manuale non basta» che cambia | la stessa operazione passa tra OK, N/A e «il manuale non basta» da una prova all'altra. Idea: rifare una volta la sessione prima del Warning. Da decidere con l'utente | ⬜ | 2 | dopo |
 | MG93 | Civili «solo italiano» | misura per EJ200: 22 su 45 e 15 su 31 stabili, 0 falsi; restano falsi OK (MG57) | 🔶 | 4 | subito |
@@ -48,7 +48,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 |---|---|
 | MG21, MG22, MG25, MG59 | altre impostazioni, Sonnet, seconda ricerca, testo una volta: stessi errori, costo più alto |
 | MG28, MG29 | definizioni generali SPM, lingue tra loro larga: perdono errori o danno falsi |
-| MG46, MG48 | materiale tra le lingue, task di un altro stadio: già coperti o nessun caso |
+| MG48 | task di un altro stadio: nessun caso (MG46, materiale tra le lingue, ripresa come MG136) |
 | MG51, MG64, MG98 | il frontend non si può far cambiare |
 | MG66, MG67, MG68, MG72 | prove in AWS, feedback come caso, OpenSearch, golden: non servono |
 | MG71, MG74 | unite a MG94 e MG73 |

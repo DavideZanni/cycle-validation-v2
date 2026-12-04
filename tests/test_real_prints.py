@@ -42,6 +42,9 @@ EXPECTED = {
     "e9b74c84": {"025", "040"},  # numeri; azione diversa (MG47)
     "f355dc3c": {"010", "030"},  # numeri
 }
+# MG136: il materiale base diverso tra le lingue, nella 050 delle due stampe DR con errori
+for _print in [key for key in EXPECTED if key.startswith(("22f5", "8951"))]:
+    EXPECTED[_print].add("050")
 
 
 def _cycles() -> dict[str, Cycle]:
