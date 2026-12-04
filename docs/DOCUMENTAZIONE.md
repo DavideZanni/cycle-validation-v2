@@ -433,6 +433,8 @@ E le parti del manuale che la descrizione nomina senza la parola TASK, con sezio
 numero («RIFERIMENTO ESM 72-00-00, CLEANING 001», «REFER TO 72-00-00, CLEANING 001»), cercate
 nei manuali delle fonti (MG122, `referenced_locations`); quelle che non si trovano non danno
 avvisi.
+E, con la scheda, il task scritto accanto (SP.ORIG., di solito un task SPM: attacco chimico,
+liquidi penetranti), se si trova (MG127, `sheet_task_locations`).
 **EJ200:** i documenti citati interi, in ordine RDR, EF, RN.
 
 **Dal giudizio all'esito** (`decide_operation`):

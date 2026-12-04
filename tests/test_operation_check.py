@@ -955,3 +955,26 @@ def test_a_reference_to_a_cleaning_section_gives_its_text(tmp_path: Path) -> Non
     tasks = [item.task for item in jobs[0].locations]
     assert tasks == ["70-21-00-110-030", "72-00-01 CLEANING 001"]
     assert "Pulire con solvente C." in jobs[0].request.prompt
+
+
+def test_an_operation_with_a_sheet_gets_the_text_of_its_sp_orig_task(tmp_path: Path) -> None:
+    """MG127: attacco chimico con la scheda (100 del ciclo «errori da kaizen»): il modello
+    riceve anche il task SPM scritto accanto alla scheda, non solo la riparazione."""
+    from cycle_validation.domain.cycle import ProcessSheet
+
+    context = _inspection_ctx(tmp_path, "ATTACCO CHIMICO A TAMPONE")
+    spm = context.kb.find_manuals("SPM-DEMO")[0].path
+    spm.write_text(
+        spm.read_text("utf-8") + "70-25-00-110-001 Attacco chimico\nTempo massimo 5 minuti.\n",
+        "utf-8",
+    )
+    operation = op("ATTACCO CHIMICO A TAMPONE", codes=["70-21-00-110-030"]).model_copy(
+        update={
+            "process_sheet": ProcessSheet(code="SP-0101"),
+            "original_task": "70-25-00-110-001",
+        }
+    )
+    context.cycle.operations[0] = operation
+    jobs, _ = plan_operation_checks(context, SETTINGS, "s")
+    assert [item.task for item in jobs[0].locations] == ["70-21-00-110-030", "70-25-00-110-001"]
+    assert "Tempo massimo 5 minuti." in jobs[0].request.prompt

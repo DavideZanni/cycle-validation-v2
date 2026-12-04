@@ -284,6 +284,9 @@ Con la grande ingestion (MG73).
   Error su 070 (due targhe diverse tra una pagina e il seguito), 100 e 110 (scheda di un altro
   materiale e di un altro motore), 140 (italiano 32, inglese 31); Warning sul task della 060
   (solo la sezione SPM, che nella combinata era intero). Errori veri: da sapere.
+  Dal frontend con MG121–MG126 (4-12, 11:48): 4 Error come prima; 060 e 070 Warning sul
+  rimando «op.10»; 060 «Task code incompleto»; 090 e 130 OK; 140 task senza avviso; 100 e 110
+  «il manuale non basta» (il modello non aveva il task SPM della scheda: MG127).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

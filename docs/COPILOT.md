@@ -154,12 +154,11 @@ aprire i manuali e cosa mandarmi.
 
 ---
 
-#### Passo 0 · Ciclo «errori da kaizen» e chat EJ200 (MG119, MG121–MG126)
+#### Passo 0 · 100 e 110 del ciclo «errori da kaizen» e chat EJ200 (MG127, MG119)
 
-**Cosa fa:** riprova il ciclo «errori da kaizen» con le migliorie del 4-12 (task con la
-virgola MG121, task incompleto MG123, pulizia citata MG122, rimando «op.10» MG124, confronto con
-la fonte se il task manca MG125, SP.ORIG accanto alla scheda MG126), poi la chat EJ200 dopo F5.
-**Costa:** pochi centesimi. Fallo **dopo** il passo A (prima trovi tu gli errori, poi guardi la v2).
+**Cosa fa:** riprova il ciclo dopo MG127 (il modello riceve anche il task SPM accanto alla
+scheda), poi la chat EJ200 dopo F5. Il resto del ciclo è già a posto (foto delle 11:48).
+**Costa:** pochi centesimi. Puoi farlo prima o dopo il passo A.
 
 1. **Aggiornare** (2.1).
 2. Riavvia «CV v2» e aspetta `Application startup complete`.
@@ -169,22 +168,15 @@ la fonte se il task manca MG125, SP.ORIG accanto alla scheda MG126), poi la chat
    nella barra a sinistra.
 
 - **Deve uscire:**
-  - al punto 3:
-    - **140:** Task Code senza «Valore non ritrovato nel PDF»; Error su italiano e inglese come
-      prima;
-    - **060:** Task Code «Task code incompleto: c'è solo la sezione …»; nella colonna
-      Operazione un Warning «Rimando a un'altra operazione da guardare» (op.10 è la riga NOTE),
-      oppure un Error del confronto con la fonte seguito da «Inoltre: …»;
-    - **070:** Error sulla targa come prima; nella colonna Operazione il rimando a op.10 come
-      nella 060;
-    - **090 e 130:** nella colonna Operazione non più «Il manuale non basta», se la pulizia del
-      manuale è nella conoscenza (se esce ancora, dimmelo);
-    - **100 e 110:** Error sulla scheda come prima, forse con «Inoltre: il task scritto
-      accanto alla scheda … non è nella conoscenza»;
+  - al punto 3, nella **100** e nella **110** la colonna Operazione non più «Il manuale non
+    basta» (OK, oppure un Error o un Warning con un motivo vero); il resto come alle 11:48;
   - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** la riga 140 del punto 3; la barra a sinistra e la chat riaperta del punto 4.
-- **Dimmi anche:** dal passo A, se «op.10» nella 060 e nella 070 è un errore vero: se sì, il
-  Warning del rimando diventa un Error (MG124).
+- **Mandami:** le righe 100 e 110 del punto 3; la barra a sinistra e la chat riaperta del
+  punto 4.
+- **Dimmi anche** (dal passo A):
+  - se «op.10» nella 060 e nella 070 è un errore vero: se sì, il Warning diventa un Error
+    (MG124);
+  - nel foglio, alla **090**, tra i «Testi da aprire» c'è una riga con `CLEANING`? (sì / no)
 
 ---
 

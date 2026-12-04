@@ -310,6 +310,18 @@ def referenced_locations(
     return _dedupe(found)
 
 
+def sheet_task_locations(
+    cycle: Cycle, operation: Operation, kb: KnowledgeBase
+) -> tuple[TaskLocation, ...]:
+    """MG127: il task scritto accanto alla scheda (SP.ORIG, di solito un task SPM: attacco
+    chimico, liquidi penetranti) per il confronto della descrizione. Se non si trova, niente."""
+    if operation.process_sheet is None or not operation.original_task:
+        return ()
+    manuals = _unique([source.manual for source in cycle.sources])
+    hit = locate_task(kb, manuals, operation.original_task)
+    return (hit,) if hit is not None else ()
+
+
 # Task d'ispezione con il codice completo: il terzo gruppo è 2xx (ispezione e controllo).
 _INSPECTION_FULL_TASK = re.compile(r"^(?!70-)\d{2}-\d{2}-\d{2}-2\d{2}-\d{3}$")
 

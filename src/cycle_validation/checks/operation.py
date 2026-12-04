@@ -96,6 +96,7 @@ from cycle_validation.resolve.civil import (
     referenced_locations,
     resolve_operation,
     section_locations,
+    sheet_task_locations,
     whole_document,
 )
 from cycle_validation.verdict.citations import verify_citation
@@ -235,7 +236,11 @@ def _locations(
     present_lines = {(item.document.key, item.line_start) for item in cited + extras}
     extras += tuple(
         item
-        for item in referenced_locations(ctx.cycle, operation, ctx.kb)
+        for item in _dedupe_lines(
+            referenced_locations(ctx.cycle, operation, ctx.kb)
+            # MG127: il task della scheda (SP.ORIG), con i limiti del processo speciale
+            + sheet_task_locations(ctx.cycle, operation, ctx.kb)
+        )
         if (item.document.key, item.line_start) not in present_lines
     )
     budget = None if max_lines is None else max_lines - sum(item.n_lines for item in extras)
@@ -270,6 +275,13 @@ def _missing_tasks(ctx: CheckContext, operation: Operation) -> list[str]:
     if not operation.task_codes or resolve_operation(ctx.cycle, operation, ctx.kb).found:
         return []
     return list(operation.task_codes)
+
+
+def _dedupe_lines(locations: tuple[TaskLocation, ...]) -> tuple[TaskLocation, ...]:
+    seen: dict[tuple[str, int], TaskLocation] = {}
+    for item in locations:
+        seen.setdefault((item.document.key, item.line_start), item)
+    return tuple(seen.values())
 
 
 def _source_has_text(ctx: CheckContext, operation: Operation) -> bool:
