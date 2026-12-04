@@ -75,6 +75,20 @@ def test_process_sheet_comes_from_the_scheda_row_even_on_the_continuation_page()
     assert sheet.code == "SSS-900"
     assert sheet.model_dump()["sp_orig"] == "11-22-33-444-555"
     assert by_number["010"].process_sheet is None
+    assert "class" not in sheet.model_dump()
+
+
+def test_the_letter_after_sp_orig_is_the_class_of_the_sheet() -> None:
+    """MG133: «SP.ORIG. 11-22-33-444-556 A» porta la classe A, come la mostra la v1."""
+    body = [
+        row("QQ/901", "010", "LAVORO A BANCO"),
+        row("SCHEDA : SSS-901", "", "SP.ORIG. 11-22-33-444-556 A    SP.FIAT 11-22-33-444-557"),
+        SEP,
+    ]
+    sheet = ops(one_page(body))["010"].process_sheet
+    assert sheet is not None
+    assert sheet.model_dump()["sp_orig"] == "11-22-33-444-556"
+    assert sheet.model_dump()["class"] == "A"
 
 
 def test_description_keeps_both_languages_and_drops_the_noise() -> None:

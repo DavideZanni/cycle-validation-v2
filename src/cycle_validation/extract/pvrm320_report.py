@@ -75,6 +75,8 @@ _SP_TAIL = re.compile(r"\s*\*?\s*\bSP\.(?:ORIG|FIAT)\b.*$")
 _SP_CODE = re.compile(
     r"\bSP\.(?P<kind>ORIG|FIAT)\.?\s+"
     r"(?P<code>[A-Z]{2,5}\d{3,7} \d{2}-\d{2}-\d{2}\S*|(?!SP\.)(?=\S*\d)\S+)"
+    # MG133: la lettera dopo il codice SP.ORIG. della riga SCHEDA è la classe, come la mostra la v1
+    r"(?:\s+(?P<grade>[A-Z])(?=\s|$))?"
 )
 _TOOLING_HEADER = re.compile(r"^\*?\s*ATTREZZATURA PREVISTA", re.IGNORECASE)
 _TOOLING_CODE = re.compile(r"^[A-Z]\d{7}\s+\S")
@@ -204,6 +206,7 @@ class _Op:
     text: list[str] = field(default_factory=list)
     sheet: str | None = None
     sp_orig: str | None = None
+    sp_orig_class: str | None = None
     sp_fiat: str | None = None
     repair: str | None = None
     # la riga SCHEDA c'è ma il codice è vuoto
@@ -213,7 +216,8 @@ class _Op:
         """Codici SP.ORIG. e SP.FIAT della riga, se ci sono (il primo trovato resta)."""
         for match in _SP_CODE.finditer(line):
             if match["kind"] == "ORIG":
-                self.sp_orig = self.sp_orig or match["code"]
+                if self.sp_orig is None:
+                    self.sp_orig, self.sp_orig_class = match["code"], match["grade"]
             else:
                 self.sp_fiat = self.sp_fiat or match["code"]
 
@@ -223,7 +227,8 @@ class _Op:
         self.text.extend(other.text)
         self.sheet = self.sheet or other.sheet
         self.sheet_row_empty = self.sheet_row_empty or other.sheet_row_empty
-        self.sp_orig = self.sp_orig or other.sp_orig
+        if self.sp_orig is None:
+            self.sp_orig, self.sp_orig_class = other.sp_orig, other.sp_orig_class
         self.sp_fiat = self.sp_fiat or other.sp_fiat
 
 
@@ -581,8 +586,9 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         tag = op.tag if op.tag and op.tag.upper() != "NOTE" else None
         process_sheet: ProcessSheet | None = None
         if op.sheet:
+            fields = {"sp_orig": op.sp_orig, "class": op.sp_orig_class}
             process_sheet = ProcessSheet.model_validate(
-                {"code": op.sheet, **({"sp_orig": op.sp_orig} if op.sp_orig else {})}
+                {"code": op.sheet, **{key: value for key, value in fields.items() if value}}
             )
         tasks = [" ".join(t.upper().replace(",", " ").split()) for t in _TASK.findall(description)]
         if ej200:

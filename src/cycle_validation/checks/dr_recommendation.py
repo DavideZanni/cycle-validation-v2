@@ -89,26 +89,40 @@ def _decide(kb: KnowledgeBase, selectors: DrSelectors | None) -> _Decision:
         return _Decision(
             Reason.DR_NESSUNA_CORRISPONDENZA,
             f"Il serial number {serial} ha {len(found)} recommendation, nessuna per le repair "
-            f"condition {conditions}.",
+            f"condition {conditions}.{_repair_hint(found)}",
         )
-    return _with_matches(serial, matched)
+    return _with_matches(serial, matched, found)
 
 
-def _not_applicable(item: DrRecommendation) -> str:
+def _repair_hint(found: list[DrRecommendation]) -> str:
+    """MG134: le condition dello stesso serial number che prevedono la riparazione, per
+    capire subito se la condition indicata è quella giusta."""
+    values = sorted(
+        {str(value) for item in found if _is_repair(item) for value in item.conditions},
+        key=lambda value: (len(value), value),
+    )
+    if not values:
+        return " Nessuna condition di questo serial number prevede la riparazione."
+    return f" La riparazione è prevista con la condition {', '.join(values)}."
+
+
+def _not_applicable(item: DrRecommendation, found: list[DrRecommendation]) -> str:
     what = "va scartato" if is_reject(item) else "si accetta così com'è"
     return (
         f"La recommendation {_label(item)} prevede '{item.procedure}': il pezzo {what}, "
-        "quindi un ciclo di riparazione non dovrebbe esistere."
+        f"quindi un ciclo di riparazione non dovrebbe esistere.{_repair_hint(found)}"
     )
 
 
-def _with_matches(serial: str, matched: list[DrRecommendation]) -> _Decision:
+def _with_matches(
+    serial: str, matched: list[DrRecommendation], found: list[DrRecommendation]
+) -> _Decision:
     rejected = next((item for item in matched if is_reject(item)), None)
     if rejected is not None:
-        return _Decision(Reason.DR_NON_APPLICABILE, _not_applicable(rejected), matched)
+        return _Decision(Reason.DR_NON_APPLICABILE, _not_applicable(rejected, found), matched)
     repairs = [item for item in matched if _is_repair(item)]
     if not repairs:
-        return _Decision(Reason.DR_NON_APPLICABILE, _not_applicable(matched[0]), matched)
+        return _Decision(Reason.DR_NON_APPLICABILE, _not_applicable(matched[0], found), matched)
     names = ", ".join(_label(item) for item in repairs)
     text = f"Recommendation di riparazione per il serial number {serial}: {names}."
     accepted = [item for item in matched if is_accept_as_is(item)]
@@ -132,7 +146,7 @@ def _without_condition(serial: str, found: list[DrRecommendation]) -> _Decision:
             repairs,
         )
     if not repairs:
-        return _Decision(Reason.DR_NON_APPLICABILE, _not_applicable(found[0]), found)
+        return _Decision(Reason.DR_NON_APPLICABILE, _not_applicable(found[0], found), found)
     return _Decision(
         Reason.DR_NON_VERIFICATA,
         f"Condition non indicata e il serial number {serial} ha recommendation diverse: "

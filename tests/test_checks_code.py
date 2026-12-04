@@ -24,6 +24,7 @@ from cycle_validation.kb.port import (
     ProcessSheetEntry,
     TaskLocation,
 )
+from cycle_validation.report.messages import message
 from cycle_validation.resolve.dr import (
     DrSelectors,
     SelectorError,
@@ -577,6 +578,18 @@ def test_dr_accept_as_is_stops_the_cycle_like_reject() -> None:
     assert "così com'è" in result.rationale
     assert is_blocking_failure(result)
     assert dr_tasks(memory_knowledge(), DrSelectors("SN-DEMO-001", (2,))) == []
+    # MG134: dice con quale condition lo stesso serial number va riparato
+    assert "La riparazione è prevista con la condition 1." in result.rationale
+    assert message(result).endswith("La riparazione è prevista con la condition 1.")
+
+
+def test_dr_without_a_matching_condition_lists_the_repair_conditions() -> None:
+    result = _dr("SN-DEMO-001", 7)
+    assert result.reason is Reason.DR_NESSUNA_CORRISPONDENZA
+    assert message(result).endswith("La riparazione è prevista con la condition 1.")
+    rejected = _dr("SN-DEMO-002", 1)
+    assert rejected.reason is Reason.DR_NON_APPLICABILE
+    assert "Nessuna condition di questo serial number prevede la riparazione." in message(rejected)
 
 
 def test_dr_accept_as_is_written_differently_is_recognised() -> None:

@@ -92,7 +92,7 @@ def _scheda(operation_sheet: Any, ej200: bool) -> dict[str, Any] | None:
     """La scheda con i campi che il frontend mostra, riempiti come nella v1 (risposta di
     Copilot C13): `tabNumber` è il codice; `task` è il codice dopo «SP.ORIG.» della riga
     SCHEDA nei cicli civili, vuoto negli EJ200 (lì è un task code dell'operazione); `class`
-    la v2 non la legge."""
+    è la lettera dopo quel codice (MG133), vuota se non c'è."""
     if operation_sheet is None:
         return None
     sheet: dict[str, Any] = operation_sheet.model_dump(exclude_none=True)

@@ -506,6 +506,10 @@ Solo DR, **bloccante**, regole della v1.
 Le parole si riconoscono senza maiuscole, trattini e punto finale; le condition come `1`,
 `"1,2"`, `"[1,2]"` o lista.
 
+Quando il ciclo si ferma per `DR_NESSUNA_CORRISPONDENZA` o `DR_NON_APPLICABILE`, il messaggio
+dice anche con quali condition lo stesso serial number va riparato («La riparazione è prevista
+con la condition 1, 3.»), oppure che nessuna lo prevede.
+
 ---
 
 ## 7. Esiti e motivi
@@ -841,7 +845,7 @@ In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repai
   riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima;
   due avvisi sulla stessa riga: prima il più grave, poi l'altro, con ` | `.
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
-  `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class` vuoto) e i feedback
+  `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class` = la lettera dopo lo SP.ORIG., come «A», o vuoto) e i feedback
   `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`.
 - `operationDescription`: la descrizione con ` / ` tra italiano e inglese, fino a circa 150
   caratteri (`short_description`, `DESCRIPTION_MAX`): si ferma a una fine di frase o al cambio

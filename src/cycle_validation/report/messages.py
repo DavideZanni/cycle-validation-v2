@@ -89,6 +89,13 @@ OUT_OF_SCOPE_HEADLINE = (
 )
 
 
+# MG134: le condition che prevedono la riparazione, alla fine del testo DR: restano nella cella
+_REPAIR_HINT = re.compile(
+    r"\s(?P<hint>(?:La riparazione è prevista con la condition |"
+    r"Nessuna condition di questo serial number prevede ).*)$"
+)
+_DR_STOPPED = (Reason.DR_NON_APPLICABILE, Reason.DR_NESSUNA_CORRISPONDENZA)
+
 _MODEL_SAID = re.compile(r"\s*\(Il modello aveva detto:.*$", re.DOTALL)
 _MOTIVATION = re.compile(r"^L'agente ha giudicato .*?Motivazione:\s*", re.DOTALL)
 _UNSTABLE = re.compile(r"^Giudizio non stabile:\s*(?P<what>[^.]*)\..*$", re.DOTALL)
@@ -176,6 +183,9 @@ def detail(result: CheckResult) -> str:
         # MG91: il suggerimento «Forse intendevi …?» è il punto: resta anche con una frase sola
         before, hint = text.split(f" {SIMILAR_LEAD} ", 1)
         return f"{fit(before)} {SIMILAR_LEAD} {hint}"
+    repair = _REPAIR_HINT.search(text) if result.reason in _DR_STOPPED else None
+    if repair is not None:
+        return f"{fit(text[: repair.start()])} {repair['hint']}"
     return fit(text)
 
 
