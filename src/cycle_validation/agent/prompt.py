@@ -315,8 +315,10 @@ BOUNDARY_NOTE = (
 OUT_OF_SCOPE_NOTE = (
     "Se il testo di riferimento **non tratta affatto il tipo di operazione** descritto (per "
     "esempio la descrizione è una presa in carico, una movimentazione, un versamento, una "
-    "preservazione o la compilazione di documenti, e il testo parla di una lavorazione o di "
-    "un'ispezione), rispondi `fuori_tema`: non c'è niente da confrontare. Nella spiegazione "
+    "preservazione, la compilazione di documenti o un collaudo finale con una lista di "
+    "controllo o un modulo, e il testo parla di una lavorazione o di un'ispezione), rispondi "
+    "`fuori_tema`: non c'è niente da confrontare. Il collaudo finale e la verifica dei "
+    "documenti non sono l'ispezione dei difetti con i suoi limiti. Nella spiegazione "
     "scrivi di che cosa parla il testo. Usa invece `non_verificabile` se il testo parla della "
     "stessa lavorazione o della stessa ispezione ma non basta per decidere un elemento. Mai "
     "`fuori_tema` se il testo dice qualcosa di incompatibile con la descrizione."

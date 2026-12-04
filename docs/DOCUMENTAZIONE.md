@@ -464,6 +464,10 @@ liquidi penetranti), se si trova (MG127, `sheet_task_locations`).
   «attenzione») e delle frasi che dicono cosa proteggere o mascherare («proteggere le aree che
   non devono essere verniciate»): lì `fuori_tema` vale (MG100). Sulle 14 stampe la regola
   scatta su 37 operazioni (prima 41: le 025 e 065 di c5ff3cd6 e della sua stampa giusta).
+- **Collaudo finale** (MG138): nella nota del fuori tema il modello legge che il collaudo
+  finale con lista di controllo o modulo e la verifica dei documenti non sono l'ispezione dei
+  difetti del manuale: `fuori_tema` (N/A), non «il manuale non basta». Con un limite o un
+  divieto nella descrizione resta il fuori tema prudente.
 - **Dettagli d'officina e valori** (MG101, MG102): una nota dice al modello che i dettagli
   dell'officina che il manuale non nomina (provini e P/N, moduli, zone da proteggere, collaudo)
   e i valori, limiti o divieti che il manuale non scrive non bastano per `non_verificabile`. Se
