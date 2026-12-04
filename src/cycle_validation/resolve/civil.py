@@ -286,6 +286,30 @@ def inspection_locations(cycle: Cycle, kb: KnowledgeBase) -> tuple[TaskLocation,
     return _dedupe(found)
 
 
+# MG122: rimando a una parte del manuale senza la parola TASK, nella descrizione:
+# «RIFERIMENTO ESM 72-00-00, CLEANING 001», «REFER TO 72-00-00, CLEANING 001».
+_SECTION_REFERENCE = re.compile(
+    r"(?<![\dA-Za-z-])(?P<section>\d{2}-\d{2}-\d{2}),?\s+"
+    r"(?P<kind>CLEANING|INSPECTION|REPAIR|CHECK)\s+(?P<number>\d{3})(?![\dA-Za-z])",
+    re.IGNORECASE,
+)
+
+
+def referenced_locations(
+    cycle: Cycle, operation: Operation, kb: KnowledgeBase
+) -> tuple[TaskLocation, ...]:
+    """Le parti del manuale che la descrizione nomina con sezione, tipo e numero (MG122), cercate
+    nei manuali delle fonti: il modello riceve, per esempio, la pulizia a cui la stampa rimanda.
+    Quelle che non si trovano non contano (nessun avviso in più)."""
+    manuals = _unique([source.manual for source in cycle.sources])
+    found: list[TaskLocation] = []
+    for match in _SECTION_REFERENCE.finditer(operation.operation_description):
+        task = f"{match['section']} {match['kind'].upper()} {match['number']}"
+        if (hit := locate_task(kb, manuals, task)) is not None:
+            found.append(hit)
+    return _dedupe(found)
+
+
 # Task d'ispezione con il codice completo: il terzo gruppo è 2xx (ispezione e controllo).
 _INSPECTION_FULL_TASK = re.compile(r"^(?!70-)\d{2}-\d{2}-\d{2}-2\d{2}-\d{3}$")
 

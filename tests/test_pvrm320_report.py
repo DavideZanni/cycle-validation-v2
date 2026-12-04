@@ -605,3 +605,13 @@ def test_the_origin_number_of_a_combined_cycle_is_not_another_operation_row() ->
     outcome = check_extraction_integrity(parse_pvrm320_report(pdf), pdf)
     assert not outcome.unconfirmed
     assert [result.reason.value for result in outcome.results] == ["VERIFICATO"]
+
+
+def test_a_task_with_a_cleaning_section_is_read_whole() -> None:
+    """MG122: «TASK 72-00-00, CLEANING 001» è un task intero, non la sola sezione."""
+    from cycle_validation.extract.pvrm320_report import _TASK
+
+    text = "PULIRE COME DA TASK 72-00-00, CLEANING 001. CLEAN PER TASK 72-00-00 CLEANING 001"
+    assert {" ".join(t.replace(",", " ").split()) for t in _TASK.findall(text)} == {
+        "72-00-00 CLEANING 001"
+    }

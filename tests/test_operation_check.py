@@ -934,3 +934,24 @@ def test_a_reference_is_added_to_an_error_without_hiding_it() -> None:
     merged = _with_references(context, [wrong])
     assert merged[0].reason is Reason.INCOERENZA_LINGUE
     assert merged[0].rationale.startswith("Lingue. Inoltre: La descrizione rimanda a «op.50»")
+
+
+def test_a_reference_to_a_cleaning_section_gives_its_text(tmp_path: Path) -> None:
+    """MG122: «RIFERIMENTO ESM 72-00-01, CLEANING 001» senza la parola TASK (090 e 130 del
+    ciclo «errori da kaizen»): il modello riceve la pulizia del manuale."""
+    context = _inspection_ctx(tmp_path, "SE NECESSARIO PULIRE LA PALA. RIFERIMENTO ESM")
+    engine = context.kb.find_manuals("MOTORE-DEMO")[0].path
+    engine.write_text(
+        engine.read_text("utf-8") + "CIR 72-00-01, CLEANING 001\nPulire con solvente C.\n",
+        "utf-8",
+    )
+    operation = op(
+        "SE NECESSARIO PULIRE LA PALA. RIFERIMENTO ESM 72-00-01, CLEANING 001 / IF NECESSARY, "
+        "CLEAN THE BLADE. REFER TO 72-00-01,\nCLEANING 001",
+        codes=["70-21-00-110-030"],
+    )
+    context.cycle.operations[0] = operation
+    jobs, _ = plan_operation_checks(context, SETTINGS, "s")
+    tasks = [item.task for item in jobs[0].locations]
+    assert tasks == ["70-21-00-110-030", "72-00-01 CLEANING 001"]
+    assert "Pulire con solvente C." in jobs[0].request.prompt

@@ -97,7 +97,7 @@ _PAGE_REPAIR = re.compile(
 # (72-00-00 REPAIR 001). Il codice completo va letto tutto: tagliato alle prime tre coppie
 # non corrisponde a nessun task del manuale. Vale anche SUBTASK, che sta dentro un task.
 _TASK = re.compile(
-    r"\b(?:SUB-?)?TASK\s+(\d{2}-\d{2}-\d{2}(?:-\d{3}-\d{3}|,?\s+(?:REPAIR|INSPECTION|CHECK)\s+\d+)?)"
+    r"\b(?:SUB-?)?TASK\s+(\d{2}-\d{2}-\d{2}(?:-\d{3}-\d{3}|,?\s+(?:REPAIR|INSPECTION|CHECK|CLEANING)\s+\d+)?)"
     r"(?![\dA-Za-z-])",
     re.IGNORECASE,
 )
@@ -122,7 +122,7 @@ _FOOTER = re.compile(r"^\s*RIP\s*:\s*(?P<repair>\S+)\s+OEM\s*:\s*(?P<oem>\S+)", 
 # sola sezione «CIR 72-00-00». Si prende il primo codice con la forma di una sezione ATA.
 _TASK_NOTE = re.compile(
     r"(?<![\dA-Za-z-])(?P<section>\d{2}-\d{2}-\d{2})"
-    r"(?:(?P<full>-\d{3}-\d{3})|\s*,?\s*(?P<kind>REPAIR|INSPECTION|CHECK)\s+(?P<number>\d{3}))?"
+    r"(?:(?P<full>-\d{3}-\d{3})|\s*,?\s*(?P<kind>REPAIR|INSPECTION|CHECK|CLEANING)\s+(?P<number>\d{3}))?"
     r"(?![\dA-Za-z-])",
     re.IGNORECASE,
 )
@@ -135,7 +135,7 @@ _NOTE_PAIR = re.compile(
 # MG120: anche al contrario, «TASK <codice> DEL MANUALE <manuale>» («... MANUAL <manuale>»),
 # come nella riga NOTE dei cicli combinati.
 _NOTE_PAIR_AFTER = re.compile(
-    r"\b(?:SUB)?TASK\s+(?P<rest>[\d-]{8,20}(?:,?\s+(?:REPAIR|INSPECTION|CHECK)\s+\d{3})?)"
+    r"\b(?:SUB)?TASK\s+(?P<rest>[\d-]{8,20}(?:,?\s+(?:REPAIR|INSPECTION|CHECK|CLEANING)\s+\d{3})?)"
     r"[\s,.]+(?:(?:DEL|OF)\s+(?:THE\s+)?)?MANUALE?\s+(?P<manual>[A-Z]{2,5} ?\d{3,7})\b"
 )
 # Richiesta di riparazione nella nota in testata dei DR («S26/00001»): non è un tipo di lavoro.

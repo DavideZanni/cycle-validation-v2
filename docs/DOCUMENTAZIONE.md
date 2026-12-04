@@ -186,8 +186,9 @@ In più:
   `SCHEDA` senza i due punti (il codice deve avere una cifra); nella riga NOTE anche «TASK
   <codice> DEL MANUALE <manuale>» (o «… MANUAL …»), che dà la fonte di quella riparazione; il
   controllo di lettura non scambia `010/A4` per la riga dell'operazione 010;
-- legge per intero i task d'ispezione citati nel testo, anche con la virgola («TASK 72-00-00,
-  INSPECTION 001» → `72-00-00 INSPECTION 001`);
+- legge per intero i task con la sezione e il tipo citati nel testo (`REPAIR`, `INSPECTION`,
+  `CHECK`, `CLEANING`), anche con la virgola («TASK 72-00-00, INSPECTION 001» →
+  `72-00-00 INSPECTION 001`);
 - rimette in ordine le righe delle stampe modificate a mano (in fondo al PDF, a volte senza
   TARGA e NUM. OPER) e le attacca all'operazione giusta;
 - unisce un'operazione su più pagine (banner `CONTINUAZIONE` / `C O N T I N U A`), tenendo la
@@ -421,6 +422,10 @@ In più, sempre: per i DR la **procedura D.R.** con una nota («la deroga vale p
 manuale»); nelle **ispezioni** la sezione `INSPECTION` del manuale del motore e i task
 d'ispezione (gruppo 2xx) citati nel ciclo, con una nota («per i criteri vale il motore, non le
 definizioni generali dell'SPM»).
+E le parti del manuale che la descrizione nomina senza la parola TASK, con sezione, tipo e
+numero («RIFERIMENTO ESM 72-00-00, CLEANING 001», «REFER TO 72-00-00, CLEANING 001»), cercate
+nei manuali delle fonti (MG122, `referenced_locations`); quelle che non si trovano non danno
+avvisi.
 **EJ200:** i documenti citati interi, in ordine RDR, EF, RN.
 
 **Dal giudizio all'esito** (`decide_operation`):

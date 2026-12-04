@@ -93,6 +93,7 @@ from cycle_validation.resolve.civil import (
     is_inspection_task,
     linked_sources,
     locate_task,
+    referenced_locations,
     resolve_operation,
     section_locations,
     whole_document,
@@ -229,6 +230,14 @@ def _locations(
             for item in inspection_locations(ctx.cycle, ctx.kb)
             if (item.document.key, item.line_start) not in present_lines
         )
+    # MG122: la parte del manuale a cui la descrizione rimanda («RIFERIMENTO ESM <sezione>,
+    # CLEANING 001»), se c'è e non è già tra i testi
+    present_lines = {(item.document.key, item.line_start) for item in cited + extras}
+    extras += tuple(
+        item
+        for item in referenced_locations(ctx.cycle, operation, ctx.kb)
+        if (item.document.key, item.line_start) not in present_lines
+    )
     budget = None if max_lines is None else max_lines - sum(item.n_lines for item in extras)
     return fit_spm_families(cited, budget) + extras
 
