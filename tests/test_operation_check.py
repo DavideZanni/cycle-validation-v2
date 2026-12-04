@@ -166,7 +166,8 @@ def test_check_operations_end_to_end_with_scripted_session() -> None:
     session = ScriptedSession(
         lambda r, a: answer("coerente" if "-000-" in r.session_id else "contraddetto", [QUOTE_OK])
     )
-    results, errors = asyncio.run(check_operations(ctx(operations), session, SETTINGS, "s"))
+    off = SETTINGS.model_copy(update={"compare_without_task": False})
+    results, errors = asyncio.run(check_operations(ctx(operations), session, off, "s"))
     assert errors == []
     assert [r.target.index for r in results] == [0, 1, 2, 3]
     # l'operazione 3 cita un task che il manuale non ha: WARNING subito, senza modello (B6)
@@ -276,14 +277,33 @@ def test_a_stuck_session_gives_a_technical_warning_not_a_wait() -> None:
 
 
 def test_a_missing_task_can_skip_the_model_with_a_direct_warning() -> None:
-    # MIGLIORIE B6: niente sessione, WARNING che dice quale task manca
-    jobs, immediate = plan_operation_checks(
-        ctx([op(codes=["72-00-01-999-009"]), op()]), SETTINGS, "s"
-    )
+    # MIGLIORIE B6, con `compare_without_task` spento: niente sessione, WARNING con il task
+    off = SETTINGS.model_copy(update={"compare_without_task": False})
+    jobs, immediate = plan_operation_checks(ctx([op(codes=["72-00-01-999-009"]), op()]), off, "s")
     assert [job.index for job in jobs] == [1]
     assert [r.reason for r in immediate] == [Reason.FONTE_ASSENTE]
     assert immediate[0].verdict is Verdict.WARNING
     assert "72-00-01-999-009" in immediate[0].rationale
+
+
+def test_a_missing_task_is_compared_with_the_source_text() -> None:
+    """MG125: il task citato manca, la fonte del ciclo c'è: si confronta con il suo testo e il
+    modello sa che il task manca (l'avviso resta nella colonna Task code)."""
+    jobs, immediate = plan_operation_checks(ctx([op(codes=["72-00-01-999-009"])]), SETTINGS, "s")
+    assert immediate == []
+    assert [item.task for item in jobs[0].locations] == ["72-00-01-110-001"]
+    assert "I task citati (72-00-01-999-009) non sono nel manuale" in jobs[0].request.prompt
+
+
+def test_a_missing_task_without_a_source_text_is_not_compared() -> None:
+    """MG125: se nemmeno la fonte del ciclo è nel manuale, niente modello, come prima."""
+    context = ctx([op(codes=["72-00-01-999-009"])])
+    context.cycle.sources[0] = context.cycle.sources[0].model_copy(
+        update={"task": "72-99-99-999-999"}
+    )
+    jobs, immediate = plan_operation_checks(context, SETTINGS, "s")
+    assert jobs == []
+    assert [r.reason for r in immediate] == [Reason.FONTE_ASSENTE]
 
 
 def _kb_with_sheet(treatment: str) -> Any:
@@ -872,3 +892,45 @@ def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     plain = {**output, "unchecked": ""}
     result, _ = decide_operation(job_for(op()), _outcome(plain), SETTINGS)
     assert feedback_text(result) == "No errors found."
+
+
+def test_a_reference_to_a_note_row_or_a_missing_operation_is_to_be_checked() -> None:
+    """MG124: «identificati in op.10» con la 010 riga NOTE (ciclo «errori da kaizen», 060 e
+    070); il rimando a un'operazione che c'è e lavora resta com'è."""
+    note = Operation(operation_number="010", operation_description="NOTA", note_row=True)
+    work = op("Identificare i difetti")
+    work = work.model_copy(update={"operation_number": "020"})
+    to_note = op("Raccordare i difetti identificati in op.10 / blend defects of OP.10")
+    to_note = to_note.model_copy(update={"operation_number": "060"})
+    to_missing = op("Controllare come nell'operazione 90").model_copy(
+        update={"operation_number": "070"}
+    )
+    to_work = op("Raccordare i difetti identificati in op. 20").model_copy(
+        update={"operation_number": "080"}
+    )
+    session = ScriptedSession(lambda r, a: answer("coerente", [QUOTE_OK]))
+    context = ctx([note, work, to_note, to_missing, to_work])
+    results, _ = asyncio.run(check_operations(context, session, SETTINGS, "s"))
+    by_number = {context.cycle.operations[r.target.index or 0].operation_number: r for r in results}
+    assert by_number["060"].reason is Reason.RIMANDO_DA_GUARDARE
+    assert by_number["060"].verdict is Verdict.WARNING
+    assert "la 010 è una riga NOTE" in by_number["060"].rationale
+    assert by_number["060"].rationale.lower().count("op.10") == 1
+    assert "non ha l'operazione 090" in by_number["070"].rationale
+    assert by_number["080"].reason is Reason.VERIFICATO
+    assert by_number["020"].reason is Reason.VERIFICATO
+
+
+def test_a_reference_is_added_to_an_error_without_hiding_it() -> None:
+    """MG124: un ERRATO resta ERRATO, il rimando si aggiunge in coda."""
+    from cycle_validation.checks.base import make_result
+    from cycle_validation.checks.operation import CHECK, _with_references
+    from cycle_validation.domain.check import Target
+
+    first = op("Pulire").model_copy(update={"operation_number": "020"})
+    second = op("Raccordare come in op.50").model_copy(update={"operation_number": "030"})
+    context = ctx([first, second])
+    wrong = make_result(CHECK, Target.operation(1, second), Reason.INCOERENZA_LINGUE, "Lingue.")
+    merged = _with_references(context, [wrong])
+    assert merged[0].reason is Reason.INCOERENZA_LINGUE
+    assert merged[0].rationale.startswith("Lingue. Inoltre: La descrizione rimanda a «op.50»")

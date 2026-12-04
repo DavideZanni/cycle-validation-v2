@@ -621,7 +621,8 @@ def test_leggi_testi_prints_the_lines_given_to_the_model(
         "  op 0010 · documento 5 righe · in linea: sì (5 su 150)",
         "  op 0020 · documento 4 righe · in linea: sì (4 su 150)",
         "  op 0030 · documento 4 righe · in linea: sì (4 su 150)",
-        "  op 0040 · senza modello: FONTE_ASSENTE",
+        # MG125: il task della 0040 manca, si confronta con i testi delle fonti
+        "  op 0040 · documento 5 righe · documento 4 righe · in linea: sì (9 su 150)",
     ]
 
 
@@ -646,6 +647,6 @@ def test_leggi_analisi_writes_the_sheet_for_the_manual_check(
     sheet = out.read_text(encoding="utf-8")
     assert "## Operazione 0010" in sheet and "## Operazione 0040" in sheet
     assert "#L" in sheet and "righe " in sheet
-    assert "- La v2: senza modello (FONTE_ASSENTE)" in sheet
+    assert "- Task NON trovati nei manuali:" in sheet
     alone = runner.invoke(cli.app, ["leggi", str(printed), "--analisi", str(out)])
     assert alone.exit_code != 0

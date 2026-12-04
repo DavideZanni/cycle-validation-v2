@@ -29,11 +29,11 @@ def test_mos_end_to_end(pdf: Path, tmp_path: Path) -> None:
         Reason.VERIFICATO,  # 0010 coerente
         Reason.CONTRADDIZIONE,  # 0020 46,00 mm contro 45,00 mm
         Reason.VERIFICATO,  # 0030
-        # 0040 il task citato non è nel manuale: WARNING del task code, niente modello; qui
-        # GIA_SEGNALATO (MG83, 28-11: la stessa fonte assente si dice una volta)
-        Reason.GIA_SEGNALATO,
+        # 0040 il task citato non è nel manuale (WARNING nel task code): la descrizione si
+        # confronta con il testo della fonte del ciclo (MG125)
+        Reason.VERIFICATO,
     ]
-    assert all(r.evidence for r in ops[:3])
+    assert all(r.evidence for r in ops)
 
     machines = by(report, CheckName.MACHINE_TAG)
     assert [r.reason for r in machines] == [
@@ -62,10 +62,10 @@ def test_mos_end_to_end(pdf: Path, tmp_path: Path) -> None:
     assert report.status.value == "completo"
     assert report.meta.knowledge_version == "sintetico-2026-11"
     assert report.meta.profile == "mos"
-    assert len(session.planned) == 3  # la 0040 non chiama il modello
+    assert len(session.planned) == 4  # anche la 0040, con il testo della fonte (MG125)
     # una delle due contraddizioni è della descrizione: si conferma con due sessioni in più
-    assert report.session_modes == {"inline": 3, "search": 0, "conferma": 2}
-    assert report.usage.sessions == 5
+    assert report.session_modes == {"inline": 4, "search": 0, "conferma": 2}
+    assert report.usage.sessions == 6
     assert set(report.timings_ms) >= {"ingest", "extract", "checks", "total"}
 
     payload = json.loads((run_dir / "payload.json").read_text(encoding="utf-8"))
@@ -110,10 +110,9 @@ def test_technical_failure_does_not_become_a_content_error(pdf: Path) -> None:
     deps, _ = make_deps(script=lambda r, a: RuntimeError("boom"))
     report = run_validation(RunRequest(pdf_path=pdf), deps)
     ops = by(report, CheckName.OPERATION_DESCRIPTION)
-    # la 0040 cita un task che non c'è: WARNING senza modello, quindi niente errore tecnico
-    # MG83 (28-11): la fonte assente è già nell'avviso del task code della stessa operazione
-    assert [r.reason for r in ops] == [Reason.ERRORE_TECNICO] * 3 + [Reason.GIA_SEGNALATO]
-    assert len(report.pipeline_errors) == 3
+    # anche la 0040 (task che non c'è) va al modello con il testo della fonte (MG125)
+    assert [r.reason for r in ops] == [Reason.ERRORE_TECNICO] * 4
+    assert len(report.pipeline_errors) == 4
     assert report.status.value == "parziale"
     assert report.counts.errato == 2  # la macchina non attiva e la scheda LEAP
 

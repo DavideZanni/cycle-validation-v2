@@ -64,6 +64,9 @@ class Reason(StrEnum):
     # operazione di processo speciale senza scheda: scheda mancante, un avviso e mai un errore
     # (P6, 27-11; regola confermata dall'utente il 27-11 sera)
     SCHEDA_FORSE_MANCANTE = "SCHEDA_FORSE_MANCANTE"
+    # la descrizione rimanda a una riga NOTE o a un'operazione che il ciclo non ha (MG124):
+    # un avviso da guardare finché non si sa se è sempre un errore
+    RIMANDO_DA_GUARDARE = "RIMANDO_DA_GUARDARE"
     BUDGET_ESAURITO = "BUDGET_ESAURITO"
     ERRORE_TECNICO = "ERRORE_TECNICO"
     BLOCCATO_A_MONTE = "BLOCCATO_A_MONTE"

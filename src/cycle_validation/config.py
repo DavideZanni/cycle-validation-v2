@@ -136,6 +136,10 @@ class AgentSettings(_Strict):
             "limite_contro_citazione",
         ]
     )
+    # MG125: un'operazione che cita un task che il manuale non ha va lo stesso al modello, con
+    # il testo delle fonti del ciclo (l'avviso sul task resta nella colonna Task code). False =
+    # come prima: WARNING `FONTE_ASSENTE` subito, senza modello.
+    compare_without_task: bool = True
     # MG93: toglie l'inglese dalle descrizioni dei cicli civili, come se fossero EJ200. Solo una
     # misura (variante `solo_italiano`), mai nel servizio.
     italian_only: bool = False

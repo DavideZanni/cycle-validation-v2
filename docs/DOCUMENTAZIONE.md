@@ -392,9 +392,21 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
    ciclo (della recommendation o il primo citato): se no ERRATO `DR_DIVERSO`;
 4. si cercano i **testi di riferimento** (sotto); sorgente che non risponde: WARNING
    `ERRORE_TECNICO`;
-5. task citati che il manuale non ha: WARNING `FONTE_ASSENTE` subito, senza modello;
+5. task citati che il manuale non ha: se una fonte collegata all'operazione ha il suo task (o la
+   sua sezione) nel manuale, la sessione del modello si fa lo stesso, con il testo delle fonti e
+   la frase «i task citati non sono nel manuale» (MG125, `compare_without_task`, acceso);
+   l'avviso sul task resta nella colonna Task code. Se no (o con `compare_without_task: false`):
+   WARNING `FONTE_ASSENTE` subito, senza modello;
 6. nessun testo: WARNING `FONTE_ASSENTE`;
 7. altrimenti una **sessione del modello** (sezione 9).
+
+**Rimandi a un'altra operazione** (MG124, `checks/references.py`, senza modello): ogni «op.10»,
+«OP. 10», «operazione 70», «operation 20» della descrizione deve essere un'operazione del ciclo
+che non sia una riga NOTE (si confrontano i numeri: «op.10» = 010). Se no, WARNING «da
+guardare» `RIMANDO_DA_GUARDARE` al posto di un OK o di un avviso «non controllabile» (che resta
+scritto dopo); a un ERRATO o a un altro avviso «da guardare» si aggiunge in coda («Inoltre: …»).
+Il rimando alla stessa operazione non conta. Non nei cicli EJ200 (riferimento a documenti
+interi).
 
 **Testi di riferimento** (`resolve/civil.py`, `context_locations`), il primo che c'è:
 
@@ -497,6 +509,7 @@ Le parole si riconoscono senza maiuscole, trattini e punto finale; le condition 
 | | `GIUDIZIO_INSTABILE` | una conferma smentisce l'ERRATO |
 | | `DR_NON_VERIFICATA` | mancano serial o condition per scegliere |
 | | `SCHEDA_FORSE_MANCANTE` | processo speciale senza scheda |
+| | `RIMANDO_DA_GUARDARE` | la descrizione rimanda a una riga NOTE o a un'operazione che il ciclo non ha (MG124) |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO` | passi finiti, guasto |
 | | `BLOCCATO_A_MONTE` | il controllo DR ha fermato il ciclo |
@@ -721,6 +734,7 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 | `agent.inline_max_lines`, `citation_window` | 150, 3 | testo in linea, tolleranza delle citazioni |
 | `agent.confirm_contradiction` | 2 | conferme per ogni ERRATO del modello |
 | `agent.language_batch_size` | 8 | confronti tra le lingue di più operazioni in una sessione |
+| `agent.compare_without_task` | `true` | operazione con il task citato che non c'è: si confronta lo stesso con il testo delle fonti (MG125) |
 | `agent.italian_only` | `false` | solo la parte italiana delle descrizioni: la misura per EJ200 (MG93) |
 | `agent.direct_input_price`, `direct_output_price` | 0,10 e 0,50 | $ per milione di token |
 | `agent.final_rules` | `[fonte_assente_una_volta, parola_limite_contro_citazione, limite_contro_citazione]` | regole finali (5.7) |

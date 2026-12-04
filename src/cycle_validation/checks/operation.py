@@ -64,6 +64,7 @@ from cycle_validation.checks.languages import (
     without_precautions,
 )
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
+from cycle_validation.checks.references import wrong_references
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
@@ -75,6 +76,9 @@ from cycle_validation.domain.check import (
     Target,
     TargetKind,
     Usage,
+    Verdict,
+    WarningKind,
+    warning_kind,
 )
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.domain.report import PipelineError
@@ -82,11 +86,15 @@ from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.port import DocumentInfo, TaskLocation
 from cycle_validation.resolve.civil import (
     cited_documents,
+    cited_section,
     context_locations,
     fit_spm_families,
     inspection_locations,
     is_inspection_task,
+    linked_sources,
+    locate_task,
     resolve_operation,
+    section_locations,
     whole_document,
 )
 from cycle_validation.verdict.citations import verify_citation
@@ -255,6 +263,21 @@ def _missing_tasks(ctx: CheckContext, operation: Operation) -> list[str]:
     return list(operation.task_codes)
 
 
+def _source_has_text(ctx: CheckContext, operation: Operation) -> bool:
+    """MG125: una fonte collegata all'operazione ha un task (o una sezione) nel manuale. Solo
+    allora un'operazione con il task mancante si confronta: con il testo della fonte."""
+    for source in linked_sources(ctx.cycle, operation):
+        if source.task is None:
+            continue
+        section = cited_section(source.task)
+        if section is not None:
+            if section_locations(ctx.kb, source.manual, section):
+                return True
+        elif locate_task(ctx.kb, [source.manual], source.task) is not None:
+            return True
+    return False
+
+
 def plan_operation_checks(
     ctx: CheckContext, settings: AgentSettings, system_prompt: str
 ) -> tuple[list[OperationJob], list[CheckResult]]:
@@ -309,7 +332,8 @@ def plan_operation_checks(
                 make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
             )
             continue
-        if missing_tasks:
+        compare = settings.compare_without_task and _source_has_text(ctx, operation)
+        if missing_tasks and (not compare or not locations):
             immediate.append(
                 make_result(
                     CHECK,
@@ -332,10 +356,17 @@ def plan_operation_checks(
             )
             continue
         inline = sum(item.n_lines for item in locations) <= settings.inline_max_lines
+        facts = _facts(ctx, operation)
+        if missing_tasks:
+            # MG125: il task citato manca, si confronta con il testo delle fonti del ciclo
+            facts.append(
+                f"I task citati ({', '.join(missing_tasks)}) non sono nel manuale: il testo "
+                "qui sotto viene dalle fonti del ciclo. Il task code si controlla a parte."
+            )
         prompt = build_operation_prompt(
             ctx.cycle,
             operation,
-            _facts(ctx, operation),
+            facts,
             locations,
             inline=inline,
             settings=settings,
@@ -856,8 +887,46 @@ async def check_operations(
     results += [result for result, _ in decided]
     if language_jobs:
         results = _with_languages(results, different, language_usage)
+    results = _with_references(ctx, results)
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors
+
+
+def _with_references(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG124: un rimando a una riga NOTE o a un'operazione che il ciclo non ha. Si aggiunge a
+    un ERRATO o a un avviso da guardare; prende il posto di un OK o di un «non controllabile»,
+    che resta scritto dopo."""
+    if ctx.profile.reference_mode == "document":
+        return results
+    merged: list[CheckResult] = []
+    for result in results:
+        index = result.target.index
+        problems = (
+            wrong_references(ctx.cycle, ctx.cycle.operations[index]) if index is not None else []
+        )
+        if not problems:
+            merged.append(result)
+            continue
+        text = f"La descrizione {'; '.join(problems)}."
+        if (
+            result.verdict is Verdict.ERRATO
+            or warning_kind(result.reason) is WarningKind.DA_GUARDARE
+        ):
+            merged.append(
+                result.model_copy(update={"rationale": f"{result.rationale} Inoltre: {text}"})
+            )
+            continue
+        merged.append(
+            make_result(
+                CHECK,
+                result.target,
+                Reason.RIMANDO_DA_GUARDARE,
+                f"{text} Il resto del controllo: {result.rationale}",
+                evidence=result.evidence,
+                usage=result.usage,
+            )
+        )
+    return merged
 
 
 def _with_languages(
