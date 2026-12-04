@@ -8,7 +8,9 @@ Come il frontend legge i testi (risposta di Copilot sul codice del frontend, 22-
   «Validation Passed» se tutti e due sono vuoti;
 - non legge `drRecommendationFeedback` né `cycle_status`: l'esito DR va in una riga di
   `sources` (colonna *Type* «DR Case» quando la riga ha `DRCase`);
-- della scheda mostra `tabNumber`, `task`, `class` (come li riempie la v1: `_scheda`).
+- della scheda mostra `tabNumber`, `task`, `class` (come li riempie la v1: `_scheda`);
+- riquadro «Pipeline issues» (risposta di Copilot, 4-12-2026): di ogni elemento mostra il
+  testo, o di un oggetto solo `message`; al massimo 3 righe, poi «+N more — see raw JSON».
 """
 
 from typing import Any
@@ -24,7 +26,7 @@ from cycle_validation.domain.check import (
     shown_kind,
 )
 from cycle_validation.domain.cycle import Source
-from cycle_validation.domain.report import Report
+from cycle_validation.domain.report import PipelineError, Report
 from cycle_validation.report.messages import detail, fit, message, short_description
 from cycle_validation.text import normalize_code
 
@@ -37,6 +39,43 @@ _PLAIN_NA = (Reason.CAMPO_ASSENTE, Reason.BLOCCATO_A_MONTE)
 # Esiti DR che fermano il ciclo e il testo che li annuncia nel riquadro in alto (MG135)
 _DR_STOPS = (Reason.DR_NON_APPLICABILE, Reason.DR_NESSUNA_CORRISPONDENZA)
 DR_STOP_LEAD = "Validazione fermata dal DR: le operazioni non si controllano."
+
+# MG139: i guasti tecnici nel riquadro in alto come frasi, con il numero dell'operazione (il
+# frontend di un oggetto mostra solo `message`, e al massimo 3 righe). Il motivo viene dalla
+# prima parola di `message` (lo stato della sessione); `target` non ha testo del ciclo.
+_TECHNICAL_CAUSES = {
+    "error": "il modello non ha risposto",
+    "max_turns": "il modello ha finito i passi",
+    "invalid_output": "la risposta del modello non si legge",
+}
+TECHNICAL_HINT = "Rifare la validazione o guardare a mano."
+_BOX_LINES = 3
+
+
+def _technical_cause(error: PipelineError) -> str:
+    status = error.message.split(" ", 1)[0]
+    cause = _TECHNICAL_CAUSES.get(status, error.message)
+    if status == "error" and "tempo" in error.message:
+        cause += " in tempo"
+    return cause
+
+
+def technical_lines(errors: list[PipelineError]) -> list[str]:
+    """I guasti tecnici per il riquadro «Pipeline issues»: una frase per operazione, o una
+    sola frase con tutte le operazioni se sono più delle righe che il riquadro mostra."""
+    if len(errors) > _BOX_LINES:
+        where = ", ".join(error.target for error in errors if error.target)
+        return [
+            f"Controllo non finito su {len(errors)} operazioni (op. {where}): il modello non "
+            f"ha risposto. {TECHNICAL_HINT}"
+        ]
+    return [
+        f"{f'Operazione {error.target}' if error.target else 'Validazione'}: "
+        f"{_technical_cause(error)}. {TECHNICAL_HINT}"
+        for error in errors
+    ]
+
+
 # MG137: il DR che dice «Accept as is» o «Reject» è una scelta, non un errore del ciclo: nel
 # frontend è un testo senza prefisso (Info azzurro) e non conta negli errori. Nel report resta
 # ERRATO, come nella v1.
@@ -200,7 +239,7 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         "cycle_errors_count_perc": errors / applicable if applicable else 0.0,
         "profile": dict(report.timings_ms),
         "cycle_status": report.status.value,
-        "_pipeline_errors": [item.model_dump() for item in report.pipeline_errors],
+        "_pipeline_errors": technical_lines(report.pipeline_errors),
     }
     if dr is not None:
         payload["drRecommendationFeedback"] = feedback_text(dr)

@@ -858,6 +858,12 @@ testata direbbe «Validation Passed» anche se le operazioni non sono controllat
 `cycle_errors_count` e `cycle_errors_count_perc` non contano il DR `Reject` o `Accept as is`
 (6.6).
 
+`_pipeline_errors` ha solo testi, perché il riquadro di un oggetto mostra solo `message` e al
+massimo 3 righe (MG139). Un guasto tecnico di un'operazione diventa «Operazione 030: il modello
+non ha risposto in tempo. Rifare la validazione o guardare a mano.» (anche «ha finito i passi»,
+«la risposta del modello non si legge»); con più di 3 guasti una sola riga «Controllo non finito
+su N operazioni (op. …)». Nel report e nei log restano `stage`, `target`, `message`.
+
 - `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`; l'esito DR va nella
   riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima;
   due avvisi sulla stessa riga: prima il più grave, poi l'altro, con ` | `.

@@ -76,7 +76,10 @@ Le regole sono in `CLAUDE.md`. In più:
 - **Pulsante militare** per chi è in `cv_ej200` o `all` di `permissions.json`
   (`chatbot_ai_sdk` 0.4.0rc2 `[auth]`).
 - **Bollini:** `N/A` grigio, `error…` rosso, `warning…` giallo, `no error…` verde, il resto
-  «Info». «Completed with Errors» con un ERRATO, altrimenti «Validation Passed».
+  «Info». «Completed with Errors» con un ERRATO o con il riquadro «Pipeline issues»,
+  altrimenti «Validation Passed».
+- **Riquadro «Pipeline issues»** (Copilot, 4-12): un testo com'è; di un oggetto solo `message`;
+  al massimo 3 righe, poi «+N more — see raw JSON». La v2 manda solo testi (MG139).
 - **Chat:** il frontend legge `sessions` (elenco) e `session` (una chat), tiene `useCase` `cv` e
   `cv_ej200` e toglie quelle di più di 30 giorni (MG111, MG119).
 - **Tempi massimi:** frontend 660 s, Gunicorn 600 s; la v2 si ferma a 480 s.

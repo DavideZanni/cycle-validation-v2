@@ -47,11 +47,6 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Passo A · Ultime prove dal frontend:** la **sezione 4**.
 
-**Domanda a Copilot (Ask), sul codice del frontend:** «Come mostra il riquadro "Pipeline
-issues" gli elementi di `_pipeline_errors`? Accetta solo testi, o anche oggetti con `stage`,
-`target`, `message`? Cosa succede con un oggetto?» *Mandami:* la foto della risposta (la v2
-manda testi per il DR fermo e oggetti per gli errori tecnici).
-
 **Passo B · Preparare la QA** (prima Claude chiarisce la tabella delle macchine, MG108):
 
 ```powershell

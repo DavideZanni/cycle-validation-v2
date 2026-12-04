@@ -14,7 +14,12 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
 from cycle_validation.domain.report import PipelineError, Report, RunMeta
 from cycle_validation.report.builder import build_report, write_outputs
-from cycle_validation.report.legacy_payload import DR_STOP_LEAD, build_legacy_payload, feedback_text
+from cycle_validation.report.legacy_payload import (
+    DR_STOP_LEAD,
+    TECHNICAL_HINT,
+    build_legacy_payload,
+    feedback_text,
+)
 from cycle_validation.report.markdown_writer import render_markdown
 
 CYCLE = Cycle(
@@ -145,12 +150,32 @@ def test_payload_has_every_key() -> None:
     assert payload["_pipeline_errors"] == []
 
 
-def test_payload_pipeline_errors_have_no_content() -> None:
-    errors = [PipelineError(stage="operation_description", target="0010", message="timeout")]
+def test_payload_pipeline_errors_are_plain_sentences() -> None:
+    errors = [
+        PipelineError(stage="operation_description", target="0010", message="timeout"),
+        PipelineError(
+            stage="operation_description",
+            target="0020",
+            message="error dopo 3 tentativi: tempo massimo della validazione superato",
+        ),
+        PipelineError(stage="operation_description", target="0030", message="max_turns dopo 1"),
+    ]
     payload = build_legacy_payload(report(errors))
     assert payload["_pipeline_errors"] == [
-        {"stage": "operation_description", "target": "0010", "message": "timeout"}
+        f"Operazione 0010: timeout. {TECHNICAL_HINT}",
+        f"Operazione 0020: il modello non ha risposto in tempo. {TECHNICAL_HINT}",
+        f"Operazione 0030: il modello ha finito i passi. {TECHNICAL_HINT}",
     ]
+
+
+def test_payload_many_pipeline_errors_fit_in_one_line() -> None:
+    errors = [
+        PipelineError(stage="operation_description", target=f"00{n}0", message="error dopo 3")
+        for n in range(1, 6)
+    ]
+    (line,) = build_legacy_payload(report(errors))["_pipeline_errors"]
+    assert line.startswith("Controllo non finito su 5 operazioni (op. 0010, 0020, 0030,")
+    assert line.endswith(TECHNICAL_HINT)
 
 
 def test_payload_adds_cycle_level_check_feedback_when_present() -> None:
