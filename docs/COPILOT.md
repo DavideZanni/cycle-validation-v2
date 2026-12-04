@@ -156,7 +156,7 @@ aprire i manuali e cosa mandarmi.
 
 #### Passo 0 · Quali testi riceve il modello nel ciclo «errori da kaizen» (MG122, MG127), chat EJ200
 
-**Cosa fa:** alle 11:57 la 090, la 100, la 110 e la 130 dicono «Il manuale non basta» e
+**Cosa fa:** alle 11:57 e alle 12:02 la 090, la 100, la 110 e la 130 dicono «Il manuale non basta» e
 citano solo la REPAIR della fonte: il modello non ha ricevuto né la pulizia (MG122) né il task
 SPM della scheda (MG127). Il blocco dice, senza modello e senza codici, quali testi riceve
 ogni operazione: così capiamo se è il codice vecchio o se quei testi mancano nella conoscenza.
@@ -170,6 +170,7 @@ ogni operazione: così capiamo se è il codice vecchio o se quei testi mancano n
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
 $pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
+"codice nuovo (MG127): " + [bool](Select-String -Path src/cycle_validation/resolve/civil.py -Pattern "def sheet_task_locations" -Quiet)
 uv run cycle-validation leggi $pdf.FullName --testi $v
 ```
 
@@ -178,7 +179,9 @@ uv run cycle-validation leggi $pdf.FullName --testi $v
    nella barra a sinistra.
 
 - **Deve uscire:**
-  - al punto 2, una riga per operazione (`op 090 · … · in linea: sì (…)`). Se la pulizia e il
+  - al punto 2, prima `codice nuovo (MG127): True` (se è `False`: rifai **Aggiornare** e
+    riavvia «CV v2»: anche la prova delle 12:02 dal frontend non conta); poi una riga per
+    operazione (`op 090 · … · in linea: sì (…)`). Se la pulizia e il
     task della scheda ci sono, la **090** e la **130** hanno **due** testi e la **100** e la
     **110** hanno un testo `SPM`; se no, quei testi non sono nella conoscenza;
   - al punto 3, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
