@@ -297,6 +297,10 @@ Con la grande ingestion (MG73).
   Frontend 12:21: stessi 4 Error; 020, 030, 150 N/A (il manuale non le tratta); 090, 100, 110,
   130 OK con «da guardare a mano»; «il manuale non basta» solo sulla 160 (controllo finale con
   un modulo interno); 060 task incompleto era «[non controllabile]» (ora «da guardare»: MG129).
+  `leggi --testi` 12:27 (MG128 sul PC): REPAIR 005 393 righe (prima 21), INSPECTION 136 e 42,
+  CLEANING 001 ancora 1 riga; tutte le operazioni «con ricerca» (393–571 righe su 150).
+  Frontend 12:28: stessi 4 Error; 060 task «[da guardare]» (MG129 va); 160 OK; 020 «il
+  manuale non basta» (alle 12:21 era N/A: il modello cambia giudizio).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

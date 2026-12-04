@@ -154,41 +154,25 @@ aprire i manuali e cosa mandarmi.
 
 ---
 
-#### Passo 0 · Testi più lunghi nel ciclo «errori da kaizen» (MG128), chat EJ200
+#### Passo 0 · La pulizia di 1 riga, il tempo, la chat EJ200
 
-**Cosa fa:** alle 12:13 la REPAIR 005 arrivava ancora con 21 righe e la pulizia della 090 e
-della 130 con 1 riga. Il testo vero sta nei task con il codice completo sotto il titolo: ora la
-v2 li tiene (MG128). I task SPM della 100 e della 110 non sono nella conoscenza: lì non cambia
-niente fino alla grande ingestion. **Costa:** 0 $ il punto 2, pochi centesimi il 3.
+**Cosa fa:** alle 12:27 la riparazione della fonte arriva intera (393 righe, prima 21), ma la
+pulizia della 090 e della 130 è ancora di 1 riga. Per capire perché devo vedere come comincia
+nel manuale. Ora tutte le operazioni vanno «con ricerca»: devo sapere se il tempo è cresciuto.
+**Costa:** 0 $.
 
-1. **Aggiornare** (2.1), poi riavvia «CV v2».
-2. Lancia **questo** blocco (alle 12:13 era partito quello vecchio, con la riga MG127):
+1. Nel foglio `runs/analisi/kaizen.md`, all'operazione **090**, sotto «Testi da aprire»: fai
+   **Ctrl+clic** sul link con `CLEANING` (righe con lo stesso numero, per esempio
+   `righe 120-120`). Il manuale si apre su quella riga.
+2. Nella finestra di «CV v2» (il terminale dove gira il servizio) cerca l'ultima riga
+   «Validazione … finita in X s» della prova delle 12:28.
+3. La prova EJ200 con F5: pulsante militare, chat EJ200 nuova, carica una stampa finta (da
+   `C:\stampe-ej200`); quando ha finito premi **F5** e clicca la chat nella barra a sinistra.
 
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
-"codice nuovo (MG128): " + [bool](Select-String -Path src/cycle_validation/kb/task_text.py -Pattern "def _part_of" -Quiet)
-uv run cycle-validation leggi $pdf.FullName --testi $v
-```
-
-3. In una chat nuova (civile), carica di nuovo `errori da kaizen.pdf`.
-4. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
-   `C:\stampe-ej200`). Quando ha finito, ricarica la pagina (**F5**) e clicca la chat EJ200
-   nella barra a sinistra.
-
-- **Deve uscire:**
-  - al punto 2, `codice nuovo (MG128): True`; poi il primo testo di ogni operazione con **più
-    di 21 righe**, e nella 090 e nella 130 il secondo testo con **più di 1 riga**. Se una
-    riga dice `in linea: no, cerca con Grep e Read`, va bene: il testo è lungo e il modello lo
-    cerca;
-  - al punto 3, gli Error come prima (070, 100, 110, 140); nella 060 la colonna Task Code dice
-    «[da guardare] Task code incompleto» (MG129); nella finestra di «CV v2» l'ultima riga «Validazione … finita
-    in X s»: scrivimi X (i testi più lunghi possono allungare un po' il tempo);
-  - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** la foto delle righe del punto 2; le colonne Op. Feedback del punto 3; la barra
-  a sinistra e la chat riaperta del punto 4.
+- **Deve uscire:** al punto 1 il manuale aperto su una riga con «CLEANING»; al punto 2 un
+  numero di secondi; al punto 3 la chat EJ200 ancora nella barra, con i suoi messaggi.
+- **Mandami:** la foto del manuale al punto 1, con la riga della pulizia in alto e le **30
+  righe sotto**; il numero X del punto 2; le foto del punto 3.
 - **Dimmi anche** (dal passo A): se «op.10» nella 060 e nella 070 è un errore vero (se sì, il
   Warning diventa un Error, MG124).
 
