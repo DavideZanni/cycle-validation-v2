@@ -60,20 +60,23 @@ def _technical_cause(error: PipelineError) -> str:
     return cause
 
 
-def technical_lines(errors: list[PipelineError]) -> list[str]:
+def technical_lines(errors: list[PipelineError], room: int = _BOX_LINES) -> list[str]:
     """I guasti tecnici per il riquadro «Pipeline issues»: una frase per operazione, o una
-    sola frase con tutte le operazioni se sono più delle righe che il riquadro mostra."""
-    if len(errors) > _BOX_LINES:
-        where = ", ".join(error.target for error in errors if error.target)
+    sola frase con tutte le operazioni se sono più delle righe libere nel riquadro (`room`)."""
+    if len(errors) <= room:
         return [
-            f"Controllo non finito su {len(errors)} operazioni (op. {where}): il modello non "
-            f"ha risposto. {TECHNICAL_HINT}"
+            f"{f'Operazione {error.target}' if error.target else 'Validazione'}: "
+            f"{_technical_cause(error)}. {TECHNICAL_HINT}"
+            for error in errors
         ]
-    return [
-        f"{f'Operazione {error.target}' if error.target else 'Validazione'}: "
-        f"{_technical_cause(error)}. {TECHNICAL_HINT}"
-        for error in errors
-    ]
+    causes = {_technical_cause(error) for error in errors}
+    cause = causes.pop() if len(causes) == 1 else "guasti tecnici diversi"
+    targets = [error.target for error in errors if error.target]
+    if len(targets) == len(errors):
+        lead = f"Controllo non finito su {len(errors)} operazioni (op. {', '.join(targets)})"
+    else:
+        lead = f"Controllo non finito {len(errors)} volte"
+    return [f"{lead}: {cause}. {TECHNICAL_HINT}"]
 
 
 # MG137: il DR che dice «Accept as is» o «Reject» è una scelta, non un errore del ciclo: nel
@@ -239,14 +242,17 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         "cycle_errors_count_perc": errors / applicable if applicable else 0.0,
         "profile": dict(report.timings_ms),
         "cycle_status": report.status.value,
-        "_pipeline_errors": technical_lines(report.pipeline_errors),
     }
+    box: list[str] = []
     if dr is not None:
         payload["drRecommendationFeedback"] = feedback_text(dr)
         if dr.verdict is Verdict.ERRATO and dr.reason in _DR_STOPS:
             # MG135: come la v1, il ciclo fermato dal DR si vede anche nel riquadro
             # «Pipeline issues» in alto (un testo, come quello della v1); MG137: con un testo
-            # neutro. Il riquadro resta perché senza la testata direbbe «Validation Passed»
+            # neutro. Il riquadro resta perché senza la testata direbbe «Validation Passed».
+            # Va per prima: il riquadro mostra solo le prime righe.
             told = detail(dr) if _dr_choice(dr) else message(dr)
-            payload["_pipeline_errors"].append(f"{DR_STOP_LEAD} {told}")
+            box.append(f"{DR_STOP_LEAD} {told}")
+    box += technical_lines(report.pipeline_errors, _BOX_LINES - len(box))
+    payload["_pipeline_errors"] = box
     return payload

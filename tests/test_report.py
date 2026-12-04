@@ -178,6 +178,34 @@ def test_payload_many_pipeline_errors_fit_in_one_line() -> None:
     assert line.endswith(TECHNICAL_HINT)
 
 
+def test_many_pipeline_errors_tell_their_real_cause() -> None:
+    """Code review 4-12: la frase unica dice la causa vera, e niente «(op. )» vuoto."""
+    errors = [
+        PipelineError(stage="operation_description", target="", message="invalid_output dopo 2")
+        for _ in range(4)
+    ]
+    (line,) = build_legacy_payload(report(errors))["_pipeline_errors"]
+    assert line == (
+        f"Controllo non finito 4 volte: la risposta del modello non si legge. {TECHNICAL_HINT}"
+    )
+
+
+def test_dr_stop_stays_visible_with_technical_errors() -> None:
+    """Code review 4-12: il riquadro mostra 3 righe; la riga del DR fermo va per prima e i
+    guasti tecnici stanno nelle righe che restano."""
+    dr = make_result(CheckName.DR_RECOMMENDATION, Target.cycle(), Reason.DR_NON_APPLICABILE, "R")
+    errors = [
+        PipelineError(stage="operation_description", target=f"00{n}0", message="error dopo 3")
+        for n in range(1, 4)
+    ]
+    built = build_report(
+        META, CYCLE, [*RESULTS, dr], timings_ms={}, pipeline_errors=errors, blocked=True
+    )
+    first, second = build_legacy_payload(built)["_pipeline_errors"]
+    assert first == f"{DR_STOP_LEAD} R"
+    assert second.startswith("Controllo non finito su 3 operazioni")
+
+
 def test_payload_adds_cycle_level_check_feedback_when_present() -> None:
     extra = [
         *RESULTS,

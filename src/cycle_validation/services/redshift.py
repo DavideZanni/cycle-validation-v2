@@ -229,19 +229,16 @@ _SECRET_NAME = re.compile(
 # la v1 legge all'avvio un secret «di ambiente» che mette le sue chiavi (SECRET_NAME compreso)
 # nelle variabili d'ambiente: `load_secrets("<nome>")` in app_backend.py
 _LOAD_SECRETS = re.compile(r"""load_secrets\(\s*["']([^"']+)["']""")
-# MG108: la tabella è quella del `FROM` subito prima del `WHERE` con `work_center_usage_cd`,
-# nella stessa query. Prima si prendeva l'ultimo `FROM` prima della prima volta che la parola
-# compare nel file: nella v1 la parola c'è prima in un messaggio, e quel `FROM` era una riga
-# `from ... import` di Python. La query può essere spezzata in più stringhe Python
-# («"...from s.t as t "» a capo «f"where ..."»): virgolette, `+` e prefissi si tolgono prima.
-_STRING_PREFIX = re.compile(r"""\b[rRbBuUfF]{1,2}(?=["'])""")
-_STRING_GLUE = re.compile(r"""["'+]""")
+# MG108: la tabella è quella del primo `FROM` dopo il `SELECT`, nella stringa Python che contiene
+# `work_center_usage_cd` (la query). Prima si cercava nel testo del file: nella v1 la parola c'è
+# prima in un messaggio, e il `FROM` trovato era una riga `from ... import` di Python. Le stringhe
+# si leggono con `ast`, così una query spezzata in più pezzi («"...from s.t as t "» a capo
+# «f"where ..."», o con `+`) è una sola stringa; i messaggi e i commenti non hanno `SELECT`.
 _QUERY_TABLE = re.compile(
-    r"\bfrom\s+([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?(?!where\b)[A-Za-z_]\w*)?\s+where\b"
-    r"(?:(?!\bfrom\b).)*$",
+    r'\bselect\b.*?\bfrom\s+("?[A-Za-z_]\w*"?(?:\s*\.\s*"?[A-Za-z_]\w*"?){0,2})',
     re.IGNORECASE | re.DOTALL,
 )
-_USAGE = "work_center_usage_cd"
+_USAGE = re.compile(r"\bwork_center_usage_cd\b", re.IGNORECASE)
 _TABLE = re.compile(r"^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*){0,2}$")
 _SKIP = {".venv", "venv", "node_modules", "__pycache__", ".git"}
 # il database della connessione: nella v1 `RedshiftConnector(database=REDSHIFT_DBNAME)`, con
@@ -281,22 +278,40 @@ def find_in_v1(folder: Path) -> V1Redshift:
             secret = match[1]
         if env_secret is None and (match := _LOAD_SECRETS.search(text)) is not None:
             env_secret = match[1]
-        if table is None:
-            table = _table_in(text)
         with contextlib.suppress(SyntaxError, ValueError):
-            trees.append(ast.parse(text))
+            tree = ast.parse(text)
+            trees.append(tree)
+            if table is None:
+                table = _table_in(tree)
     database, database_key, database_read = _database_in(trees)
     return V1Redshift(secret, table, env_secret, database, database_key, database_read)
 
 
-def _table_in(text: str) -> str | None:
-    """La tabella della query delle macchine attive in un file della v1, se c'è (MG108)."""
-    for match in re.finditer(_USAGE, text):
-        before = text[max(0, match.start() - 600) : match.start()]
-        plain = _STRING_GLUE.sub(" ", _STRING_PREFIX.sub("", before))
-        found = _QUERY_TABLE.search(plain)
-        if found is not None:
-            return found[1]
+def _table_in(tree: ast.Module) -> str | None:
+    """La tabella della query delle macchine attive in un file della v1, se c'è (MG108): la
+    prima stringa (nell'ordine del file) con `work_center_usage_cd` e `SELECT ... FROM`."""
+    found: list[tuple[int, int, str]] = []
+    for node in ast.walk(tree):
+        text = _joined(node)
+        if text is None or _USAGE.search(text) is None:
+            continue
+        if (match := _QUERY_TABLE.search(text)) is not None:
+            table = re.sub(r'[\s"]', "", match[1])
+            found.append((getattr(node, "lineno", 0), getattr(node, "col_offset", 0), table))
+    return min(found)[2] if found else None
+
+
+def _joined(node: ast.AST) -> str | None:
+    """Il testo di una stringa del codice: f-string con «{}» al posto dei valori, pezzi uniti
+    con `+` messi insieme (i pezzi uno dopo l'altro sono già una stringa sola per Python)."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else None
+    if isinstance(node, ast.JoinedStr):
+        return "".join(_text(part) or "{}" for part in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _joined(node.left), _joined(node.right)
+        if left is not None and right is not None:
+            return left + right
     return None
 
 

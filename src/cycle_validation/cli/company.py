@@ -113,11 +113,14 @@ PC_ENV = Path("data/pc.env")
 
 def _pc_table(path: Path = PC_ENV) -> str | None:
     """La tabella provata dal PC (`REDSHIFT_TABLE` in `data/pc.env`), se c'è."""
-    if not path.is_file():
+    try:
+        # `utf-8-sig`: su Windows alcuni editor mettono il BOM all'inizio del file
+        text = path.read_text(encoding="utf-8-sig", errors="ignore")
+    except OSError:
         return None
-    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+    for line in text.splitlines():
         name, _, value = line.partition("=")
-        if name.strip() == "REDSHIFT_TABLE" and value.strip():
+        if name.strip().removeprefix("export ").strip() == "REDSHIFT_TABLE" and value.strip():
             return value.strip()
     return None
 

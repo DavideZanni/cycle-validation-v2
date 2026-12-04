@@ -66,6 +66,21 @@ V1_REAL_LAYOUT = (
             "      and t.work_center_cd = '{tm}'\n"
             '"""\n'
         ),
+        # dalla code review del 4-12: altri modi di scrivere la stessa query
+        'q = \'SELECT X FROM "schema_x"."tabella_y" WHERE WORK_CENTER_USAGE_CD = 1\'\n',
+        "q = 'select a.x from schema_x.tabella_y a join s.u b on a.id = b.id"
+        " where a.work_center_usage_cd = 1'\n",
+        "q = 'select x from schema_x.tabella_y where id in (select id from s.k)"
+        " and work_center_usage_cd = 1'\n",
+        "q = 'select x from schema_x.tabella_y ' \\\n    'where work_center_usage_cd = 1'\n",
+        "q = 'select x from schema_x.tabella_y ' + 'where work_center_usage_cd = 1'\n",
+        (
+            '"""Legge i dati from Redshift where serve."""\n'
+            "q1 = 'select * from s.altra where id = 1'\n"
+            "log = 'manca work_center_usage_cd'\n"
+            "q2 = 'select work_center_usage_cd from schema_x.tabella_y"
+            " where work_center_usage_cd = 1'\n"
+        ),
     ],
 )
 def test_table_is_the_one_of_the_query_not_an_import(tmp_path: Path, layout: str) -> None:

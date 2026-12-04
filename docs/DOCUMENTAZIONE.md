@@ -731,9 +731,11 @@ Da **Redshift**, come la v1 (tabella della v1, prima colonna la targa, filtro
 `work_center_usage_cd = 'TO'`). Su Redshift non si crea niente. La v1 fa una query per targa
 (con una cache); la v2 legge tutto l'elenco una volta e lo rilegge ogni 15 minuti.
 
-**La tabella nella v1** (`find_in_v1`, MG108): è quella del `FROM` subito prima del `WHERE` con
-`work_center_usage_cd`, nella stessa query, anche se la query è spezzata in più stringhe Python.
-Le righe `from ... import` non contano.
+**La tabella nella v1** (`find_in_v1`, MG108): è quella del primo `FROM` dopo il `SELECT`, nella
+stringa Python che contiene `work_center_usage_cd`. Le stringhe si leggono con `ast`: una query
+spezzata in più pezzi (uno dopo l'altro, con `+` o con `\` a capo) è una sola stringa; nomi tra
+virgolette, `JOIN`, sottoquery e maiuscole vanno bene. Le righe `from ... import`, i messaggi e i
+commenti non contano (non hanno `SELECT`).
 
 **Redshift che non risponde:** la v1 salta il controllo senza dirlo (la cella della targa
 resta com'è); la v2 dà WARNING «registro non raggiungibile» con la causa.
@@ -869,8 +871,10 @@ testata direbbe «Validation Passed» anche se le operazioni non sono controllat
 `_pipeline_errors` ha solo testi, perché il riquadro di un oggetto mostra solo `message` e al
 massimo 3 righe (MG139). Un guasto tecnico di un'operazione diventa «Operazione 030: il modello
 non ha risposto in tempo. Rifare la validazione o guardare a mano.» (anche «ha finito i passi»,
-«la risposta del modello non si legge»); con più di 3 guasti una sola riga «Controllo non finito
-su N operazioni (op. …)». Nel report e nei log restano `stage`, `target`, `message`.
+«la risposta del modello non si legge»); con più guasti che righe libere una sola riga
+«Controllo non finito su N operazioni (op. …)» con la causa (se le cause sono diverse, «guasti
+tecnici diversi»). La riga del DR fermo va per prima, così si vede sempre. Nel report e nei log
+restano `stage`, `target`, `message`.
 
 - `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`; l'esito DR va nella
   riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima;
