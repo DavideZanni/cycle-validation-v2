@@ -16,9 +16,11 @@ costruisce niente.
 """
 
 import asyncio
+import logging
 import os
 import sys
-from collections.abc import AsyncIterator, Callable, Mapping, MutableMapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import UTC
 from pathlib import Path as FilePath
@@ -33,8 +35,8 @@ if _SRC.is_dir() and str(_SRC) not in sys.path:
 from fastapi import APIRouter, Body, FastAPI, File, Form, Path, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from pydantic import ValidationError
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from cycle_validation.api.auth import PREFIX, IdentityMiddleware, install_sdk_auth
@@ -91,6 +93,8 @@ from cycle_validation.kb.stores import S3ObjectStore
 from cycle_validation.pipeline import RunRequest
 from cycle_validation.selection import MILITARY_PROFILE, resolve_profile, selection_options
 
+logger = logging.getLogger("cycle_validation.api")
+
 DR_QUESTION = "Devi validare un ciclo DR (Departure Recommendation)?"
 EJ200_START = "Ok. Carica il ciclo EJ200."
 # I campi facoltativi non impostati non escono: la forma resta quella della v1.
@@ -103,12 +107,24 @@ ServicesFactory = Callable[[AppConfig], ApiServices]
 # --- Sessioni e feedback (civili e EJ200) -------------------------------------------------
 
 
+def _parsed[M: BaseModel](model: type[M], body: Any) -> M:
+    """Il body della richiesta nel suo modello; se non va, 422 con il primo errore. Solo qui:
+    un `ValidationError` dentro la validazione è un errore del servizio (500), non della
+    richiesta."""
+    try:
+        return model.model_validate(body)
+    except ValidationError as exc:
+        raise ApiError(422, first_error(exc.errors())) from None
+
+
 def _sessions_router(
     store: SessionStore, feedback: FeedbackStore, *, ej200: bool, services: ApiServices
 ) -> APIRouter:
     """Le rotte delle sessioni e del feedback: le stesse per civile ed EJ200, con i percorsi e
     i modelli di ciascuno. Il proprietario è sempre l'SSO verificato, mai il body."""
     router = APIRouter()
+    # rotte con `def` (non `async def`): S3 con boto3 è sincrono e FastAPI le esegue in un
+    # thread, così una lettura lenta non ferma le altre richieste e le validazioni in corso
     base = "/ej200/sessions" if ej200 else "/sessions"
     model = Ej200Session if ej200 else ChatSession
 
@@ -120,12 +136,12 @@ def _sessions_router(
         return session
 
     @router.post(base, response_model=OkResponse if ej200 else SessionSaved, **_OUT)
-    async def save_session(
+    def save_session(
         request: Request, session: Annotated[Any, Body()]
     ) -> OkResponse | SessionSaved:
         """Salva (o sovrascrive) una sessione della chat dell'utente. Civile: la risposta
         della v1."""
-        data = model.model_validate(session).model_dump()
+        data = _parsed(model, session).model_dump()
         sso = identity(request).sso
         if ej200:
             data["track"] = "ej200"
@@ -136,7 +152,7 @@ def _sessions_router(
         return SessionSaved(status="success", session_id=data["id"])
 
     @router.get(base, response_model=SessionList)
-    async def list_own_sessions(request: Request) -> SessionList:
+    def list_own_sessions(request: Request) -> SessionList:
         """Le sessioni EJ200 dell'utente, in `sessions`: il frontend legge
         `response.data.sessions` come per il civile (che le elenca con `{username}`, sotto)."""
         if not ej200:
@@ -146,14 +162,14 @@ def _sessions_router(
     if not ej200:
 
         @router.get(f"{base}/{{username}}", response_model=SessionList)
-        async def list_sessions(request: Request, username: str) -> SessionList:
+        def list_sessions(request: Request, username: str) -> SessionList:
             """Le sessioni civili dell'utente, in `sessions` come la v1: il frontend legge
             `response.data.sessions`. `{username}` c'è per il frontend ma non sceglie il
             proprietario: conta solo l'SSO verificato."""
             return SessionList(sessions=store.list(identity(request).sso))
 
         @router.get(f"{base}/{{username}}/{{session_id}}", response_model=SessionOne)
-        async def get_civil(request: Request, username: str, session_id: SessionId) -> SessionOne:
+        def get_civil(request: Request, username: str, session_id: SessionId) -> SessionOne:
             """Una sessione civile dell'utente, in `session` come la v1 (`{username}` come
             sopra)."""
             return SessionOne(session=found(request, session_id))
@@ -161,7 +177,7 @@ def _sessions_router(
     else:
 
         @router.get(f"{base}/{{session_id}}", response_model=SessionOne)
-        async def get_ej200(request: Request, session_id: SessionId) -> SessionOne:
+        def get_ej200(request: Request, session_id: SessionId) -> SessionOne:
             """Una sessione EJ200 dell'utente, in `session`: il frontend legge
             `response.data.session`."""
             return SessionOne(session=found(request, session_id))
@@ -169,7 +185,7 @@ def _sessions_router(
     @router.delete(
         f"{base}/{{session_id}}", response_model=OkResponse if ej200 else SessionDeleted, **_OUT
     )
-    async def delete_session(
+    def delete_session(
         request: Request, session_id: SessionId, username: str | None = None
     ) -> OkResponse | SessionDeleted:
         """Cancella una sessione dell'utente. `?username=` è accettato e ignorato, come
@@ -178,13 +194,13 @@ def _sessions_router(
         return OkResponse(ok=True) if ej200 else SessionDeleted(status="success")
 
     @router.post("/ej200/feedback" if ej200 else "/feedback", response_model=OkResponse, **_OUT)
-    async def save_feedback(request: Request, body: Annotated[Any, Body()]) -> OkResponse:
+    def save_feedback(request: Request, body: Annotated[Any, Body()]) -> OkResponse:
         """Salva il voto dell'utente su una risposta. EJ200: il modello `Ej200Feedback`;
         civile: i campi della v1, con il voto `up` che diventa `positive`."""
         sso = identity(request).sso
         now = services.clock().isoformat()
         if ej200:
-            record = Ej200Feedback.model_validate(body).model_dump()
+            record = _parsed(Ej200Feedback, body).model_dump()
             key = services.new_id()
             timestamp = str(record.get("timestamp") or now)
         else:
@@ -216,6 +232,11 @@ def create_app(services: ApiServices) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         """All'avvio, prima delle richieste, il `warmup` (scarica la conoscenza)."""
+        # le chiamate a Bedrock e le letture dei documenti passano da `asyncio.to_thread`: il
+        # gruppo di thread predefinito (5-32) è piccolo per API_MAX_WORKERS validazioni con
+        # fino a 12 sessioni ciascuna, e il tempo in coda conterebbe nel tempo della sessione
+        loop = asyncio.get_running_loop()
+        loop.set_default_executor(ThreadPoolExecutor(16 * services.config.max_workers + 8))
         if services.warmup is not None:
             await asyncio.to_thread(services.warmup)
         yield
@@ -237,9 +258,10 @@ def create_app(services: ApiServices) -> FastAPI:
         async with gate:
             return await services.runner.run(profile, request)
 
-    def result_of(report: Report, file_name: str) -> ValidationResult:
-        """Il risultato per il frontend; il costo va nelle metriche."""
-        services.metrics.llm_cost(report.usage.cost_usd)
+    async def result_of(report: Report, file_name: str) -> ValidationResult:
+        """Il risultato per il frontend; il costo va nelle metriche (CloudWatch è sincrono:
+        in un thread, perché una rete lenta non fermi il servizio)."""
+        await asyncio.to_thread(services.metrics.llm_cost, report.usage.cost_usd)
         return succeeded(report, file_name)
 
     def job(result: ValidationResult) -> ValidationResult:
@@ -297,7 +319,7 @@ def create_app(services: ApiServices) -> FastAPI:
             raise
         except Exception as exc:  # come la v1: 200 con state: failed
             return failed(exc, services.config.include_traceback)
-        return result_of(report, run.pdf_name)
+        return await result_of(report, run.pdf_name)
 
     @router.get("/validation/options", response_model=ValidationOptions, **_OUT)
     async def validation_options(request: Request) -> ValidationOptions:
@@ -328,6 +350,8 @@ def create_app(services: ApiServices) -> FastAPI:
             raise ApiError(422, str(exc)) from exc
         selectors = enforce_dr_policy(profile == "dr", dr_serial_number, dr_condition)
         military = profile == MILITARY_PROFILE
+        # gli errori non previsti di un ciclo militare si nascondono come su EJ200
+        request.state.military = military
         if military and not military_allowed(request):
             raise ApiError(403, "Permesso insufficiente per i cicli militari.")
         if military and not services.config.ej200_enabled:
@@ -341,7 +365,7 @@ def create_app(services: ApiServices) -> FastAPI:
                 raise_for(exc)
                 raise
             return failed(exc, services.config.include_traceback)  # come il civile della v1
-        result = result_of(report, run.pdf_name)
+        result = await result_of(report, run.pdf_name)
         return job(result) if military else result
 
     router.include_router(
@@ -374,7 +398,7 @@ def create_app(services: ApiServices) -> FastAPI:
         except Exception as exc:
             raise_for(exc)
             raise
-        return job(result_of(report, run.pdf_name))
+        return job(await result_of(report, run.pdf_name))
 
     router.include_router(
         _sessions_router(
@@ -385,6 +409,29 @@ def create_app(services: ApiServices) -> FastAPI:
         )
     )
     app.include_router(router)
+
+    # Prima di autenticazione e CORS: le risposte di errore passano anche dal CORS.
+    @app.middleware("http")
+    async def unexpected(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """Un errore non previsto: 500. Su EJ200 e sui cicli militari, o senza traceback, solo
+        «Errore interno.»; altrimenti il tipo e le posizioni nel codice, mai i messaggi
+        (`frames`). Qui e non con un exception handler: Starlette, dopo quello di
+        `Exception`, rilancia l'errore e il server ne scrive il messaggio nel log, che può
+        contenere testo del ciclo o dei manuali. Nel log solo il tipo."""
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            logger.error("Errore interno (%s) su %s", type(exc).__name__, request.url.path)
+            hidden = (
+                request.url.path.startswith(f"{PREFIX}/ej200")
+                or getattr(request.state, "military", False)
+                or not services.config.include_traceback
+            )
+            if hidden:
+                return error_response(500, "Errore interno.")
+            return error_response(500, public_message(exc), traceback=frames(exc))
 
     if services.config.auth == "sdk":
         install_sdk_auth(app, services.config.frontend_url, services.auth_library)
@@ -415,21 +462,9 @@ def create_app(services: ApiServices) -> FastAPI:
     async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         return error_response(422, first_error(exc.errors()))
 
-    @app.exception_handler(ValidationError)
-    async def invalid_model(request: Request, exc: ValidationError) -> JSONResponse:
-        return error_response(422, first_error(exc.errors()))
-
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         return error_response(exc.status_code, str(exc.detail))
-
-    @app.exception_handler(Exception)
-    async def unexpected(request: Request, exc: Exception) -> JSONResponse:
-        """Un errore non previsto: 500. Su EJ200, o senza traceback, solo «Errore interno.»;
-        altrimenti il tipo e le posizioni nel codice, mai i messaggi (`frames`)."""
-        if request.url.path.startswith(f"{PREFIX}/ej200") or not services.config.include_traceback:
-            return error_response(500, "Errore interno.")
-        return error_response(500, public_message(exc), traceback=frames(exc))
 
     return app
 

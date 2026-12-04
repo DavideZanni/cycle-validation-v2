@@ -356,6 +356,9 @@ def test_the_table_from_the_pc_file_gives_the_v1_query() -> None:
     given = {**environ, "REDSHIFT_TABLE": "schema_x.tab_y", "MACHINES_QUERY": "SELECT 1"}
     direct = load_production_config(given).direct
     assert direct is not None and direct.query == "SELECT 1"
+    # un nome non valido va nell'elenco dei problemi, con il nome della variabile
+    with pytest.raises(ConfigError, match="REDSHIFT_TABLE"):
+        load_production_config({**environ, "REDSHIFT_TABLE": "schema.tab-y"})
 
 
 def test_redshift_ssl_off_only_with_the_given_host() -> None:

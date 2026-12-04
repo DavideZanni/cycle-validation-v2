@@ -84,8 +84,12 @@ def _check_grep(tool_input: dict[str, Any], policy: ToolPolicy) -> Decision:
             f"completo del file. {_files_hint(policy)}"
         )
     for key in _GREP_CONTEXT_KEYS:
-        value = tool_input.get(key)
-        if isinstance(value, int) and value > policy.grep_max_context:
+        if key not in tool_input:
+            continue
+        # solo un intero (non `"500"` né `500.0`, che Grep convertirebbe passando il tetto)
+        value = tool_input[key]
+        valid = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+        if not valid or value > policy.grep_max_context:
             return _deny(
                 f"Contesto del Grep troppo ampio: al massimo {policy.grep_max_context} righe. "
                 "Per leggere di più usa Read con offset e limit."

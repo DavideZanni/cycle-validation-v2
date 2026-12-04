@@ -39,10 +39,6 @@ class AppConfig:
     services_header: str = "X-Services"
     # "sdk": token e permessi con la libreria della v1; "header": utente e servizi dagli header
     auth: str = "header"
-    environment: str = "development"
-    secret_name: str | None = None
-    input_tokens_cost: float = 0.0
-    output_tokens_cost: float = 0.0
 
 
 def _flag(environ: Mapping[str, str], name: str, default: bool, problems: list[str]) -> bool:
@@ -116,13 +112,13 @@ def load_app_config(environ: Mapping[str, str]) -> AppConfig:
         user_header=environ.get("API_USER_HEADER", "").strip() or "X-User",
         services_header=environ.get("API_SERVICES_HEADER", "").strip() or "X-Services",
         auth=_auth_mode(environ, problems),
-        environment=environ.get("ENVIRONMENT", "development").strip() or "development",
-        secret_name=environ.get("SECRET_NAME") or None,
-        input_tokens_cost=_number(environ, "INPUT_TOKENS_COST", float, 0.0, problems),
-        output_tokens_cost=_number(environ, "OUTPUT_TOKENS_COST", float, 0.0, problems),
     )
+    # ENVIRONMENT, INPUT_TOKENS_COST e OUTPUT_TOKENS_COST del secret della v1 non servono: il
+    # costo del modello viene dai prezzi in `settings.yaml` (agent.direct_*_price)
     if config.max_workers < 1:
         problems.append("API_MAX_WORKERS: almeno 1, altrimenti nessuna validazione parte.")
+    if config.max_upload_bytes < 1024 * 1024:
+        problems.append("API_MAX_UPLOAD_MB: almeno 1, altrimenti ogni file è rifiutato.")
     if problems:
         raise ConfigError("Configurazione del servizio non valida:\n  - " + "\n  - ".join(problems))
     return config

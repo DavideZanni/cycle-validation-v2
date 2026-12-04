@@ -49,6 +49,13 @@ def test_grep_context_is_limited() -> None:
     assert not check_tool_call("Grep", too_wide, POLICY).allowed
 
 
+@pytest.mark.parametrize("value", ["500", 500.0, True, -1])
+def test_grep_context_must_be_a_small_integer(value: object) -> None:
+    """Code review 4-12: `"500"` o `500.0` passavano il controllo e Grep li convertiva."""
+    call = {"pattern": "x", "path": str(FILE_A), "-C": value}
+    assert not check_tool_call("Grep", call, POLICY).allowed
+
+
 @pytest.mark.parametrize("tool", ["Bash", "Write", "Glob", "WebFetch"])
 def test_other_tools_are_denied(tool: str) -> None:
     assert not check_tool_call(tool, {}, POLICY).allowed

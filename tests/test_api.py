@@ -683,3 +683,51 @@ def test_every_route_declares_its_response_and_extra_fields_are_refused(tmp_path
         ValidationResult.model_validate({"state": "succeeded", "altro": 1})
     with pytest.raises(ValidationError):
         ValidationResult.model_validate({"state": "forse"})
+
+
+# --- code review del 4-12 -------------------------------------------------------------------
+
+
+def test_unexpected_military_error_is_hidden_and_not_in_the_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Un ciclo militare da `validation/upload` nasconde gli errori come EJ200; nel log solo
+    il tipo, mai il messaggio (può avere testo del ciclo)."""
+
+    class Boom:
+        async def run(self, profile: str, request: Any) -> Any:
+            raise RuntimeError("segreto interno")
+
+    env = Env(tmp_path, runner=Boom())
+    files = {"file": ("ciclo.pdf", ej200_pdf(), "application/pdf")}
+    with caplog.at_level("DEBUG"):
+        response = env.client.post(
+            f"{BASE}/validation/upload",
+            data={"domain": "military"},
+            files=files,
+            headers=env.auth("ej200"),
+        )
+    assert response.status_code == 500
+    assert response.json()["error"]["message"] == "Errore interno."
+    assert "RuntimeError" in caplog.text and "segreto" not in caplog.text
+
+
+def test_internal_validation_error_is_500_not_a_bad_request(tmp_path: Path) -> None:
+    """Un `ValidationError` dentro la validazione è un errore del servizio, non della
+    richiesta."""
+    from pydantic import BaseModel
+
+    class Strict(BaseModel):
+        n: int
+
+    class Broken:
+        async def run(self, profile: str, request: Any) -> Any:
+            Strict.model_validate({"n": "no"})
+
+    response = upload_ej200(Env(tmp_path, runner=Broken()))
+    assert response.status_code == 500
+
+
+def test_bad_session_body_is_still_422(env: Env) -> None:
+    response = env.client.post(f"{BASE}/sessions", json={"id": 1}, headers=env.auth("civile"))
+    assert response.status_code == 422

@@ -116,6 +116,17 @@ class PublishedKnowledgeBase:
             with self._lock:
                 self._checked_at = self._clock()
             return kb
+        except OSError as exc:
+            # disco pieno o cartella bloccata mentre si scarica la nuova versione: si continua
+            # con quella già caricata
+            log.warning(
+                "Conoscenza non aggiornata (%s), resta la versione %s.",
+                type(exc).__name__,
+                kb.version,
+            )
+            with self._lock:
+                self._checked_at = self._clock()
+            return kb
         finally:
             self._refreshing.release()
 

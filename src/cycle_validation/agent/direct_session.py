@@ -30,6 +30,9 @@ from cycle_validation.kb.documents import read_lines
 _UNSAFE = re.compile(r"[^A-Za-z0-9_.-]+")
 # Righe al massimo in una risposta di Grep: oltre, il modello deve cercare meglio.
 GREP_MAX_MATCHES = 40
+# Lunghezza massima dell'espressione di Grep: un'espressione lunga e annidata può impiegare
+# minuti su un manuale (il modulo `re` non si interrompe).
+GREP_MAX_PATTERN = 200
 MAX_TOKENS = 8000
 ANSWER_NOTE = (
     f"Quando hai deciso, consegna la risposta chiamando lo strumento `{OUTPUT_TOOL}`: è l'unico "
@@ -101,6 +104,10 @@ def run_grep(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
     path = Path(str(tool_input["path"]))
     resolved = (path if path.is_absolute() else policy.base_dir / path).resolve()
     flags = re.IGNORECASE if tool_input.get("-i") else 0
+    if len(str(tool_input["pattern"])) > GREP_MAX_PATTERN:
+        raise ValueError(
+            f"Espressione troppo lunga (al massimo {GREP_MAX_PATTERN} caratteri): cerca meglio."
+        )
     try:
         pattern = re.compile(str(tool_input["pattern"]), flags)
     except re.error as exc:
@@ -155,7 +162,10 @@ _BOTO_LOCK = threading.Lock()
 def _boto_client(settings: AgentSettings) -> Any:
     """Un client `bedrock-runtime` per processo (i client di boto3 si possono usare da più
     thread; crearne uno per sessione costa)."""
-    key = (settings.aws_region, settings.session_timeout_s, settings.concurrency)
+    # la lettura più lunga è quella dell'estrazione del ciclo (300 s), non quella di una
+    # sessione di controllo (90 s): il tempo di ogni sessione lo ferma già `asyncio.wait_for`
+    longest = max(settings.session_timeout_s or 300, settings.extraction_timeout_s or 300)
+    key = (settings.aws_region, longest, settings.concurrency)
     with _BOTO_LOCK:
         if key not in _BOTO_CLIENTS:
             import boto3
@@ -164,7 +174,7 @@ def _boto_client(settings: AgentSettings) -> Any:
             config = Config(
                 # i nuovi tentativi li fa già `agent/runner.py`
                 retries={"max_attempts": 1, "mode": "standard"},
-                read_timeout=int(settings.session_timeout_s or 300),
+                read_timeout=int(longest),
                 connect_timeout=20,
                 max_pool_connections=max(10, 2 * settings.concurrency),
             )
@@ -313,6 +323,12 @@ class DirectBedrockSession:
             grep_max_context=s.grep_max_context,
         )
 
+    def _run_tools(
+        self, calls: list[dict[str, Any]], policy: ToolPolicy | None
+    ) -> list[dict[str, Any]]:
+        """Le risposte degli strumenti chiamati dal modello in un turno, nell'ordine."""
+        return [self._run_tool(call, policy) for call in calls]
+
     def _run_tool(self, block: dict[str, Any], policy: ToolPolicy | None) -> dict[str, Any]:
         name, tool_input = block["name"], block.get("input") or {}
         result: dict[str, Any] = {"type": "tool_result", "tool_use_id": block["id"]}
@@ -390,7 +406,9 @@ class DirectBedrockSession:
                 messages.append({"role": "assistant", "content": list(response.content)})
                 calls = [b for b in blocks if b.get("type") == "tool_use"]
                 if calls:
-                    results = [self._run_tool(call, policy) for call in calls]
+                    # in un thread: Read e Grep leggono file e cercano nei manuali, e non
+                    # devono fermare le altre sessioni e le richieste del servizio
+                    results = await asyncio.to_thread(self._run_tools, calls, policy)
                     messages.append({"role": "user", "content": results})
                 else:
                     messages.append(

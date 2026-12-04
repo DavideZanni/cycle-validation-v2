@@ -173,8 +173,9 @@ di spendere. Testata non riconosciuta: non si blocca.
 ### 5.4 Estrazione (`extract/`)
 
 A cascata: prima il **parser PVRM320** (`extract/pvrm320_report.py`, 0 $), poi il **modello**
-(`extract/llm.py`) solo se il parser non riconosce il layout o non trova operazioni (schema
-chiuso, `prompts/extract_cycle.md` o `extract_cycle_ej200.md`, ragionamento `high`, 300 s).
+(`extract/llm.py`) solo se il parser non riconosce il layout, non trova operazioni o va in
+errore per un guasto suo (nel log solo il tipo) (schema chiuso, `prompts/extract_cycle.md` o
+`extract_cycle_ej200.md`, ragionamento `high`, 300 s).
 
 Il parser legge testata (`CICLO`, `DESCR.CICLO`, `PROGETTO`, `RIPARAZIONE`, `NOTE`), tabella
 (TARGA, NUM. OPER, DESCRIZIONE), righe `SCHEDA :` e `SP.ORIG.`, piè di pagina (`RIP: … OEM: …`).
@@ -406,7 +407,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
    numero cambiato vicino può sfuggire.
 
    **Lo stesso DR**: ogni «D.R. CASE #…» citato deve essere quello del
-   ciclo (della recommendation o il primo citato): se no ERRATO `DR_DIVERSO`;
+   ciclo (della recommendation o il primo citato): se no ERRATO `DR_DIVERSO` (e niente
+   confronto delle lingue, che prenderebbe il suo posto nella cella);
 4. si cercano i **testi di riferimento** (sotto); sorgente che non risponde: WARNING
    `ERRORE_TECNICO`;
 5. task citati che il manuale non ha: se una fonte collegata all'operazione ha il suo task (o la
@@ -607,7 +609,9 @@ massimo 10 passi.
 
 **GRASP** (`agent/tool_policy.py`): ogni chiamata ai tool si controlla prima che parta. Read solo su un
 file ammesso e con `limit` ≤ 40 (altrimenti rifiutata con le istruzioni: `offset` = riga − 15,
-`limit` = 30); Grep solo su file ammessi, contesto ≤ 10 righe; ogni altro tool rifiutato.
+`limit` = 30); Grep solo su file ammessi, contesto ≤ 10 righe (un numero intero),
+espressione ≤ 200 caratteri; ogni altro tool rifiutato. Read e Grep girano in un thread: non
+fermano le altre sessioni e le richieste.
 
 **Il prompt** (`prompts/operation_check.md`): il modello è un verificatore; risponde
 `coerente`, `contraddetto`, `non_verificabile` («nel dubbio») o `fuori_tema`; un'informazione
@@ -666,7 +670,8 @@ La prepara e pubblica **knowledge-index** su S3:
 - **Cartella locale** (`kb/local.py`): ogni difetto dice file e voce.
 - **Pubblicata** (`kb/published.py`): all'avvio scarica la versione di `current.json`; ogni **5
   minuti** rilegge il puntatore e passa a una versione nuova **valida** senza riavvio; tiene le
-  ultime 3. Conoscenza civile non valida all'avvio: il servizio **non parte** e dice il file.
+  ultime 3. Se la versione nuova non si scarica (sorgente, disco pieno, cartella bloccata) resta
+  quella già caricata. Conoscenza civile non valida all'avvio: il servizio **non parte** e dice il file.
   Conoscenza EJ200 non valida: si spegne solo EJ200 (503 «profilo spento»), MOS e DR partono,
   alla richiesta dopo si riprova.
 - **EJ200** (`kb/ej200.py`): catalogo e testi da S3 con cache a tempo. La issue nel `code`
@@ -848,9 +853,13 @@ Ogni rotta dichiara il modello della risposta (`response_model`, in `api/models.
 FastAPI controlla quello che esce, un campo non dichiarato è un errore. Successo: `{"state":
 "succeeded", "result": {"file_name", "payload", "error": null}, "error": null, "error_info":
 null}` (EJ200 anche `job_id`, `finished_at`). Errore imprevisto sul civile:
-200 con `state: failed` e il solo tipo dell'errore. Errori previsti: 400/415 file, 422 scelta o
-«Modulo sbagliato», 503 conoscenza o sorgente, 501 EJ200 spento, 401/403 accesso. Al massimo 6
-validazioni insieme (`API_MAX_WORKERS`), file fino a 50 MB (`API_MAX_UPLOAD_MB`).
+200 con `state: failed` e il solo tipo dell'errore. Errori previsti: 400/415 file, 422 scelta,
+«Modulo sbagliato» o body non valido, 503 conoscenza o sorgente, 501 EJ200 spento, 401/403
+accesso. Ogni altro errore: 500; su EJ200 e sui cicli militari solo «Errore interno.»; nel log
+solo il tipo, mai il messaggio (può avere testo del ciclo). Al massimo 6 validazioni insieme
+(`API_MAX_WORKERS`), file fino a 50 MB (`API_MAX_UPLOAD_MB`, almeno 1). Le rotte di sessioni e
+feedback e le metriche di costo (S3 e CloudWatch, sincroni) girano in un thread; i thread per
+il modello e i documenti sono `16 × API_MAX_WORKERS + 8`.
 
 **Risultato già calcolato:** stesso file, profilo, serial e condition, conoscenza, modello,
 prompt e versione → stessi esiti subito e 0 $ (log `Risultato riusato (MG58)`). In memoria,
@@ -966,6 +975,10 @@ scritto da `qa`.
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB` | no | 6, 50 |
 | `API_INCLUDE_TRACEBACK` | no | **in produzione `false`** |
 | `API_AUTH`, `AUTH_*`, `API_USER_HEADER`, `API_SERVICES_HEADER` | con `sdk` / `header` | accesso (13.5) |
+
+`ENVIRONMENT`, `INPUT_TOKENS_COST` e `OUTPUT_TOKENS_COST` del secret della v1 non si leggono: il
+costo del modello viene dai prezzi di `settings.yaml`. Un valore sbagliato (numero, tabella)
+ferma l'avvio con l'elenco di tutti i problemi.
 
 Con `diretta` servono il secret di Redshift, la rete verso il cluster e `redshift_connector`
 (extra `redshift`); con `data_api` i permessi `redshift-data:ExecuteStatement`,

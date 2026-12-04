@@ -51,7 +51,7 @@ from cycle_validation.api.services import ApiServices, NullMetrics
 from cycle_validation.api.settings import AppConfig
 from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
 from cycle_validation.config import AgentSettings, Settings, load_profile, load_settings
-from cycle_validation.errors import ConfigError
+from cycle_validation.errors import ConfigError, CycleValidationError
 from cycle_validation.extract.factory import make_pdf_extractor
 from cycle_validation.ingest.transcribe import make_transcriber
 from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
@@ -169,7 +169,7 @@ def _redshift(environ: Mapping[str, str], problems: list[str]) -> RedshiftTarget
         cluster=cluster,
         db_user=user,
         secret_arn=secret,
-        query=_text(environ, "MACHINES_QUERY") or _table_query(environ) or DEFAULT_QUERY,
+        query=_text(environ, "MACHINES_QUERY") or _table_query(environ, problems) or DEFAULT_QUERY,
         ttl_s=_ttl(environ, problems),
     )
 
@@ -199,7 +199,7 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     return DirectRedshift(
         database=database,
         secret_name=secret,
-        query=_text(environ, "MACHINES_QUERY") or _table_query(environ) or DEFAULT_QUERY,
+        query=_text(environ, "MACHINES_QUERY") or _table_query(environ, problems) or DEFAULT_QUERY,
         ttl_s=_ttl(environ, problems),
         host=host,
         port=int(raw_port) if raw_port and raw_port.isdigit() else None,
@@ -207,10 +207,17 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     )
 
 
-def _table_query(environ: Mapping[str, str]) -> str | None:
-    """Sul PC la tabella sta in `data/pc.env` (`REDSHIFT_TABLE`): la query è quella della v1."""
+def _table_query(environ: Mapping[str, str], problems: list[str]) -> str | None:
+    """Sul PC la tabella sta in `data/pc.env` (`REDSHIFT_TABLE`): la query è quella della v1.
+    Un nome non valido va nell'elenco dei problemi della configurazione."""
     table = _text(environ, "REDSHIFT_TABLE")
-    return machines_query(table.replace('"', "")) if table else None
+    if not table:
+        return None
+    try:
+        return machines_query(table.replace('"', ""))
+    except CycleValidationError:
+        problems.append("REDSHIFT_TABLE: nome della tabella non valido (schema.tabella).")
+        return None
 
 
 def _source(environ: Mapping[str, str], problems: list[str]) -> str | None:

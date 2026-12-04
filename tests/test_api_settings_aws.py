@@ -40,11 +40,15 @@ def test_flags_and_numbers_are_parsed() -> None:
             "EJ200_VALIDATION_ENABLED": "false",
             "API_INCLUDE_TRACEBACK": "0",
             "API_MAX_WORKERS": "4",
-            "INPUT_TOKENS_COST": "0.25",
         }
     )
     assert not config.ej200_enabled and not config.include_traceback
-    assert config.max_workers == 4 and config.input_tokens_cost == 0.25
+    assert config.max_workers == 4
+
+
+def test_upload_limit_must_be_at_least_one_mb() -> None:
+    with pytest.raises(ConfigError, match="API_MAX_UPLOAD_MB"):
+        load_app_config(ENV | {"API_MAX_UPLOAD_MB": "0"})
 
 
 def test_cloudwatch_metric_and_failure_isolation(caplog: pytest.LogCaptureFixture) -> None:

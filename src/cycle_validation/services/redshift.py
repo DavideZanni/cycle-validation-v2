@@ -172,9 +172,9 @@ def fetch_with_data_api(
             if state == "FINISHED":
                 break
             if state in _FAILED:
-                raise SourceUnavailableError(
-                    f"Query delle macchine attive {state}: {status.get('Error', '')}"
-                )
+                # solo lo stato: il testo dell'errore di Redshift può nominare schema,
+                # tabella o cluster, e finirebbe nel log e nelle celle delle targhe
+                raise SourceUnavailableError(f"Query delle macchine attive {state}.")
             if waited >= timeout_s:
                 raise SourceUnavailableError(
                     f"Query delle macchine attive oltre il tempo massimo ({timeout_s:.0f} s)."

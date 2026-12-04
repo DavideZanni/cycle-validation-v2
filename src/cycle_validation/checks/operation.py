@@ -135,8 +135,10 @@ class LanguageJob:
 
 
 # esiti dopo i quali il confronto tra le due lingue non serve: le lingue sono già diverse nei
-# numeri, oppure la descrizione non c'è o non è sicura
+# numeri, la descrizione non c'è o non è sicura, oppure l'operazione cita un altro DR (è già
+# un errore, e il confronto delle lingue ne prenderebbe il posto nella cella)
 _NO_LANGUAGE_CHECK = (
+    Reason.DR_DIVERSO,
     Reason.INCOERENZA_LINGUE,
     Reason.CAMPO_ASSENTE,
     Reason.ESTRAZIONE_NON_CONFERMATA,
