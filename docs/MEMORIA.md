@@ -291,6 +291,9 @@ Con la grande ingestion (MG73).
   Riprova delle 11:57: stessi 4 Error, ma 020, 090, 130 e 160 da OK a «il manuale non basta»
   (il modello cambia giudizio da una prova all'altra quando il testo non basta); 090, 100, 110
   e 130 citano solo la REPAIR della fonte: pulizia e task SPM della scheda non arrivati.
+  `leggi --testi` (12:06, codice di MG127 sul PC): REPAIR 005 della fonte 21 righe, CLEANING
+  001 1 riga (copertina e titolo: MG128); nessun testo SPM per 100 e 110 (task SPM delle
+  schede non nella conoscenza: MG73); 060, 070, 110, 160 con le sezioni INSPECTION (113 righe).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

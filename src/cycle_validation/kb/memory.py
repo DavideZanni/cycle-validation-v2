@@ -1,6 +1,7 @@
 """Knowledge base con indici in memoria. È l'implementazione usata dalla cartella locale
 e dai test; un adattatore su sorgenti remote può riusarla dopo aver scaricato i dati."""
 
+import re
 from collections.abc import Iterable, Mapping
 
 from cycle_validation.kb.documents import read_lines
@@ -13,6 +14,9 @@ from cycle_validation.kb.port import (
 )
 from cycle_validation.kb.task_text import find_task_in_text
 from cycle_validation.text import normalize_code, sheet_key
+
+# Task con la sezione, il tipo e il numero, già normalizzato: `72-00-01REPAIR005`.
+_SECTION_TASK = re.compile(r"\d{2}-\d{2}-\d{2},?[A-Z]+\d{3}")
 
 
 class IndexedKnowledgeBase:
@@ -73,6 +77,8 @@ class IndexedKnowledgeBase:
         self, documents: list[DocumentInfo], task: str, *, sections: bool = False
     ) -> TaskLocation | None:
         wanted = normalize_code(task)
+        if len(documents) > 1 and _SECTION_TASK.fullmatch(wanted):
+            return self._longest_in(documents, task, wanted, sections)
         for document in documents:
             location = self._tasks.get((document.key, wanted))
             if location is not None:
@@ -84,6 +90,22 @@ class IndexedKnowledgeBase:
             if location is not None:
                 return location
         return None
+
+    def _longest_in(
+        self, documents: list[DocumentInfo], task: str, wanted: str, sections: bool
+    ) -> TaskLocation | None:
+        """MG128: un task scritto con la sezione (`72-00-01 REPAIR 005`, `… CLEANING 001`) in un
+        manuale diviso in più file. Il primo file che ha il titolo può avere solo la copertina o
+        un elenco (21 righe, 1 riga): si prende il pezzo più lungo, nell'indice o nel testo."""
+        found: list[TaskLocation] = []
+        for document in documents:
+            indexed = self._tasks.get((document.key, wanted))
+            if indexed is not None:
+                found.append(indexed)
+            in_text = self._task_from_text(document, task, wanted, sections)
+            if in_text is not None:
+                found.append(in_text)
+        return max(found, key=lambda item: item.n_lines, default=None)
 
     def _task_from_text(
         self, document: DocumentInfo, task: str, wanted: str, sections: bool

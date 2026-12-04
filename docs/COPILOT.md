@@ -154,39 +154,40 @@ aprire i manuali e cosa mandarmi.
 
 ---
 
-#### Passo 0 · Quali testi riceve il modello nel ciclo «errori da kaizen» (MG122, MG127), chat EJ200
+#### Passo 0 · Testi più lunghi nel ciclo «errori da kaizen» (MG128), chat EJ200
 
-**Cosa fa:** alle 11:57 e alle 12:02 la 090, la 100, la 110 e la 130 dicono «Il manuale non basta» e
-citano solo la REPAIR della fonte: il modello non ha ricevuto né la pulizia (MG122) né il task
-SPM della scheda (MG127). Il blocco dice, senza modello e senza codici, quali testi riceve
-ogni operazione: così capiamo se è il codice vecchio o se quei testi mancano nella conoscenza.
-**Costa:** 0 $ (il punto 3 pochi centesimi).
+**Cosa fa:** alle 12:06 la REPAIR 005 arrivava al modello con 21 righe (la copertina) e la
+pulizia della 090 e della 130 con 1 riga (il titolo). Ora la v2 prende il pezzo più lungo tra
+tutti i file del manuale (MG128). I task SPM della 100 e della 110 non sono nella conoscenza:
+lì non cambia niente fino alla grande ingestion. **Costa:** 0 $ il punto 2, pochi centesimi il 3.
 
 1. **Aggiornare** (2.1), poi riavvia «CV v2».
-2. Lancia:
+2. Lancia lo stesso blocco di prima:
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
 $pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
-"codice nuovo (MG127): " + [bool](Select-String -Path src/cycle_validation/resolve/civil.py -Pattern "def sheet_task_locations" -Quiet)
+"codice nuovo (MG128): " + [bool](Select-String -Path src/cycle_validation/kb/memory.py -Pattern "def _longest_in" -Quiet)
 uv run cycle-validation leggi $pdf.FullName --testi $v
 ```
 
-3. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
+3. In una chat nuova (civile), carica di nuovo `errori da kaizen.pdf`.
+4. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
    `C:\stampe-ej200`). Quando ha finito, ricarica la pagina (**F5**) e clicca la chat EJ200
    nella barra a sinistra.
 
 - **Deve uscire:**
-  - al punto 2, prima `codice nuovo (MG127): True` (se è `False`: rifai **Aggiornare** e
-    riavvia «CV v2»: anche la prova delle 12:02 dal frontend non conta); poi una riga per
-    operazione (`op 090 · … · in linea: sì (…)`). Se la pulizia e il
-    task della scheda ci sono, la **090** e la **130** hanno **due** testi e la **100** e la
-    **110** hanno un testo `SPM`; se no, quei testi non sono nella conoscenza;
-  - al punto 3, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** la foto delle righe del punto 2 (sono senza codici); la barra a sinistra e la
-  chat riaperta del punto 3.
+  - al punto 2, `codice nuovo (MG128): True`; poi il primo testo di ogni operazione con **più
+    di 21 righe**, e nella 090 e nella 130 il secondo testo con **più di 1 riga**. Se una
+    riga dice `in linea: no, cerca con Grep e Read`, va bene: il testo è lungo e il modello lo
+    cerca;
+  - al punto 3, nella 020, 090, 130 e 160 meno «Il manuale non basta» di prima; gli Error come
+    prima (070, 100, 110, 140);
+  - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
+- **Mandami:** la foto delle righe del punto 2; le colonne Op. Feedback del punto 3; la barra
+  a sinistra e la chat riaperta del punto 4.
 - **Dimmi anche** (dal passo A): se «op.10» nella 060 e nella 070 è un errore vero (se sì, il
   Warning diventa un Error, MG124).
 

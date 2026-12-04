@@ -269,3 +269,33 @@ def test_has_code_agrees_with_lines_with() -> None:
         "",
     ):
         assert has_code(joined, code) == bool(lines_with(lines, code, limit=1)), code
+
+
+def test_a_section_task_takes_the_longest_block_among_the_files_of_the_manual(
+    tmp_path: Path,
+) -> None:
+    """MG128: il manuale è diviso in più file; il primo ha solo la copertina della REPAIR (o il
+    titolo della CLEANING, una riga): vale il pezzo più lungo, anche contro l'indice."""
+    cover = tmp_path / "copertina.md"
+    cover.write_text(
+        "CIR 11-22-33, REPAIR 005\nCopertina.\n11-22-33, CLEANING 001\n11-22-33-100-001 X\n",
+        "utf-8",
+    )
+    full = tmp_path / "procedura.md"
+    full.write_text(
+        "CIR 11-22-33, REPAIR 005\n1. a\n2. b\n3. c\nCIR 11-22-33, CLEANING 001\n1. lavare\n"
+        "2. asciugare\n",
+        "utf-8",
+    )
+    first = DocumentInfo(key="MAN_X_a", path=cover, code="MAN-X")
+    second = DocumentInfo(key="MAN_X_b", path=full, code="MAN-X")
+    short = TaskLocation(
+        manual_key=first.key, task="11-22-33 REPAIR 005", document=first, line_start=1, line_end=2
+    )
+    kb = IndexedKnowledgeBase("v", documents=[first, second], tasks=[short])
+    repair = kb.find_task("MAN-X", "11-22-33 REPAIR 005")
+    assert repair is not None and (repair.document.key, repair.n_lines) == ("MAN_X_b", 4)
+    cleaning = kb.find_task("MAN-X", "11-22-33 CLEANING 001")
+    assert cleaning is not None and (cleaning.document.key, cleaning.n_lines) == ("MAN_X_b", 3)
+    # un codice completo resta quello del primo file che lo ha
+    assert kb.find_task("MAN-X", "11-22-33-100-001") is not None
