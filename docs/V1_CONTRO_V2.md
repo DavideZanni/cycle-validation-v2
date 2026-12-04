@@ -170,7 +170,7 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | A3 · resto | OK | OK; 020 e 050 N/A | ➖ |
 
 | A1 · esito | 1 Error (040) | Passed con note | da capire: dipende dalla 040 |
-| A1 · 040 scheda | Error: il task d'origine (SP.ORIG …110-033) non esiste, propone un altro task «Class I» | scheda OK, SP.ORIG trovato (MG126 zitto); nota: «classe I» e «gamma TiAl» non nominati, il testo elenca le classi A-H | da rivedere: il task …110-033 esiste (l'SPM lo cita nel blending, foto 15:40), quindi «non esiste» è falso; ma nel ciclo A4 la stessa operazione (attacco, gamma TiAl, classe I) ha SP.ORIG …24-01-110-034 e …110-033 solo come SP.FIAT. Se la classe I è solo nel …110-034, la v1 ha ragione sulla sostanza e la v2 l'ha mancato |
+| A1 · 040 scheda | Error: il task d'origine (SP.ORIG …110-033) non esiste, propone un altro task «Class I» | scheda OK, SP.ORIG trovato (MG126 zitto); nota: «classe I» e «gamma TiAl» non nominati, il testo elenca le classi A-H | ✅ v2: M1 (task 300-804, subtask dell'attacco) dice «attacco con il task …110-033 e il task …110-034, classe I» (foto 4-12, 16:02): lo SP.ORIG …110-033 va bene e la classe I viene da M1. Error v1 falso |
 | A1 · 010 | Warning limiti | OK | da controllare su M1 (figura 801, foglio 3) |
 | A1 · 030 | Warning distanze | OK | da controllare su M2 (subtask …350-002) |
 | A1 · 050 | OK | Warning «verifiche in disaccordo, 2 su 3» | da controllare (limiti FPI, classe della scheda) |
@@ -187,7 +187,7 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | A4 · 060 | Warning: limiti D.T. e figura 903 non nel contesto | OK sui limiti | ➖ i limiti sono nel D.T., non nel ciclo |
 | A4 · 090, 130 | Warning: macchina IM… non nei dati | OK | ✅ v2 (la macchina è nei dati della v2) |
 | A4 · 100 | Warning scheda: «task …110-034 più specifico» | OK | ✅ v2: scheda e SP.ORIG vanno d'accordo |
-| A4 · 140 | OK | Warning non controllabile | ➖; l'inglese ha in più «FPI non richiesto» e nessuna delle due lo vede |
+| A4 · 140 | OK | Warning non controllabile | ➖; l'inglese ha in più «FPI non richiesto», che M1 dice davvero (subtask della E): manca in italiano, nessuna delle due lo vede |
 | A4 · 020, 030, 150 | OK | N/A | ➖ |
 
 Errori veri dei cicli «errori da kaizen», «A3 con errori», «A1», «A3 stadio 6» e «A4»: da sapere dall'utente (passo A e B di

@@ -319,7 +319,10 @@ Con la grande ingestion (MG73).
   15:40: nell'SPM il blending (punto e) dice «attacco con il task …110-033, poi FPI spot
   con il task …230-002»: il task della 040 esiste («non esiste» della v1 è falso). Però nel
   ciclo A4 la stessa operazione ha SP.ORIG …24-01-110-034 (classe I) e …110-033 come SP.FIAT:
-  la 040 dell'A1 può avere lo SP.ORIG sbagliato (da controllare: classe I nel …110-034?).
+  16:02, M1 task 300-804: «attacco con il task …110-033 e il task …110-034, classe I»; FPI
+  spot …230-002 o FPI …230-001, classe D, limiti figura 905; ispezione finale: «FPI non
+  necessario»; L e W almeno 10 volte la profondità A (figura 903). Quindi la 040 dell'A1 va
+  bene: l'Error della v1 è falso.
 - Ciclo «A3 stadio 6» (4-12, 15:43): rimozione metallo in rilievo, fonti M2 (subtask …350-029)
   e M1 (sezione 31, task 200-801), uguali in tutte e due le lingue. v1: 1 Error sulla 025
   («crocus cloth 500 grit» non nell'SPM). v2: Passed, Warning non controllabili su 040 e 060.
