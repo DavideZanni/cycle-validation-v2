@@ -86,6 +86,8 @@ class IdentityMiddleware(BaseHTTPMiddleware):
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        """401 senza utente valido, 403 senza il servizio della rotta; altrimenti l'identità
+        va nella richiesta."""
         if _without_identity(request):
             return await call_next(request)
         identity = identity_from_headers(request.headers, self._user_header, self._services_header)
@@ -129,6 +131,8 @@ class SdkIdentityMiddleware(BaseHTTPMiddleware):
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
+        """403 senza utente valido; altrimenti l'identità (servizio dedotto dal percorso)
+        va nella richiesta."""
         if _without_identity(request):
             return await call_next(request)
         sso = str(getattr(self._current_user(request), "sso", "") or "").strip()

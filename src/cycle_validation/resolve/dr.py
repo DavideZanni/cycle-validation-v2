@@ -30,7 +30,7 @@ EMPTY_SELECTOR = frozenset({"-", "--", "0", "x", "na", "n/a", "nd", "n.d."})
 
 def selector_given(value: object) -> bool:
     """Il campo è stato riempito con un valore vero (non vuoto e non un segnaposto)."""
-    if value is None or value == [] or value == ():
+    if value is None or value in ([], ()):
         return False
     if isinstance(value, str):
         return value.strip().casefold() not in EMPTY_SELECTOR | {""}

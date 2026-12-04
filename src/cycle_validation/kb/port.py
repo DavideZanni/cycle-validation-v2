@@ -45,6 +45,7 @@ class TaskLocation(_Entry):
 
     @property
     def n_lines(self) -> int:
+        """Quante righe ha il task."""
         return self.line_end - self.line_start + 1
 
 
@@ -100,17 +101,27 @@ class KnowledgeBase(Protocol):
         """Documenti che rispondono a un nome o a un codice. Più di un codice = ambiguo."""
         ...
 
-    def find_task(self, manual: str, task: str) -> TaskLocation | None: ...
+    def find_task(self, manual: str, task: str) -> TaskLocation | None:
+        """Il task nei documenti del manuale, o None se non c'è."""
+        ...
 
     def find_task_in_kind(self, kind: str, task: str) -> TaskLocation | None:
         """Il task in un documento qualsiasi di quel tipo (`kind` del manifest, per
         esempio SPM), quando il ciclo non cita il manuale che lo contiene."""
         ...
 
-    def find_machine_tag(self, tag: str) -> MachineTagEntry | None: ...
+    def find_machine_tag(self, tag: str) -> MachineTagEntry | None:
+        """La targa nell'indice delle macchine, o None se non c'è."""
+        ...
 
-    def find_process_sheet(self, code: str) -> ProcessSheetEntry | None: ...
+    def find_process_sheet(self, code: str) -> ProcessSheetEntry | None:
+        """La scheda di processo nell'indice, o None se non c'è."""
+        ...
 
-    def find_dr_recommendations(self, serial_number: str) -> list[DrRecommendation]: ...
+    def find_dr_recommendations(self, serial_number: str) -> list[DrRecommendation]:
+        """Le recommendation DR di quel serial number (vuoto se nessuna)."""
+        ...
 
-    def stats(self) -> dict[str, int]: ...
+    def stats(self) -> dict[str, int]:
+        """Quanti documenti e voci ha la conoscenza, per tipo (per i log all'avvio)."""
+        ...

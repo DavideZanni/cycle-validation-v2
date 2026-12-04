@@ -36,6 +36,7 @@ class ResultCache:
         self._lock = threading.Lock()
 
     def get(self, key: tuple[str, ...]) -> Report | None:
+        """Il risultato salvato per la chiave, se non è scaduto."""
         with self._lock:
             item = self._items.get(key)
             if item is None:
@@ -47,6 +48,7 @@ class ResultCache:
             return item[1]
 
     def put(self, key: tuple[str, ...], report: Report) -> None:
+        """Salva il risultato; oltre `max_items` toglie il più vecchio."""
         if self._max <= 0:
             return
         with self._lock:
@@ -149,6 +151,7 @@ class PipelineRunner:
         )
 
     async def run(self, profile: str, request: RunRequest) -> Report:
+        """Valida il ciclo, o ridà il risultato già calcolato per la stessa richiesta."""
         self._check_available(profile)
         deps = self._deps_for(profile)
         began = perf_counter()

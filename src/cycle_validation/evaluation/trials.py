@@ -172,10 +172,12 @@ class Trial(_Strict):
 
     @property
     def seen_total(self) -> int:
+        """Errori noti e già visti (cicli con errori): trovati più mancati."""
         return sum(len(c.found) + len(c.missed) for c in self._errors(True))
 
     @property
     def seen_found(self) -> int:
+        """Errori noti e già visti trovati."""
         return sum(len(c.found) for c in self._errors(True))
 
     def _unseen(self, found_only: bool, model: bool) -> int:
@@ -194,9 +196,11 @@ class Trial(_Strict):
 
     @property
     def unseen_found(self) -> int:
+        """Errori mai visti trovati dal modello (vedi `unseen_total`)."""
         return self._unseen(found_only=True, model=True)
 
     def unseen_ops(self) -> set[tuple[str, str]]:
+        """Le operazioni (impronta, numero) con un errore mai visto trovato dal modello."""
         return {
             (c.fingerprint, f.op)
             for c in self._errors(False)
@@ -212,18 +216,22 @@ class Trial(_Strict):
 
     @property
     def code_unseen_found(self) -> int:
+        """Errori mai visti trovati dal codice (vedi `code_unseen_total`)."""
         return self._unseen(found_only=True, model=False)
 
     @property
     def known_total(self) -> int:
+        """Tutti gli errori noti dei cicli con errori: trovati più mancati."""
         return sum(len(c.found) + len(c.missed) for c in self._errors(None))
 
     @property
     def known_found(self) -> int:
+        """Tutti gli errori noti trovati."""
         return sum(len(c.found) for c in self._errors(None))
 
     @property
     def false_errors(self) -> int:
+        """ERRATO nei cicli giusti: falsi errori."""
         return sum(len(c.extra) for c in self.cycles if c.kind == "giusto")
 
     @property
@@ -243,6 +251,7 @@ class Trial(_Strict):
 
     @property
     def real_cycles(self) -> int:
+        """Quanti cicli veri (non rivisti) ha la prova."""
         return sum(1 for c in self.cycles if c.kind == "vero")
 
     @property
@@ -269,6 +278,7 @@ class Trial(_Strict):
 
     @property
     def failures(self) -> int:
+        """Quanti cicli non sono stati eseguiti."""
         return sum(1 for c in self.cycles if c.failure)
 
     @property
@@ -303,6 +313,7 @@ class Trial(_Strict):
         return next((c.technical for c in self.cycles if c.technical), "")
 
     def found_ops(self) -> set[tuple[str, str]]:
+        """Le operazioni (impronta, numero) con un errore noto trovato."""
         return {(c.fingerprint, f.op) for c in self.cycles for f in c.found}
 
     @property

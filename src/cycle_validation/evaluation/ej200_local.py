@@ -571,7 +571,7 @@ def sample_lines(store: Any, sample: str) -> list[str]:
     """Quanti PDF per tipo ci sono già nel campione QA, contro il tetto di 20."""
     parts = []
     for _folder, group in QA_GROUPS:
-        found = [k for k in store.list_keys(f"{sample.rstrip('/')}/{group}/raw/")]
+        found = store.list_keys(f"{sample.rstrip('/')}/{group}/raw/")
         pdfs = sum(k.lower().endswith(".pdf") for k in found)
         over = " (oltre il tetto!)" if pdfs > QA_LIMIT else ""
         parts.append(f"{group} {pdfs}{over}")

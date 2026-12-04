@@ -184,15 +184,18 @@ class Target(BaseModel):
 
     @classmethod
     def cycle(cls) -> Self:
+        """Il ciclo intero (testata, DR)."""
         return cls(kind=TargetKind.CYCLE, label="ciclo")
 
     @classmethod
     def source(cls, index: int, source: Source) -> Self:
+        """Una fonte della testata: etichetta `manuale / task`."""
         label = source.manual if source.task is None else f"{source.manual} / {source.task}"
         return cls(kind=TargetKind.SOURCE, index=index, label=label)
 
     @classmethod
     def operation(cls, index: int, operation: Operation) -> Self:
+        """Un'operazione: etichetta il suo numero."""
         return cls(kind=TargetKind.OPERATION, index=index, label=operation.operation_number)
 
 

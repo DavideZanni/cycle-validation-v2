@@ -173,8 +173,7 @@ def detail(result: CheckResult) -> str:
     if unstable is not None:
         return fit(unstable.group("what")[:1].upper() + unstable.group("what")[1:] + ".")
     for lead in _DROP_LEADS:
-        if text.startswith(lead):
-            text = text[len(lead) :]
+        text = text.removeprefix(lead)
     if result.decided_by == "agent":
         text = _model_sentence(text)
     if text:

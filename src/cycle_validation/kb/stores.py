@@ -24,7 +24,9 @@ class ObjectStore(Protocol):
         """Solleva ObjectNotFoundError se manca, SourceUnavailableError se lo store non risponde."""
         ...
 
-    def list_keys(self, prefix: str) -> list[str]: ...
+    def list_keys(self, prefix: str) -> list[str]:
+        """Le chiavi che iniziano con `prefix`, in ordine."""
+        ...
 
 
 class WritableObjectStore(ObjectStore, Protocol):
@@ -34,7 +36,9 @@ class WritableObjectStore(ObjectStore, Protocol):
         """Solleva SourceUnavailableError se la scrittura non riesce."""
         ...
 
-    def delete(self, key: str) -> None: ...
+    def delete(self, key: str) -> None:
+        """Toglie l'oggetto; se non c'è non fa niente."""
+        ...
 
 
 class InMemoryObjectStore:

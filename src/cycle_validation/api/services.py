@@ -16,13 +16,17 @@ from cycle_validation.pipeline import RunRequest
 class ValidationRunner(Protocol):
     """Chi esegue una validazione per l'API (in produzione `PipelineRunner`)."""
 
-    async def run(self, profile: str, request: RunRequest) -> Report: ...
+    async def run(self, profile: str, request: RunRequest) -> Report:
+        """Valida il ciclo con il profilo (`mos`, `dr`, `ej200`) e dà il report."""
+        ...
 
 
 class MetricsSink(Protocol):
     """Dove vanno le metriche del servizio (CloudWatch in produzione)."""
 
-    def llm_cost(self, usd: float) -> None: ...
+    def llm_cost(self, usd: float) -> None:
+        """Registra il costo in dollari del modello per una validazione."""
+        ...
 
 
 class NullMetrics:
