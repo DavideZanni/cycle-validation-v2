@@ -125,7 +125,7 @@ Le regole sono in `CLAUDE.md`. In più:
   DOCUMENTAZIONE 13.7).
 - **Il percorso:** civile o EJ200 → «è un DR?» → serial e condition → PDF. **Confirm resta spento
   con serial o condition vuoti** (limite noto: il collega non si chiede). La v2 accetta i campi
-  vuoti.
+  vuoti e, dal 4-12 (MG132), `-` in tutti e due: vale «non indicato».
 - **Il pulsante militare** compare a chi è in `cv_ej200` o `all` di `permissions.json` su S3. I
   permessi li controlla la libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]` (la 0.3.0 non basta).
 - **Bollini** (guarda solo l'inizio del testo): vuoto o `N/A` grigio, `error…` rosso, `warning…`

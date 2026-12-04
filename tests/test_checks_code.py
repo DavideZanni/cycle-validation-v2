@@ -513,6 +513,11 @@ def test_selectors_policy() -> None:
     assert parse_selectors(is_dr=True, serial_number="SN-1", conditions="") == DrSelectors("SN-1")
     with pytest.raises(SelectorError, match="non valida"):
         parse_selectors(is_dr=True, serial_number="SN-1", conditions="uno")
+    # MG132: un segnaposto al posto del valore vale «non indicato» (il frontend vuole i campi pieni)
+    assert parse_selectors(is_dr=True, serial_number="-", conditions="-") == DrSelectors()
+    assert parse_selectors(is_dr=True, serial_number=" N/A ", conditions="0") == DrSelectors()
+    assert parse_selectors(is_dr=True, serial_number="SN-1", conditions="-") == DrSelectors("SN-1")
+    assert parse_selectors(is_dr=False, serial_number="-", conditions="-") is None
 
 
 def test_serial_number_is_read_from_the_print() -> None:

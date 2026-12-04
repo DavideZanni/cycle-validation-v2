@@ -23,6 +23,20 @@ SERIAL_IN_TEXT = re.compile(
 )
 
 
+# MG132: il frontend non fa partire il DR con i campi vuoti. Questi valori al posto del serial
+# number o della condition valgono «non indicato» (il serial si cerca nella stampa).
+EMPTY_SELECTOR = frozenset({"-", "--", "0", "x", "na", "n/a", "nd", "n.d."})
+
+
+def selector_given(value: object) -> bool:
+    """Il campo è stato riempito con un valore vero (non vuoto e non un segnaposto)."""
+    if value is None or value == [] or value == ():
+        return False
+    if isinstance(value, str):
+        return value.strip().casefold() not in EMPTY_SELECTOR | {""}
+    return True
+
+
 class SelectorError(CycleValidationError):
     """Selettori DR mancanti, non validi o inviati per un ciclo non DR."""
 
@@ -74,9 +88,9 @@ def parse_selectors(
     *, is_dr: bool, serial_number: object = None, conditions: object = None
 ) -> DrSelectors | None:
     """Senza DR i selettori sono vietati. Con DR sono facoltativi (22-11-2026): quelli dati
-    si controllano, quelli che mancano restano vuoti."""
-    has_serial = isinstance(serial_number, str) and bool(serial_number.strip())
-    has_conditions = conditions is not None and conditions != "" and conditions != []
+    si controllano, quelli che mancano (o scritti `-`, MG132) restano vuoti."""
+    has_serial = isinstance(serial_number, str) and selector_given(serial_number)
+    has_conditions = selector_given(conditions)
     if not is_dr:
         if has_serial or has_conditions:
             raise SelectorError("Serial number e repair condition valgono solo per i cicli DR.")

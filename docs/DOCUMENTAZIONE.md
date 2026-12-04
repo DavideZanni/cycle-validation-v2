@@ -152,7 +152,8 @@ PDF → 1 lettura → 2 tipo di modulo → 3 estrazione → 4 integrità → 5 c
 ### 5.1 Prima di partire
 
 - Profilo spento: errore `ProfileUnavailableError`.
-- DR: serial number e condition facoltativi.
+- DR: serial number e condition facoltativi. Un segnaposto (`-`, `0`, `x`, `na`, `n/a`, `nd`)
+  vale «non indicato» (MG132): serve perché il frontend non fa partire il DR con i campi vuoti.
 - La versione della conoscenza si fissa qui e vale per tutta la validazione.
 
 ### 5.2 Lettura (`ingest/`)
@@ -493,7 +494,7 @@ Solo DR, **bloccante**, regole della v1.
 
 | Situazione | Esito | Gli altri controlli |
 |---|---|---|
-| nessun serial number (né dato né nella stampa) | WARNING `DR_NON_VERIFICATA` | vanno avanti; la procedura DR si cerca col numero «D.R. CASE #» della stampa |
+| nessun serial number (né dato, o dato come `-`, né nella stampa) | WARNING `DR_NON_VERIFICATA` | vanno avanti; la procedura DR si cerca col numero «D.R. CASE #» della stampa |
 | nessuna recommendation per il serial | ERRATO `DR_NESSUNA_CORRISPONDENZA` | fermi |
 | più recommendation e una senza condition | WARNING `RIFERIMENTO_AMBIGUO` | fermi |
 | una sola recommendation | vale per qualunque condition | |

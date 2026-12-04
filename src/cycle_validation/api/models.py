@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from cycle_validation.resolve.dr import selector_given
+
 SESSION_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 YES = {"sì", "si", "yes", "true", "1", "y", "s"}
 NO = {"no", "false", "0", "n"}
@@ -40,8 +42,8 @@ class ConversationRequest(BaseModel):
 
     @property
     def has_selectors(self) -> bool:
-        """Almeno uno dei selettori DR ha un valore."""
-        return bool(self.dr_serial_number) or self.dr_condition not in (None, "", [])
+        """Almeno uno dei selettori DR ha un valore (un segnaposto come `-` non conta, MG132)."""
+        return selector_given(self.dr_serial_number) or selector_given(self.dr_condition)
 
     @model_validator(mode="after")
     def _selectors_need_dr(self) -> "ConversationRequest":
