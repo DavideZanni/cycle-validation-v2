@@ -45,7 +45,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima fai **Aggiornare** (2.1).
 
-**Passo A · Ultime prove dal frontend:** la **sezione 4**.
+**Passo A · Ultime prove dal frontend:** la **sezione 4**; per capire se un ciclo ha errori veri, l'analisi a mano della **4.1**.
 
 **Passo B · Preparare la QA** (fatto il 4-12; si rilancia prima di Salvare se il codice cambia):
 
@@ -238,6 +238,67 @@ Vanno bene: un OK con «Da guardare a mano: …» e i Warning `[da guardare]` o
 
 **Mandami:** l'intestazione dei risultati di ogni prova e le righe `Validazione ... finita in X
 s` del terminale di «CV v2». Se qualcosa non va: foto del frontend e del log.
+
+### 4.1 Analizzare un ciclo a mano (MOS e DR)
+
+**Cosa fa:** trovi tu gli errori veri di un ciclo, operazione per operazione, e poi guardi se
+la v2 (e la v1) li hanno trovati. **Costa:** 0 $ (niente modello). Si fa così per ogni ciclo,
+MOS o DR.
+
+**A. Prepara il foglio.** In `$nome` scrivi un pezzo del nome del PDF (per esempio `A6`).
+Il blocco cerca il PDF, prende l'ultima fotografia della conoscenza (sezione 5, blocco A) e
+scrive il foglio `runs/analisi/ciclo.md`, poi lo apre in VS Code.
+
+```powershell
+$nome = "A6"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*$nome*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
+"PDF trovato: " + [bool]$pdf
+uv run cycle-validation leggi $pdf.FullName --testi $v --analisi runs/analisi/ciclo.md
+code runs/analisi/ciclo.md
+```
+
+- **Deve uscire:** `PDF trovato: True`, poi `N operazioni · foglio scritto in
+  runs\analisi\ciclo.md`, e si apre il foglio. Con `False`: scrivi in `$nome` un pezzo
+  diverso del nome, o copia il PDF in `Downloads`.
+- **Mandami:** niente (il foglio ha i codici veri: resta sul PC).
+
+**B. Il foglio.** In alto le **Fonti** (i manuali, M1, M2…). Poi, per ogni operazione:
+descrizione in italiano e inglese, targa, task, scheda e SP.ORIG con **«nella conoscenza:
+sì/no»**, i **task NON trovati**, cosa fa la v2 e i **testi da aprire** (Ctrl+clic sul testo
+tra `[ ]` apre il manuale alla riga giusta; se non va: Ctrl+P con il nome del file, poi Ctrl+G
+con il numero di riga). Alla riga **«Errore trovato»** scrivi tu.
+
+**C. Le domande, per ogni operazione.** Tieni aperti il PDF e il foglio.
+
+1. **Italiano e inglese** dicono la stessa cosa? Numeri, misure, «sopra/sotto», «ammesso/non
+   ammesso», codici e rimandi: devono esserci in tutte e due le lingue.
+2. **Targa:** «nella conoscenza: sì»? Fa il lavoro dell'operazione? Se l'operazione continua
+   alla pagina dopo, è la stessa?
+3. **Task:** completo (non solo la sezione)? Della sezione giusta per lo stadio? Niente «task
+   NON trovati»?
+4. **Scheda:** «nella conoscenza: sì»? Trattamento e motore giusti? SP.ORIG completo?
+5. **Rimandi** («indicati in op.010»): l'operazione citata esiste e fa davvero quella cosa?
+6. **Contro il manuale:** apri i testi e confronta misure, limiti, aree e divieti.
+
+**Solo per i DR, in più:**
+
+7. **Il numero del DR** è lo stesso in tutte le operazioni che lo citano?
+8. **Serial e condition:** la stampa dice il serial («APPLY ON S/N»)? Se no, rifai la prova dal
+   frontend con il serial e la condition presi da `dr_recommendations.json` (la riga con lo
+   stesso numero di DR del ciclo): la riga DR deve diventare OK (`Repair`) o Info azzurro
+   (`Accept as is`, `Reject`).
+9. **Contro il DR:** le misure della riparazione (profondità, aree) sono quelle del DR?
+
+**D. Confronta.** Per ogni operazione segna: errore vero sì/no; la v2 lo ha trovato
+(Error, o Warning `[da guardare]`)? la v1 lo ha trovato? Un Error della v2 dove non c'è
+errore è un **falso errore**: è la cosa più grave.
+
+- **Mandami:** una riga per operazione, con il **numero** e `errore` o `ok`; per gli errori il
+  **tipo** in parole semplici (lingue, targa, task, scheda, rimando, manuale, DR), **senza
+  codici**. Per esempio: `060 errore: lingue · v2 sì · v1 no`.
 
 ---
 
