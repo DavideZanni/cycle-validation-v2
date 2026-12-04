@@ -390,6 +390,39 @@ Le prove, in ordine:
 
 ---
 
+## 4.1 Controllare un ciclo a mano
+
+Serve per sapere quali errori ci sono davvero, e così dire se la v1 e la v2 hanno ragione.
+Apri il PDF e prendi un foglio con tre colonne: **operazione**, **cosa non va**, **dove**.
+
+1. **Testata (pagina 1).** Leggi motore e stadio, riparazione (per esempio A4) e la NOTE (la
+   sezione del manuale e la REPAIR). Lo stadio deve andare con la sezione: sulle pale LPT viste,
+   stadio 6 = sezione che finisce con 31, stadio 7 = con 32.
+2. **Piè di pagina (dopo l'ultima operazione).** La riparazione (`RIP`) deve essere la stessa
+   della testata; `OEM` è il manuale.
+3. **Ogni operazione, una alla volta:**
+   1. **Targa** (prima colonna): se l'operazione continua alla pagina dopo, la targa deve
+      essere la stessa.
+   2. **Italiano e inglese:** devono dire la stessa cosa. Confronta soprattutto numeri,
+      misure, codici e sezioni.
+   3. **Task citati:** devono essere completi (`NN-NN-NN-NNN-NNN`, oppure la sezione con
+      `REPAIR`, `INSPECTION` o `CLEANING` e il numero) e della sezione giusta per lo stadio.
+   4. **Rimandi** («identificati in op.10», «nell'operazione 70»): l'operazione citata deve
+      esistere e fare davvero quella cosa (non una riga NOTE).
+   5. **Scheda** (`SCHEDA :` in basso a sinistra): adatta al materiale della descrizione (per
+      esempio gamma TiAl) e al motore (GENX, non LEAP). Il codice `SP.ORIG.` accanto deve essere
+      completo.
+   6. **Numeri:** se ci sono pollici e millimetri, devono corrispondere (1 inch = 25,4 mm).
+4. **Contro il manuale** (solo le operazioni con limiti, per esempio la raccordatura): apri il
+   task del manuale citato e confronta misure, aree permesse e divieti.
+5. **Contro un ciclo simile** (per esempio la combinata): le differenze sono da guardare, ma
+   attenzione: un altro stadio può avere targhe e schede diverse.
+6. **Alla fine:** per ogni riga del foglio guarda se la v1 e la v2 l'hanno trovata. Mandami
+   solo i **numeri delle operazioni** con «trovato» o «non trovato», e gli errori segnalati che
+   non ci sono (falsi).
+
+---
+
 ## 5. Dopo una nuova ingestion
 
 **Quando:** dopo aver caricato manuali nuovi nella conoscenza civile. **In ordine:** blocco A
