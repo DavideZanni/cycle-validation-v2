@@ -364,6 +364,12 @@ responsabile.
 
 Le voci incerte (`DATO_INCERTO`) non danno mai questi ERRATO.
 
+**Task SP.ORIG. della scheda che non c'è** (MG126): se il codice completo accanto alla scheda
+non è nei manuali collegati né nell'SPM, e non ci sono nemmeno task della stessa famiglia (se
+no è il punto 1), un CORRETTO diventa WARNING `FONTE_ASSENTE` «il task scritto accanto alla
+scheda non è nella conoscenza» (il resto del controllo scritto dopo); a un ERRATO o a un avviso
+la frase si aggiunge in coda («Inoltre: …»).
+
 ### 6.5 `operation_description`: la descrizione è d'accordo con il manuale
 
 L'unico controllo con il modello (`checks/operation.py`). In ordine:

@@ -13,7 +13,14 @@ import re
 from cycle_validation.checks.base import CheckContext, make_result, per_operation
 from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.checks.uncertainty import describe, is_doubtful
-from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
+from cycle_validation.domain.check import (
+    CheckName,
+    CheckResult,
+    Evidence,
+    Reason,
+    Target,
+    Verdict,
+)
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.kb.port import ProcessSheetEntry, process_sheets
 from cycle_validation.resolve.civil import locate_task, manuals_for_operation, wrong_code_siblings
@@ -175,7 +182,7 @@ def _sheet_task(ctx: CheckContext, target: Target, operation: Operation) -> Chec
         return None
     siblings = wrong_code_siblings(ctx.kb, manuals, task)
     if not siblings:
-        return None
+        return None  # nessun fratello: lo dice `_sheet_task_missing` (MG126)
     return make_result(
         CHECK,
         target,
@@ -185,7 +192,47 @@ def _sheet_task(ctx: CheckContext, target: Target, operation: Operation) -> Chec
     )
 
 
+def _sheet_task_missing(ctx: CheckContext, operation: Operation) -> str | None:
+    """MG126: il task scritto accanto alla scheda (SP.ORIG) non è nei manuali collegati né
+    nell'SPM, che non hanno nemmeno task della stessa famiglia. La frase da aggiungere, o None."""
+    task = normalize_code(operation.original_task or "")
+    if (
+        operation.process_sheet is None
+        or not _FULL_TASK.match(task)
+        or ctx.profile.reference_mode == "document"
+    ):
+        return None
+    if locate_task(ctx.kb, manuals_for_operation(ctx.cycle, operation), task) is not None:
+        return None
+    return f"Il task scritto accanto alla scheda (SP.ORIG {task}) non è nella conoscenza."
+
+
+def _with_sheet_task(
+    ctx: CheckContext, target: Target, operation: Operation, result: CheckResult
+) -> CheckResult:
+    """MG126: il task della scheda che manca. Prende il posto di un OK (WARNING
+    `FONTE_ASSENTE`, il resto scritto dopo); a un ERRATO o a un avviso si aggiunge in coda."""
+    if result.reason is Reason.TASK_INESISTENTE:
+        return result  # è già il task della scheda, con i fratelli
+    missing = _sheet_task_missing(ctx, operation)
+    if missing is None or result.verdict is Verdict.NON_APPLICABILE:
+        return result
+    if result.verdict is Verdict.CORRETTO:
+        return make_result(
+            CHECK,
+            target,
+            Reason.FONTE_ASSENTE,
+            f"{missing} {result.rationale}",
+            evidence=result.evidence,
+        )
+    return result.model_copy(update={"rationale": f"{result.rationale} Inoltre: {missing}"})
+
+
 def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
+    return _with_sheet_task(ctx, target, operation, _check_sheet(ctx, target, operation))
+
+
+def _check_sheet(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
     sheet = operation.process_sheet
     if sheet is None:
         # una riga NOTE è una nota sul ciclo, non un'operazione: non chiede la scheda (MG95)

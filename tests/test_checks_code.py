@@ -976,9 +976,15 @@ def test_a_sheet_task_the_manual_does_not_have_is_an_error(tmp_path: Path) -> No
     [wrong] = check_process_sheets(_sheet_ctx(bad, kb))
     assert wrong.reason is Reason.TASK_INESISTENTE
     assert "70-91-00-110-001" in wrong.rationale
-    # un'altra famiglia, che il manuale non ha per niente: non si giudica
+    # un'altra famiglia, che il manuale non ha per niente: non è un errore, ma un avviso che
+    # il task della scheda non è nella conoscenza (MG126); il resto del controllo resta scritto
     other = _sheet_cycle(ETCH, "ZZ100-AA", "70-99-00-110-001")
-    assert _reasons(check_process_sheets(_sheet_ctx(other, kb))) == [Reason.VERIFICATO]
+    [missing] = check_process_sheets(_sheet_ctx(other, kb))
+    assert missing.reason is Reason.FONTE_ASSENTE
+    assert missing.rationale.startswith(
+        "Il task scritto accanto alla scheda (SP.ORIG 70-99-00-110-001) non è nella conoscenza."
+    )
+    assert "La scheda ZZ100-AA" in missing.rationale
 
 
 def test_a_missing_sheet_says_it_is_missing() -> None:
