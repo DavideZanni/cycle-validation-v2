@@ -66,6 +66,9 @@ Le regole sono in `CLAUDE.md`. In più:
   niente `Read-Host`; i valori veri non si scrivono nei blocchi, i comandi li leggono dai file
   del PC. Claude non ha PowerShell: rilegge i blocchi a occhio; `test_copilot_blocks.py`
   controlla quello che può.
+- **`COPILOT.md` corto** (deciso dall'utente il 4-12): solo i passi e i blocchi che servono;
+  le parti fatte si tolgono. **Come cercare nei manuali** (quali manuali aprire su S3 o sul PC,
+  cosa guardare in ciascuno): Claude lo scrive **in chat**, molto semplice, non in `COPILOT.md`.
 - **Valori veri del PC** (nome della tabella, host, porta e database di DBeaver): in
   `data/pc.env`, fuori da git e da Copilot. Mai foto di quel file.
 
@@ -303,7 +306,7 @@ Con la grande ingestion (MG73).
   manuale non basta» (alle 12:21 era N/A: il modello cambia giudizio).
   Frontend 14:16: stessi 4 Error e stessi Warning; 160 di nuovo «il manuale non basta» (12:28
   OK); sulla 130 il modello scrive che la CLEANING 001 «è solo un titolo (riga 396)»: forse nel
-  manuale c'è davvero solo il titolo (foto del manuale: COPILOT passo 0).
+  manuale c'è davvero solo il titolo (foto del manuale: COPILOT passo C).
 - Ciclo «A3 con errori» (4-12, 14:36): stadio 7, rimozione metallo in rilievo, fonti M2 (SPM,
   subtask) e M1 (task gruppo 200). v1: «Validation Passed», riga NOTE non mostrata, fonte SPM
   come in inglese. v2: 2 Error, 005 (subtask italiano …-035 contro inglese …-029, dal codice)

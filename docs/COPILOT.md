@@ -1,18 +1,14 @@
 # Lavorare sul PC aziendale
 
-Cosa fare sul PC, un passo alla volta, con i comandi pronti. Come funziona il programma:
-`DOCUMENTAZIONE.md`.
+Cosa fare sul PC, un passo alla volta. Come funziona il programma: `DOCUMENTAZIONE.md`.
 
 👉 **Cosa fare adesso: [sezione 1](#1-cosa-fare-adesso).**
 
 | Chi | Cosa fa |
 |---|---|
 | **Tu** | lanci i blocchi sul PC e mandi a Claude la foto dello schermo |
-| **Claude** | scrive tutto il codice, legge le foto, dice il passo dopo |
-| **Copilot** | sempre in **Ask**: legge e lancia prove, **non cambia mai il codice** |
-
-Sezioni: 0 prima di iniziare · 1 cosa fare adesso · 2 aggiornare e salvare · 3 prove sui cicli
-civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 QA.
+| **Claude** | scrive il codice, legge le foto, dice il passo dopo; i passi per cercare nei manuali li scrive in chat |
+| **Copilot** | sempre in **Ask**: non cambia mai il codice |
 
 ---
 
@@ -22,48 +18,39 @@ civili · 4 prove dal frontend · 5 dopo una nuova ingestion · 6 QA.
 
 | Parola | Cosa vuol dire |
 |---|---|
-| **v1 / v2** | v1 = il programma di oggi, usato dagli utenti: non si tocca. v2 = quello nuovo, nella cartella `app_cycle_validation_v2` |
-| **Repository personale / aziendale** | personale = dove scrive Claude (pubblico, mai dati aziendali). Aziendale = quello dell'azienda; la v2 sta sul ramo `feature/cycle-validation-v2` (`develop` = QA, `main` = produzione) |
-| **Blocco** | i comandi dentro un riquadro grigio di questo file. Si copia tutto insieme |
-| **Ciclo** (o **stampa**) | il PDF PVRM320 di un ciclo di lavorazione. Tipi: **MOS** (civile), **DR** (civile con Deviation Request), **EJ200** (militare) |
-| **Impronta** | 8 caratteri calcolati dal PDF (es. `aaaa1111`): si usa al posto del nome, così nelle foto non ci sono codici veri |
-| **Conoscenza / fotografia** | i manuali preparati (ingestion) con cui la v2 confronta il ciclo. Sta su AWS; sul PC ce n'è una copia, la fotografia (solo civile) |
-| **Campione QA** | la cartella S3 da cui parte l'ingestion di prova (`Manufacturing AI/ingestion-v2-test-qa/`); gli originali stanno in `Manufacturing AI/raw/` e non si toccano |
-| **Esiti** | **CORRETTO**, **ERRATO** (c'è un errore), **WARNING** (serve un controllo a mano) |
-| **Prova** | un giro della v2 su un insieme di cicli: conta errori trovati, falsi errori, costo e tempo |
-| **Modalità Ask** | in basso nella chat di Copilot deve esserci scritto **Ask**, non *Agent* né *Autopilot* |
+| **v1 / v2** | v1 = il programma di oggi, non si tocca. v2 = quello nuovo, nella cartella `app_cycle_validation_v2` |
+| **Blocco** | i comandi dentro un riquadro grigio di questo file: si copiano tutti insieme |
+| **Impronta** | 8 caratteri calcolati dal PDF: si usano al posto del nome, così nelle foto non ci sono codici veri |
+| **Conoscenza** | i manuali preparati (ingestion) con cui la v2 confronta il ciclo. Sta su S3; sul PC ce n'è una copia (la fotografia) |
+| **Esiti** | **OK** (corretto), **Error** (c'è un errore), **Warning** (da controllare a mano), **N/A** |
 
 ### 0.2 Come si lancia un blocco
 
-1. VS Code → menu **Terminal → New Terminal**.
-2. La riga del terminale deve **finire con** `app_cycle_validation_v2>`. Se no: `cd` + il
-   percorso della cartella `app_cycle_validation_v2`, Invio.
-3. Copia il blocco (pulsante di copia in alto a destra del riquadro).
-4. Incolla nel terminale con **Ctrl+V** (conferma se chiede di incollare più righe) e premi
-   **Invio**.
-5. Aspetta che torni `app_cycle_validation_v2>`, confronta con **Deve uscire**, manda la foto
-   come dice **Mandami**.
+1. VS Code → **Terminal → New Terminal**.
+2. La riga deve **finire con** `app_cycle_validation_v2>`. Se no: `cd` + il percorso della
+   cartella, Invio.
+3. Copia il blocco (pulsante in alto a destra del riquadro), incolla con **Ctrl+V**, **Invio**.
+4. Aspetta che torni `app_cycle_validation_v2>`, guarda **Deve uscire**, manda la foto di
+   **Mandami**.
 
 ### 0.3 Le regole
 
-- **Copilot sempre in modalità Ask**, mai Agent o Autopilot. Il codice lo cambia solo Claude.
-- **Mai foto di:** `runs\mutazioni\errori.yaml`, `data\errori-nascosti.yaml`, le stampe in
-  `data\nascosti\`, i `report.md`, i `prestazioni.md` interi, i file in `transcripts`,
-  `runs\manuali-da-ingestionare.txt`, `data\pc.env`.
-- **Si possono fotografare:** il terminale, i `riepilogo.md`, le tabelle che Claude chiede.
-- **Niente codici veri nei messaggi** (manuali, DR, serial e part number, cicli, bucket,
-  account): usa le impronte o le parole.
+- **Copilot sempre in Ask**, mai Agent o Autopilot.
+- **Mai foto di:** `runs\mutazioni\errori.yaml`, `data\errori-nascosti.yaml`, `data\nascosti\`, i
+  `report.md`, i `prestazioni.md` interi, i `transcripts`, `runs\manuali-da-ingestionare.txt`,
+  `data\pc.env`, i fogli di `runs\analisi\` (hanno i codici veri).
+- **Niente codici veri nei messaggi:** usa le impronte, i numeri di operazione, M1, M2…
 - **Mai `--force`** in git. **Non cambiare i blocchi**, tranne i valori che il testo indica.
 
 ### 0.4 Se qualcosa va storto
 
-| Cosa vedi | Cosa vuol dire | Cosa fare |
-|---|---|---|
-| `Token has expired`, `ExpiredToken`, `SSO session`, oppure `costo 0.00 $` in una prova | accesso AWS scaduto | `aws sso login`, accedi dal browser, rilancia lo stesso blocco |
-| `SELF_SIGNED_CERT_IN_CHAIN`, `unable to get local issuer certificate`, `certificato (filtro di rete?)` | il filtro di rete (Zscaler) blocca il certificato | lancia la riga qui sotto e rilancia il blocco (vale fino alla chiusura del terminale) |
-| `FERMO: ...` | il blocco si è fermato prima di fare danni: niente è cambiato | leggi il motivo (di solito la cartella del terminale), correggi, rilancia |
-| `failed` nei test o una scritta rossa `Errore` | qualcosa non va | **fermati** e manda la foto a Claude |
-| il terminale resta fermo molti minuti | di solito una ricerca su S3 troppo grande | **Ctrl+C** e foto a Claude |
+| Cosa vedi | Cosa fare |
+|---|---|
+| `Token has expired`, `ExpiredToken`, `SSO session`, `costo 0.00 $` | `aws sso login`, poi rilancia il blocco |
+| `SELF_SIGNED_CERT_IN_CHAIN`, `unable to get local issuer certificate` | lancia la riga qui sotto, poi rilancia il blocco |
+| `FERMO: ...` | niente è cambiato: leggi il motivo (di solito la cartella), correggi, rilancia |
+| `failed` nei test o `Errore` in rosso | **fermati** e manda la foto a Claude |
+| il terminale resta fermo molti minuti | **Ctrl+C** e foto a Claude |
 
 ```powershell
 $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Path; $env:AWS_CA_BUNDLE = $env:NODE_EXTRA_CA_CERTS
@@ -73,17 +60,9 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ## 1. Cosa fare adesso
 
-**Dove siamo**
-
-| | Tappa | Stato |
-|---|---|---|
-| ✅ | Preparare, provare e migliorare la v2 (anche EJ200 sul PC) | entro il 29-11 |
-| ✅ | v2 più veloce (−18%), ordinata come gli altri servizi | 2-12 e 3-12 |
-| ✅ | Macchine attive lette dal PC (3269), nessun testo EJ200 rimasto, tempi come il 2-12 | 3-12 |
-| 👉 | Prove dal frontend, QA | **adesso** |
-| ⬜ | EJ200: più copie cieche (MG42) | dopo le prove dal frontend |
-| ⬜ | Grande ingestion | dopo |
-| ⬜ | Produzione | quando `V1_CONTRO_V2.md` è tutto ✅ |
+**Dove siamo:** v2 pronta e provata sul PC (✅ fino al 3-12). 👉 **Adesso:** analisi a mano,
+prove dal frontend, QA. ⬜ Dopo: grande ingestion, EJ200 (più copie cieche), produzione (quando
+`V1_CONTRO_V2.md` è tutto ✅).
 
 **Piano per il responsabile (4-11 dicembre)**
 
@@ -98,19 +77,13 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ### 👉 I passi, in ordine
 
-Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi vedere) e
-**Mandami** (la foto da mandare a Claude).
-
 ---
 
-#### Passo A · Analisi a mano del ciclo «errori da kaizen» (adesso)
+#### Passo A · Analisi a mano del ciclo «errori da kaizen»
 
-**Cosa fa:** trovi tu, a mano, gli errori veri del ciclo. Così sappiamo se v1 e v2 hanno
-ragione. **Costa:** 0 $ (niente modello).
-
-**A1. Prepara il foglio.** Fai prima **Aggiornare** (2.1). Poi lancia questo blocco: cerca il
-PDF, prende la conoscenza, scrive il foglio in `runs/analisi/` e lo apre in VS Code. **Per un
-altro ciclo** cambia solo `$nome` nella prima riga (una parola del nome del PDF).
+**A1. Prepara il foglio** (gratis). Lancia il blocco: cerca il PDF, scrive il foglio in
+`runs/analisi/` e lo apre in VS Code. **Per un altro ciclo** cambia solo `$nome` (una parola
+del nome del PDF).
 
 ```powershell
 $nome = "kaizen"
@@ -124,166 +97,85 @@ code "runs/analisi/$nome.md"
 ```
 
 - **Deve uscire:** `PDF: errori da kaizen.pdf`, poi `12 operazioni · foglio scritto in
-  runs\analisi\kaizen.md` (il numero può essere diverso), e si apre il file in VS Code.
-  Se `PDF:` è vuoto, il PDF è in un'altra cartella: copialo in `Downloads` e rilancia.
-  Se esce `No such option: --analisi`: non hai fatto **Aggiornare** (2.1).
-- **Mandami:** la foto delle righe nel terminale (non del foglio: ha i codici veri).
+  runs\analisi\kaizen.md`, e si apre il foglio. Se `PDF:` è vuoto: copia il PDF in
+  `Downloads` e rilancia.
 
-**A2. Com'è fatto il foglio.** In alto le **fonti** (M1, M2…). Poi, per ogni operazione:
-descrizione, targa, task, scheda e SP.ORIG; **nella conoscenza: sì/no** per targa e scheda; i
-**task NON trovati**; cosa fa **la v2**; i **testi da aprire** (Ctrl+clic); la riga **Errore
-trovato**, dove scrivi tu.
+**A2. Controlla le operazioni** con `docs/CONTROLLI.md`. Come cercare nei manuali: chiedilo a
+Claude, te lo scrive in chat.
 
-**A3. Controlla le operazioni** seguendo `docs/CONTROLLI.md`: le fasi, i controlli in ordine, come
-aprire i manuali e cosa mandarmi.
+**A3. Dove guardare meglio:** 060 e 070 («op.10» è giusto o doveva essere 020? targa della
+070); 100 e 110 (scheda: trattamento, motore, SP.ORIG); 140 (italiano e inglese).
 
-**A4. Dove guardare meglio in questo ciclo** (cose segnalate da v1 o v2, da confermare):
-
-| Operazione | Cosa guardare |
-|---|---|
-| 010 | è la riga NOTE: nessun lavoro da fare |
-| 020 | è l'identificazione dei difetti: tienila a mente per 060 e 070 |
-| 060 | task solo con la sezione (manca il numero)? «op.10» è giusto o doveva essere 020? |
-| 070 | la targa è giusta per questo lavoro? «op.10» come nella 060 |
-| 090, 130 | la v1 segnala avvisi: guarda se c'è davvero qualcosa |
-| 100, 110 | la scheda: trattamento e motore giusti? lo SP.ORIG esiste? |
-| 140 | italiano e inglese dicono la stessa cosa? il task con la virgola è giusto? |
-| 030, 150, 160 | i controlli di `docs/CONTROLLI.md`, come le altre |
-
-**A5. Alla fine:** mandami una riga per operazione, come dice `docs/CONTROLLI.md` (sezione 5).
+- **Mandami:** una riga per operazione, senza codici (sezione 5 di `CONTROLLI.md`). Per
+  esempio: `070 targa: trovato` · `060 rimando: trovato` · `il resto ok`.
 
 ---
 
-#### Passo B · Analisi a mano del ciclo «A3 con errori» (dopo il passo A)
+#### Passo B · Analisi a mano del ciclo «A3 con errori»
 
-**Cosa fa:** la v1 dice «Validation Passed»; la v2 trova 2 Error (005 e 035). Controlli tu chi
-ha ragione. **Costa:** 0 $.
+La v1 dice «Validation Passed»; la v2 trova 2 Error (005 e 035).
 
-**B1. Il foglio:** il blocco del passo **A1**, con la prima riga `$nome = "A3 con errori"`.
+**B1.** Il blocco di **A1** con la prima riga `$nome = "A3 con errori"`.
+**B2.** Controlla le operazioni come in A2; i passi per i manuali sono nella chat con Claude.
 
-**B2. I manuali (sezione 3 di `CONTROLLI.md`):**
-- **M1** = manuale del motore (codice nel piè di pagina, `OEM`): il task della riga NOTE, gruppo
-  200 (ispezione) della sezione che finisce con **32** (stadio 7).
-- **M2** = SPM (pratiche standard): i due subtask della riga NOTE, quello in italiano (finisce
-  con **035**) e quello in inglese (finisce con **029**). Lo stesso **029** è lo SP.ORIG della
-  025 e della 030.
-
-**B3. Cosa controllare, operazione per operazione:**
-
-| Op. | Dove | Cosa guardare | È un errore se… |
-|---|---|---|---|
-| 005 NOTE | PDF, poi M2 | apri i due subtask in M2: quale parla di rimozione del metallo in rilievo (high metal)? | i due subtask sono diversi: uno dei due è sbagliato (quello che non parla di high metal) |
-| 005 NOTE | M1 | il task gruppo 200: ammette la rimozione del metallo in rilievo sul profilo? | il task non ne parla, o è di un altro stadio |
-| 010 | PDF | targa uguale alla pagina dopo; «annullare le op.25 e 35» | 25 o 35 non sono operazioni eventuali |
-| 025 | PDF e M2 (029) | italiano «carta abrasiva grana 500» contro inglese «crocus cloth 500 grit»; abrasivo e grana del subtask | il subtask dice un altro abrasivo o un'altra grana, o le due lingue dicono materiali diversi |
-| 030 | PDF e M2 (029) | «non usare abrasivi con matrice vetrificata»; il rimando a op.10 | M2 non lo dice o dice il contrario |
-| 035 | PDF | italiano «collaudo visivo delle **aree raccordate** effettuata in op.25», inglese «visual inspection of the **high metal removal**» | la 025 è una lucidatura, non una raccordatura: l'italiano è sbagliato |
-| 040 | PDF | «verificare che sia stato rimosso … in op.10» | la 010 non identifica i difetti |
-| 050, 060 | PDF | targa e «modulo» del collaudo finale | (di solito niente da controllare sul manuale) |
-
-- **Deve uscire:** al passo B1 `9 operazioni · foglio scritto in runs\analisi\A3 con errori.md`
-  (005–060, con la riga NOTE).
-- **Mandami:** una riga per operazione, come la sezione 5 di `CONTROLLI.md`, senza codici. Per
-  esempio: `005 lingue: trovato` · `035 lingue: trovato` · `025 abrasivo: mancato` · `il resto
-  ok`. Scrivi anche quale dei due subtask è quello giusto (035 o 029).
+- **Deve uscire:** `9 operazioni · foglio scritto in runs\analisi\A3 con errori.md`.
+- **Mandami:** una riga per operazione, senza codici, e quale dei due subtask SPM della riga
+  NOTE è giusto (quello che finisce con 035 o con 029).
 
 ---
 
-#### Passo 0 · La pulizia di 1 riga, il tempo, la chat EJ200
+#### Passo C · La pulizia di 1 riga, il tempo, la chat EJ200
 
-**Cosa fa:** alle 12:27 la riparazione della fonte arriva intera (393 righe, prima 21), ma la
-pulizia della 090 e della 130 è ancora di 1 riga. Per capire perché devo vedere come comincia
-nel manuale. Ora tutte le operazioni vanno «con ricerca»: devo sapere se il tempo è cresciuto.
-**Costa:** 0 $.
+1. Nel foglio `runs/analisi/kaizen.md`, operazione **090**, sotto «Testi da aprire»: **Ctrl+clic**
+   sul link con `CLEANING`. Il manuale si apre su quella riga.
+2. Nella finestra di «CV v2» cerca l'ultima riga `Validazione … finita in X s`.
+3. Frontend: pulsante militare, chat EJ200 nuova, carica una stampa finta da
+   `C:\stampe-ej200`; alla fine premi **F5** e clicca la chat nella barra a sinistra.
 
-1. Nel foglio `runs/analisi/kaizen.md`, all'operazione **090**, sotto «Testi da aprire»: fai
-   **Ctrl+clic** sul link con `CLEANING` (righe con lo stesso numero, per esempio
-   `righe 120-120`). Il manuale si apre su quella riga.
-2. Nella finestra di «CV v2» (il terminale dove gira il servizio) cerca l'ultima riga
-   «Validazione … finita in X s» della prova delle 12:28.
-3. La prova EJ200 con F5: pulsante militare, chat EJ200 nuova, carica una stampa finta (da
-   `C:\stampe-ej200`); quando ha finito premi **F5** e clicca la chat nella barra a sinistra.
-
-- **Deve uscire:** al punto 1 il manuale aperto su una riga con «CLEANING»; al punto 2 un
-  numero di secondi; al punto 3 la chat EJ200 ancora nella barra, con i suoi messaggi.
-- **Mandami:** la foto del manuale al punto 1, con la riga della pulizia in alto e le **30
-  righe sotto**; il numero X del punto 2; le foto del punto 3.
-- **Dimmi anche** (dal passo A): se «op.10» nella 060 e nella 070 è un errore vero (se sì, il
-  Warning diventa un Error, MG124).
+- **Deve uscire:** il manuale aperto su una riga con «CLEANING»; un numero di secondi; la chat
+  EJ200 ancora nella barra, con i suoi messaggi.
+- **Mandami:** la foto del manuale (la riga della pulizia in alto e le 30 righe sotto); il
+  numero X; le foto della chat EJ200.
 
 ---
 
-#### Passo 1 · Le prove dal frontend
+#### Passo D · Le prove dal frontend
 
-**Cosa fa:** provi la v2 come la userà un utente: le 7 prove della **sezione 4** (la 7 è EJ200).
-**Prima:** riavvia «CV v2» (legge le impostazioni solo quando parte). **Costa:** pochi centesimi.
+Le 7 prove della **sezione 4**. **Prima:** riavvia «CV v2». Vanno bene: un OK con sotto «Da
+guardare a mano: …» e un Warning «Il manuale non tratta questa operazione, ma la descrizione ha
+un divieto o un limite».
 
-Un ciclo civile dura circa 14 secondi: nel terminale di «CV v2» ogni ciclo scrive
-`Validazione ... finita in X s`. Queste due cose **vanno bene**, non sono errori:
-
-- un Warning «Il manuale non tratta questa operazione, ma la descrizione ha un divieto o un
-  limite»;
-- un OK verde con sotto «Da guardare a mano: …» (per esempio su c5ff3cd6 030).
-
-- **Deve uscire:** quello che dice ogni prova della sezione 4.
-- **Mandami:** la foto dell'intestazione dei risultati di ogni prova (per EJ200 solo
-  l'intestazione con i numeri) e la foto delle righe `Validazione ... finita in X s`.
+- **Mandami:** l'intestazione dei risultati di ogni prova e le righe `Validazione ... finita in
+  X s`.
 
 ---
 
-#### Passo 2 · Preparare la QA
+#### Passo E · Preparare la QA
 
-**Cosa fa:** rifà il Dockerfile aziendale e copia le impostazioni provate sul PC in
-`config/settings.azienda.yaml`. I cicli militari restano spenti. **Costa:** niente. **Prima:**
-Claude deve aver chiarito quale tabella delle macchine usare in QA (MG108): oggi `qa` prende
-quella del codice della v1, che dal PC non risponde.
+**Prima:** Claude deve aver chiarito quale tabella delle macchine usare in QA (MG108).
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
 ```
 
-- **Deve uscire:**
-  - `buildspec: percorsi spostati sulla v2: N.` (anche 0 va bene);
-  - `Dockerfile scritto (valori aziendali coperti):` con sotto le righe del Dockerfile;
-  - nessun `Errore`.
-
-  Tra le righe del Dockerfile devono esserci `requirements.txt`, `pip check`, `app_backend.py`
-  e `uvicorn_worker.UvicornWorker`. Non deve esserci `pyproject.toml`.
-- **Mandami:** la foto (i valori aziendali sono già nascosti).
+- **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto (valori
+  aziendali coperti):` con le righe del Dockerfile (con `requirements.txt`, `pip check`,
+  `app_backend.py`, `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
+- **Mandami:** la foto.
 
 ---
 
-#### Passo 3 · Salvare
+#### Passo F · Salvare e Passo G · QA
 
-**Cosa fa:** salva la v2 nel repository aziendale. Lancia i due blocchi della **sezione 2.2**.
-
-- **Deve uscire:** nell'elenco anche `app_backend.py`, `requirements.txt`, `Dockerfile`,
-  `config/settings.azienda.yaml` e i file di `src/cycle_validation/api/` e `api_utils/`; alla
-  fine nessun `[ahead ...]`.
-- **Mandami:** la foto della parte finale.
-
----
-
-#### Passo 4 · QA
-
-**Cosa fa:** porta la v2 nell'ambiente di prova dell'azienda. Segui la **sezione 6**, punto 1,
-quando lo decidi tu.
+**F:** i due blocchi della **sezione 2.2**. **G:** la **sezione 6**, quando lo decidi tu.
 
 ---
 
 ### ⬜ Dopo: la grande ingestion
 
-1. **Ingestion** di tutti i documenti civili, con le 2 schede LEAP di M5. Cosa manca, secondo
-   l'elenco del 1-12 sul PC (`runs\manuali-da-ingestionare.txt`):
-   - M4, M5 e M6: mancano, e i PDF non sono sul PC;
-   - M3: manca il capitolo di 1 task;
-   - M1: 3 task ci sono nel testo ma non come titolo (MEMORIA sezione 10).
-2. **Sezione 5:** blocchi A e B, poi archiviare le prove (3.3), scegliere i cicli veri (3.1) e
-   una prova della base sul grande (3.2, 0,25 $).
-   - **Mandami:** la riga finale e il riepilogo.
+1. Ingestion di tutti i documenti civili (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task).
+2. **Sezione 5** (fotografia e lista dei manuali), poi 3.3, 3.1 e 3.2 (la base sul grande).
 3. Dimmi quale conoscenza hai scelto; poi Salvare (2.2) e QA (sezione 6).
-
-**Quando hai tempo:** dimmi se la guida agli unit test la vuoi in Markdown o in Word.
 
 ---
 
@@ -469,12 +361,6 @@ Le prove, in ordine:
 
 **Mandami:** la foto dell'intestazione dei risultati di ogni prova e delle righe
 `Validazione ... finita in X s`. Se qualcosa non va: foto del frontend e del log di «CV v2».
-
----
-
-## 4.1 Controllare un ciclo a mano
-
-Il foglio si prepara con il passo **A1**; i controlli, in ordine, sono in `docs/CONTROLLI.md`.
 
 ---
 
