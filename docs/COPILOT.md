@@ -47,7 +47,15 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Passo A · Ultime prove dal frontend:** la **sezione 4**.
 
-**Passo B · Preparare la QA** (prima Claude chiarisce la tabella delle macchine, MG108):
+**Domanda a Copilot (Ask), sul codice della v1 (MG108, tabella delle macchine):** «Nella v1,
+quale funzione legge le macchine attive da Redshift? Mostrami: il file e la funzione, la query
+SQL completa, come è scritto il nome della tabella (fisso nel testo, da una variabile, da una
+f-string, da una variabile d'ambiente o da un secret), se imposta uno schema o un search_path,
+chi la chiama durante la validazione e cosa succede se la query dà errore (per esempio tabella
+non trovata).» *Mandami:* le foto di tutta la risposta. Il nome della tabella nelle foto va
+bene: Claude non lo ripete.
+
+**Passo B · Preparare la QA** (dopo la risposta sulla tabella delle macchine, MG108):
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
