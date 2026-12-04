@@ -33,6 +33,52 @@ def test_secret_name_and_table_come_from_the_v1_code(tmp_path: Path) -> None:
     assert found.table == "schema_x.tabella_y"
 
 
+# MG108: come nella v1 (risposta di Copilot del 4-12), con nomi inventati: la parola compare
+# prima in un messaggio, ci sono righe `from ... import`, la query è spezzata in più stringhe
+V1_REAL_LAYOUT = (
+    "from functools import lru_cache\n"
+    "from typing import Optional\n"
+    "INACTIVE = \"Error found: machine code '{}' not present among active machines "
+    "(work_center_usage_cd='TO').\"\n"
+    "@lru_cache(maxsize=512)\n"
+    "def verify_active_TM(tm_code: str) -> Optional[bool]:\n"
+    '    tm_code_sql = tm_code.strip().replace("\'", "\'\'")\n'
+    "    query = (\n"
+    '        "select t.work_center_cd "\n'
+    '        "from schema_x.tabella_y as t "\n'
+    "        \"where t.work_center_usage_cd = 'TO' \"\n"
+    "        f\"and t.work_center_cd = '{tm_code_sql}'\"\n"
+    "    )\n"
+)
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [
+        V1_REAL_LAYOUT,
+        V1_REAL_LAYOUT.replace('"from schema_x', 'f"from schema_x'),
+        (
+            "from typing import Any\n"
+            'query = f"""\n'
+            "    select t.work_center_cd\n"
+            "    from schema_x.tabella_y t\n"
+            "    where t.work_center_usage_cd = 'TO'\n"
+            "      and t.work_center_cd = '{tm}'\n"
+            '"""\n'
+        ),
+    ],
+)
+def test_table_is_the_one_of_the_query_not_an_import(tmp_path: Path, layout: str) -> None:
+    (tmp_path / "main_validation.py").write_text(layout, encoding="utf-8")
+    assert find_in_v1(tmp_path).table == "schema_x.tabella_y"
+
+
+def test_no_query_means_no_table(tmp_path: Path) -> None:
+    text = "from typing import Any\nMSG = 'not among active machines (work_center_usage_cd)'\n"
+    (tmp_path / "main_validation.py").write_text(text, encoding="utf-8")
+    assert find_in_v1(tmp_path).table is None
+
+
 def test_query_is_the_v1_rule_and_refuses_odd_table_names() -> None:
     assert machines_query("s.t") == (
         "SELECT DISTINCT work_center_cd FROM s.t WHERE work_center_usage_cd = 'TO'"

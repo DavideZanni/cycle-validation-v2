@@ -149,6 +149,25 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
     assert (tmp_path / "buildspec.yml").read_text(encoding="utf-8") == BUILDSPEC
 
 
+@pytest.mark.parametrize(
+    ("pc_table", "said"),
+    [
+        ("schema_x.tabella_y", "uguale a quella della v1"),
+        ("schema_x.altra_tabella", "diversa da quella della v1"),
+    ],
+)
+def test_qa_compares_the_v1_table_with_the_pc_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pc_table: str, said: str
+) -> None:
+    v2 = _company(tmp_path)
+    (v2 / "data" / "pc.env").write_text(f"REDSHIFT_TABLE={pc_table}\n", encoding="utf-8")
+    monkeypatch.chdir(v2)
+    result = CliRunner().invoke(cli.app, ["qa", "--conoscenza-civile", "k/civil/current.json"])
+    assert result.exit_code == 0, result.output
+    assert f"Tabella del PC (data/pc.env): {said}." in result.output
+    assert "tabella_y" not in result.output and "altra_tabella" not in result.output
+
+
 def test_qa_with_ej200_needs_its_knowledge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     v2 = _company(tmp_path)
     monkeypatch.chdir(v2)

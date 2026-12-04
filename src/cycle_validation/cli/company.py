@@ -108,6 +108,18 @@ def _timing_lines(rounds: list[dict[str, float]]) -> list[str]:
 
 
 _COMPANY_ENV = ("CV_ENV_SECRET", "REDSHIFT_DATABASE", "MACHINES_QUERY")
+PC_ENV = Path("data/pc.env")
+
+
+def _pc_table(path: Path = PC_ENV) -> str | None:
+    """La tabella provata dal PC (`REDSHIFT_TABLE` in `data/pc.env`), se c'è."""
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        name, _, value = line.partition("=")
+        if name.strip() == "REDSHIFT_TABLE" and value.strip():
+            return value.strip()
+    return None
 
 
 @app.command("qa")
@@ -214,6 +226,10 @@ def prepare_qa(
         f"Impostazioni: {impostazioni} -> {SETTINGS_FILE} (modello {settings.agent.model}, "
         "testi delle sessioni su disco spenti)."
     )
+    pc_table = _pc_table()
+    if pc_table:
+        # MG108: la tabella della v1 contro quella che dal PC dà le macchine (mai i nomi)
+        typer.echo(f"Tabella del PC (data/pc.env): {_compare_tables(pc_table, str(found.table))}.")
     typer.echo(f"buildspec: percorsi spostati sulla v2: {count}.")
     for line in lines_with(switched, V1_FOLDER) + lines_with(switched, "ca-certificates"):
         typer.echo(f"  {line}")

@@ -47,21 +47,18 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Passo A · Ultime prove dal frontend:** la **sezione 4**.
 
-**Domanda a Copilot (Ask), sul codice della v1 (MG108, tabella delle macchine):** «Nella v1,
-quale funzione legge le macchine attive da Redshift? Mostrami: il file e la funzione, la query
-SQL completa, come è scritto il nome della tabella (fisso nel testo, da una variabile, da una
-f-string, da una variabile d'ambiente o da un secret), se imposta uno schema o un search_path,
-chi la chiama durante la validazione e cosa succede se la query dà errore (per esempio tabella
-non trovata).» *Mandami:* le foto di tutta la risposta. Il nome della tabella nelle foto va
-bene: Claude non lo ripete.
+**Passo A2 · Tabella delle macchine (MG108):** Aggiornare (2.1), poi **2.3**. Deve dire
+`Tabella data: uguale a quella della v1.` (prima diceva «diversa»: il programma prendeva dalla
+v1 un nome sbagliato).
 
-**Passo B · Preparare la QA** (dopo la risposta sulla tabella delle macchine, MG108):
+**Passo B · Preparare la QA:**
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
 ```
 
-- **Deve uscire:** `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto (valori
+- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (se dice
+  «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto (valori
   aziendali coperti):` con le righe del Dockerfile (`requirements.txt`, `pip check`,
   `app_backend.py`, `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
 - **Mandami:** la foto.
@@ -153,8 +150,8 @@ foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "dat
 if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
 ```
 
-- **Deve uscire:** `Tabella nel file: sì`, `DBeaver: database trovato`, `Tabella data: diversa
-  da quella della v1.`, `Macchine attive: N (...)` con N circa 3269. Con `Tabella nel file: NO`:
+- **Deve uscire:** `Tabella nel file: sì`, `DBeaver: database trovato`, `Tabella data: uguale
+  a quella della v1.`, `Macchine attive: N (...)` con N circa 3269. Con `Tabella nel file: NO`:
   apri il file con `code data\pc.env`, il nome va subito dopo l'uguale, Ctrl+S.
 - **Mandami:** la foto delle ultime righe.
 

@@ -63,8 +63,10 @@ Le regole sono in `CLAUDE.md`. In più:
   `retrieval_output/` quella della v1.
 - **Redshift** (macchine attive): in servizio come la v1 (`MACHINES_SOURCE=diretta`). Dal PC
   host, porta e database di DBeaver (`data/pc.env`), 3269 macchine in `data/macchine_attive.json`
-  (COPILOT 2.3). **Da capire prima della QA (MG108):** la tabella che funziona dal PC è diversa
-  da quella che `qa` prende dal codice della v1.
+  (COPILOT 2.3). **MG108 (4-12):** la v1 legge una targa alla volta da una tabella scritta
+  fissa nella query (risposta di Copilot); il programma prendeva un nome sbagliato (una riga
+  `from ... import`). Corretto: deve essere uguale a quella del PC. Se Redshift dà errore la v1
+  salta il controllo in silenzio (e la cache lo ricorda).
 - **Ingestion** da SageMaker: il tipo del documento lo decide la cartella (RDR, RN, EF = RI); con
   oltre il 10% di documenti in meno la pubblicazione si ferma.
 
@@ -119,7 +121,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `libreria pronta: False` | `chatbot_ai_sdk` 0.4.0rc2 `[auth]` |
 | `127.0.0.1:8003` risponde 401 | giusto: si prova da `localhost:3000` |
 | Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (COPILOT 2.3) |
-| `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env` |
+| `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108) |
 | Upload EJ200 `501` | in «CV v2» `EJ200_VALIDATION_ENABLED` `true` ed `EJ200_KNOWLEDGE_POINTER` |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
 | Stessa descrizione a volte ERRATO, a volte OK; «il manuale non basta» che va e viene | il modello non risponde sempre uguale: rifare 3 volte prima di correggere (MG130) |

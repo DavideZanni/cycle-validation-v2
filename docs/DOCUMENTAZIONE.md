@@ -728,7 +728,15 @@ conoscenza in questo formato. Bucket e puntatori: `BUCKETNAME`, `CIVIL_KNOWLEDGE
 ## 11. Le macchine attive
 
 Da **Redshift**, come la v1 (tabella della v1, prima colonna la targa, filtro
-`work_center_usage_cd = 'TO'`). Su Redshift non si crea niente.
+`work_center_usage_cd = 'TO'`). Su Redshift non si crea niente. La v1 fa una query per targa
+(con una cache); la v2 legge tutto l'elenco una volta e lo rilegge ogni 15 minuti.
+
+**La tabella nella v1** (`find_in_v1`, MG108): è quella del `FROM` subito prima del `WHERE` con
+`work_center_usage_cd`, nella stessa query, anche se la query è spezzata in più stringhe Python.
+Le righe `from ... import` non contano.
+
+**Redshift che non risponde:** la v1 salta il controllo senza dirlo (la cella della targa
+resta com'è); la v2 dà WARNING «registro non raggiungibile» con la causa.
 
 | `MACHINES_SOURCE` | Come | Dove |
 |---|---|---|
@@ -1192,7 +1200,8 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
     `REDSHIFT_DATABASE`, `MACHINES_QUERY`, `CYCLE_VALIDATION_CONFIG`, i puntatori,
     `EJ200_VALIDATION_ENABLED`, `API_INCLUDE_TRACEBACK=false`);
   - copia `data/settings.yaml` in `config/settings.azienda.yaml` con i transcript spenti;
-  - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette.
+  - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;
+  - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi).
 - Primo passaggio **con EJ200 spento**.
 - La pull request verso `develop` porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
@@ -1324,8 +1333,8 @@ regione, `agent.model`.
 
 - alcuni manuali e capitoli nella conoscenza civile (M4, M5, la classe dell'acido dell'SPM):
   quelle righe escono `FONTE_ASSENTE`; si chiude con la grande ingestion;
-- in QA la tabella delle macchine è quella del codice della v1, da confermare (MG108); sul PC
-  si leggono dal file scritto da `macchine`;
+- in QA le macchine attive si leggono dalla tabella della v1 (MG108), ancora da vedere in QA;
+  sul PC si leggono dal file scritto da `macchine`;
 - EJ200 non è provato in QA; sul PC alcune fonti citate non sono su S3 e manca l'elenco degli
   errori messi apposta nelle stampe;
 - il modello non risponde sempre uguale: per questo la conferma degli ERRATO e le prove ripetute.

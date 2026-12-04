@@ -57,6 +57,7 @@ Si passa quando tutte le righe sono ✅ (soglie proposte da Claude).
 | Codici di task | ✅ | col modello | dal codice |
 | Numeri, limiti, negazioni in una lingua | ✅ | solo inglese | due lingue, dal codice |
 | Schede, macchine, task contro testata | ➖ | sì | sì; anche nei DR |
+| Redshift che non risponde | ✅ | targa non controllata, senza dirlo | Warning «registro non raggiungibile» |
 | Classe dell'acido | ❌ | sì | manca il documento (MG73) |
 | Stampe lette | ✅ | 10/14 (si ferma sui DR senza serial) | 14/14 |
 | Lettura e ricerca | ✅ | modello, somiglianza | parser, codice esatto |

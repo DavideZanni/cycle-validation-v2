@@ -229,7 +229,19 @@ _SECRET_NAME = re.compile(
 # la v1 legge all'avvio un secret «di ambiente» che mette le sue chiavi (SECRET_NAME compreso)
 # nelle variabili d'ambiente: `load_secrets("<nome>")` in app_backend.py
 _LOAD_SECRETS = re.compile(r"""load_secrets\(\s*["']([^"']+)["']""")
-_FROM = re.compile(r"""\bFROM\s+([A-Za-z_"][\w."]*)""", re.IGNORECASE)
+# MG108: la tabella è quella del `FROM` subito prima del `WHERE` con `work_center_usage_cd`,
+# nella stessa query. Prima si prendeva l'ultimo `FROM` prima della prima volta che la parola
+# compare nel file: nella v1 la parola c'è prima in un messaggio, e quel `FROM` era una riga
+# `from ... import` di Python. La query può essere spezzata in più stringhe Python
+# («"...from s.t as t "» a capo «f"where ..."»): virgolette, `+` e prefissi si tolgono prima.
+_STRING_PREFIX = re.compile(r"""\b[rRbBuUfF]{1,2}(?=["'])""")
+_STRING_GLUE = re.compile(r"""["'+]""")
+_QUERY_TABLE = re.compile(
+    r"\bfrom\s+([A-Za-z_][\w.]*)(?:\s+(?:as\s+)?(?!where\b)[A-Za-z_]\w*)?\s+where\b"
+    r"(?:(?!\bfrom\b).)*$",
+    re.IGNORECASE | re.DOTALL,
+)
+_USAGE = "work_center_usage_cd"
 _TABLE = re.compile(r"^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*){0,2}$")
 _SKIP = {".venv", "venv", "node_modules", "__pycache__", ".git"}
 # il database della connessione: nella v1 `RedshiftConnector(database=REDSHIFT_DBNAME)`, con
@@ -269,16 +281,23 @@ def find_in_v1(folder: Path) -> V1Redshift:
             secret = match[1]
         if env_secret is None and (match := _LOAD_SECRETS.search(text)) is not None:
             env_secret = match[1]
-        at = text.find("work_center_usage_cd")
-        if table is None and at >= 0:
-            before = _FROM.findall(text[max(0, at - 800) : at])
-            after = _FROM.findall(text[at : at + 400])
-            found = before[-1] if before else (after[0] if after else None)
-            table = found.replace('"', "") if found else None
+        if table is None:
+            table = _table_in(text)
         with contextlib.suppress(SyntaxError, ValueError):
             trees.append(ast.parse(text))
     database, database_key, database_read = _database_in(trees)
     return V1Redshift(secret, table, env_secret, database, database_key, database_read)
+
+
+def _table_in(text: str) -> str | None:
+    """La tabella della query delle macchine attive in un file della v1, se c'è (MG108)."""
+    for match in re.finditer(_USAGE, text):
+        before = text[max(0, match.start() - 600) : match.start()]
+        plain = _STRING_GLUE.sub(" ", _STRING_PREFIX.sub("", before))
+        found = _QUERY_TABLE.search(plain)
+        if found is not None:
+            return found[1]
+    return None
 
 
 # testo nel codice, chiave, come la v1 legge la chiave
