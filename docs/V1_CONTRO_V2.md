@@ -39,7 +39,7 @@ Si passa quando tutte le righe sono ✅ (soglie proposte da Claude).
 |:-:|---|---|---|
 | ❌ | Cancelli A (e B, se va EJ200) | tutto ✅ | no |
 | ⬜ | QA: MOS e DR veri, con e senza serial | nessun errore tecnico | — |
-| ⬜ | QA: targhe vere | 0 targhe giuste ERRATO | dal PC 3269 macchine; tabella da capire (MG108) |
+| ⬜ | QA: targhe vere | 0 targhe giuste ERRATO | dal PC 3269 macchine, dalla stessa tabella della v1 (MG108) |
 | ⬜ | Esperto su 5-10 risultati QA | 0 falsi, ≥ 80% trovati | — |
 | ⬜ | Avvisi per ciclo | ≤ 5 | 2,2 piccolo, 3,4 grande |
 | ⬜ | Accessi EJ200; ritorno alla v1 | solo `cv_ej200` e `all`; provato | ok nei test; — |

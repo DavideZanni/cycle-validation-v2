@@ -1333,8 +1333,8 @@ regione, `agent.model`.
 
 - alcuni manuali e capitoli nella conoscenza civile (M4, M5, la classe dell'acido dell'SPM):
   quelle righe escono `FONTE_ASSENTE`; si chiude con la grande ingestion;
-- in QA le macchine attive si leggono dalla tabella della v1 (MG108), ancora da vedere in QA;
-  sul PC si leggono dal file scritto da `macchine`;
+- in QA le macchine attive si leggono dalla tabella della v1 (MG108; sul PC è la stessa
+  tabella), ancora da provare dal servizio in QA; sul PC si leggono dal file scritto da `macchine`;
 - EJ200 non è provato in QA; sul PC alcune fonti citate non sono su S3 e manca l'elenco degli
   errori messi apposta nelle stampe;
 - il modello non risponde sempre uguale: per questo la conferma degli ERRATO e le prove ripetute.

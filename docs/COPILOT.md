@@ -47,18 +47,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Passo A · Ultime prove dal frontend:** la **sezione 4**.
 
-**Passo A2 · Tabella delle macchine (MG108):** Aggiornare (2.1), poi **2.3**. Deve dire
-`Tabella data: uguale a quella della v1.` (prima diceva «diversa»: il programma prendeva dalla
-v1 un nome sbagliato).
-
-**Passo B · Preparare la QA:**
+**Passo B · Preparare la QA** (fatto il 4-12; si rilancia prima di Salvare se il codice cambia):
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
 ```
 
-- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (se dice
-  «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto (valori
+- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (uscito così il 4-12;
+  se dice «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto (valori
   aziendali coperti):` con le righe del Dockerfile (`requirements.txt`, `pip check`,
   `app_backend.py`, `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
 - **Mandami:** la foto.

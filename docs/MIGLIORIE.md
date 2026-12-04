@@ -8,7 +8,6 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 
 | Sigla | Miglioria | Cosa fa | Stato | Imp. | Quando |
 |---|---|---|:-:|:-:|---|
-| MG108 | Tabella delle macchine in QA | la tabella della v1 si prende dalla sua query, non da una riga `from ... import`; `qa` la confronta con quella del PC. Da vedere: `macchine` e `qa` dicono «uguale» | 🔶 | 5 | prima della QA |
 | — | Da vedere dal frontend | MG99, MG111-MG114, MG119, MG121-MG129, MG132, MG133 (classe della scheda come la v1), MG134 (DR fermo: con quale condition si ripara), MG135 (DR fermo: riquadro giallo in alto come la v1), MG136 (materiale base diverso tra le lingue, dal codice), MG137 (DR `Accept as is` o `Reject`: riga DR in azzurro, niente «1 error», riquadro con testo neutro), MG138 (collaudo finale e verifica dei documenti «fuori tema», N/A e non «il manuale non basta»; 090 N/A 2 volte su 2 il 4-12), MG139 (guasti tecnici nel riquadro in alto come frasi con il numero dell'operazione, al massimo 3 righe): codice fatto e provato con i test; MG124 diventa Error se l'utente conferma che «op.10» è un errore vero | 🔶 | 4 | adesso |
 | MG73 | Grande ingestion e indice | tutti i documenti civili (classe dell'acido, schede con materiale, M4, M5, M6; i task SPM delle schede, MG127) e le correzioni di MEMORIA sezione 10 | ⬜ | 5 | per ultima, prima della QA vera |
 | MG130 | «Il manuale non basta» che cambia | la stessa operazione passa tra OK, N/A e «il manuale non basta» da una prova all'altra. Idea: rifare una volta la sessione prima del Warning. Da decidere con l'utente | ⬜ | 2 | dopo |
@@ -39,7 +38,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG75-MG88 | limiti al contrario, stesso DR, riga accanto a «continua», rimandi, prova senza modello, test sulle 14 stampe, massimo contro minimo, motivo degli ERRATO, meno avvisi, banco di prova (290 su 292), metriche, date ripetute, falsi OK, EJ200 dal frontend in locale |
 | MG91, MG92, MG95-MG97 | codice quasi uguale, copie cieche EJ200, «Scheda mancante» meno rumorosa, spiegazione pulita, messaggi corti |
 | MG100-MG105 | fuori tema più stretto, dettagli d'officina e valori («Da guardare a mano»), limite contro la riga citata, pulizia del codice, 12 sessioni insieme (14 s a ciclo) |
-| MG109, MG110 | Redshift che non risponde (riprova dopo 60 s), servizio come gli altri servizi aziendali |
+| MG108-MG110 | tabella delle macchine presa dalla query della v1 (sul PC «uguale», 3269 macchine), Redshift che non risponde (riprova dopo 60 s), servizio come gli altri servizi aziendali |
 | MG115-MG118, MG120 | famiglia SPM e task vicini al modello, avvisi separati di targa e scheda, ciclo combinato |
 
 ## Scartate

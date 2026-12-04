@@ -17,8 +17,7 @@ nel manuale». Dove il manuale non dice niente, la v2 lo dice invece di scrivere
 | Conoscenza | di prova: mancano M4, M5, M6 | campione QA; alcune fonti non sono su S3 |
 
 **Da fare, in ordine** (COPILOT sezione 1): ultime prove dal frontend; `qa`, Salvare, pull
-request verso `develop`, prova dal frontend QA (prima MG108: quale tabella delle macchine usa la
-v1); grande ingestion (MG73) e cancelli di `V1_CONTRO_V2.md`; produzione.
+request verso `develop`, prova dal frontend QA (tabella delle macchine uguale alla v1: MG108 fatta il 4-12); grande ingestion (MG73) e cancelli di `V1_CONTRO_V2.md`; produzione.
 
 **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe EJ200;
 una miglioria non può costare più del 10% di tempo per ciclo se non trova errori in più; grande
@@ -65,7 +64,7 @@ Le regole sono in `CLAUDE.md`. In più:
   host, porta e database di DBeaver (`data/pc.env`), 3269 macchine in `data/macchine_attive.json`
   (COPILOT 2.3). **MG108 (4-12):** la v1 legge una targa alla volta da una tabella scritta
   fissa nella query (risposta di Copilot); il programma prendeva un nome sbagliato (una riga
-  `from ... import`). Corretto: deve essere uguale a quella del PC. Se Redshift dà errore la v1
+  `from ... import`). Corretto: il 4-12 `macchine` e `qa` dicono «uguale» (3269 macchine). Se Redshift dà errore la v1
   salta il controllo in silenzio (e la cache lo ricorda).
 - **Ingestion** da SageMaker: il tipo del documento lo decide la cartella (RDR, RN, EF = RI); con
   oltre il 10% di documenti in meno la pubblicazione si ferma.
@@ -121,7 +120,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `libreria pronta: False` | `chatbot_ai_sdk` 0.4.0rc2 `[auth]` |
 | `127.0.0.1:8003` risponde 401 | giusto: si prova da `localhost:3000` |
 | Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (COPILOT 2.3) |
-| `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108) |
+| `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108; così dal 4-12) |
 | Upload EJ200 `501` | in «CV v2» `EJ200_VALIDATION_ENABLED` `true` ed `EJ200_KNOWLEDGE_POINTER` |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
 | Stessa descrizione a volte ERRATO, a volte OK; «il manuale non basta» che va e viene | il modello non risponde sempre uguale: rifare 3 volte prima di correggere (MG130) |
