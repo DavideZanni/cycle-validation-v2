@@ -154,6 +154,41 @@ aprire i manuali e cosa mandarmi.
 
 ---
 
+#### Passo B · Analisi a mano del ciclo «A3 con errori» (dopo il passo A)
+
+**Cosa fa:** la v1 dice «Validation Passed»; la v2 trova 2 Error (005 e 035). Controlli tu chi
+ha ragione. **Costa:** 0 $.
+
+**B1. Il foglio:** il blocco del passo **A1**, con la prima riga `$nome = "A3 con errori"`.
+
+**B2. I manuali (sezione 3 di `CONTROLLI.md`):**
+- **M1** = manuale del motore (codice nel piè di pagina, `OEM`): il task della riga NOTE, gruppo
+  200 (ispezione) della sezione che finisce con **32** (stadio 7).
+- **M2** = SPM (pratiche standard): i due subtask della riga NOTE, quello in italiano (finisce
+  con **035**) e quello in inglese (finisce con **029**). Lo stesso **029** è lo SP.ORIG della
+  025 e della 030.
+
+**B3. Cosa controllare, operazione per operazione:**
+
+| Op. | Dove | Cosa guardare | È un errore se… |
+|---|---|---|---|
+| 005 NOTE | PDF, poi M2 | apri i due subtask in M2: quale parla di rimozione del metallo in rilievo (high metal)? | i due subtask sono diversi: uno dei due è sbagliato (quello che non parla di high metal) |
+| 005 NOTE | M1 | il task gruppo 200: ammette la rimozione del metallo in rilievo sul profilo? | il task non ne parla, o è di un altro stadio |
+| 010 | PDF | targa uguale alla pagina dopo; «annullare le op.25 e 35» | 25 o 35 non sono operazioni eventuali |
+| 025 | PDF e M2 (029) | italiano «carta abrasiva grana 500» contro inglese «crocus cloth 500 grit»; abrasivo e grana del subtask | il subtask dice un altro abrasivo o un'altra grana, o le due lingue dicono materiali diversi |
+| 030 | PDF e M2 (029) | «non usare abrasivi con matrice vetrificata»; il rimando a op.10 | M2 non lo dice o dice il contrario |
+| 035 | PDF | italiano «collaudo visivo delle **aree raccordate** effettuata in op.25», inglese «visual inspection of the **high metal removal**» | la 025 è una lucidatura, non una raccordatura: l'italiano è sbagliato |
+| 040 | PDF | «verificare che sia stato rimosso … in op.10» | la 010 non identifica i difetti |
+| 050, 060 | PDF | targa e «modulo» del collaudo finale | (di solito niente da controllare sul manuale) |
+
+- **Deve uscire:** al passo B1 `9 operazioni · foglio scritto in runs\analisi\A3 con errori.md`
+  (005–060, con la riga NOTE).
+- **Mandami:** una riga per operazione, come la sezione 5 di `CONTROLLI.md`, senza codici. Per
+  esempio: `005 lingue: trovato` · `035 lingue: trovato` · `025 abrasivo: mancato` · `il resto
+  ok`. Scrivi anche quale dei due subtask è quello giusto (035 o 029).
+
+---
+
 #### Passo 0 · La pulizia di 1 riga, il tempo, la chat EJ200
 
 **Cosa fa:** alle 12:27 la riparazione della fonte arriva intera (393 righe, prima 21), ma la

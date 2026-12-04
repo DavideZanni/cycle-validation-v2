@@ -301,6 +301,10 @@ Con la grande ingestion (MG73).
   CLEANING 001 ancora 1 riga; tutte le operazioni «con ricerca» (393–571 righe su 150).
   Frontend 12:28: stessi 4 Error; 060 task «[da guardare]» (MG129 va); 160 OK; 020 «il
   manuale non basta» (alle 12:21 era N/A: il modello cambia giudizio).
+- Ciclo «A3 con errori» (4-12, 14:36): stadio 7, rimozione metallo in rilievo, fonti M2 (SPM,
+  subtask) e M1 (task gruppo 200). v1: «Validation Passed», riga NOTE non mostrata, fonte SPM
+  come in inglese. v2: 2 Error, 005 (subtask italiano …-035 contro inglese …-029, dal codice)
+  e 035 (italiano «aree raccordate», inglese «high metal removal»). Errori veri: passo B.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

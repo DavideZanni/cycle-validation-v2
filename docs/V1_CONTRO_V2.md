@@ -163,7 +163,14 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | kaizen · 110 | Error scheda (altro motore), codice d'origine non esiste | Error scheda (altro motore) | ➖ come la 100 |
 | kaizen · 140 | Error testo e Error task (propone lo stadio sbagliato) | Error italiano/inglese | ➖ trovato da tutte e due; la v1 propone la correzione sbagliata |
 
-Errori veri del ciclo «errori da kaizen»: da sapere dall'utente.
+| A3 · fonti | 2 fonti, il subtask SPM come in inglese (…-029) | 2 fonti, il subtask SPM come in italiano (…-035) | ➖ tutte e due OK: si vede solo dalla riga NOTE |
+| A3 · 005 (riga NOTE) | non mostrata | Error: italiano …-035, inglese …-029 | ✅ v2, se l'errore è vero |
+| A3 · 035 | OK | Error: in italiano «aree raccordate», in inglese «rimozione del metallo in rilievo» | ✅ v2, se l'errore è vero |
+| A3 · 025, 030 | OK | OK, con «da guardare a mano» (grana 500, matrice vetrificata) | ➖ da controllare sull'SPM |
+| A3 · resto | OK | OK; 020 e 050 N/A | ➖ |
+
+Errori veri dei cicli «errori da kaizen» e «A3 con errori»: da sapere dall'utente (passo A e B di
+`COPILOT.md`).
 
 *Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, QA,
 grande ingestion e prova di controllo sul grande. EJ200: almeno 30 copie cieche (MG92).*
