@@ -200,3 +200,9 @@ def test_italian_only_keeps_the_italian_part() -> None:
     assert italian_only(split) == "PULIRE LA PALA NOTA: CON CURA"
     cycle = Cycle(operations=[Operation(operation_number="010", operation_description="UNO / ONE")])
     assert _italian_only(cycle).operations[0].operation_description == "UNO"
+
+
+def test_an_incomplete_task_code_is_not_called_missing_knowledge() -> None:
+    why = "Task code incompleto: c'è solo la sezione 70-99-00, manca il numero del task."
+    text = message(_result(Reason.FONTE_ASSENTE, why, CheckName.TASK_CODE))
+    assert text == why

@@ -103,7 +103,7 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Ciclo «errori da kaizen» e chat EJ200 (MG119, MG121)
+#### Passo 0 · Ciclo «errori da kaizen» e chat EJ200 (MG119, MG121, MG123)
 
 **Cosa fa:** riprova il ciclo «errori da kaizen» dopo la correzione della 140 (il task scritto
 con la virgola era segnalato «non nel PDF», MG121), poi la chat EJ200 dopo F5. **Costa:** pochi
@@ -117,14 +117,17 @@ centesimi.
    nella barra a sinistra.
 
 - **Deve uscire:**
-  - al punto 3, nella **140** il Task Code Feedback senza «Valore non ritrovato nel PDF»; il
+  - al punto 3, nella **140** il Task Code Feedback senza «Valore non ritrovato nel PDF»; nella
+    **060** il Task Code Feedback «Task code incompleto: c'è solo la sezione …» (MG123); il
     resto come prima (Error sulla targa della 070, sulle schede della 100 e della 110, su
     italiano e inglese della 140);
   - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
 - **Mandami:** la riga 140 del punto 3; la barra a sinistra e la chat riaperta del punto 4.
 - **Dimmi anche:** se sai quali errori ci sono nel ciclo «errori da kaizen», per ogni errore
   trovato dalla v2 (070, 100, 110, 140, e il Warning sul task della 060) se è giusto o no, e
-  quanti errori non ha trovato, con il **numero dell'operazione** (non serve il testo).
+  quanti errori non ha trovato, con il **numero dell'operazione** (non serve il testo). In
+  particolare: nella 060 e nella 070 «i difetti identificati in op.10» (la 010 è la riga NOTE,
+  l'identificazione è la 020) è uno degli errori? La v1 lo segnala, la v2 no (MG124).
 
 ---
 

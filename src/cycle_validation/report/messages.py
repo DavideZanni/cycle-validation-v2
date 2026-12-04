@@ -10,6 +10,7 @@ capo (ogni parte finisce con il punto, quindi si legge lo stesso).
 import re
 
 from cycle_validation.domain.check import (
+    INCOMPLETE_TASK_LEAD,
     OUT_OF_SCOPE_REFUSED,
     SIMILAR_LEAD,
     CheckName,
@@ -190,6 +191,8 @@ def proof(result: CheckResult) -> str:
 
 def message(result: CheckResult) -> str:
     """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
+    if result.reason is Reason.FONTE_ASSENTE and result.rationale.startswith(INCOMPLETE_TASK_LEAD):
+        return fit(result.rationale)  # il task c'è, ma scritto a metà: non manca la conoscenza
     if out_of_scope_refused(result):
         headline = OUT_OF_SCOPE_HEADLINE
     else:

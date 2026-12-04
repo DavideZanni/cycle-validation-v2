@@ -143,5 +143,27 @@ Le 6 stampe con errori che la v1 valida. ✔ trovato · — mancato.
 Nelle campagne (3 prove) tutte le operazioni di questa tabella sono trovate in 3 prove su 3, e
 nessun falso errore.
 
+## 4. Cicli nuovi dal frontend (3-12 e 4-12)
+
+Stesso PDF nella v1 (in azienda) e nella v2 (in locale). Numeri della v2; per la combinata tra
+parentesi quelli della v1, che usa i numeri d'origine.
+
+| Ciclo · op. | v1 | v2 | Chi ha ragione |
+|---|---|---|---|
+| combinata · fonti | 3 fonti | 3 fonti (dal 3-12) | ➖ |
+| combinata · 030 (060) | Error: aree X e Y «contraddittorie» | OK | ✅ v2: sono due casi con il loro titolo |
+| combinata · 055 (030 A2) | Error scheda «non esiste» | Warning scheda non nei dati | ➖ la scheda non è nelle schede di processo |
+| combinata · 065 (140) | task letto a metà, correzione sbagliata | task intero, OK | ✅ |
+| kaizen · fonte | Warning «task incompleto» (legge la sola sezione) | OK | ✅ v2: la nota ha anche «REPAIR» |
+| kaizen · 060 testo | Error: «op.10» non è l'identificazione (+ aree X e Y, falso) | non confrontato (task non trovato) | ❌ v1 trova il rimando all'operazione sbagliata (MG124) |
+| kaizen · 060 task | Warning «incompleto» | Warning (dal 4-12 «incompleto», MG123) | ➖ |
+| kaizen · 070 | Error targa | Error: due targhe diverse nella stessa operazione | ➖ |
+| kaizen · 090, 130 | Warning targa non nei dati, Warning task «incompleto» | targa OK, task non letto (MG122) | ✅ v2 senza i due falsi avvisi |
+| kaizen · 100 | Error scheda, e i due codici d'origine non esistono | Error scheda (materiale) | ➖ scheda; i codici d'origine la v2 non li guarda (MG126) |
+| kaizen · 110 | Error scheda (altro motore), codice d'origine non esiste | Error scheda (altro motore) | ➖ come la 100 |
+| kaizen · 140 | Error testo e Error task (propone lo stadio sbagliato) | Error italiano/inglese | ➖ trovato da tutte e due; la v1 propone la correzione sbagliata |
+
+Errori veri del ciclo «errori da kaizen»: da sapere dall'utente.
+
 *Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, QA,
 grande ingestion e prova di controllo sul grande. EJ200: almeno 30 copie cieche (MG92).*

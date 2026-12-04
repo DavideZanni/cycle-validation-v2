@@ -86,6 +86,20 @@ def test_source_task_missing_in_existing_manual() -> None:
     assert "MAN-DEMO-75" in result.rationale
 
 
+def test_a_task_code_with_only_the_section_is_called_incomplete() -> None:
+    """La stampa scrive solo la sezione (`SP.ORIG. 70-99-00`) e il manuale non la ha: il
+    Warning dice che il task è incompleto, come la v1."""
+    cycle = Cycle.model_validate(
+        {
+            "sources": [{"manual": "MD72"}],
+            "operations": [{"operation_number": "060", "task_codes": "70-99-00"}],
+        }
+    )
+    result = check_task_codes(_ctx(cycle))[0]
+    assert result.reason is Reason.FONTE_ASSENTE
+    assert result.rationale.startswith("Task code incompleto: c'è solo la sezione 70-99-00")
+
+
 def test_source_names_the_chapter_that_holds_the_task(tmp_path: Path) -> None:
     # Manuale diviso in capitoli: stesso codice, la versione è il capitolo (dati inventati).
     def chapter(name: str, text: str) -> DocumentInfo:

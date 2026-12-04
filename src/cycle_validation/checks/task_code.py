@@ -14,12 +14,20 @@ liquidi penetranti, pulizia) è un altro processo e non si confronta.
 import re
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
-from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
+from cycle_validation.domain.check import (
+    INCOMPLETE_TASK_LEAD,
+    CheckName,
+    CheckResult,
+    Evidence,
+    Reason,
+    Target,
+)
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.kb.documents import folded_text
 from cycle_validation.kb.port import DocumentInfo
 from cycle_validation.resolve.civil import (
     cited_documents,
+    cited_section,
     manuals_for_operation,
     resolve_operation,
     wrong_code_siblings,
@@ -49,12 +57,17 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
             f"Task code che non esistono nel manuale, codice probabilmente sbagliato: {detail}.",
         )
     if refs.missing:
-        return make_result(
-            CHECK,
-            target,
-            Reason.FONTE_ASSENTE,
-            f"Task code non trovati nei manuali citati: {', '.join(refs.missing)}.",
-        )
+        sections = [code for code in refs.missing if cited_section(code) is not None]
+        others = [code for code in refs.missing if code not in sections]
+        parts = []
+        if sections:
+            parts.append(
+                f"{INCOMPLETE_TASK_LEAD} c'è solo la sezione {', '.join(sections)}, manca il "
+                "numero del task."
+            )
+        if others:
+            parts.append(f"Task code non trovati nei manuali citati: {', '.join(others)}.")
+        return make_result(CHECK, target, Reason.FONTE_ASSENTE, " ".join(parts))
     return make_result(
         CHECK,
         target,

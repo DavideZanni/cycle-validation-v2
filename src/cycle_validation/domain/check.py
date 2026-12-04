@@ -279,6 +279,9 @@ class CheckResult(BaseModel):
 
 # MG91: la fonte EJ200 a un carattere da un codice del catalogo («Forse intendevi …?»)
 SIMILAR_LEAD = "Forse intendevi"
+# Task code con la sola sezione (`70-00-00`): la cella dice «incompleto», non «non è nella
+# conoscenza» (come la v1, ciclo «errori da kaizen» del 4-12).
+INCOMPLETE_TASK_LEAD = "Task code incompleto:"
 
 
 def out_of_scope_refused(result: CheckResult) -> bool:

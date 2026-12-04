@@ -302,7 +302,8 @@ In ordine:
    nessuna, in tutte); il capitolo 70 prima nell'SPM. Tutti trovati: CORRETTO. Un codice
    completo che non c'è da nessuna parte mentre ci sono i fratelli della stessa famiglia:
    ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli). Altrimenti WARNING
-   `FONTE_ASSENTE`.
+   `FONTE_ASSENTE`; se il codice è la sola sezione (`70-00-00`), la cella dice «Task code
+   incompleto: c'è solo la sezione …, manca il numero del task» (MG123).
 4. **EJ200:** ogni codice deve comparire intero nel testo delle pubblicazioni citate; se no
    WARNING `EVIDENZA_NON_TROVATA`.
 
