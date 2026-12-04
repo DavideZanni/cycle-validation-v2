@@ -8,6 +8,7 @@ Gli altri documenti in `docs/`:
 | File | A cosa serve |
 |---|---|
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
+| `CONTROLLI.md` | i controlli da fare a mano su un ciclo, in ordine (il foglio con `leggi --analisi`) |
 | `MEMORIA.md` | fatti da ricordare: PC, servizi, regole, problemi già visti, decisioni |
 | `MIGLIORIE.md` | le migliorie (MG01…), fatte e da fare |
 | `V1_CONTRO_V2.md` | v1 contro v2 e i cancelli per QA, EJ200 e produzione |

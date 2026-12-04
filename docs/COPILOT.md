@@ -109,63 +109,35 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 ragione. **Costa:** 0 $ (niente modello).
 
 **A1. Prepara il foglio.** Fai prima **Aggiornare** (2.1). Poi lancia questo blocco: cerca il
-PDF, prende la conoscenza e scrive il foglio `runs/analisi/kaizen.md`, poi lo apre in VS Code.
+PDF, prende la conoscenza, scrive il foglio in `runs/analisi/` e lo apre in VS Code. **Per un
+altro ciclo** cambia solo `$nome` nella prima riga (una parola del nome del PDF).
 
 ```powershell
+$nome = "kaizen"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
+$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*$nome*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
 "PDF: " + $pdf.Name; "conoscenza: " + $v
-uv run cycle-validation leggi $pdf.FullName --testi $v --analisi runs/analisi/kaizen.md
-code runs/analisi/kaizen.md
+uv run cycle-validation leggi $pdf.FullName --testi $v --analisi "runs/analisi/$nome.md"
+code "runs/analisi/$nome.md"
 ```
 
 - **Deve uscire:** `PDF: errori da kaizen.pdf`, poi `12 operazioni · foglio scritto in
   runs\analisi\kaizen.md` (il numero può essere diverso), e si apre il file in VS Code.
   Se `PDF:` è vuoto, il PDF è in un'altra cartella: copialo in `Downloads` e rilancia.
+  Se esce `No such option: --analisi`: non hai fatto **Aggiornare** (2.1).
 - **Mandami:** la foto delle righe nel terminale (non del foglio: ha i codici veri).
 
-**A2. Com'è fatto il foglio.** In alto, **Fonti**: i manuali citati dalla stampa, chiamati
-M1, M2… Poi un pezzo per ogni operazione, con:
+**A2. Com'è fatto il foglio.** In alto le **fonti** (M1, M2…). Poi, per ogni operazione:
+descrizione, targa, task, scheda e SP.ORIG; **nella conoscenza: sì/no** per targa e scheda; i
+**task NON trovati**; cosa fa **la v2**; i **testi da aprire** (Ctrl+clic); la riga **Errore
+trovato**, dove scrivi tu.
 
-- **Descrizione** (italiano e inglese), **Targa**, **Task citati**, **Scheda** e **SP.ORIG**;
-- **nella conoscenza: sì/no** per targa e scheda (se è «no», o il codice è sbagliato o manca
-  nella conoscenza);
-- **Task NON trovati** (se ci sono): quei codici non esistono nel manuale;
-- **La v2:** cosa fa la v2 con quell'operazione;
-- **Testi da aprire:** i pezzi di manuale giusti. **Ctrl+clic** sul testo tra `[ ]` e il
-  manuale si apre alla riga giusta;
-- **Errore trovato:** qui scrivi tu.
+**A3. Controlla le operazioni** seguendo `docs/CONTROLLI.md`: i controlli in ordine, come
+aprire i manuali e cosa mandarmi.
 
-**A3. Come aprire un manuale a mano** (se il link non va, o vuoi cercare un altro codice):
-
-1. Nel foglio, a fine riga, c'è `file <nome>.md`: è il nome del manuale.
-2. Premi **Ctrl+P**, scrivi il nome del file, premi Invio: si apre il manuale.
-3. Premi **Ctrl+G**, scrivi il numero della riga (quella dopo «righe»), Invio.
-4. Per cercare un codice in tutti i manuali: **Ctrl+Shift+F**, scrivi il codice (per esempio
-   un task o una sezione) e, sotto, in «files to include», scrivi `documents`. Clicca un
-   risultato per aprirlo.
-
-I manuali sono file di testo: `<!-- page 12 -->` vuol dire «qui comincia la pagina 12 del PDF».
-
-**A4. Le operazioni, una alla volta.** Tieni aperti il PDF e il foglio. Per **ogni**
-operazione guarda queste sei cose, poi scrivi nel foglio, alla riga «Errore trovato», `sì` e
-cosa, oppure `no`.
-
-1. **Italiano e inglese:** dicono la stessa cosa? Numeri, misure, codici, sezioni.
-2. **Targa:** «nella conoscenza: sì»? Fa il lavoro giusto (la funzione)? Se l'operazione
-   continua alla pagina dopo, la targa è la stessa?
-3. **Task:** completo (non solo la sezione)? Della sezione giusta per lo stadio (stadio 6 =
-   sezione che finisce con 31, stadio 7 = con 32)? Nessun «Task NON trovati»?
-4. **Scheda:** «nella conoscenza: sì»? Il trattamento va con la descrizione? Il motore è
-   quello del ciclo? Lo SP.ORIG accanto è completo?
-5. **Rimandi** («identificati in op.10»): l'operazione citata esiste ed è quella che fa
-   davvero la cosa (non la riga NOTE)?
-6. **Contro il manuale:** apri i «Testi da aprire» e confronta misure, limiti, aree permesse e
-   divieti con la descrizione.
-
-**A5. Dove guardare meglio in questo ciclo** (cose segnalate da v1 o v2, da confermare):
+**A4. Dove guardare meglio in questo ciclo** (cose segnalate da v1 o v2, da confermare):
 
 | Operazione | Cosa guardare |
 |---|---|
@@ -176,14 +148,9 @@ cosa, oppure `no`.
 | 090, 130 | la v1 segnala avvisi: guarda se c'è davvero qualcosa |
 | 100, 110 | la scheda: trattamento e motore giusti? lo SP.ORIG esiste? |
 | 140 | italiano e inglese dicono la stessa cosa? il task con la virgola è giusto? |
-| 030, 150, 160 | le sei cose di A4, come le altre |
+| 030, 150, 160 | i controlli di `docs/CONTROLLI.md`, come le altre |
 
-**A6. Alla fine.**
-
-- **Mandami:** solo una riga per operazione, con il **numero** e `errore` o `ok`. Per gli
-  errori, in parole semplici, **di che tipo** (targa, scheda, task, lingue, rimando, contro il
-  manuale), **senza codici**. Per esempio: `070 errore: targa` · `150 ok`.
-- **Non mandare** la foto del foglio: ha i codici veri.
+**A5. Alla fine:** mandami una riga per operazione, come dice `docs/CONTROLLI.md` (sezione 4).
 
 ---
 
@@ -482,34 +449,7 @@ Le prove, in ordine:
 
 ## 4.1 Controllare un ciclo a mano
 
-Serve per sapere quali errori ci sono davvero, e così dire se la v1 e la v2 hanno ragione.
-Apri il PDF e prendi un foglio con tre colonne: **operazione**, **cosa non va**, **dove**.
-
-1. **Testata (pagina 1).** Leggi motore e stadio, riparazione (per esempio A4) e la NOTE (la
-   sezione del manuale e la REPAIR). Lo stadio deve andare con la sezione: sulle pale LPT viste,
-   stadio 6 = sezione che finisce con 31, stadio 7 = con 32.
-2. **Piè di pagina (dopo l'ultima operazione).** La riparazione (`RIP`) deve essere la stessa
-   della testata; `OEM` è il manuale.
-3. **Ogni operazione, una alla volta:**
-   1. **Targa** (prima colonna): se l'operazione continua alla pagina dopo, la targa deve
-      essere la stessa.
-   2. **Italiano e inglese:** devono dire la stessa cosa. Confronta soprattutto numeri,
-      misure, codici e sezioni.
-   3. **Task citati:** devono essere completi (`NN-NN-NN-NNN-NNN`, oppure la sezione con
-      `REPAIR`, `INSPECTION` o `CLEANING` e il numero) e della sezione giusta per lo stadio.
-   4. **Rimandi** («identificati in op.10», «nell'operazione 70»): l'operazione citata deve
-      esistere e fare davvero quella cosa (non una riga NOTE).
-   5. **Scheda** (`SCHEDA :` in basso a sinistra): adatta al materiale della descrizione (per
-      esempio gamma TiAl) e al motore (GENX, non LEAP). Il codice `SP.ORIG.` accanto deve essere
-      completo.
-   6. **Numeri:** se ci sono pollici e millimetri, devono corrispondere (1 inch = 25,4 mm).
-4. **Contro il manuale** (solo le operazioni con limiti, per esempio la raccordatura): apri il
-   task del manuale citato e confronta misure, aree permesse e divieti.
-5. **Contro un ciclo simile** (per esempio la combinata): le differenze sono da guardare, ma
-   attenzione: un altro stadio può avere targhe e schede diverse.
-6. **Alla fine:** per ogni riga del foglio guarda se la v1 e la v2 l'hanno trovata. Mandami
-   solo i **numeri delle operazioni** con «trovato» o «non trovato», e gli errori segnalati che
-   non ci sono (falsi).
+Il foglio si prepara con il passo **A1**; i controlli, in ordine, sono in `docs/CONTROLLI.md`.
 
 ---
 

@@ -41,6 +41,8 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. E
   `V1_CONTRO_V2.md` (chiesto dall'utente il 27-11): v1 contro v2 aspetto per aspetto ed errore
   per errore, solo impronte e numeri di operazione; Claude lo aggiorna dopo ogni campagna.
+  E `CONTROLLI.md` (chiesto dall'utente il 4-12): i controlli da fare a mano su un ciclo, in
+  ordine, semplici e senza ripetizioni (il foglio si prepara con `COPILOT.md`, passo A1).
   E `GUIDA_STUDIO.pdf` (chiesto dall'utente il 28-11): la guida allo studio in PDF, fatta
   dall'artifact «Guida di studio Cycle Validation». È l'unico file che l'utente usa per
   studiare: deve ripetere tutta `DOCUMENTAZIONE.md`. Dal 30-11 sera (deciso dall'utente) la
