@@ -134,7 +134,7 @@ descrizione, targa, task, scheda e SP.ORIG; **nella conoscenza: sì/no** per tar
 **task NON trovati**; cosa fa **la v2**; i **testi da aprire** (Ctrl+clic); la riga **Errore
 trovato**, dove scrivi tu.
 
-**A3. Controlla le operazioni** seguendo `docs/CONTROLLI.md`: i controlli in ordine, come
+**A3. Controlla le operazioni** seguendo `docs/CONTROLLI.md`: le fasi, i controlli in ordine, come
 aprire i manuali e cosa mandarmi.
 
 **A4. Dove guardare meglio in questo ciclo** (cose segnalate da v1 o v2, da confermare):
@@ -150,7 +150,7 @@ aprire i manuali e cosa mandarmi.
 | 140 | italiano e inglese dicono la stessa cosa? il task con la virgola è giusto? |
 | 030, 150, 160 | i controlli di `docs/CONTROLLI.md`, come le altre |
 
-**A5. Alla fine:** mandami una riga per operazione, come dice `docs/CONTROLLI.md` (sezione 4).
+**A5. Alla fine:** mandami una riga per operazione, come dice `docs/CONTROLLI.md` (sezione 5).
 
 ---
 
