@@ -316,6 +316,8 @@ Con la grande ingestion (MG73).
   esiste»), Warning su 010 e 030. v2 (localhost): Passed; 040 nota «classe I non nominata»,
   050 Warning 2 su 3, 060 non controllabile. Nella stampa: 010 cita il foglio «RIP.B1» (la
   riparazione è A1); 030 italiano «larghezza», inglese «length». Errori veri: dall'utente.
+  15:40: nell'SPM il blending (punto e) dice «attacco con il task …110-033, poi FPI spot
+  con il task …230-002»: il task della 040 esiste, l'Error della v1 è falso.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

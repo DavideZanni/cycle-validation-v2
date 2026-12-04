@@ -170,7 +170,7 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | A3 · resto | OK | OK; 020 e 050 N/A | ➖ |
 
 | A1 · esito | 1 Error (040) | Passed con note | da capire: dipende dalla 040 |
-| A1 · 040 scheda | Error: il task d'origine (SP.ORIG …110-033) non esiste, propone un altro task «Class I» | scheda OK, SP.ORIG trovato (MG126 zitto); nota: «classe I» e «gamma TiAl» non nominati, il testo elenca le classi A-H | da controllare a mano: `tasks.json` e la scheda |
+| A1 · 040 scheda | Error: il task d'origine (SP.ORIG …110-033) non esiste, propone un altro task «Class I» | scheda OK, SP.ORIG trovato (MG126 zitto); nota: «classe I» e «gamma TiAl» non nominati, il testo elenca le classi A-H | ✅ v2 sul task: l'SPM, nel subtask del blending (punto e), dice di fare l'attacco proprio con il task …110-033 (foto 4-12, 15:40). Classe I: da vedere nel task …110-033 |
 | A1 · 010 | Warning limiti | OK | da controllare su M1 (figura 801, foglio 3) |
 | A1 · 030 | Warning distanze | OK | da controllare su M2 (subtask …350-002) |
 | A1 · 050 | OK | Warning «verifiche in disaccordo, 2 su 3» | da controllare (limiti FPI, classe della scheda) |
