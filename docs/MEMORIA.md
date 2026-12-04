@@ -323,6 +323,9 @@ Con la grande ingestion (MG73).
   («crocus cloth 500 grit» non nell'SPM). v2: Passed, Warning non controllabili su 040 e 060.
   Nella stampa: 025 italiano «carta abrasiva grana 500», inglese «crocus cloth 500 grit»; 010
   il conteggio dei difetti e il timbro solo in italiano; 050 solo in italiano.
+  15:48: l'SPM (…350-029, punto D) permette pietra abrasiva fine, emery cloth o crocus cloth,
+  senza grana: l'Error della v1 sulla 025 è falso. L'SPM dice anche di guardare nel manuale
+  motore se dopo la rimozione serve l'FPI (il ciclo non ha FPI).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

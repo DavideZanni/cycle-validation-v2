@@ -176,8 +176,8 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | A1 · 050 | OK | Warning «verifiche in disaccordo, 2 su 3» | da controllare (limiti FPI, classe della scheda) |
 | A1 · 060 | OK | Warning non controllabile (rimando a op.10) | ➖ |
 
-| A3 st.6 · esito | 1 Error (025) | Passed, 2 Warning non controllabili (040, 060) | dipende dalla 025 |
-| A3 st.6 · 025 | Error: «crocus cloth 500 grit» non è nell'SPM; propone il divieto della matrice vetrificata (che è della 030) | OK, con «da guardare»: grana 500 non citata, il testo dice solo «fine» | da controllare sull'SPM (subtask …350-029) |
+| A3 st.6 · esito | 1 Error (025) | Passed, 2 Warning non controllabili (040, 060) | ✅ v2 (l'Error della v1 è falso) |
+| A3 st.6 · 025 | Error: «crocus cloth 500 grit» non è nell'SPM; propone il divieto della matrice vetrificata (che è della 030) | OK, con «da guardare»: grana 500 non citata, il testo dice solo «fine» | ✅ v2: l'SPM (subtask …350-029, punto D.1.a) permette «fine abrasive stone, emery cloth, or crocus cloth» senza grana: Error v1 falso (foto 4-12, 15:48) |
 | A3 st.6 · 040, 060 | OK | Warning non controllabile | ➖ il manuale non dice niente |
 | A3 st.6 · 020, 050 | OK | N/A | ➖ |
 | A3 st.6 · resto | OK (005 non mostrata) | OK, con «da guardare» | ➖ |
