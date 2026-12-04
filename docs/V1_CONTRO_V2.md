@@ -169,7 +169,14 @@ parentesi quelli della v1, che usa i numeri d'origine.
 | A3 · 025, 030 | OK | OK, con «da guardare a mano» (grana 500, matrice vetrificata) | ➖ da controllare sull'SPM |
 | A3 · resto | OK | OK; 020 e 050 N/A | ➖ |
 
-Errori veri dei cicli «errori da kaizen» e «A3 con errori»: da sapere dall'utente (passo A e B di
+| A1 · esito | 1 Error (040) | Passed con note | da capire: dipende dalla 040 |
+| A1 · 040 scheda | Error: il task d'origine (SP.ORIG …110-033) non esiste, propone un altro task «Class I» | scheda OK, SP.ORIG trovato (MG126 zitto); nota: «classe I» e «gamma TiAl» non nominati, il testo elenca le classi A-H | da controllare a mano: `tasks.json` e la scheda |
+| A1 · 010 | Warning limiti | OK | da controllare su M1 (figura 801, foglio 3) |
+| A1 · 030 | Warning distanze | OK | da controllare su M2 (subtask …350-002) |
+| A1 · 050 | OK | Warning «verifiche in disaccordo, 2 su 3» | da controllare (limiti FPI, classe della scheda) |
+| A1 · 060 | OK | Warning non controllabile (rimando a op.10) | ➖ |
+
+Errori veri dei cicli «errori da kaizen», «A3 con errori» e «A1»: da sapere dall'utente (passo A e B di
 `COPILOT.md`).
 
 *Civili: esperimenti finiti, versione finale nella base. Prossimo: prove dal frontend, QA,

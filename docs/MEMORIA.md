@@ -311,6 +311,11 @@ Con la grande ingestion (MG73).
   subtask) e M1 (task gruppo 200). v1: «Validation Passed», riga NOTE non mostrata, fonte SPM
   come in inglese. v2: 2 Error, 005 (subtask italiano …-035 contro inglese …-029, dal codice)
   e 035 (italiano «aree raccordate», inglese «high metal removal»). Errori veri: passo B.
+- Ciclo «A1» (4-12): stadio 6, sabbiatura a mano (blending), fonti M2 (SPM, subtask …350-002)
+  e M1 (sezione 31, task 200-801). v1 (prod): 1 Error sulla 040 (SP.ORIG …110-033 «non
+  esiste»), Warning su 010 e 030. v2 (localhost): Passed; 040 nota «classe I non nominata»,
+  050 Warning 2 su 3, 060 non controllabile. Nella stampa: 010 cita il foglio «RIP.B1» (la
+  riparazione è A1); 030 italiano «larghezza», inglese «length». Errori veri: dall'utente.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro
