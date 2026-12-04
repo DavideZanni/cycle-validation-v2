@@ -301,6 +301,9 @@ Con la grande ingestion (MG73).
   CLEANING 001 ancora 1 riga; tutte le operazioni «con ricerca» (393–571 righe su 150).
   Frontend 12:28: stessi 4 Error; 060 task «[da guardare]» (MG129 va); 160 OK; 020 «il
   manuale non basta» (alle 12:21 era N/A: il modello cambia giudizio).
+  Frontend 14:16: stessi 4 Error e stessi Warning; 160 di nuovo «il manuale non basta» (12:28
+  OK); sulla 130 il modello scrive che la CLEANING 001 «è solo un titolo (riga 396)»: forse nel
+  manuale c'è davvero solo il titolo (foto del manuale: COPILOT passo 0).
 - Ciclo «A3 con errori» (4-12, 14:36): stadio 7, rimozione metallo in rilievo, fonti M2 (SPM,
   subtask) e M1 (task gruppo 200). v1: «Validation Passed», riga NOTE non mostrata, fonte SPM
   come in inglese. v2: 2 Error, 005 (subtask italiano …-035 contro inglese …-029, dal codice)
