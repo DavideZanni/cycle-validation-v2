@@ -103,6 +103,90 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
+#### Passo A · Analisi a mano del ciclo «errori da kaizen» (adesso)
+
+**Cosa fa:** trovi tu, a mano, gli errori veri del ciclo. Così sappiamo se v1 e v2 hanno
+ragione. **Costa:** 0 $ (niente modello).
+
+**A1. Prepara il foglio.** Fai prima **Aggiornare** (2.1). Poi lancia questo blocco: cerca il
+PDF, prende la conoscenza e scrive il foglio `runs/analisi/kaizen.md`, poi lo apre in VS Code.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
+"PDF: " + $pdf.Name; "conoscenza: " + $v
+uv run cycle-validation leggi $pdf.FullName --testi $v --analisi runs/analisi/kaizen.md
+code runs/analisi/kaizen.md
+```
+
+- **Deve uscire:** `PDF: errori da kaizen.pdf`, poi `12 operazioni · foglio scritto in
+  runs\analisi\kaizen.md` (il numero può essere diverso), e si apre il file in VS Code.
+  Se `PDF:` è vuoto, il PDF è in un'altra cartella: copialo in `Downloads` e rilancia.
+- **Mandami:** la foto delle righe nel terminale (non del foglio: ha i codici veri).
+
+**A2. Com'è fatto il foglio.** In alto, **Fonti**: i manuali citati dalla stampa, chiamati
+M1, M2… Poi un pezzo per ogni operazione, con:
+
+- **Descrizione** (italiano e inglese), **Targa**, **Task citati**, **Scheda** e **SP.ORIG**;
+- **nella conoscenza: sì/no** per targa e scheda (se è «no», o il codice è sbagliato o manca
+  nella conoscenza);
+- **Task NON trovati** (se ci sono): quei codici non esistono nel manuale;
+- **La v2:** cosa fa la v2 con quell'operazione;
+- **Testi da aprire:** i pezzi di manuale giusti. **Ctrl+clic** sul testo tra `[ ]` e il
+  manuale si apre alla riga giusta;
+- **Errore trovato:** qui scrivi tu.
+
+**A3. Come aprire un manuale a mano** (se il link non va, o vuoi cercare un altro codice):
+
+1. Nel foglio, a fine riga, c'è `file <nome>.md`: è il nome del manuale.
+2. Premi **Ctrl+P**, scrivi il nome del file, premi Invio: si apre il manuale.
+3. Premi **Ctrl+G**, scrivi il numero della riga (quella dopo «righe»), Invio.
+4. Per cercare un codice in tutti i manuali: **Ctrl+Shift+F**, scrivi il codice (per esempio
+   un task o una sezione) e, sotto, in «files to include», scrivi `documents`. Clicca un
+   risultato per aprirlo.
+
+I manuali sono file di testo: `<!-- page 12 -->` vuol dire «qui comincia la pagina 12 del PDF».
+
+**A4. Le operazioni, una alla volta.** Tieni aperti il PDF e il foglio. Per **ogni**
+operazione guarda queste sei cose, poi scrivi nel foglio, alla riga «Errore trovato», `sì` e
+cosa, oppure `no`.
+
+1. **Italiano e inglese:** dicono la stessa cosa? Numeri, misure, codici, sezioni.
+2. **Targa:** «nella conoscenza: sì»? Fa il lavoro giusto (la funzione)? Se l'operazione
+   continua alla pagina dopo, la targa è la stessa?
+3. **Task:** completo (non solo la sezione)? Della sezione giusta per lo stadio (stadio 6 =
+   sezione che finisce con 31, stadio 7 = con 32)? Nessun «Task NON trovati»?
+4. **Scheda:** «nella conoscenza: sì»? Il trattamento va con la descrizione? Il motore è
+   quello del ciclo? Lo SP.ORIG accanto è completo?
+5. **Rimandi** («identificati in op.10»): l'operazione citata esiste ed è quella che fa
+   davvero la cosa (non la riga NOTE)?
+6. **Contro il manuale:** apri i «Testi da aprire» e confronta misure, limiti, aree permesse e
+   divieti con la descrizione.
+
+**A5. Dove guardare meglio in questo ciclo** (cose segnalate da v1 o v2, da confermare):
+
+| Operazione | Cosa guardare |
+|---|---|
+| 010 | è la riga NOTE: nessun lavoro da fare |
+| 020 | è l'identificazione dei difetti: tienila a mente per 060 e 070 |
+| 060 | task solo con la sezione (manca il numero)? «op.10» è giusto o doveva essere 020? |
+| 070 | la targa è giusta per questo lavoro? «op.10» come nella 060 |
+| 090, 130 | la v1 segnala avvisi: guarda se c'è davvero qualcosa |
+| 100, 110 | la scheda: trattamento e motore giusti? lo SP.ORIG esiste? |
+| 140 | italiano e inglese dicono la stessa cosa? il task con la virgola è giusto? |
+| 030, 150, 160 | le sei cose di A4, come le altre |
+
+**A6. Alla fine.**
+
+- **Mandami:** solo una riga per operazione, con il **numero** e `errore` o `ok`. Per gli
+  errori, in parole semplici, **di che tipo** (targa, scheda, task, lingue, rimando, contro il
+  manuale), **senza codici**. Per esempio: `070 errore: targa` · `150 ok`.
+- **Non mandare** la foto del foglio: ha i codici veri.
+
+---
+
 #### Passo 0 · Ciclo «errori da kaizen» e chat EJ200 (MG119, MG121, MG123)
 
 **Cosa fa:** riprova il ciclo «errori da kaizen» dopo la correzione della 140 (il task scritto

@@ -4,6 +4,7 @@ quali mancano nella conoscenza). A schermo i codici sono mascherati."""
 
 import difflib
 import json
+import os
 import re
 from pathlib import Path
 from typing import Annotated
@@ -38,7 +39,11 @@ from cycle_validation.report.manuals import (
     parse_errors,
     screen_lines,
 )
-from cycle_validation.resolve.civil import spm_family_lines
+from cycle_validation.resolve.civil import (
+    context_locations,
+    resolve_operation,
+    spm_family_lines,
+)
 from cycle_validation.resolve.dr import SERIAL_IN_TEXT, serials_in_text
 from cycle_validation.services.machines import StaticMachineRegistry
 from cycle_validation.text import normalize_code
@@ -203,6 +208,117 @@ def _print_texts(
         typer.echo(lines[index])
 
 
+def _link(location: TaskLocation, out: Path) -> str:
+    """Un link che VS Code apre alla riga giusta (Ctrl+clic nel file .md)."""
+    try:
+        target = Path(os.path.relpath(location.document.path, out.parent)).as_posix()
+    except ValueError:  # su Windows, un altro disco
+        target = location.document.path.as_posix()
+    return f"<{target}#L{location.line_start}>"
+
+
+def _analysis_locations(
+    cycle: Cycle, index: int, jobs: dict[int, tuple[TaskLocation, ...]], kb: KnowledgeBase
+) -> tuple[TaskLocation, ...]:
+    """I testi da aprire per un'operazione: quelli dati al modello, oppure quelli che il
+    codice trova anche se il modello non è chiamato."""
+    if index in jobs:
+        return jobs[index]
+    try:
+        return context_locations(cycle, cycle.operations[index], kb, families=False)
+    except CycleValidationError:
+        return ()
+
+
+def _write_analysis(
+    pdf: PdfDocument,
+    kb: KnowledgeBase,
+    profile: ProfileConfig,
+    settings: Settings,
+    out: Path,
+) -> None:
+    """`leggi --testi <conoscenza> --analisi <file>`: scrive sul PC un foglio per controllare il
+    ciclo a mano. Per ogni operazione: descrizione, targa, task, scheda e i testi dei manuali
+    da aprire, con il link alla riga. Ha i codici veri: va solo in `runs/`, mai in git. A
+    schermo solo quante operazioni e dove sta il file."""
+    cycle = _parsed(pdf)
+    if cycle is None:
+        return
+    ctx = CheckContext(cycle, kb, StaticMachineRegistry([]), profile)
+    planned, immediate = plan_operation_checks(ctx, settings.agent, "")
+    jobs = {job.index: job.locations for job in planned}
+    why = {
+        result.target.index: f"senza modello ({result.reason.value}): {result.rationale}"
+        for result in immediate
+        if result.target.index is not None
+    }
+    names = list(dict.fromkeys(source.manual for source in cycle.sources))
+    lines = [
+        f"# Analisi a mano: {pdf.name}",
+        "",
+        "Ctrl+clic su un link apre il manuale alla riga giusta. Se non si apre: Ctrl+P, "
+        "scrivi il nome del file, poi Ctrl+G e il numero della riga.",
+        "",
+        "## Fonti (manuali citati dalla stampa)",
+        "",
+    ]
+    for source in cycle.sources:
+        lines.append(
+            f"- M{names.index(source.manual) + 1}: {source.manual} · task "
+            f"{source.task or '-'} · riparazione {source.repair_code or '-'}"
+        )
+    for index, op in enumerate(cycle.operations):
+        sheet = op.process_sheet.code if op.process_sheet is not None else "-"
+        refs = resolve_operation(cycle, op, kb)
+        lines += [
+            "",
+            f"## Operazione {op.operation_number}" + (" (riga NOTE)" if op.note_row else ""),
+            "",
+            f"- Pagina della stampa: {op.page or '-'}",
+            f"- Descrizione: {op.operation_description or '-'}",
+            f"- Targa: {op.machine_tag or '-'}",
+            f"- Task citati: {', '.join(op.task_codes) or '-'}",
+        ]
+        if refs.missing:
+            lines.append(
+                f"- Task NON trovati nei manuali: {', '.join(refs.missing)} (cercali con "
+                "Ctrl+Shift+F nella cartella documents)"
+            )
+        tag = kb.find_machine_tag(op.machine_tag) if op.machine_tag else None
+        lines.append(
+            f"  - targa nella conoscenza: {'sì' if tag else 'no'}"
+            + (f" · funzione: {tag.function}" if tag and tag.function else "")
+        )
+        entry = kb.find_process_sheet(sheet) if op.process_sheet is not None else None
+        lines += [
+            f"- Scheda: {sheet} · SP.ORIG: {op.original_task or '-'}",
+            f"  - scheda nella conoscenza: {'sì' if entry else 'no'}"
+            + (
+                f" · trattamento: {entry.treatment or '-'} · motori: "
+                f"{', '.join(entry.engine_families) or '-'}"
+                if entry
+                else ""
+            ),
+            f"- Riparazione: {op.repair_code or '-'}",
+            f"- La v2: {why.get(index, 'confronta con il modello i testi qui sotto')}",
+            "- Testi da aprire:",
+        ]
+        locations = _analysis_locations(cycle, index, jobs, kb)
+        for location in locations:
+            document = location.document
+            lines.append(
+                f"  - [{document.code or document.key} · {document.kind or 'documento'} · "
+                f"task {location.task} · righe {location.line_start}-{location.line_end}]"
+                f"({_link(location, out)}) · file {document.path.name}"
+            )
+        if not locations:
+            lines.append("  - nessuno trovato dal programma: cerca i codici con Ctrl+Shift+F")
+        lines += ["- Errore trovato (sì / no, cosa): "]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    typer.echo(f"  {len(cycle.operations)} operazioni · foglio scritto in {out}")
+
+
 def _print_cycle(pdf: PdfDocument, page: int | None) -> None:
     """`leggi` senza modi: la pagina chiesta, caso DR e serial, riparazione, fonti e task."""
     if page is not None and 1 <= page <= len(pdf.pages):
@@ -281,6 +397,14 @@ def read_cycles(
             "sta nel messaggio (MG117). Senza modello, senza codici."
         ),
     ] = None,
+    analisi: Annotated[
+        Path | None,
+        typer.Option(
+            help="Con --testi: scrive in questo file (in runs/, ha i codici veri) il foglio "
+            "per controllare il ciclo a mano: per ogni operazione i manuali da aprire, con il "
+            "link alla riga. A schermo solo dove sta il file."
+        ),
+    ] = None,
 ) -> None:
     """Legge i cicli con il parser di layout, senza modello né conoscenza (zero token), e
     stampa riparazione, fonti e task citati: serve a scegliere quali cicli provare. Con
@@ -292,6 +416,8 @@ def read_cycles(
         knowledge = load_local_knowledge(testi) if testi is not None else None
     except CycleValidationError as error:
         raise fail(error) from error
+    if analisi is not None and knowledge is None:
+        raise typer.BadParameter("--analisi serve insieme a --testi <cartella della conoscenza>")
     for path in pdfs:
         typer.echo(path.name)
         try:
@@ -313,6 +439,9 @@ def read_cycles(
             _print_languages(pdf)
         elif fonti:
             _print_sources(pdf)
+        elif knowledge is not None and analisi is not None:
+            out = analisi if len(pdfs) == 1 else analisi.with_name(f"{path.stem}-{analisi.name}")
+            _write_analysis(pdf, knowledge, profile_config, settings, out)
         elif knowledge is not None:
             _print_texts(pdf, knowledge, profile_config, settings)
         else:

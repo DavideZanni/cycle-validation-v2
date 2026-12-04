@@ -623,3 +623,29 @@ def test_leggi_testi_prints_the_lines_given_to_the_model(
         "  op 0030 · documento 4 righe · in linea: sì (4 su 150)",
         "  op 0040 · senza modello: FONTE_ASSENTE",
     ]
+
+
+def test_leggi_analisi_writes_the_sheet_for_the_manual_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Il foglio per l'analisi a mano: per ogni operazione i testi da aprire, con il link alla
+    riga; a schermo solo dove sta il file."""
+    from pdf_factory import build_pdf
+    from pvrm320_report_fixtures import civil_pages
+
+    printed = tmp_path / "stampa.pdf"
+    printed.write_bytes(build_pdf(civil_pages()))
+    monkeypatch.setattr(cli.prints, "_parsed", lambda pdf: example_cycle())
+    out = tmp_path / "runs" / "analisi" / "stampa.md"
+    result = runner.invoke(
+        cli.app,
+        ["leggi", str(printed), "--testi", str(EXAMPLE_KB), "--analisi", str(out)],
+    )
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[1] == f"  4 operazioni · foglio scritto in {out}"
+    sheet = out.read_text(encoding="utf-8")
+    assert "## Operazione 0010" in sheet and "## Operazione 0040" in sheet
+    assert "#L" in sheet and "righe " in sheet
+    assert "- La v2: senza modello (FONTE_ASSENTE)" in sheet
+    alone = runner.invoke(cli.app, ["leggi", str(printed), "--analisi", str(out)])
+    assert alone.exit_code != 0
