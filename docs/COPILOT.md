@@ -154,29 +154,38 @@ aprire i manuali e cosa mandarmi.
 
 ---
 
-#### Passo 0 · 100 e 110 del ciclo «errori da kaizen» e chat EJ200 (MG127, MG119)
+#### Passo 0 · Quali testi riceve il modello nel ciclo «errori da kaizen» (MG122, MG127), chat EJ200
 
-**Cosa fa:** riprova il ciclo dopo MG127 (il modello riceve anche il task SPM accanto alla
-scheda), poi la chat EJ200 dopo F5. Il resto del ciclo è già a posto (foto delle 11:48).
-**Costa:** pochi centesimi. Puoi farlo prima o dopo il passo A.
+**Cosa fa:** alle 11:57 la 090, la 100, la 110 e la 130 dicono «Il manuale non basta» e
+citano solo la REPAIR della fonte: il modello non ha ricevuto né la pulizia (MG122) né il task
+SPM della scheda (MG127). Il blocco dice, senza modello e senza codici, quali testi riceve
+ogni operazione: così capiamo se è il codice vecchio o se quei testi mancano nella conoscenza.
+**Costa:** 0 $ (il punto 3 pochi centesimi).
 
-1. **Aggiornare** (2.1).
-2. Riavvia «CV v2» e aspetta `Application startup complete`.
-3. In una chat nuova (civile, «No — MOS cycle»), carica di nuovo `errori da kaizen.pdf`.
-4. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
+1. **Aggiornare** (2.1), poi riavvia «CV v2».
+2. Lancia:
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
+uv run cycle-validation leggi $pdf.FullName --testi $v
+```
+
+3. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
    `C:\stampe-ej200`). Quando ha finito, ricarica la pagina (**F5**) e clicca la chat EJ200
    nella barra a sinistra.
 
 - **Deve uscire:**
-  - al punto 3, nella **100** e nella **110** la colonna Operazione non più «Il manuale non
-    basta» (OK, oppure un Error o un Warning con un motivo vero); il resto come alle 11:48;
-  - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** le righe 100 e 110 del punto 3; la barra a sinistra e la chat riaperta del
-  punto 4.
-- **Dimmi anche** (dal passo A):
-  - se «op.10» nella 060 e nella 070 è un errore vero: se sì, il Warning diventa un Error
-    (MG124);
-  - nel foglio, alla **090**, tra i «Testi da aprire» c'è una riga con `CLEANING`? (sì / no)
+  - al punto 2, una riga per operazione (`op 090 · … · in linea: sì (…)`). Se la pulizia e il
+    task della scheda ci sono, la **090** e la **130** hanno **due** testi e la **100** e la
+    **110** hanno un testo `SPM`; se no, quei testi non sono nella conoscenza;
+  - al punto 3, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
+- **Mandami:** la foto delle righe del punto 2 (sono senza codici); la barra a sinistra e la
+  chat riaperta del punto 3.
+- **Dimmi anche** (dal passo A): se «op.10» nella 060 e nella 070 è un errore vero (se sì, il
+  Warning diventa un Error, MG124).
 
 ---
 
