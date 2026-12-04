@@ -299,3 +299,27 @@ def test_a_section_task_takes_the_longest_block_among_the_files_of_the_manual(
     assert cleaning is not None and (cleaning.document.key, cleaning.n_lines) == ("MAN_X_b", 3)
     # un codice completo resta quello del primo file che lo ha
     assert kb.find_task("MAN-X", "11-22-33-100-001") is not None
+
+
+def test_a_section_task_keeps_the_full_code_tasks_of_its_kind() -> None:
+    """MG128: sotto «CIR 11-22-33, CLEANING 001» il testo sta nel task 11-22-33-100-801 (gruppo
+    1xx, pulizia); sotto la REPAIR nei 3xx. Un task di un altro gruppo o un altro titolo con la
+    sezione chiude il pezzo."""
+    lines = [
+        "CIR 11-22-33, CLEANING 001",
+        "TASK 11-22-33-100-801",
+        "1. lavare",
+        "CIR 11-22-33, REPAIR 005",
+        "Copertina",
+        "TASK 11-22-33-300-804",
+        "1. raccordare",
+        "TASK 11-22-33-300-805",
+        "2. lucidare",
+        "TASK 11-22-33-200-801",
+        "1. ispezionare",
+        "CIR 11-22-33, REPAIR 006",
+        "altro",
+    ]
+    assert find_task_in_text(lines, "11-22-33 CLEANING 001") == (1, 3)
+    assert find_task_in_text(lines, "11-22-33 REPAIR 005") == (4, 9)
+    assert find_task_in_text(lines, "11-22-33-300-804") == (6, 7)

@@ -315,8 +315,10 @@ dopo la sezione); negli SPM basta la sezione; il task finisce al titolo di un al
 apre in più punti si tiene il blocco più lungo; `SUBTASK <codice>` fino al prossimo subtask.
 Un task scritto con la sezione (`72-00-01 REPAIR 005`, `… CLEANING 001`) in un manuale diviso
 in più file si cerca in **tutti** i file, nell'indice e nel testo, e si tiene il pezzo più lungo:
-il primo file può avere solo la copertina o un elenco (MG128). Un codice completo resta quello
-del primo file che lo ha.
+il primo file può avere solo la copertina o un elenco (MG128). Il pezzo non si chiude ai task
+con il codice completo della stessa sezione e del gruppo del suo tipo: sotto `… CLEANING 001` i
+task `…-1xx-…` (pulizia), sotto `INSPECTION` e `CHECK` i `…-2xx-…`, sotto `REPAIR` i `…-3xx-…`:
+lì c'è il testo vero. Un codice completo resta quello del primo file che lo ha.
 
 ### 6.3 `machine_tag`: la macchina esiste ed è attiva
 

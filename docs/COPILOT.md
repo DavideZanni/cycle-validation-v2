@@ -156,20 +156,20 @@ aprire i manuali e cosa mandarmi.
 
 #### Passo 0 · Testi più lunghi nel ciclo «errori da kaizen» (MG128), chat EJ200
 
-**Cosa fa:** alle 12:06 la REPAIR 005 arrivava al modello con 21 righe (la copertina) e la
-pulizia della 090 e della 130 con 1 riga (il titolo). Ora la v2 prende il pezzo più lungo tra
-tutti i file del manuale (MG128). I task SPM della 100 e della 110 non sono nella conoscenza:
-lì non cambia niente fino alla grande ingestion. **Costa:** 0 $ il punto 2, pochi centesimi il 3.
+**Cosa fa:** alle 12:13 la REPAIR 005 arrivava ancora con 21 righe e la pulizia della 090 e
+della 130 con 1 riga. Il testo vero sta nei task con il codice completo sotto il titolo: ora la
+v2 li tiene (MG128). I task SPM della 100 e della 110 non sono nella conoscenza: lì non cambia
+niente fino alla grande ingestion. **Costa:** 0 $ il punto 2, pochi centesimi il 3.
 
 1. **Aggiornare** (2.1), poi riavvia «CV v2».
-2. Lancia lo stesso blocco di prima:
+2. Lancia **questo** blocco (alle 12:13 era partito quello vecchio, con la riga MG127):
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
 $pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*kaizen*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
-"codice nuovo (MG128): " + [bool](Select-String -Path src/cycle_validation/kb/memory.py -Pattern "def _longest_in" -Quiet)
+"codice nuovo (MG128): " + [bool](Select-String -Path src/cycle_validation/kb/task_text.py -Pattern "def _part_of" -Quiet)
 uv run cycle-validation leggi $pdf.FullName --testi $v
 ```
 
@@ -184,7 +184,8 @@ uv run cycle-validation leggi $pdf.FullName --testi $v
     riga dice `in linea: no, cerca con Grep e Read`, va bene: il testo è lungo e il modello lo
     cerca;
   - al punto 3, nella 020, 090, 130 e 160 meno «Il manuale non basta» di prima; gli Error come
-    prima (070, 100, 110, 140);
+    prima (070, 100, 110, 140); nella finestra di «CV v2» l'ultima riga «Validazione … finita
+    in X s»: scrivimi X (i testi più lunghi possono allungare un po' il tempo);
   - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
 - **Mandami:** la foto delle righe del punto 2; le colonne Op. Feedback del punto 3; la barra
   a sinistra e la chat riaperta del punto 4.

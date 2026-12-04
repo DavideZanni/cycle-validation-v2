@@ -81,6 +81,26 @@ def _opens_other(
     return True
 
 
+# MG128: nei manuali GE sotto «<sezione>, CLEANING 001» il testo sta in task con il codice
+# completo della stessa sezione, con il gruppo del tipo: 1xx pulizia, 2xx ispezione e controllo,
+# 3xx riparazione. Fanno parte del pezzo: non lo chiudono.
+_KIND_GROUP = {"CLEANING": "1", "INSPECTION": "2", "CHECK": "2", "REPAIR": "3"}
+_SECTION_KIND = re.compile(r"(?P<section>\d{2}-\d{2}-\d{2}),?(?P<kind>[A-Z]+)\d{3}")
+_FULL_HEADING = re.compile(_PREFIX.pattern + r"(?P<code>\d{2}-\d{2}-\d{2}-\d{3}-\d{3})", re.I)
+
+
+def _part_of(line: str, wanted: str) -> bool:
+    """La riga è il titolo di un task con il codice completo che fa parte del task con la
+    sezione `wanted` (stessa sezione, gruppo del suo tipo)."""
+    shape = _SECTION_KIND.fullmatch(wanted.upper())
+    group = _KIND_GROUP.get(shape["kind"]) if shape else None
+    heading = _FULL_HEADING.match(line)
+    if shape is None or group is None or heading is None:
+        return False
+    code = heading["code"]
+    return code.startswith(shape["section"] + "-") and code[9] == group
+
+
 def find_task_in_text(
     lines: Sequence[str], task: str, *, sections: bool = False
 ) -> tuple[int, int] | None:
@@ -99,7 +119,9 @@ def find_task_in_text(
             continue
         start = index
         end = index + 1
-        while end < len(lines) and not _opens_other(lines[end], pattern, sections, section):
+        while end < len(lines) and (
+            not _opens_other(lines[end], pattern, sections, section) or _part_of(lines[end], wanted)
+        ):
             end += 1
         last = _last_line(lines, start, end)
         if best is None or last - start > best[1] - best[0] + 1:
