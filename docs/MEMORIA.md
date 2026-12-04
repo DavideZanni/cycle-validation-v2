@@ -294,6 +294,9 @@ Con la grande ingestion (MG73).
   `leggi --testi` (12:06, codice di MG127 sul PC): REPAIR 005 della fonte 21 righe, CLEANING
   001 1 riga (copertina e titolo: MG128); nessun testo SPM per 100 e 110 (task SPM delle
   schede non nella conoscenza: MG73); 060, 070, 110, 160 con le sezioni INSPECTION (113 righe).
+  Frontend 12:21: stessi 4 Error; 020, 030, 150 N/A (il manuale non le tratta); 090, 100, 110,
+  130 OK con «da guardare a mano»; «il manuale non basta» solo sulla 160 (controllo finale con
+  un modulo interno); 060 task incompleto era «[non controllabile]» (ora «da guardare»: MG129).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

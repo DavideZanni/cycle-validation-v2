@@ -299,13 +299,23 @@ def similar_hint(result: CheckResult) -> bool:
     return result.reason is Reason.FONTE_ASSENTE and f". {SIMILAR_LEAD} " in result.rationale
 
 
+def incomplete_task_only(result: CheckResult) -> bool:
+    """MG129: il task code ha solo la sezione e non manca altro. È un errore della stampa (la
+    v2 lo vede da sola), non un documento che manca."""
+    return (
+        result.reason is Reason.FONTE_ASSENTE
+        and result.rationale.startswith(INCOMPLETE_TASK_LEAD)
+        and "non trovati" not in result.rationale
+    )
+
+
 def shown_kind(result: CheckResult) -> WarningKind | None:
     """Il tipo di WARNING come lo vede chi legge (frontend, report, conteggi, `prova-ej200`):
-    il fuori tema non accettato (MG99) e il codice simile (MG91) hanno un motivo «non
-    controllabile», ma sono un dubbio da guardare."""
+    il fuori tema non accettato (MG99), il codice simile (MG91) e il task con la sola sezione
+    (MG129) hanno un motivo «non controllabile», ma sono un dubbio da guardare."""
     kind = warning_kind(result.reason)
     if kind is WarningKind.NON_CONTROLLABILE and (
-        out_of_scope_refused(result) or similar_hint(result)
+        out_of_scope_refused(result) or similar_hint(result) or incomplete_task_only(result)
     ):
         return WarningKind.DA_GUARDARE
     return kind

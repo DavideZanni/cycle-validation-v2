@@ -13,7 +13,7 @@ from cycle_validation.checks.process_sheet import (
 )
 from cycle_validation.checks.source import check_sources
 from cycle_validation.checks.task_code import check_task_codes
-from cycle_validation.domain.check import CheckResult, Reason, Verdict
+from cycle_validation.domain.check import CheckResult, Reason, Verdict, WarningKind, shown_kind
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.extract.from_file import load_cycle
 from cycle_validation.kb.memory import IndexedKnowledgeBase
@@ -98,6 +98,8 @@ def test_a_task_code_with_only_the_section_is_called_incomplete() -> None:
     result = check_task_codes(_ctx(cycle))[0]
     assert result.reason is Reason.FONTE_ASSENTE
     assert result.rationale.startswith("Task code incompleto: c'è solo la sezione 70-99-00")
+    # MG129: è un errore della stampa, non un documento che manca
+    assert shown_kind(result) is WarningKind.DA_GUARDARE
 
 
 def test_source_names_the_chapter_that_holds_the_task(tmp_path: Path) -> None:

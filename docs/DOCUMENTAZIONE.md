@@ -305,7 +305,8 @@ In ordine:
    completo che non c'è da nessuna parte mentre ci sono i fratelli della stessa famiglia:
    ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli). Altrimenti WARNING
    `FONTE_ASSENTE`; se il codice è la sola sezione (`70-00-00`), la cella dice «Task code
-   incompleto: c'è solo la sezione …, manca il numero del task» (MG123).
+   incompleto: c'è solo la sezione …, manca il numero del task» (MG123) e il Warning si
+   mostra `[da guardare]`: è un errore della stampa, non un documento che manca (MG129).
 4. **EJ200:** ogni codice deve comparire intero nel testo delle pubblicazioni citate; se no
    WARNING `EVIDENZA_NON_TROVATA`.
 
@@ -544,9 +545,9 @@ Le parole si riconoscono senza maiuscole, trattini e punto finale; le condition 
   `DR_NON_VERIFICATA`, `BUDGET_ESAURITO`, `ERRORE_TECNICO`: di solito manca un documento;
 - **`[da guardare]`**: tutti gli altri, un dubbio vero per una persona.
 
-Due eccezioni (`shown_kind`, in `domain/check.py`): il fuori tema non accettato (MG99) e la fonte
-EJ200 a un carattere da un codice del catalogo (MG91) hanno un motivo «non controllabile» ma si
-mostrano `[da guardare]`. `shown_kind` vale per tutto quello che si legge: testo del frontend,
+Tre eccezioni (`shown_kind`, in `domain/check.py`): il fuori tema non accettato (MG99), la fonte
+EJ200 a un carattere da un codice del catalogo (MG91) e il task code con la sola sezione, se non
+manca altro (MG129), hanno un motivo «non controllabile» ma si mostrano `[da guardare]`. `shown_kind` vale per tutto quello che si legge: testo del frontend,
 conteggi del ciclo (`warning_da_guardare`, `warning_non_controllabili`), report e `prova-ej200`.
 
 ---

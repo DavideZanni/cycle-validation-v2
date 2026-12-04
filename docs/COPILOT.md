@@ -183,8 +183,8 @@ uv run cycle-validation leggi $pdf.FullName --testi $v
     di 21 righe**, e nella 090 e nella 130 il secondo testo con **più di 1 riga**. Se una
     riga dice `in linea: no, cerca con Grep e Read`, va bene: il testo è lungo e il modello lo
     cerca;
-  - al punto 3, nella 020, 090, 130 e 160 meno «Il manuale non basta» di prima; gli Error come
-    prima (070, 100, 110, 140); nella finestra di «CV v2» l'ultima riga «Validazione … finita
+  - al punto 3, gli Error come prima (070, 100, 110, 140); nella 060 la colonna Task Code dice
+    «[da guardare] Task code incompleto» (MG129); nella finestra di «CV v2» l'ultima riga «Validazione … finita
     in X s»: scrivimi X (i testi più lunghi possono allungare un po' il tempo);
   - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
 - **Mandami:** la foto delle righe del punto 2; le colonne Op. Feedback del punto 3; la barra
