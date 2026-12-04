@@ -8,8 +8,6 @@ docs/*
 !docs/V1_CONTRO_V2.md
 # la guida allo studio in PDF, chiesta dall'utente (28-11): solo valori inventati
 !docs/GUIDA_STUDIO.pdf
-# i controlli a mano di un ciclo, chiesti dall'utente (4-12): solo valori inventati
-!docs/CONTROLLI.md
 
 # Materiale aziendale: mai in git
 data/
