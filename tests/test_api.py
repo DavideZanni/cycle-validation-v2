@@ -218,7 +218,7 @@ def test_dr_upload_accepts_every_condition_format(env: Env, condition: str) -> N
 def test_blocked_dr_is_reported_in_the_payload(env: Env) -> None:
     response = upload_civil(env, is_dr="true", dr_serial_number="SN-DEMO-002", dr_condition="1,2")
     payload = response.json()["result"]["payload"]
-    assert payload["drRecommendationFeedback"].startswith("Error found:")
+    assert payload["drRecommendationFeedback"].startswith("Riparazione non prevista dal DR:")
     assert payload["cycle_status"] == "bloccato"
 
 

@@ -114,8 +114,8 @@ Stesso PDF nella v1 (in azienda) e nella v2 (in locale). Solo le differenze.
 | A4 · 140 | OK | non controllabile | ➖: l'inglese ha «FPI non richiesto», l'italiano no; nessuna lo vede |
 | DR 22f586bb (`-`) · esito | si ferma (dati DR) | 5 Error: 010, 030, 050, 060 (e la scheda) | ✅ v2: gli errori noti, come nella prova senza modello |
 | DR 22f586bb · non detti | — | 030 «remove till 0.2 inch» solo in inglese; 050 classe A (il materiale TIAL contro INCO718 dal 4-12 sì, MG136) | ➖ le operazioni sono già Error per altro |
-| DR con serial (condition 2 = `Accept as is`) | Error DR, ciclo fermo, riquadro «Pipeline issues» | Error DR, ciclo fermo | ➖ tutte e due giuste; dal 4-12 anche la v2 mostra la classe (MG133), le condition giuste (MG134) e il riquadro giallo (MG135) |
-| DR con serial, condition 1 (`Repair`) · esito | 4 errors | 5 errors | ✅ v2 |
+| DR con serial (condition 2 = `Accept as is`) | Error DR, ciclo fermo, riquadro «Pipeline issues» | ciclo fermo; dal 4-12 riga DR in azzurro «Riparazione non prevista dal DR», con le condition giuste (MG134, MG137), senza «1 error», e il riquadro con testo neutro (MG135) | ✅ v2: stessa decisione, detta come scelta del DR e non come errore |
+| DR con serial, condition 1 (`Repair`) · esito | 4 errors | 6 errors (5 prima di MG136; visto dal frontend il 4-12) | ✅ v2 |
 | … · 010 «massima» contro «min» | Warning (DR «vuoto»), errore non visto | Error | ✅ v2: la v1 legge solo l'inglese |
 | … · 030 | Error DR diverso; Error macchina falso (la stessa macchina della stampa giusta) | Error DR diverso | ✅ v2 |
 | … · 050 | Error scheda; dice anche la scheda e la classe giuste | Error scheda; dal 4-12 anche il materiale (MG136) | ➖ la v1 suggerisce meglio la correzione |

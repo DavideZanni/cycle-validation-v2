@@ -160,9 +160,19 @@ def test_payload_adds_cycle_level_check_feedback_when_present() -> None:
     ]
     built = build_report(META, CYCLE, extra, timings_ms={}, pipeline_errors=[], blocked=True)
     payload = build_legacy_payload(built)
-    assert payload["drRecommendationFeedback"] == (
-        "Error found: La DR non permette la riparazione. Reject"
-    )
+    assert payload["drRecommendationFeedback"] == "Riparazione non prevista dal DR: Reject"
+
+
+def test_dr_choice_is_info_and_not_an_error() -> None:
+    """MG137: «Accept as is» o «Reject» è una scelta del DR: Info azzurro, niente «1 error»;
+    nel report resta ERRATO."""
+    dr = make_result(CheckName.DR_RECOMMENDATION, Target.cycle(), Reason.DR_NON_APPLICABILE, "R")
+    built = build_report(META, CYCLE, [dr], timings_ms={}, pipeline_errors=[], blocked=True)
+    payload = build_legacy_payload(built)
+    assert built.counts.errato == 1
+    assert payload["cycle_errors_count"] == 0
+    assert payload["cycle_errors_count_perc"] == 0.0
+    assert not payload["drRecommendationFeedback"].lower().startswith(("error", "warning"))
 
 
 def test_payload_shows_the_dr_stop_in_the_pipeline_box() -> None:
@@ -172,7 +182,7 @@ def test_payload_shows_the_dr_stop_in_the_pipeline_box() -> None:
         META, CYCLE, [*RESULTS, dr], timings_ms={}, pipeline_errors=[], blocked=True
     )
     (issue,) = build_legacy_payload(built)["_pipeline_errors"]
-    assert issue == f"{DR_STOP_LEAD} La DR non permette la riparazione. R"
+    assert issue == f"{DR_STOP_LEAD} R"
 
 
 def _dr_payload(reason: Reason, key: str, serial: str | None = "SN-1") -> dict[str, object]:
@@ -215,7 +225,7 @@ def test_dr_error_comes_first_and_keeps_the_source_warning() -> None:
     )
     (source,) = build_legacy_payload(built)["sources"]
     assert source["sourceFeedback"] == (
-        "Error found: La DR non permette la riparazione. Reject"
+        "Riparazione non prevista dal DR: Reject"
         " | Warning: [non controllabile] Non è nella conoscenza: controllo non possibile. Manca"
     )
 

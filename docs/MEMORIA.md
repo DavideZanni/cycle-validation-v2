@@ -129,8 +129,9 @@ Le regole sono in `CLAUDE.md`. In più:
 
 **Regole del programma** (come funzionano: `DOCUMENTAZIONE.md` 6-7):
 
-- DR: `Accept as is` e `Reject` = ERRATO e ciclo fermo; serial e condition facoltativi (`-`), il
-  serial dalla stampa.
+- DR: `Accept as is` e `Reject` = ERRATO e ciclo fermo (nel frontend Info azzurro senza «1
+  error», più il riquadro in alto: MG137, deciso dall'utente il 4-12); serial e condition
+  facoltativi (`-`), il serial dalla stampa.
 - Processo speciale senza scheda: avviso «Scheda mancante», mai ERRATO.
 - «Almeno 4» contro «più di 4» non è un errore.
 - Per i criteri d'ispezione vale il manuale del motore, non le definizioni generali dell'SPM.

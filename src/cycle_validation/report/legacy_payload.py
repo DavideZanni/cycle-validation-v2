@@ -5,6 +5,7 @@ Come il frontend legge i testi (risposta di Copilot sul codice del frontend, 22-
 - bollino: `N/A` grigio se il testo è vuoto o è esattamente `N/A`; `Error`, `Warning`, `OK` se
   comincia con `error`, `warning`, `no error`; `Info` azzurro per ogni altro testo;
 - «Completed with Errors» se `cycle_errors_count > 0` o `_pipeline_errors` non è vuoto;
+  «Validation Passed» se tutti e due sono vuoti;
 - non legge `drRecommendationFeedback` né `cycle_status`: l'esito DR va in una riga di
   `sources` (colonna *Type* «DR Case» quando la riga ha `DRCase`);
 - della scheda mostra `tabNumber`, `task`, `class` (come li riempie la v1: `_scheda`).
@@ -24,7 +25,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import Report
-from cycle_validation.report.messages import fit, message, short_description
+from cycle_validation.report.messages import detail, fit, message, short_description
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -35,10 +36,24 @@ _PLAIN_NA = (Reason.CAMPO_ASSENTE, Reason.BLOCCATO_A_MONTE)
 
 # Esiti DR che fermano il ciclo e il testo che li annuncia nel riquadro in alto (MG135)
 _DR_STOPS = (Reason.DR_NON_APPLICABILE, Reason.DR_NESSUNA_CORRISPONDENZA)
-DR_STOP_LEAD = "Attenzione: validazione fermata dal DR, le operazioni non sono controllate."
+DR_STOP_LEAD = "Validazione fermata dal DR: le operazioni non si controllano."
+# MG137: il DR che dice «Accept as is» o «Reject» è una scelta, non un errore del ciclo: nel
+# frontend è un testo senza prefisso (Info azzurro) e non conta negli errori. Nel report resta
+# ERRATO, come nella v1.
+DR_CHOICE_LEAD = "Riparazione non prevista dal DR:"
 
 # Dal più grave al meno grave, per scegliere quale testo mostrare per primo in una cella.
 _SEVERITY = {Verdict.ERRATO: 0, Verdict.WARNING: 1, Verdict.CORRETTO: 2, Verdict.NON_APPLICABILE: 3}
+
+
+def _dr_choice(result: CheckResult | None) -> bool:
+    """Il DR ha deciso che il pezzo non si ripara («Accept as is» o «Reject»)."""
+    return (
+        result is not None
+        and result.check is CheckName.DR_RECOMMENDATION
+        and result.verdict is Verdict.ERRATO
+        and result.reason is Reason.DR_NON_APPLICABILE
+    )
 
 
 def feedback_text(result: CheckResult | None) -> str:
@@ -46,6 +61,8 @@ def feedback_text(result: CheckResult | None) -> str:
     messaggio corto (`messages.message`): il testo intero resta nel report."""
     if result is None or result.reason in _PLAIN_NA:
         return "N/A"
+    if _dr_choice(result):
+        return f"{DR_CHOICE_LEAD} {detail(result)}"
     match result.verdict:
         case Verdict.CORRETTO:
             # MG101: l'OK con i dettagli che il manuale non nomina
@@ -169,6 +186,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                 "schedaFeedback": feedback(CheckName.PROCESS_SHEET, kind, index),
             }
         )
+    errors = report.counts.errato - (1 if _dr_choice(dr) else 0)
+    applicable = report.counts.total - report.counts.non_applicabile
     payload: dict[str, Any] = {
         "cycleCode": cycle.cycle_code,
         "cycleDescription": cycle.cycle_description,
@@ -177,8 +196,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         "repairCode": cycle.repair_code,
         "sources": sources,
         "operations": operations,
-        "cycle_errors_count": report.counts.errato,
-        "cycle_errors_count_perc": report.counts.errors_ratio,
+        "cycle_errors_count": errors,
+        "cycle_errors_count_perc": errors / applicable if applicable else 0.0,
         "profile": dict(report.timings_ms),
         "cycle_status": report.status.value,
         "_pipeline_errors": [item.model_dump() for item in report.pipeline_errors],
@@ -186,7 +205,9 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     if dr is not None:
         payload["drRecommendationFeedback"] = feedback_text(dr)
         if dr.verdict is Verdict.ERRATO and dr.reason in _DR_STOPS:
-            # MG135: come la v1, il ciclo fermato dal DR si vede anche nel riquadro giallo
-            # «Pipeline issues» in alto (un testo, come quello della v1)
-            payload["_pipeline_errors"].append(f"{DR_STOP_LEAD} {message(dr)}")
+            # MG135: come la v1, il ciclo fermato dal DR si vede anche nel riquadro
+            # «Pipeline issues» in alto (un testo, come quello della v1); MG137: con un testo
+            # neutro. Il riquadro resta perché senza la testata direbbe «Validation Passed»
+            told = detail(dr) if _dr_choice(dr) else message(dr)
+            payload["_pipeline_errors"].append(f"{DR_STOP_LEAD} {told}")
     return payload

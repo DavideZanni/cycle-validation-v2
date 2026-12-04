@@ -233,7 +233,8 @@ Vanno bene: un OK con «Da guardare a mano: …» e i Warning `[da guardare]` o
 3. **DR:** «è un DR?» **sì**. Con **`-`** e la stampa «SENZA sn» fatto (4-12): giusto.
    Restano: una stampa DR con il serial (dopo «APPLY ON S/N») e **`-`**; poi serial e condition
    da `dr_recommendations.json`. Esito DR: OK = `Repair`; Error «nessuna corrispondenza» = serial
-   o condition senza recommendation; Error «non applicabile» = `Reject` o `Accept as is`.
+   o condition senza recommendation; Info azzurro «Riparazione non prevista dal DR» = `Reject` o
+   `Accept as is` (con il riquadro in alto e senza «1 error»).
 4. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
 5. **Storico:** riapri una chat, rinominala, cancellala. **Download** del CSV.
 6. **EJ200:** militare, carica una stampa finta da `C:\stampe-ej200`. Nel terminale di «CV v2»

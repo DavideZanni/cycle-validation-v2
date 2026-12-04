@@ -512,6 +512,11 @@ Quando il ciclo si ferma per `DR_NESSUNA_CORRISPONDENZA` o `DR_NON_APPLICABILE`,
 dice anche con quali condition lo stesso serial number va riparato («La riparazione è prevista
 con la condition 1 o 3.»), oppure che nessuna lo prevede.
 
+Nel frontend `Reject` e `Accept as is` non sono un errore del ciclo ma una scelta del DR: la riga
+DR è un Info azzurro «Riparazione non prevista dal DR: …» e non conta in `cycle_errors_count`.
+Nel report resta ERRATO, come nella v1. `DR_NESSUNA_CORRISPONDENZA` (serial o condition senza
+recommendation) resta un Error: è un dato sbagliato da correggere.
+
 ---
 
 ## 7. Esiti e motivi
@@ -843,8 +848,11 @@ servizio.
 In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repairCode`,
 `cycle_errors_count`, `cycle_errors_count_perc`, `cycle_status`, `_pipeline_errors`, `profile`.
 Quando il DR ferma il ciclo (`DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`), `_pipeline_errors`
-ha anche un testo «Attenzione: validazione fermata dal DR…» con il motivo: il frontend lo mostra
-nel riquadro giallo «Pipeline issues», come nella v1.
+ha anche un testo «Validazione fermata dal DR: le operazioni non si controllano.» con il motivo: il
+frontend lo mostra nel riquadro «Pipeline issues», come nella v1. Il riquadro serve: senza, la
+testata direbbe «Validation Passed» anche se le operazioni non sono controllate.
+`cycle_errors_count` e `cycle_errors_count_perc` non contano il DR `Reject` o `Accept as is`
+(6.6).
 
 - `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`; l'esito DR va nella
   riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima;
@@ -898,8 +906,8 @@ spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'
 `LINE_BREAK` torna `"\n"`. Errori tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
 `report.json` e `report.md`.
 
-Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se ci sono ERRATO
-o `_pipeline_errors`; altrimenti «Validation Passed», anche con dei Warning.
+Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se
+`cycle_errors_count` è più di 0 o c'è `_pipeline_errors`; altrimenti «Validation Passed», anche con dei Warning.
 
 ### 13.5 Chi è l'utente (`api/auth.py`)
 

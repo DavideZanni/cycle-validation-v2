@@ -94,5 +94,6 @@ def test_payload_exposes_the_dr_feedback(tmp_path: Path) -> None:
     from cycle_validation.report.legacy_payload import build_legacy_payload
 
     payload = build_legacy_payload(run_dr("SN-DEMO-002", (1, 2), dr_deps(tmp_path)[0]))
-    assert payload["drRecommendationFeedback"].startswith("Error found:")
+    assert payload["drRecommendationFeedback"].startswith("Riparazione non prevista dal DR:")
+    assert payload["cycle_errors_count"] == 0 and payload["_pipeline_errors"]
     assert payload["cycle_status"] == "bloccato"
