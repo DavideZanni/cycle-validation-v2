@@ -276,9 +276,14 @@ Con la grande ingestion (MG73).
   mostra le due operazioni NOTE (le usa solo per le fonti: 3 fonti, A4 compresa), legge la
   scheda senza due punti, legge a metà il task «… INSPECTION 001» e propone il task sbagliato
   (quello del lubrificante). Error sulla 030 della v2 (aree X e Y «contraddittorie»): da
-  giudicare sul manuale (domanda in COPILOT passo 0). La v2 dal frontend (3-12): «Validation
+  giudicare sul manuale. Nella stampa «errori da kaizen» (4-12) i titoli lo chiariscono: «NO
+  AREA X, Y» e poi «AREA X, Y» sono due casi diversi, quindi l'Error della v1 è falso. La v2 dal frontend (3-12): «Validation
   Passed»; la scheda della 055 non è nelle schede di processo (anche per la v1); la 035 ha
   «verifiche in disaccordo» (2 su 3).
+- Ciclo «errori da kaizen» (4-12): stadio 7 (sezione 32), sola A4, 12 operazioni. La v2 dà
+  Error su 070 (due targhe diverse tra una pagina e il seguito), 100 e 110 (scheda di un altro
+  materiale e di un altro motore), 140 (italiano 32, inglese 31); Warning sul task della 060
+  (solo la sezione SPM, che nella combinata era intero). Errori veri: da sapere.
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro

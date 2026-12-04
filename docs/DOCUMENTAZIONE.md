@@ -223,8 +223,9 @@ codice di riparazione, fonti (`manual`, `task`, `repair_code`, `issue`, `section
 
 ### 5.5 Integrità (`extract/integrity.py`)
 
-Ogni valore deve comparire nel PDF sulla riga della sua operazione: targa, task, scheda; per la
-descrizione basta un numero mancante o più del 20% delle parole. Oltre il 25% di codici fuori
+Ogni valore deve comparire nel PDF sulla riga della sua operazione: targa, task, scheda (nei
+codici spazi e virgole non contano: «72-00-00, INSPECTION 001» conferma `72-00-00 INSPECTION
+001`); per la descrizione basta un numero mancante o più del 20% delle parole. Oltre il 25% di codici fuori
 riga il PDF non è impaginato per righe e non si giudica. Descrizione non confermata: niente
 modello. Gli altri CORRETTO/ERRATO su valori non confermati diventano WARNING
 `ESTRAZIONE_NON_CONFERMATA`.

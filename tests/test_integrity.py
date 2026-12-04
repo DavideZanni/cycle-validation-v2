@@ -33,6 +33,20 @@ def test_all_values_confirmed() -> None:
     assert outcome.unconfirmed == frozenset()
 
 
+def test_a_task_written_with_a_comma_in_the_pdf_is_confirmed() -> None:
+    """La stampa scrive «TASK 72-00-01, INSPECTION 001»; il task letto è senza virgola."""
+    cycle = Cycle.model_validate(
+        {
+            "sources": [{"manual": "M1"}],
+            "operations": [{"operation_number": "0010", "task_codes": ["72-00-01 INSPECTION 001"]}],
+        }
+    )
+    text = "Manuale M1\nOp 0010  ISPEZIONE COME DA TASK 72-00-01, INSPECTION 001."
+    outcome = check_extraction_integrity(cycle, _pdf(text))
+    assert outcome.unconfirmed == frozenset()
+    assert [result.reason for result in outcome.results] == [Reason.VERIFICATO]
+
+
 def test_missing_values_are_reported_per_element() -> None:
     outcome = check_extraction_integrity(CYCLE, _pdf("Op 0010  Task 72-00-02"))
     reasons = {result.target.kind: result for result in outcome.results}

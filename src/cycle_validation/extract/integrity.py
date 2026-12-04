@@ -25,6 +25,12 @@ _MISSING_WORDS_TOLERATED = 0.2
 _MISPLACED_TOLERATED = 0.25
 
 
+def _code(value: str) -> str:
+    """Un codice da cercare nel testo, senza spazi e virgole: la stampa scrive anche
+    «TASK 72-00-01, INSPECTION 001», il codice letto è senza virgola."""
+    return squash(value).replace(",", "")
+
+
 @dataclass(frozen=True)
 class IntegrityOutcome:
     """Gli esiti del controllo di lettura e i valori che il PDF non conferma."""
@@ -103,13 +109,13 @@ def _misplaced(
     checked = 0
     for index, block in blocks.items():
         for check, label, value in _row_values(cycle.operations[index]):
-            code = squash(value)
+            code = _code(value)
             if code not in haystack:
                 continue  # già segnalato come valore assente
             checked += 1
             page = cycle.operations[index].page
             tail = tails.get(page, "") if page is not None else ""
-            if code not in block and code not in tail:
+            if code not in block.replace(",", "") and code not in tail.replace(",", ""):
                 found.setdefault(index, []).append((check, f"{label} {value}"))
     wrong = sum(len(items) for items in found.values())
     if not checked or wrong > _MISPLACED_TOLERATED * checked:
@@ -120,10 +126,11 @@ def _misplaced(
 def check_extraction_integrity(cycle: Cycle, pdf: PdfDocument) -> IntegrityOutcome:
     """Controlla che i valori letti (targhe, task, schede) ci siano davvero nel PDF."""
     haystack = squash(pdf.text)
-    misplaced = _misplaced(cycle, pdf, haystack)
+    codes = haystack.replace(",", "")
+    misplaced = _misplaced(cycle, pdf, codes)
 
     def absent(value: str) -> bool:
-        return squash(value) not in haystack
+        return _code(value) not in codes
 
     results: list[CheckResult] = []
     unconfirmed: set[UnconfirmedKey] = set()

@@ -103,24 +103,28 @@ Ogni passo ha: **Cosa fa**, il blocco da lanciare, **Deve uscire** (cosa devi ve
 
 ---
 
-#### Passo 0 · Frontend: chat EJ200 dopo F5 (MG119)
+#### Passo 0 · Ciclo «errori da kaizen» e chat EJ200 (MG119, MG121)
 
-**Cosa fa:** ciclo combinato e lubrificante sono fatti e vanno bene (3-12). Resta da vedere se
-la chat EJ200 si riapre dopo aver ricaricato la pagina. **Costa:** pochi centesimi.
+**Cosa fa:** riprova il ciclo «errori da kaizen» dopo la correzione della 140 (il task scritto
+con la virgola era segnalato «non nel PDF», MG121), poi la chat EJ200 dopo F5. **Costa:** pochi
+centesimi.
 
-1. Se «CV v2» non è acceso, avvialo e aspetta `Application startup complete`.
-2. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
-   `C:\stampe-ej200`).
-3. Quando ha finito, ricarica la pagina (**F5**).
-4. Clicca la chat EJ200 nella barra a sinistra.
+1. **Aggiornare** (2.1).
+2. Riavvia «CV v2» e aspetta `Application startup complete`.
+3. In una chat nuova (civile, «No — MOS cycle»), carica di nuovo `errori da kaizen.pdf`.
+4. Premi il pulsante militare, apri una chat EJ200 nuova e carica una stampa EJ200 finta (da
+   `C:\stampe-ej200`). Quando ha finito, ricarica la pagina (**F5**) e clicca la chat EJ200
+   nella barra a sinistra.
 
-- **Deve uscire:** dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
-- **Mandami:** la foto della barra a sinistra dopo F5 e della chat riaperta.
-
-**Domanda per chi conosce la riparazione (quando capita):** nel ciclo combinato, la **030**
-(nella v1 la 060) dice prima che la raccordatura non è permessa nelle aree X e Y, e più avanti
-come raccordare nelle aree X e Y. La v1 lo segna come Error (contraddizione), la v2 no. È una
-contraddizione vera o sono due casi diversi? Dimmi la risposta.
+- **Deve uscire:**
+  - al punto 3, nella **140** il Task Code Feedback senza «Valore non ritrovato nel PDF»; il
+    resto come prima (Error sulla targa della 070, sulle schede della 100 e della 110, su
+    italiano e inglese della 140);
+  - al punto 4, dopo F5 la chat EJ200 è ancora nella barra e si riapre con i suoi messaggi.
+- **Mandami:** la riga 140 del punto 3; la barra a sinistra e la chat riaperta del punto 4.
+- **Dimmi anche:** se sai quali errori ci sono nel ciclo «errori da kaizen», per ogni errore
+  trovato dalla v2 (070, 100, 110, 140, e il Warning sul task della 060) se è giusto o no, e
+  quanti errori non ha trovato, con il **numero dell'operazione** (non serve il testo).
 
 ---
 
