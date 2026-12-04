@@ -317,7 +317,9 @@ Con la grande ingestion (MG73).
   050 Warning 2 su 3, 060 non controllabile. Nella stampa: 010 cita il foglio «RIP.B1» (la
   riparazione è A1); 030 italiano «larghezza», inglese «length». Errori veri: dall'utente.
   15:40: nell'SPM il blending (punto e) dice «attacco con il task …110-033, poi FPI spot
-  con il task …230-002»: il task della 040 esiste, l'Error della v1 è falso.
+  con il task …230-002»: il task della 040 esiste («non esiste» della v1 è falso). Però nel
+  ciclo A4 la stessa operazione ha SP.ORIG …24-01-110-034 (classe I) e …110-033 come SP.FIAT:
+  la 040 dell'A1 può avere lo SP.ORIG sbagliato (da controllare: classe I nel …110-034?).
 - Ciclo «A3 stadio 6» (4-12, 15:43): rimozione metallo in rilievo, fonti M2 (subtask …350-029)
   e M1 (sezione 31, task 200-801), uguali in tutte e due le lingue. v1: 1 Error sulla 025
   («crocus cloth 500 grit» non nell'SPM). v2: Passed, Warning non controllabili su 040 e 060.
@@ -326,6 +328,11 @@ Con la grande ingestion (MG73).
   15:48: l'SPM (…350-029, punto D) permette pietra abrasiva fine, emery cloth o crocus cloth,
   senza grana: l'Error della v1 sulla 025 è falso. L'SPM dice anche di guardare nel manuale
   motore se dopo la rimozione serve l'FPI (il ciclo non ha FPI).
+- Ciclo «A4» (4-12, 15:53): raccordatura pale TiAl stadio 6, fonte M1 (task 300-804), 14
+  pagine. NOTE è la 010, identificazione la 020, ma 060 e 070 dicono «difetti identificati in
+  OP.10»: la v2 lo segnala (MG124), la v1 no. v1: Warning su 060 (limiti), 090 e 130 (macchina),
+  100 (scheda). Nella stampa: 060 inglese «figure 903», italiano «D.T.»; 140 «FPI not required»
+  solo in inglese; 150 in due lingue (nell'A3 stadio 6 la 050 era solo in italiano).
 - EJ200: descrizioni solo in italiano maiuscolo, fonti RDR/RN/EF, schede `PG …`, codici
   `SP.ORIG.`, «OPERAZIONE EVENTUALE» anche tra asterischi singoli.
 - Il ciclo cita un task dell'SPM (introduzione o controlli), ma i limiti stanno in un altro
