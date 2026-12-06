@@ -245,24 +245,29 @@ s` del terminale di «CV v2». Se qualcosa non va: foto del frontend e del log.
 la v2 (e la v1) li hanno trovati. **Costa:** 0 $ (niente modello). Si fa così per ogni ciclo,
 MOS o DR.
 
-**A. Prepara il foglio.** In `$nome` scrivi un pezzo del nome del PDF (per esempio `A6`).
-Il blocco cerca il PDF, prende l'ultima fotografia della conoscenza (sezione 5, blocco A) e
-scrive il foglio `runs/analisi/ciclo.md`, poi lo apre in VS Code.
+**A. Prepara il foglio.** In `$nome` scrivi un pezzo del nome del PDF (per esempio `A6`), o
+la fine del nome con `.pdf` (per esempio `rip.A6.pdf`) quando ci sono più copie dello stesso
+ciclo: allora prende solo i nomi che finiscono così. Il blocco cerca il PDF, prende l'ultima
+fotografia della conoscenza (sezione 5, blocco A) e scrive il foglio `runs/analisi/ciclo.md`,
+poi lo apre in VS Code.
 
 ```powershell
 $nome = "A6"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$pdf = Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter "*$nome*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 1
-"PDF trovato: " + [bool]$pdf
+$filtro = if ($nome -like "*.pdf") { "*$nome" } else { "*$nome*.pdf" }
+$pdfs = @(Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter $filtro -ErrorAction SilentlyContinue)
+"PDF trovati: " + $pdfs.Count; $pdfs.Name | Sort-Object -Unique | ForEach-Object { "  " + $_ }; $pdf = $pdfs | Select-Object -First 1
 uv run cycle-validation leggi $pdf.FullName --testi $v --analisi runs/analisi/ciclo.md
 code runs/analisi/ciclo.md
 ```
 
-- **Deve uscire:** `PDF trovato: True`, poi `N operazioni · foglio scritto in
-  runs\analisi\ciclo.md`, e si apre il foglio. Con `False`: scrivi in `$nome` un pezzo
-  diverso del nome, o copia il PDF in `Downloads`.
+- **Deve uscire:** `PDF trovati: N` con sotto un solo nome, quello che vuoi, poi `N operazioni · foglio
+  scritto in runs\analisi\ciclo.md`, e si apre il foglio. Con `0`: scrivi in `$nome` un pezzo
+  diverso del nome, o copia il PDF in `Downloads`. Con nomi diversi sotto (per esempio la copia
+  «SENZA sn» e quella senza): il foglio è del primo; rilancia con la fine del nome giusto e
+  `.pdf` in `$nome`. Lo stesso nome ripetuto (copia in due cartelle) va bene.
 - **Mandami:** niente (il foglio ha i codici veri: resta sul PC).
 
 **B. Il foglio.** In alto le **Fonti** (i manuali, M1, M2…). Poi, per ogni operazione:
