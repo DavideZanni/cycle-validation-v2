@@ -252,22 +252,22 @@ fotografia della conoscenza (sezione 5, blocco A) e scrive il foglio `runs/anali
 poi lo apre in VS Code.
 
 ```powershell
-$nome = "A6"
+$nome = "rip.A6.pdf"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
 $filtro = if ($nome -like "*.pdf") { "*$nome" } else { "*$nome*.pdf" }
 $pdfs = @(Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter $filtro -ErrorAction SilentlyContinue)
-"PDF trovati: " + $pdfs.Count; $pdfs.Name | Sort-Object -Unique | ForEach-Object { "  " + $_ }; $pdf = $pdfs | Select-Object -First 1
-uv run cycle-validation leggi $pdf.FullName --testi $v --analisi runs/analisi/ciclo.md
-code runs/analisi/ciclo.md
+$nomi = @($pdfs | ForEach-Object Name | Sort-Object -Unique); "PDF trovati: " + $nomi.Count; $nomi | ForEach-Object { "  " + $_ }
+if ($nomi.Count -ne 1) { 'FERMO: serve un solo nome. Scrivi in $nome la fine del nome giusto, con .pdf.' }
+if ($nomi.Count -eq 1) { uv run cycle-validation leggi $pdfs[0].FullName --testi $v --analisi runs/analisi/ciclo.md; code runs/analisi/ciclo.md }
 ```
 
-- **Deve uscire:** `PDF trovati: N` con sotto un solo nome, quello che vuoi, poi `N operazioni · foglio
-  scritto in runs\analisi\ciclo.md`, e si apre il foglio. Con `0`: scrivi in `$nome` un pezzo
-  diverso del nome, o copia il PDF in `Downloads`. Con nomi diversi sotto (per esempio la copia
-  «SENZA sn» e quella senza): il foglio è del primo; rilancia con la fine del nome giusto e
-  `.pdf` in `$nome`. Lo stesso nome ripetuto (copia in due cartelle) va bene.
+- **Deve uscire:** `PDF trovati: 1` con sotto il nome che vuoi, poi `N operazioni · foglio
+  scritto in runs\analisi\ciclo.md`, e si apre il foglio. Con `FERMO` il foglio non si fa:
+  con `0` scrivi in `$nome` un pezzo diverso del nome (o copia il PDF in `Downloads`); con più
+  nomi (per esempio la stampa e le copie «SENZA sn» e «CON sn») scrivi in `$nome` la fine del
+  nome giusto con `.pdf` e rilancia tutto il blocco.
 - **Mandami:** niente (il foglio ha i codici veri: resta sul PC).
 
 **B. Il foglio.** In alto le **Fonti** (i manuali, M1, M2…). Poi, per ogni operazione:
