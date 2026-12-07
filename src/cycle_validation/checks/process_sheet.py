@@ -30,6 +30,7 @@ from cycle_validation.resolve.civil import (
     manuals_for_operation,
     missing_source_tasks,
     partial_manual_note,
+    spm_code_not_in_spm,
     wrong_code_siblings,
 )
 from cycle_validation.text import normalize_code, sheet_key
@@ -219,6 +220,14 @@ def _sheet_task(ctx: CheckContext, target: Target, operation: Operation) -> Chec
     if locate_task(ctx.kb, manuals, task) is not None:
         return None
     siblings = wrong_code_siblings(ctx.kb, manuals, task)
+    if not siblings and (header := spm_code_not_in_spm(ctx.kb, ctx.cycle, operation, task)):
+        return make_result(
+            CHECK,
+            target,
+            Reason.TASK_INESISTENTE,
+            f"Il task della scheda ({task}) non esiste nell'SPM, nemmeno la sua sezione; per "
+            f"questa lavorazione la testata cita {header}.",
+        )
     if not siblings:
         return None  # nessun fratello: lo dice `_sheet_task_missing` (MG126)
     if missing_source_tasks(ctx.kb, ctx.cycle, operation, task):

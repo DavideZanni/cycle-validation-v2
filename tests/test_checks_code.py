@@ -1109,3 +1109,41 @@ def test_a_local_penetrant_sheet_with_a_whole_part_task_is_to_be_checked(tmp_pat
     assert reason("PP10-AA", "70-23-00-230-002") is Reason.SCHEDA_TIPO_DA_GUARDARE
     assert reason("PP11-AA", "70-23-00-230-001") is Reason.SCHEDA_TIPO_DA_GUARDARE
     assert warning_kind(Reason.SCHEDA_TIPO_DA_GUARDARE) is WarningKind.DA_GUARDARE
+
+
+def test_a_chapter_70_code_whose_section_the_spm_lacks_is_errato(tmp_path: Path) -> None:
+    """MG148 (7-12, 030): SP.ORIG …60-00-350-005 mentre la testata cita …42-00-350-002. L'SPM
+    c'è e non ha nemmeno la sezione 70-60-00: codice sbagliato, come dice la v1."""
+    path = tmp_path / "spm.md"
+    path.write_text("TASK 70-42-00-350-002 Blending\n1. a\nTASK 70-23-00-230-001 FPI\n2. b\n")
+    spm = DocumentInfo(key="SPM_X", path=path, code="SPM-X", kind="SPM")
+    kb = IndexedKnowledgeBase("t", documents=[spm], process_sheets=SHEETS)
+
+    def cycle(task: str, header: str = "70-42-00-350-002") -> Cycle:
+        return Cycle.model_validate(
+            {
+                "engine_model": "GENX-1B",
+                "header_tasks": {"": header},
+                "sources": [{"manual": "SPM-X"}],
+                "operations": [
+                    {
+                        "operation_number": "030",
+                        "operation_description": ETCH,
+                        "process_sheet": "ZZ100-AA",
+                        "task_codes": [task],
+                        "original_task": task,
+                    }
+                ],
+            }
+        )
+
+    wrong = cycle("70-60-00-350-005")
+    [code] = check_task_codes(_ctx(wrong, kb=kb))
+    assert code.reason is Reason.TASK_INESISTENTE and "70-42-00-350-002" in code.rationale
+    [sheet] = check_process_sheets(_sheet_ctx(wrong, kb))
+    assert sheet.reason is Reason.TASK_INESISTENTE
+    # un'altra funzione (non 350) o una testata senza task SPM: solo l'avviso di prima
+    [other] = check_task_codes(_ctx(cycle("70-60-00-110-005"), kb=kb))
+    assert other.reason is Reason.FONTE_ASSENTE
+    [no_header] = check_task_codes(_ctx(cycle("70-60-00-350-005", "72-11-31-300-801"), kb=kb))
+    assert no_header.reason is Reason.FONTE_ASSENTE

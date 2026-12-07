@@ -32,6 +32,7 @@ from cycle_validation.resolve.civil import (
     missing_source_tasks,
     partial_manual_note,
     resolve_operation,
+    spm_code_not_in_spm,
     wrong_code_siblings,
 )
 from cycle_validation.text import normalize_code, squash
@@ -67,6 +68,13 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
             Reason.TASK_INESISTENTE,
             f"Task code che non esistono nel manuale, codice probabilmente sbagliato: {detail}.",
         )
+    not_in_spm = {
+        code: header
+        for code in refs.missing
+        if (header := spm_code_not_in_spm(ctx.kb, ctx.cycle, operation, code))
+    }
+    if not_in_spm:
+        return make_result(CHECK, target, Reason.TASK_INESISTENTE, spm_note(not_in_spm))
     if refs.missing:
         sections = [code for code in refs.missing if cited_section(code) is not None]
         others = [code for code in refs.missing if code not in sections]
@@ -86,6 +94,15 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
         "Tutti i task code citati sono presenti nei manuali citati.",
         evidence=[evidence_at(item.document, item.line_start) for item in refs.found],
     )
+
+
+def spm_note(not_in_spm: dict[str, str]) -> str:
+    """MG148: la frase dell'ERRATO per i codici del capitolo 70 che l'SPM non ha."""
+    detail = "; ".join(
+        f"{code} (per questa lavorazione la testata cita {header})"
+        for code, header in not_in_spm.items()
+    )
+    return f"Task code che non esistono nell'SPM, nemmeno la loro sezione: {detail}."
 
 
 def _code_pattern(code: str) -> re.Pattern[str]:

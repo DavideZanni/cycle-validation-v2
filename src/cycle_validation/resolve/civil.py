@@ -211,6 +211,55 @@ def wrong_code_siblings(kb: KnowledgeBase, manuals: Sequence[str], task: str) ->
     return sorted(siblings)
 
 
+def header_task_codes(cycle: Cycle, operation: Operation) -> list[str]:
+    """I task della testata per l'operazione: la nota in testata se la stampa la dice, se no i
+    task delle fonti; solo quelli della sua riparazione, se si sa."""
+    if cycle.header_tasks is not None:
+        written = [(repair or None, task) for repair, task in cycle.header_tasks.items()]
+    else:
+        written = [(source.repair_code, source.task) for source in cycle.sources if source.task]
+    return _unique(
+        [
+            task
+            for repair, task in written
+            if task
+            and (
+                operation.repair_code is None
+                or repair is None
+                or normalize_code(repair) == normalize_code(operation.repair_code)
+            )
+        ]
+    )
+
+
+_SPM_FULL = re.compile(r"^(?P<section>70-\d{2}-\d{2})-(?P<function>\d{3})-\d{3}$")
+
+
+def spm_code_not_in_spm(
+    kb: KnowledgeBase, cycle: Cycle, operation: Operation, code: str
+) -> str | None:
+    """MG148 (7-12): un codice del capitolo 70 che l'SPM non ha, mentre l'SPM c'è e non ha
+    nessun task della sua sezione, e la testata cita un task SPM (trovato) con la stessa
+    funzione (`350`). Il task della testata, da proporre; None se non vale."""
+    wanted = _SPM_FULL.match(normalize_code(code))
+    spm = documents_of_kind(kb, STANDARD_PRACTICES_KIND)
+    if wanted is None or not spm:
+        return None
+    section = wanted["section"] + "-"
+    for document in spm:
+        if any(found.startswith(section) for found in full_task_codes(document.path)):
+            return None
+    for task in header_task_codes(cycle, operation):
+        header = _SPM_FULL.match(normalize_code(task))
+        if (
+            header is not None
+            and header["function"] == wanted["function"]
+            and kb.find_task_in_kind(STANDARD_PRACTICES_KIND, task) is not None
+        ):
+            return task
+    return None
+
+
 def missing_source_tasks(
     kb: KnowledgeBase, cycle: Cycle, operation: Operation, code: str
 ) -> list[str]:

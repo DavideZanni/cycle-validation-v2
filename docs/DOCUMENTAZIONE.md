@@ -309,7 +309,10 @@ In ordine:
    ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli), ma solo se il task della fonte
    (il REPAIR della testata) è nella conoscenza: se manca, il manuale c'è solo in parte e il
    codice può stare proprio nel file che manca, quindi WARNING `FONTE_ASSENTE` «nella conoscenza
-   solo in parte» (MG142). Altrimenti WARNING
+   solo in parte» (MG142). Un codice del capitolo 70 senza fratelli è ERRATO `TASK_INESISTENTE`
+   se l'SPM non ha nemmeno un task della sua sezione e la testata cita un task SPM (trovato)
+   con la stessa funzione (il quarto gruppo, `350`): il messaggio dice quale (MG148).
+   Altrimenti WARNING
    `FONTE_ASSENTE`; se il codice è la sola sezione (`70-00-00`), la cella dice «Task code
    incompleto: c'è solo la sezione …, manca il numero del task» (MG123) e il Warning si
    mostra `[da guardare]`: è un errore della stampa, non un documento che manca (MG129).
@@ -376,7 +379,8 @@ responsabile.
 **Scheda coerente**, dal codice, in quest'ordine:
 
 1. task SP.ORIG. inesistente tra fratelli presenti: ERRATO `TASK_INESISTENTE` (con il task
-   della fonte assente dalla conoscenza, solo l'avviso «solo in parte», come sopra: MG142);
+   della fonte assente dalla conoscenza, solo l'avviso «solo in parte», come sopra: MG142;
+   capitolo 70 senza la sua sezione nell'SPM, come sopra: MG148);
 2. scheda non nell'indice, che ha altre schede con le stesse lettere: ERRATO
    `SCHEDA_INESISTENTE` (prefisso sconosciuto: WARNING `FONTE_ASSENTE`);
 3. scheda di un'altra famiglia di motore: ERRATO `SCHEDA_ALTRO_MOTORE`;
