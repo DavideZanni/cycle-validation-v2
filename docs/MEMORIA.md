@@ -31,7 +31,12 @@ cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
 **Modifiche del collega alla v2 (7-12):** l'utente fa la pull sul PC e le manda in foto
 (COPILOT 2.4); Claude le porta su `main` e dice «portate» (fatto il 7-12 per il commit «new
 routes»). Il collega ha chiesto test più veloci: nei test i nuovi tentativi non aspettano più
-(`tests/conftest.py`), da 43 s a 13 s qui.
+(`tests/conftest.py`), da 43 s a 13 s qui. Dopo «portate» (7-12, chiesto dall'utente): log del
+caricamento (`Ciclo <impronta>: 0/4 … 4/4` o `FALLITA`, in `api/runner.py` e `pipeline.py`,
+non in `app_backend.py`) e le migliorie MG142-MG155 (quelle incerte come Warning «da
+guardare»: MG149, MG150, MG152). Sul PC: COPILOT 2.4 passi 6-10 (prima la versione «portate»
+con `$versione`, il controllo, Salvare; poi l'ultima e Salvare), poi prove dal frontend con i
+log, poi QA.
 `app_backend.py` è del collega: si tiene identico al suo e Claude non lo tocca (deciso dall'utente).
 **Code review dell'ingestion (7-12):** prompt A fatto da Copilot (34 file, test, lint e tipi
 verdi, niente commit). Da correggere: `uncertainty.json` con uno schema che la v2 non legge

@@ -34,8 +34,9 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-5 (portate); ora passi 6, 7 e 8.
-1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
+0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-5 (portate); ora passi 6-10.
+1. **Prove dal frontend** rimaste (sezione 4), con **i log del caricamento** (prova 5); per
+   capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
    «Una volta sola», 6.2 e 6.3.
 3. **Ingestion** (sezione 7): prompt D, C e B nella stessa chat di `ingestion_v2`, poi 7.4.
@@ -56,6 +57,7 @@ collega) e `uv.lock` (lo rifà `uv` sul PC con la libreria vera di `vendor/`).
 ```powershell
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 git clone --quiet --depth 1 https://github.com/DavideZanni/cycle-validation-v2.git $tmp
+if ($versione) { git -C $tmp fetch --quiet --depth 1 origin $versione; git -C $tmp checkout --quiet FETCH_HEAD; "versione: " + (git -C $tmp rev-parse --short HEAD) }
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\varianti", "examples"
 $ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
@@ -63,9 +65,12 @@ if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ 
 if ($ok) { Copy-Item "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
-Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; Remove-Variable versione -ErrorAction SilentlyContinue
 if ($ok) { uv run pytest -q }
 ```
+
+Di solito scarica l'ultima versione. Solo se un passo lo dice, prima si scrive `$versione` (un
+commit preciso; il blocco poi la dimentica).
 
 - **Deve uscire:** forse qualche `tolto: ...`, poi `... passed` (qualche `skipped` va bene),
   **nessun** `failed`. Con `FERMO` o `Failed to spawn: pytest`: terminale nella cartella
@@ -214,19 +219,39 @@ uv run pytest -q | Select-Object -Last 3
 
 **✅ Passo 5 · Claude** ha portato le modifiche nel repository personale (7-12): «portate».
 
-**Passo 6 · Aggiornare** (2.1), con il blocco di adesso: non copia più `app_backend.py` e
-`uv.lock`. Deve uscire `passed`, nessun `failed` (i test ora durano meno di un minuto).
+Dopo «portate» Claude ha aggiunto i log del caricamento e le migliorie: per controllare il
+porting si scarica prima **la versione «portate»** (passi 6-8), poi l'ultima (passi 9-10).
+Così nel repository aziendale restano due commit: prima il porting, poi le migliorie.
 
-**Passo 7 · Il controllo.** Deve dare **nessun file**, oppure solo `pyproject.toml` con poche
-righe (allora foto del `git diff pyproject.toml`):
+**Passo 6 · Aggiornare alla versione «portate».** Prima questa riga, poi il blocco di 2.1 (quello
+di adesso: non copia più `app_backend.py` e `uv.lock`):
+
+```powershell
+$versione = "d95a91975cd10160ba11b3e99587e86f9551decc"
+```
+
+- **Deve uscire:** `versione: d95a919`, poi `passed`, nessun `failed` (i test ora durano meno
+  di un minuto).
+- **Attenzione:** dopo questo passo `docs\COPILOT.md` sul PC è quello vecchio. Fino al passo 9
+  segui questi passi dal messaggio di Claude (o da GitHub).
+
+**Passo 7 · Il controllo.** Deve dare **solo** `tests/conftest.py` (i test senza attese) e
+`tests/test_copilot_blocks.py` (Aggiornare non copia `app_backend.py` e `uv.lock`); forse anche
+`pyproject.toml` con poche righe:
 
 ```powershell
 git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml
 ```
 
-Se esce qualche altro file: foto a Claude, niente Salvare.
+- **Mandami:** la foto. Se c'è `pyproject.toml` anche la foto di `git diff pyproject.toml`. Se
+  esce qualche altro file: foto a Claude, niente Salvare.
 
 **Passo 8 · Salvare** (2.2), solo se il passo 7 è andato bene.
+
+**Passo 9 · Aggiornare** (2.1) **all'ultima versione:** il blocco senza la riga `$versione`.
+Porta i log del caricamento e le migliorie (MIGLIORIE: MG142-MG155). Deve uscire `passed`.
+
+**Passo 10 · Salvare** (2.2). Poi sezione 1.
 
 ---
 
@@ -329,9 +354,16 @@ fatte):
    prevista dal DR» = `Reject` o `Accept as is`.
 3. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
 4. **Storico:** riapri una chat, rinominala, cancellala. **Download** del CSV.
+5. **Log del caricamento** (nuovi, 7-12): a ogni caricamento, nel terminale di «CV v2» (pannello
+   in basso, **DEBUG CONSOLE** o **TERMINAL**), righe `Ciclo <8 caratteri>: 0/4 caricamento
+   ricevuto`, `1/4 letto: pagine …`, `2/4 estratte N operazioni`, `3/4 controlli finiti: …`,
+   `4/4 fine: run …, stato …, esiti …, costo …`. Se qualcosa va storto: `FALLITA dopo N s:
+   <motivo>`, e la riga prima dice a che passo. Fai anche la prova 3 (file sbagliato): deve
+   uscire `FALLITA … WrongModuleError`. Le 8 lettere sono l'impronta del file, non il nome.
 
-**Mandami:** l'intestazione dei risultati di ogni prova e le righe `Validazione ... finita in X
-s` del terminale di «CV v2». Se qualcosa non va: foto del frontend e del log.
+**Mandami:** l'intestazione dei risultati di ogni prova e le righe `Ciclo …` del terminale di
+«CV v2» (dall'`0/4` al `4/4` o al `FALLITA`). Nelle righe c'è anche il tuo `[sso: …]`: va bene
+in foto, io non lo ripeto. Se qualcosa non va: foto del frontend e del log.
 
 ### 4.1 Analizzare un ciclo a mano (MOS e DR)
 
