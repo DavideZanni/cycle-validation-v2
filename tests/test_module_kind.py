@@ -234,18 +234,14 @@ def env(tmp_path: Path) -> Env:
 @pytest.mark.parametrize(
     ("route", "data", "text"),
     [
-        ("validation/upload", {"domain": "civil", "civil_type": "mos"}, page("EJ200 RICAMBI")),
-        ("validation/upload", {"domain": "military"}, page("GENX-1B")),
-        ("validation/upload", {"domain": "civil", "civil_type": "mos"}, page("GENX-1B", DR_NOTE)),
-        ("upload", {"is_dr": "false"}, page("EJ200 RICAMBI")),
-        ("ej200/upload", {}, page("LEAP-1A")),
+        ("validation", {"civil_type": "mos"}, page("EJ200 RICAMBI")),
+        ("ej200/validation", {}, page("GENX-1B")),
+        ("validation", {"civil_type": "mos"}, page("GENX-1B", DR_NOTE)),
     ],
 )
-def test_every_upload_route_answers_422_wrong_module(
+def test_the_validation_route_answers_422_wrong_module(
     env: Env, route: str, data: dict[str, str], text: str
 ) -> None:
     response = post(env, route, text, **data)
     assert response.status_code == 422, response.text
-    body = response.json()
-    assert body["ok"] is False
-    assert body["error"]["message"].startswith("Modulo sbagliato")
+    assert response.json()["detail"].startswith("Modulo sbagliato")

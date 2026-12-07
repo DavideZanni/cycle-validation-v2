@@ -11,13 +11,14 @@ nel frattempo ne arriva una nuova: le cartelle delle ultime `keep` versioni rest
 `workdir` è dedicata: le cartelle che non sono tra quelle tenute si cancellano.
 """
 
-import logging
 import shutil
 import threading
 import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+
+from chatbot_ai_sdk.logging import get_logger
 
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.local import load_local_knowledge
@@ -34,7 +35,7 @@ from cycle_validation.kb.port import (
 from cycle_validation.kb.snapshot import sync_snapshot
 from cycle_validation.kb.stores import ObjectStore
 
-log = logging.getLogger(__name__)
+log = get_logger(__name__)
 
 COMPLETE = ".completo"
 _DOWNLOADING = ".scarico-"

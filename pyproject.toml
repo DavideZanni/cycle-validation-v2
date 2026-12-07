@@ -32,12 +32,18 @@ cycle-validation = "cycle_validation.cli:app"
 
 [dependency-groups]
 dev = [
+    # La libreria di accesso, logger e CloudWatch dei backend chatbot (il .whl in vendor/; nel
+    # Docker la installa il Dockerfile, con `[auth]`).
+    "chatbot-ai-sdk[auth]==0.4.0rc2",
     "httpx==0.28.1",
     "mypy==2.4.1",
     "pytest==9.2.0",
     "ruff==0.17.5",
     "types-pyyaml==6.0.12.20261113",
 ]
+
+[tool.uv.sources]
+chatbot-ai-sdk = { path = "vendor/chatbot_ai_sdk-0.4.0rc2-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]
@@ -76,6 +82,7 @@ files = ["src", "app_backend.py"]
 module = [
     "pypdfium2", "pypdfium2.*", "boto3", "boto3.*", "botocore", "botocore.*",
     "redshift_connector",  # facoltativo (extra `redshift`): sul PC può mancare
+    "chatbot_ai_sdk", "chatbot_ai_sdk.*",  # il .whl non ha `py.typed`
 ]
 ignore_missing_imports = true
 

@@ -2,7 +2,6 @@
 
 import asyncio
 import hashlib
-import logging
 import threading
 import uuid
 from collections import Counter, OrderedDict
@@ -10,13 +9,15 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from time import monotonic, perf_counter
 
+from chatbot_ai_sdk.logging import get_logger
+
 from cycle_validation import __version__
 from cycle_validation.domain.check import Reason, Usage
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import KnowledgeError, ProfileUnavailableError, SourceUnavailableError
 from cycle_validation.pipeline import Dependencies, RunRequest, arun_validation
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 # MG58 (28-11): risultati già calcolati. Quanti se ne tengono e per quanto: le macchine attive
 # (registro) possono cambiare durante il giorno, quindi un risultato vale al massimo 6 ore.

@@ -20,10 +20,10 @@ fossero certe) e il problema va in `problems`; `kb-check` lo usa per fallire.
 """
 
 import json
-import logging
 from pathlib import Path
 from typing import Any, Literal
 
+from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from cycle_validation.errors import KnowledgeError
@@ -38,7 +38,7 @@ from cycle_validation.kb.port import (
 )
 from cycle_validation.text import normalize_code
 
-log = logging.getLogger(__name__)
+log = get_logger(__name__)
 
 
 class _Row(BaseModel):

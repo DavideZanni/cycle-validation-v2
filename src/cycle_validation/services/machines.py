@@ -2,17 +2,18 @@
 (`work_center_usage_cd = 'TO'`); in locale un file JSON con l'elenco delle targhe attive."""
 
 import json
-import logging
 import threading
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Protocol
 
+from chatbot_ai_sdk.logging import get_logger
+
 from cycle_validation.errors import CheckDisabledError, ConfigError, SourceUnavailableError
 from cycle_validation.text import normalize_code
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class MachineRegistry(Protocol):

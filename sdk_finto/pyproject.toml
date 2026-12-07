@@ -1,0 +1,19 @@
+# Una copia finta e piccola della libreria interna `chatbot_ai_sdk` (quella vera è solo sul PC
+# aziendale, in vendor/). Serve per far girare i test fuori dal PC: stessi nomi e stesso
+# comportamento visto dai test, nessun codice aziendale. Si costruisce con
+# `uv build sdk_finto --wheel -o vendor` (il .whl in vendor/ non va su git).
+[project]
+name = "chatbot-ai-sdk"
+version = "0.4.0rc2"
+requires-python = ">=3.12"
+dependencies = ["starlette"]
+
+[project.optional-dependencies]
+auth = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["chatbot_ai_sdk"]

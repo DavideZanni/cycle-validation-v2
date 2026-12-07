@@ -29,8 +29,9 @@ ingestion per ultima; EJ200 dal frontend in locale sì (1-12); nel frontend test
 cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
 `pulizia-ingestion`; la copia nel repository privato non si usa più (7-12).
 **Modifiche del collega alla v2 (7-12):** l'utente fa la pull sul PC e le manda in foto
-(COPILOT 2.4); Claude le porta su `main` e dice «portate». Fino ad allora niente Aggiornare né
-Salvare (Aggiornare cancellerebbe le modifiche). Poi le correzioni scritte in MIGLIORIE.
+(COPILOT 2.4); Claude le porta su `main` e dice «portate» (fatto il 7-12 per il commit «new
+routes»). Il collega ha chiesto test più veloci: nei test i nuovi tentativi non aspettano più
+(`tests/conftest.py`), da 43 s a 13 s qui.
 `app_backend.py` è del collega: si tiene identico al suo e Claude non lo tocca (deciso dall'utente).
 **Code review dell'ingestion (7-12):** prompt A fatto da Copilot (34 file, test, lint e tipi
 verdi, niente commit). Da correggere: `uncertainty.json` con uno schema che la v2 non legge
@@ -88,16 +89,14 @@ Le regole sono in `CLAUDE.md`. In più:
 - **Frontend** nel repository di un collega; in locale porta 3000, la v2 sulla 8003 (voce «CV
   v2»). Percorso: civile o EJ200 → «è un DR?» → serial e condition → PDF. **Confirm resta spento
   con i campi vuoti:** si scrive `-` (MG132).
-- **Accesso:** solo i 3 middleware della libreria (`chatbot_ai_sdk` 0.4.0rc2 `[auth]`):
-  permessi, token, CORS (7-12, come gli altri servizi). Una chiave sola, `cv`, come MRB: tutti
-  hanno `cv`, nessuno ha solo `cv_ej200` (detto dall'utente, 7-12). **Per ora tutti vedono
-  tutti i cicli** (deciso 7-12): nessun `path_service_keys`; quando libreria e frontend
-  controlleranno `cv_ej200` si rimette la regola su `/ej200`.
-- **Rotte usate dal frontend** (visto dal browser, F12 → Network, 7-12): civile `flow/start`,
-  `conversation`, `upload`; militare `ej200/flow/start`, `ej200/upload`. La scelta civile/EJ200
-  la fa il frontend da solo: `validation/options` e `validation/upload` non le chiama mai.
-  **Deciso (7-12):** per ora restano tutte e tre; il militare di `validation/upload` è aperto a
-  tutti finché non arriva il controllo SSO dal frontend; poi resterà solo `validation/upload`.
+- **Accesso e rotte (dal collega, 7-12):** i 3 middleware della libreria (`chatbot_ai_sdk`
+  0.4.0rc2 `[auth]`); un solo router sotto `/cycle_validation` e `/cycle_validation/ej200`
+  (`POST /validation`, sessioni, feedback); sotto `/ej200` solo chi ha `cv_ej200`. Le vecchie
+  rotte (`flow/start`, `conversation`, `upload`) non ci sono più: il frontend del collega chiama
+  `validation` con lo `scope`.
+- **Libreria finta per i test qui:** `sdk_finto/` (stessi nomi della vera), il `.whl` si fa con
+  `uv build sdk_finto --wheel -o vendor` (`vendor/` è in `.git/info/exclude`). Il `uv.lock` del
+  repository ha l'impronta della finta: Aggiornare non lo copia, né `app_backend.py` (7-12).
 - **Bollini:** `N/A` grigio, `error…` rosso, `warning…` giallo, `no error…` verde, il resto
   «Info». «Completed with Errors» con un ERRATO o con il riquadro «Pipeline issues»,
   altrimenti «Validation Passed».

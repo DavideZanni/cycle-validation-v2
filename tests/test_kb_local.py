@@ -214,7 +214,8 @@ def test_the_lazy_registry_logs_how_long_each_load_takes(
         registry.is_active("TM-1")
         now[0] = 61.0
         registry.is_active("TM-1")
-    messages = [r.getMessage() for r in caplog.records]
+    # il logger dell'SDK mette davanti l'utente: `[sso: ...] `
+    messages = [r.getMessage().split("] ", 1)[1] for r in caplog.records]
     assert messages[0].startswith("Macchine attive non lette dopo ")
     assert messages[0].endswith(" s: ConnectionError")
     assert messages[1].startswith("Macchine attive: 2 lette in ")

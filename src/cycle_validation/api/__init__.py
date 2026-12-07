@@ -5,5 +5,5 @@ gli aiuti (log, metriche, S3, funzioni delle rotte) in `api_utils/`.
 - `production.py`: il montaggio in azienda dalle variabili d'ambiente; `settings.py`: le
   impostazioni del servizio; `secret_loader.py`: il secret di ambiente;
 - `runner.py`: una validazione per profilo;
-- `auth.py`: l'accesso con la libreria della v1 (i tre middleware) e il controllo dell'utente.
+- `auth.py`: le costanti di accesso (prefissi, rotte pubbliche, chiavi dei permessi).
 """

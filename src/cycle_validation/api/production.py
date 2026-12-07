@@ -17,7 +17,6 @@ Oltre alle variabili di `settings.py` servono solo queste:
 | `MACHINES_TTL_S` | 900 | ogni quanti secondi si rilegge l'elenco da Redshift |
 | `CYCLE_VALIDATION_CONFIG` | `config/settings.yaml` | il file delle impostazioni |
 | `KNOWLEDGE_WORKDIR` | cartella temporanea | dove si scarica la conoscenza pubblicata |
-| `CLOUDWATCH_METRICS` | attivo | costo di ogni validazione su CloudWatch |
 
 Una sola sorgente delle macchine, obbligatoria: senza, ogni targa uscirebbe WARNING.
 
@@ -47,9 +46,8 @@ from cycle_validation.agent.factory import make_agent_session
 from cycle_validation.agent.prompt import OPERATION_PROMPT_FILE, load_prompt, prompt_version
 from cycle_validation.agent.session import AgentSession
 from cycle_validation.api.runner import PipelineRunner
-from cycle_validation.api.services import ApiServices, NullMetrics
+from cycle_validation.api.services import ApiServices
 from cycle_validation.api.settings import AppConfig
-from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
 from cycle_validation.config import AgentSettings, Settings, load_profile, load_settings
 from cycle_validation.errors import ConfigError, CycleValidationError
 from cycle_validation.extract.factory import make_pdf_extractor
@@ -74,8 +72,6 @@ from cycle_validation.services.redshift import (
 )
 
 SessionFactory = Callable[[AgentSettings, Path | None], AgentSession]
-_TRUE = {"1", "true", "yes", "on", "si", "sì"}
-_FALSE = {"0", "false", "no", "off"}
 SOURCES = ("diretta", "data_api", "file", "nessuna")
 NO_MACHINES = (
     "Registro delle macchine attive non collegato (MACHINES_SOURCE=nessuna, solo per le prove "
@@ -130,7 +126,6 @@ class ProductionConfig:
     redshift: RedshiftTarget | None = None
     direct: DirectRedshift | None = None
     no_machines: bool = False
-    cloudwatch_metrics: bool = True
 
 
 def _text(environ: Mapping[str, str], name: str) -> str | None:
@@ -254,13 +249,6 @@ def load_production_config(environ: Mapping[str, str]) -> ProductionConfig:
         )
     if source == "file" and not machines_file:
         problems.append("MACHINES_SOURCE=file: serve MACHINES_FILE.")
-    given = environ.get("CLOUDWATCH_METRICS")
-    flag = (given or "").strip().casefold()
-    metrics = True
-    if flag in _FALSE:
-        metrics = False
-    elif flag and flag not in _TRUE:
-        problems.append(f"CLOUDWATCH_METRICS: usa true o false, trovato {given!r}.")
     if problems:
         raise ConfigError(
             "Configurazione di produzione non valida:\n  - " + "\n  - ".join(problems)
@@ -275,7 +263,6 @@ def load_production_config(environ: Mapping[str, str]) -> ProductionConfig:
         redshift=redshift,
         direct=direct,
         no_machines=source == "nessuna",
-        cloudwatch_metrics=metrics,
     )
 
 
@@ -352,7 +339,6 @@ def assemble_services(
     production: ProductionConfig,
     *,
     store: WritableObjectStore,
-    cloudwatch: Any | None = None,
     redshift_data: Any | None = None,
     secrets: Any | None = None,
     redshift_driver: Any | None = None,
@@ -414,15 +400,9 @@ def assemble_services(
             return built[profile]
 
     runner = PipelineRunner(deps_for, after_last=after_last)
-    metrics = (
-        CloudWatchMetrics(cloudwatch)
-        if cloudwatch is not None and production.cloudwatch_metrics
-        else NullMetrics()
-    )
     return ApiServices(
         config=config,
         store=store,
         runner=runner,
-        metrics=metrics,
         warmup=lambda: runner.preload(list(knowledge), optional=("ej200",)),
     )

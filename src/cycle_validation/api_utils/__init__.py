@@ -2,7 +2,7 @@
 sono in `app_backend.py`, le altre parti del servizio in `api/`.
 
 - `utils.py`: le funzioni di supporto delle rotte (selettori DR, file, errori);
-- `logger.py`: il log del servizio (ora, livello, modulo, messaggio);
-- `cloudwatch_metrics.py`: il costo di ogni validazione su CloudWatch;
 - `ec2_to_s3.py`: il client S3 del servizio, sessioni e feedback su S3.
+
+Log e metriche CloudWatch vengono da `chatbot_ai_sdk` (`get_logger`, `CloudWatchWrapper`).
 """

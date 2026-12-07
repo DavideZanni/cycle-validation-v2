@@ -1,20 +1,17 @@
-"""Servizi API di test: autenticazione statica, store in memoria, pipeline con sessione finta."""
+"""Servizi API di test: i middleware veri di `chatbot_ai_sdk` con token e permessi finti,
+store in memoria, pipeline con sessione finta."""
 
 import json
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+import time
 from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
+from chatbot_ai_sdk.auth import InvalidToken, PermissionsUnavailable, VerifiedUser
 from ej200_fixtures import judge, make_kb, pvrm320_pages
 from fakes import ScriptedSession
 from fastapi.testclient import TestClient
 from pdf_factory import build_pdf
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
 from support import example_cycle, make_deps, scripted_judge
 
 from app_backend import create_app
@@ -27,95 +24,70 @@ from cycle_validation.pipeline import Dependencies
 from cycle_validation.services.machines import StaticMachineRegistry
 
 CONTRACT = Path(__file__).parent / "contract"
-# token -> (sso, servizi in permissions.json); i test possono aggiungerne
+# La configurazione dei middleware veri dell'SDK (`AuthSettings.from_env`,
+# `S3PermissionsSource.from_env`): all'avvio nessuna chiamata di rete.
+AUTH_ENV = {
+    "AUTH_INTROSPECT_URL": "https://idp.example/introspect",
+    "AUTH_CLIENT_ID": "cv",
+    "AUTH_CLIENT_SECRET": "segreto",
+    "AUTH_EXPECTED_CLIENT_ID": "centralizer",
+    "AUTH_SSO_CLAIM": "sso",
+    "AUTH_PERMISSIONS_BUCKET": "b",
+    "AUTH_PERMISSIONS_KEY": "permissions.json",
+}
+# token -> (sso, chiavi di permissions.json in cui compare); i test possono aggiungerne
 TOKENS: dict[str, tuple[str, frozenset[str]]] = {
     "civile": ("sso-civile", frozenset({"cv"})),
-    "ej200": ("sso-ej", frozenset({"cv", "cv_ej200"})),  # chi ha EJ200 ha anche `cv`
-    "solo-ej200": ("sso-solo-ej", frozenset({"cv_ej200"})),  # oggi non esiste
+    "ej200": ("sso-ej", frozenset({"cv_ej200"})),
     "tutto": ("sso-all", frozenset({"all"})),
     "altro": ("sso-altro", frozenset({"altro"})),
 }
-CALLS: dict[str, Any] = {}
 
 
-# --- La libreria di accesso, finta, con lo stesso comportamento visto nella v1 (risposte C17,
-# C19, C21): 401 senza token valido, 403 senza il servizio, `current_user(request).sso`.
+class FakeValidator:
+    """Al posto dell'introspezione dell'IdP: un token di `TOKENS` è valido, gli altri no."""
 
-
-@dataclass(frozen=True)
-class VerifiedUser:
-    sso: str
-
-
-class AuthMiddleware(BaseHTTPMiddleware):
-    def __init__(
-        self, app: Any, validator: Any, public_paths: set[str], allowed_origins: list[str]
-    ) -> None:
-        super().__init__(app)
-        CALLS["auth"] = {"public": public_paths, "origins": allowed_origins}
-        self.public = public_paths
-
-    async def dispatch(
-        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        if request.method == "OPTIONS" or request.url.path in self.public:
-            return await call_next(request)
-        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+    async def validate(self, token: str) -> VerifiedUser:
         if token not in TOKENS:
-            return JSONResponse({"detail": "token"}, 401)
-        request.state.user = VerifiedUser(TOKENS[token][0])
-        request.state.services = TOKENS[token][1]
-        return await call_next(request)
+            raise InvalidToken("token sconosciuto")
+        return VerifiedUser(sso=TOKENS[token][0], client_id="centralizer")
 
 
-class ServiceAccessMiddleware(BaseHTTPMiddleware):
-    def __init__(
-        self,
-        app: Any,
-        service_keys: set[str],
-        permissions: Any,
-        path_service_keys: dict[str, set[str]] | None = None,
-    ) -> None:
-        super().__init__(app)
-        CALLS["access"] = {"keys": service_keys, "paths": path_service_keys}
-        self.keys, self.paths = service_keys, path_service_keys or {}
+class FakePermissions:
+    """permissions.json costruito da `TOKENS`; `available=False` simula S3 irraggiungibile."""
 
-    async def dispatch(
-        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        granted = getattr(request.state, "services", None)
-        if granted is None:
-            return await call_next(request)
-        needed = next(
-            (keys for path, keys in self.paths.items() if request.url.path.startswith(path)),
-            self.keys,
-        )
-        if not granted & (needed | {"all"}):
-            return JSONResponse({"detail": "permesso"}, 403)
-        return await call_next(request)
-
-
-def current_user(request: Request) -> VerifiedUser:
-    user: VerifiedUser = request.state.user
-    return user
-
-
-LIBRARY = SimpleNamespace(
-    AuthMiddleware=AuthMiddleware,
-    ServiceAccessMiddleware=ServiceAccessMiddleware,
-    IntrospectionValidator=lambda settings: object(),
-    AuthSettings=SimpleNamespace(from_env=lambda: object()),
-    S3PermissionsSource=SimpleNamespace(from_env=lambda: object()),
-    current_user=current_user,
-)
-
-
-class RecordingMetrics:
     def __init__(self) -> None:
-        self.costs: list[float] = []
+        self.available = True
 
-    def llm_cost(self, usd: float) -> None:
-        self.costs.append(usd)
+    async def load(self) -> dict[str, list[str]]:
+        if not self.available:
+            raise PermissionsUnavailable("S3 giù")
+        permissions: dict[str, list[str]] = {}
+        for sso, keys in TOKENS.values():
+            for key in keys:
+                permissions.setdefault(key, []).append(sso)
+        return permissions
+
+
+class RecordingCloudWatch:
+    """Al posto del `CloudWatchWrapper` dell'SDK: tiene le metriche inviate."""
+
+    def __init__(self) -> None:
+        self.metrics: list[tuple[str, float, str]] = []
+
+    def put_metric(self, metric_name: str, value: float = 1, unit: str = "Count") -> None:
+        self.metrics.append((metric_name, value, unit))
+
+    def sent(self, name: str, wait_s: float = 2.0) -> list[float]:
+        """I valori inviati per `name`. L'invio gira in un thread senza essere aspettato: si
+        attende un poco che arrivi."""
+        deadline = time.monotonic() + wait_s
+        while time.monotonic() < deadline:
+            values = [value for metric, value, _ in self.metrics if metric == name]
+            if values:
+                return values
+            time.sleep(0.01)
+        return []
 
 
 class FailingStore(InMemoryObjectStore):
@@ -150,11 +122,12 @@ def ej200_deps(tmp_path: Path) -> Dependencies:
 class Env:
     def __init__(self, tmp_path: Path, **changes: Any) -> None:
         self.store = changes.pop("store", InMemoryObjectStore())
-        self.metrics = RecordingMetrics()
+        self.cloudwatch = RecordingCloudWatch()
+        self.permissions = FakePermissions()
         self.session = ScriptedSession(scripted_judge)
         runner_override = changes.pop("runner", None)
         warmup = changes.pop("warmup", None)
-        auth_library = changes.pop("auth_library", LIBRARY)
+
         self.deps_for = lambda profile: (
             ej200_deps(tmp_path) if profile == "ej200" else civil_deps(profile, tmp_path)
         )
@@ -162,16 +135,23 @@ class Env:
             config=config(**changes),
             store=self.store,
             runner=runner_override or PipelineRunner(self.deps_for),
-            metrics=self.metrics,
             clock=lambda: datetime(2026, 11, 13, 12, 0, tzinfo=UTC),
             new_id=iter(f"id{n}" for n in range(1000)).__next__,
             warmup=warmup,
-            auth_library=auth_library,
         )
-        self.client = TestClient(create_app(self.services), raise_server_exceptions=False)
+        self.client = TestClient(self.app(), raise_server_exceptions=False)
+
+    def app(self) -> Any:
+        """L'app con i middleware veri dell'SDK, token e permessi finti."""
+        return create_app(
+            self.services,
+            token_validator=FakeValidator(),
+            permissions=self.permissions,
+            cloudwatch=self.cloudwatch,  # type: ignore[arg-type]
+        )
 
     def auth(self, who: str = "tutto") -> dict[str, str]:
-        """Il token dell'utente: la libreria finta lo legge da `Authorization`."""
+        """Il token dell'utente, in `Authorization` come durante la transizione."""
         return {"Authorization": f"Bearer {who}"}
 
 

@@ -1,15 +1,17 @@
 """Impostazioni e profili, validati al caricamento con messaggi che dicono cosa correggere."""
 
-import logging
 import re
 from pathlib import Path
 from typing import Any, Literal
 
 import yaml
+from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from cycle_validation.domain.check import CheckName
 from cycle_validation.errors import ConfigError
+
+logger = get_logger(__name__)
 
 
 class _Strict(BaseModel):
@@ -60,9 +62,7 @@ class AgentSettings(_Strict):
             return data
         retired = sorted(key for key in data if key in RETIRED_AGENT_KEYS)
         if retired:
-            logging.getLogger(__name__).warning(
-                "Impostazioni tolte, ignorate: %s", ", ".join(retired)
-            )
+            logger.warning("Impostazioni tolte, ignorate: %s", ", ".join(retired))
         kept = {key: value for key, value in data.items() if key not in RETIRED_AGENT_KEYS}
         # `direct_model` (vecchio nome) vince su `model`, come prima: un solo id da cambiare
         direct = kept.pop("direct_model", None)

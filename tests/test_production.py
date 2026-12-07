@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from api_support import AUTH_ENV
 from ej200_fixtures import catalog_entries
 from fakes import ScriptedSession
 from fastapi.testclient import TestClient
@@ -20,7 +21,6 @@ from cycle_validation.api.production import (
     load_production_config,
 )
 from cycle_validation.api.settings import AppConfig, load_app_config
-from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
 from cycle_validation.errors import ConfigError, KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.services.redshift import fetch_with_data_api
@@ -66,7 +66,6 @@ def test_defaults_with_a_machines_file(tmp_path: Path) -> None:
     assert production.settings_file == Path("config/settings.yaml")
     assert production.machines_file == _machines(tmp_path)
     assert production.redshift is None
-    assert production.cloudwatch_metrics is True
     assert production.knowledge_workdir.name == "knowledge"
 
 
@@ -103,7 +102,6 @@ def test_redshift_cluster_needs_a_user_or_a_secret() -> None:
             {"REDSHIFT_DATABASE": "dwh", "REDSHIFT_WORKGROUP": "w", "REDSHIFT_CLUSTER_ID": "c"},
             "REDSHIFT_WORKGROUP",
         ),
-        ({"MACHINES_FILE": "m.json", "CLOUDWATCH_METRICS": "forse"}, "CLOUDWATCH_METRICS"),
         (
             {"REDSHIFT_DATABASE": "d", "REDSHIFT_WORKGROUP": "w", "MACHINES_TTL_S": "x"},
             "MACHINES_TTL_S",
@@ -207,15 +205,6 @@ def test_a_broken_ej200_publication_turns_off_only_ej200(tmp_path: Path) -> None
 def test_published_civil_knowledge_is_required(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="CIVIL_KNOWLEDGE_POINTER"):
         _assemble(tmp_path, _app_config(civil_knowledge_pointer=None))
-
-
-def test_cost_goes_to_cloudwatch_when_a_client_is_given(tmp_path: Path) -> None:
-    class Client:
-        def put_metric_data(self, **kwargs: Any) -> None:
-            pass
-
-    assert isinstance(_assemble(tmp_path, cloudwatch=Client()).metrics, CloudWatchMetrics)
-    assert not isinstance(_assemble(tmp_path).metrics, CloudWatchMetrics)
 
 
 def test_no_machines_for_local_tests_makes_every_tag_not_verifiable(tmp_path: Path) -> None:
@@ -495,16 +484,12 @@ def _fake_boto3(monkeypatch: pytest.MonkeyPatch, store: InMemoryObjectStore) -> 
 def test_the_service_starts_from_the_environment_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from types import SimpleNamespace
-
-    from api_support import LIBRARY
-
     from app_backend import create_app_from_env
 
     made = _fake_boto3(monkeypatch, _published())
-    # la libreria di accesso (in azienda il .whl della v1), qui la finta
-    monkeypatch.setitem(sys.modules, "chatbot_ai_sdk", SimpleNamespace(auth=LIBRARY))
-    monkeypatch.setitem(sys.modules, "chatbot_ai_sdk.auth", LIBRARY)
+    # l'accesso è quello vero dell'SDK: basta la sua configurazione (nessuna rete all'avvio)
+    for name, value in AUTH_ENV.items():
+        monkeypatch.setenv(name, value)
     environ = {
         "BUCKETNAME": "b",
         "REGION_NAME": "eu-south-1",
@@ -513,7 +498,6 @@ def test_the_service_starts_from_the_environment_alone(
         "EJ200_KNOWLEDGE_POINTER": EJ200 + "current.json",
         "MACHINES_FILE": str(_machines(tmp_path)),
         "KNOWLEDGE_WORKDIR": str(tmp_path / "k"),
-        "CLOUDWATCH_METRICS": "false",
     }
     app = create_app_from_env(environ)
 

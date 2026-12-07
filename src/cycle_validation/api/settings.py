@@ -23,7 +23,6 @@ class AppConfig:
     bucket: str
     region: str
     frontend_url: str
-    include_traceback: bool = True
     ej200_enabled: bool = True
     ej200_catalog_key: str = DEFAULT_EJ200_CATALOG_KEY
     # `current.json` pubblicati da knowledge-index (None = non usato, chiavi fisse).
@@ -81,7 +80,6 @@ def load_app_config(environ: Mapping[str, str]) -> AppConfig:
         bucket=environ.get("BUCKETNAME", "").strip(),
         region=environ.get("REGION_NAME", "").strip(),
         frontend_url=environ.get("FRONTEND_URL", "").strip(),
-        include_traceback=_flag(environ, "API_INCLUDE_TRACEBACK", True, problems),
         ej200_enabled=_flag(environ, "EJ200_VALIDATION_ENABLED", True, problems),
         ej200_catalog_key=environ.get("EJ200_CATALOG_KEY", DEFAULT_EJ200_CATALOG_KEY).strip(),
         civil_knowledge_pointer=_optional(

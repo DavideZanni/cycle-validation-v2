@@ -318,6 +318,21 @@ wheels = [
 ]
 
 [[package]]
+name = "chatbot-ai-sdk"
+version = "0.4.0rc2"
+source = { path = "vendor/chatbot_ai_sdk-0.4.0rc2-py3-none-any.whl" }
+dependencies = [
+    { name = "starlette" },
+]
+wheels = [
+    { filename = "chatbot_ai_sdk-0.4.0rc2-py3-none-any.whl", hash = "sha256:e876a6e6571fa4bce8bab8d2f5a1cc7c7c8085b42ef2fc0e5d9684c19fd1cb2c" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "starlette" }]
+provides-extras = ["auth"]
+
+[[package]]
 name = "click"
 version = "8.5.1"
 source = { registry = "https://pypi.org/simple" }
@@ -365,6 +380,7 @@ server = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "chatbot-ai-sdk" },
     { name = "httpx" },
     { name = "mypy" },
     { name = "pytest" },
@@ -392,6 +408,7 @@ provides-extras = ["aws", "redshift", "server"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "chatbot-ai-sdk", extras = ["auth"], path = "vendor/chatbot_ai_sdk-0.4.0rc2-py3-none-any.whl" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pytest", specifier = "==9.2.0" },

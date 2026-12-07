@@ -2,10 +2,8 @@
 
 Primo passo: ciclo civile o militare. Secondo passo, solo per il civile: MOS o DR.
 Il ciclo militare è il profilo EJ200. La regola è qui, in una funzione pura; il frontend
-mostra i pulsanti a partire da `selection_options` e manda la scelta con il caricamento.
+sceglie con i suoi pulsanti e manda la scelta con il caricamento (`POST /validation`).
 """
-
-from typing import Any
 
 from cycle_validation.errors import SelectionError
 
@@ -42,26 +40,3 @@ def resolve_profile(domain: str | None, civil_type: str | None) -> str:
     if kind not in _CIVIL_TYPES:
         raise SelectionError("Per un ciclo civile scegli MOS o DR.")
     return kind
-
-
-def selection_options(*, military_enabled: bool) -> dict[str, Any]:
-    """Albero delle scelte, nell'ordine in cui il frontend le propone. `military_enabled` è
-    l'interruttore del servizio: se è spento il pulsante militare c'è ma è disabilitato."""
-    domains = [
-        {"value": CIVIL, "label": "Ciclo civile", "enabled": True},
-        {"value": MILITARY, "label": "Ciclo militare", "enabled": military_enabled},
-    ]
-    return {
-        "steps": [
-            {"id": "domain", "label": "Che ciclo vuoi validare?", "options": domains},
-            {
-                "id": "civil_type",
-                "label": "Che tipo di ciclo civile?",
-                "when": {"domain": CIVIL},
-                "options": [
-                    {"value": MOS, "label": "Ciclo MOS", "enabled": True},
-                    {"value": DR, "label": "Ciclo DR", "enabled": True},
-                ],
-            },
-        ]
-    }

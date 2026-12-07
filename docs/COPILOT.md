@@ -34,8 +34,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-4 quater; ora tocca a Claude (passo
-   5). Fino a «portate» niente Aggiornare né Salvare.
+0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-5 (portate); ora passi 6, 7 e 8.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
    «Una volta sola», 6.2 e 6.3.
@@ -51,7 +50,8 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Quando:** ogni volta che Claude cambia qualcosa. Scarica il repository personale, toglie i
 file che non ci sono più (`tolto: ...`), copia codice, test e documenti, lancia i test. **Non
-tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/`.
+tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/`, `app_backend.py` (del
+collega) e `uv.lock` (lo rifà `uv` sul PC con la libreria vera di `vendor/`).
 
 ```powershell
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -60,7 +60,7 @@ $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\v
 $ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
-if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\uv.lock", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
+if ($ok) { Copy-Item "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -212,12 +212,13 @@ uv run pytest -q | Select-Object -Last 3
 - **Mandami:** la foto del terminale. Se le righe del foglio non sono 0: `code
   runs/pull/middleware.diff`, **Ctrl+Home**, una foto per schermata con **PagGiù** fino alla fine.
 
-**Passo 5 · Claude (in corso)** porta le modifiche nel repository personale e dice «portate».
+**✅ Passo 5 · Claude** ha portato le modifiche nel repository personale (7-12): «portate».
 
-**Passo 6 · Aggiornare** (2.1).
+**Passo 6 · Aggiornare** (2.1), con il blocco di adesso: non copia più `app_backend.py` e
+`uv.lock`. Deve uscire `passed`, nessun `failed` (i test ora durano meno di un minuto).
 
-**Passo 7 · Il controllo.** Deve dare **nessun file**, oppure solo i file che Claude scrive
-insieme a «portate» (le sue modifiche non ancora salvate):
+**Passo 7 · Il controllo.** Deve dare **nessun file**, oppure solo `pyproject.toml` con poche
+righe (allora foto del `git diff pyproject.toml`):
 
 ```powershell
 git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml

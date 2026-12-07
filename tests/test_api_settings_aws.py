@@ -5,7 +5,6 @@ import pytest
 
 from cycle_validation.api.secret_loader import bootstrap_environment
 from cycle_validation.api.settings import load_app_config
-from cycle_validation.api_utils.cloudwatch_metrics import CloudWatchMetrics
 from cycle_validation.errors import ConfigError
 from cycle_validation.kb.pointer import DEFAULT_CIVIL_POINTER, DEFAULT_EJ200_POINTER
 
@@ -15,7 +14,7 @@ ENV = {"BUCKETNAME": "b", "REGION_NAME": "eu-south-1", "FRONTEND_URL": "https://
 def test_valid_environment_with_defaults() -> None:
     config = load_app_config(ENV)
     assert (config.bucket, config.region) == ("b", "eu-south-1")
-    assert config.ej200_enabled and config.include_traceback
+    assert config.ej200_enabled
     assert config.ej200_catalog_key.endswith("ej200_publication/catalog.json")
 
 
@@ -38,38 +37,16 @@ def test_flags_and_numbers_are_parsed() -> None:
         ENV
         | {
             "EJ200_VALIDATION_ENABLED": "false",
-            "API_INCLUDE_TRACEBACK": "0",
             "API_MAX_WORKERS": "4",
         }
     )
-    assert not config.ej200_enabled and not config.include_traceback
+    assert not config.ej200_enabled
     assert config.max_workers == 4
 
 
 def test_upload_limit_must_be_at_least_one_mb() -> None:
     with pytest.raises(ConfigError, match="API_MAX_UPLOAD_MB"):
         load_app_config(ENV | {"API_MAX_UPLOAD_MB": "0"})
-
-
-def test_cloudwatch_metric_and_failure_isolation(caplog: pytest.LogCaptureFixture) -> None:
-    sent: list[dict[str, Any]] = []
-
-    class Client:
-        def put_metric_data(self, **args: Any) -> None:
-            sent.append(args)
-
-    CloudWatchMetrics(Client()).llm_cost(0.5)
-    assert sent[0]["Namespace"] == "Chatbot/CV"
-    assert sent[0]["MetricData"][0]["MetricName"] == "llmInvokationCost"
-
-    class Down:
-        def put_metric_data(self, **_: Any) -> None:
-            raise TimeoutError("dettaglio-della-rete")
-
-    metrics = CloudWatchMetrics(Down())
-    metrics.llm_cost(1.0)  # non solleva
-    assert metrics.failures == 1
-    assert "TimeoutError" in caplog.text and "dettaglio-della-rete" not in caplog.text
 
 
 def test_bootstrap_imports_missing_variables_only_and_never_returns_values() -> None:
@@ -107,14 +84,43 @@ def test_app_from_env_validates_first_then_needs_the_machines_source() -> None:
         create_app_from_env(dict(ENV))
 
 
-def test_app_from_env_uses_the_given_factory(tmp_path: Any) -> None:
-    from api_support import Env
+def test_app_from_env_uses_the_given_factory(tmp_path: Any, monkeypatch: Any) -> None:
+    from api_support import AUTH_ENV, Env
 
     from app_backend import create_app_from_env
 
+    for name, value in AUTH_ENV.items():
+        monkeypatch.setenv(name, value)
     env = Env(tmp_path)
-    app = create_app_from_env(ENV, lambda config: env.services)
+    app = create_app_from_env(dict(ENV), lambda config: env.services)
     assert app.title == "Cycle Validation"
+
+
+def test_cloudwatch_is_the_sdk_wrapper_and_only_when_enabled(
+    tmp_path: Any, monkeypatch: Any
+) -> None:
+    """Come gli altri backend: `ENABLE_CLOUDWATCH_METRICS=true` accende il `CloudWatchWrapper`
+    dell'SDK, con il namespace della Cycle Validation."""
+    import types
+
+    from api_support import AUTH_ENV, Env
+    from chatbot_ai_sdk.metrics import CloudWatchWrapper
+
+    import app_backend
+
+    for name, value in AUTH_ENV.items():
+        monkeypatch.setenv(name, value)
+    made: list[str] = []
+    fake = types.SimpleNamespace(client=lambda service, region_name=None: made.append(service))
+    monkeypatch.setattr(app_backend, "_boto3", lambda: fake)
+    env = Env(tmp_path)
+    off = app_backend.create_app_from_env(dict(ENV), lambda config: env.services)
+    assert off.state.backend.cloudwatch is None and made == []
+    on_env = dict(ENV, ENABLE_CLOUDWATCH_METRICS="true")
+    on = app_backend.create_app_from_env(on_env, lambda config: env.services)
+    assert isinstance(on.state.backend.cloudwatch, CloudWatchWrapper)
+    assert on.state.backend.cloudwatch.default_namespace == "Chatbot/CV"
+    assert made == ["cloudwatch"]
 
 
 def test_upload_limit_defaults_to_50_mb_and_reads_megabytes_from_the_environment() -> None:

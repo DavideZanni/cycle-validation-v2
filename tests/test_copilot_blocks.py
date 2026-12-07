@@ -26,6 +26,9 @@ NEEDED = (
     "pyproject.toml",
     "uv.lock",
 )
+# Sul PC ci sono già e Aggiornare non li copia (7-12): `app_backend.py` è del collega, `uv.lock`
+# lo rifà `uv` con la libreria vera di `vendor/` (quello del repository ha l'impronta della finta).
+PC_OWN = ("app_backend.py", "uv.lock")
 
 
 def _block(title: str) -> str:
@@ -41,7 +44,10 @@ def _block(title: str) -> str:
 def test_the_update_block_copies_everything_the_tests_need() -> None:
     block = _block("### 2.1 Aggiornare")
     for path in NEEDED:
-        assert path in block, f"Aggiornare non copia {path}"
+        if path in PC_OWN:
+            assert f"$tmp/{path}" not in block, f"Aggiornare copia {path}, che è del PC"
+        else:
+            assert path in block, f"Aggiornare non copia {path}"
 
 
 def test_the_save_block_commits_everything_the_tests_need() -> None:

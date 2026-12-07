@@ -1,7 +1,7 @@
 """Estrazione a cascata: un estrattore principale (per esempio il parser di layout, zero
 token) e uno di riserva (LLM) se il principale non riesce o non trova operazioni."""
 
-import logging
+from chatbot_ai_sdk.logging import get_logger
 
 from cycle_validation.domain.check import Usage
 from cycle_validation.domain.cycle import Cycle
@@ -9,7 +9,7 @@ from cycle_validation.errors import ExtractionError
 from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.ingest.pdf import PdfDocument
 
-log = logging.getLogger(__name__)
+log = get_logger(__name__)
 
 
 class FallbackCycleExtractor:

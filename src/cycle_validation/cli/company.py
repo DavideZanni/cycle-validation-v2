@@ -205,7 +205,6 @@ def prepare_qa(
             "CIVIL_KNOWLEDGE_POINTER": conoscenza_civile,
             "EJ200_VALIDATION_ENABLED": "true" if ej200 else "false",
             **({"EJ200_KNOWLEDGE_POINTER": conoscenza_ej200} if conoscenza_ej200 else {}),
-            "API_INCLUDE_TRACEBACK": "false",
         }
         dockerfile = render_dockerfile(image, wheel, extras, env)
         source = v1 / "vendor" / wheel

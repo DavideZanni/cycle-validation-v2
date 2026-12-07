@@ -14,7 +14,6 @@ catalogo, quella parte si ignora con un avviso nel log e il catalogo resta usabi
 """
 
 import json
-import logging
 import re
 import shutil
 import threading
@@ -23,6 +22,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Literal
 
+from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
@@ -39,7 +39,7 @@ from cycle_validation.kb.stores import ObjectNotFoundError, ObjectStore
 from cycle_validation.kb.structured import StructuredData, StructuredLayout, load_structured
 from cycle_validation.text import normalize_code
 
-log = logging.getLogger(__name__)
+log = get_logger(__name__)
 
 DEFAULT_CATALOG_KEY = "Manufacturing AI/exports/ej200_publication/catalog.json"
 DEFAULT_TEXT_PREFIX = "Manufacturing AI/exports/ej200_publication/text/"

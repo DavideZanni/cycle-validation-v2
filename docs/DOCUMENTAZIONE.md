@@ -814,55 +814,82 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 ### 13.1 Avvio
 
 Come la v1: `app_backend.py`, accanto al Dockerfile e a `requirements.txt`, ha le rotte e
-l'avvio. In `src/cycle_validation/api_utils/` ci sono solo i file degli altri servizi:
-`utils.py` (le funzioni di supporto delle rotte), `logger.py` (il log), `cloudwatch_metrics.py` e
-`ec2_to_s3.py` (il client S3, con 5 s per collegarsi, 20 s per leggere e 3 tentativi; sessioni e
-feedback su S3).
+l'avvio, con la stessa forma degli altri backend chatbot: accesso, logger e metriche CloudWatch
+di `chatbot_ai_sdk` (`get_logger`, `CloudWatchWrapper`), sessioni e feedback con
+`api_utils/ec2_to_s3.py`. In `src/cycle_validation/api_utils/` ci sono i file degli altri servizi:
+`utils.py` (le funzioni di supporto delle rotte) e `ec2_to_s3.py` (il client S3, con 5 s per
+collegarsi, 20 s per leggere e 3 tentativi; sessioni e feedback su S3).
 Le altre parti stanno in `src/cycle_validation/api/`: `models.py` richieste e risposte,
 `production.py` il montaggio, `settings.py`, `services.py`, `auth.py`, `runner.py`,
-`secret_loader.py`. All'avvio `logger.py` accende il log: ogni riga con ora,
-livello, modulo e messaggio, al livello di `LOG_LEVEL` (INFO se manca; botocore, urllib3 e
-redshift_connector solo avvisi). In locale
+`secret_loader.py`. Il log di tutto il servizio, backend e moduli della pipeline, è quello
+dell'SDK (`get_logger(__name__)`): ogni riga con l'utente (`[sso: ...]`), al livello di
+`LOG_LEVEL` (INFO se manca). In locale
 `uv run uvicorn app_backend:app --port 8000` (porta 8003 al posto della v1); nell'immagine
-`gunicorn app_backend:app`. L'app si costruisce alla prima richiesta di Gunicorn o uvicorn:
-importare il file non avvia niente. Il servizio si monta dalle variabili
+`gunicorn app_backend:app`. Gunicorn e uvicorn leggono `app` all'avvio del container: l'app si
+costruisce allora (secret, configurazione, servizi) e la conoscenza si scarica prima della
+prima richiesta. Importare il file nei test, invece, non costruisce niente. Il servizio si monta
+dalle variabili
 d'ambiente (13.6): le controlla tutte prima e le elenca insieme se qualcosa manca, senza valori
 dei secret. Con `CV_ENV_SECRET` (il secret «di ambiente» della v1) le chiavi del secret
 diventano variabili, senza sovrascrivere quelle già impostate.
 
-### 13.2 Le rotte (prefisso `/cycle_validation`)
+### 13.2 Le rotte
 
-| Rotta | Cosa fa |
+Le stesse rotte, scritte una volta sola (`router` in `app_backend.py`), sono montate su due
+prefissi: `/cycle_validation` per i cicli civili e `/cycle_validation/ej200` per i militari. Il
+tipo di ciclo lo decide il server dal percorso (`Track`), mai un campo del client; i dati stanno
+in cartelle S3 separate (`CycleValidationMemory/` e `CycleValidationMemory/EJ200/`, dove sono
+già le chat EJ200 di prima).
+
+| Rotta (sotto i due prefissi) | Cosa fa |
 |---|---|
-| `GET /health` | `{"status":"ok","code":200}`, senza login |
-| `GET /flow/start`, `POST /conversation` | la domanda «è un DR?», poi serial e condition (facoltativi) |
-| `POST /upload` | PDF civile: `file`, `is_dr`, `dr_serial_number`, `dr_condition` |
-| `GET /validation/options`, `POST /validation/upload` | scelta civile/militare e MOS/DR, per un frontend futuro; per ora il militare è aperto a tutti (il controllo SSO arriverà dal frontend) |
-| `GET /ej200/flow/start`, `POST /ej200/upload` | cicli militari |
-| `/sessions…`, `/ej200/sessions…` | chat salvate su S3 (`CycleValidationMemory/ChatSessions/<utente>/`, più la copia in `ChatSessionsComplete/` che non si cancella): elenco, apertura, salvataggio, cancellazione. Elenco in `sessions` e apertura in `session`, civile ed EJ200 (il frontend legge `response.data.sessions` e `response.data.session`); `file_key` resta anche nell'EJ200 |
-| `POST /feedback`, `/ej200/feedback` | pollice su/giù |
+| `POST /validation` | civile: `file`, `civil_type` (`mos`/`dr`), `dr_serial_number` e `dr_condition` (facoltativi, solo DR); militare: solo `file`. `?session_id=` facoltativo |
+| `POST /sessions`, `GET /sessions/{username}`, `GET /sessions/{username}/{session_id}`, `DELETE /sessions/{session_id}` | chat salvate su S3 (`ChatSessions/<sso>/`, più la copia in `ChatSessionsComplete/` che non si cancella). `{username}` resta per il frontend ma il proprietario è sempre l'SSO del token |
+| `POST /feedback` | pollice su/giù: `sessionId`, `vote` (`up`/`down`), `cycleId`, `messageId`, `feedbackText`, `timestamp`; un oggetto S3 per voto in `Feedback/<sso>/` |
 
-Il frontend di oggi usa le rotte storiche (`/conversation`, `/upload`, `/ej200/…`).
+`GET /cycle_validation/health` (`{"status":"ok","code":200}`, senza login) è una sola.
 
-Le chat civili rispondono come la v1, perché il frontend legge quei campi: elenco `{"sessions":
-[...]}` (in ordine di `updatedAt`, o `updated_at` delle chat vecchie), apertura `{"session":
-{...}}`, salvataggio `{"status": "success", "session_id": ...}`, cancellazione `{"status":
-"success"}`. Il frontend salva la chat appena nasce e dopo ogni messaggio, senza aspettare la
-risposta; se il salvataggio o l'elenco falliscono non mostra errori (solo la console del browser).
+Il frontend sceglie civile/militare e MOS/DR con i suoi bottoni; il bottone militare compare
+solo a chi ha `cv_ej200` (permessi del login), ma la protezione vera è il middleware (13.5).
+Le domande della chat (è un DR? serial e condition) le fa il frontend da solo: il backend
+riceve solo il caricamento, con la scelta nel form. Il frontend chiama le stesse funzioni per
+civile ed EJ200, cambiando solo il prefisso (`api.ts`, metodi con lo `scope`).
+
+Le risposte di sessioni e feedback sono quelle degli altri backend: elenco `{"sessions": [...]}`
+(in ordine di `updatedAt`, o `updated_at` delle chat vecchie), apertura `{"session": {...}}`,
+salvataggio `{"status": "success", "session_id": ...}`, cancellazione `{"status": "success"}`,
+feedback `{"status": "success", "message": ..., "feedback_id": ...}`. Il frontend salva la chat
+appena nasce e dopo ogni messaggio, senza aspettare la risposta; se il salvataggio o l'elenco
+falliscono non mostra errori (solo la console del browser).
 
 ### 13.3 La risposta
 
 Ogni rotta dichiara il modello della risposta (`response_model`, in `api/models.py`):
 FastAPI controlla quello che esce, un campo non dichiarato è un errore. Successo: `{"state":
 "succeeded", "result": {"file_name", "payload", "error": null}, "error": null, "error_info":
-null}` (EJ200 anche `job_id`, `finished_at`). Errore imprevisto sul civile:
-200 con `state: failed` e il solo tipo dell'errore. Errori previsti: 400/415 file, 422 scelta,
-«Modulo sbagliato» o body non valido, 503 conoscenza o sorgente, 501 EJ200 spento, 401/403
-accesso. Ogni altro errore: 500 con solo «Errore interno.» (middleware `unexpected`, il più
-interno); nel log solo il tipo, mai il messaggio (può avere testo del ciclo). Al massimo 6 validazioni insieme
+null}` più `job_id` e `finished_at` (civile e militare).
+
+Gli errori sono uguali per civili e militari, nella forma di FastAPI `{"detail": "..."}` come
+gli altri backend:
+
+| Codice | Quando |
+|---|---|
+| 400 | file vuoto |
+| 401 | token mancante o non valido |
+| 403 | utente non abilitato (`cv`/`cv_ej200`; sotto `/ej200` solo `cv_ej200`) o origine non ammessa |
+| 404 | chat non trovata |
+| 413 | file oltre `API_MAX_UPLOAD_MB` |
+| 415 | file non PDF né immagine, o immagine senza trascrittore |
+| 422 | richiesta non valida: `civil_type`, selettori DR, «Modulo sbagliato», estrazione senza operazioni, body |
+| 500 | errore imprevisto: solo «Errore interno.» |
+| 501 | cicli militari spenti (`EJ200_VALIDATION_ENABLED=false`) |
+| 503 | conoscenza, S3, permessi o login non raggiungibili |
+
+Il 500 lo produce il middleware `_hide_unexpected_errors` (il più interno, quindi con CORS):
+nel log solo il tipo dell'errore, mai il messaggio (può avere testo del ciclo). Al massimo 6 validazioni insieme
 (`API_MAX_WORKERS`), file fino a 50 MB (`API_MAX_UPLOAD_MB`, almeno 1). Le rotte di sessioni e
-feedback e le metriche di costo (S3 e CloudWatch, sincroni) girano in un thread; i thread per
-il modello e i documenti sono `16 × API_MAX_WORKERS + 8`.
+feedback girano in un thread; le metriche CloudWatch partono in un thread senza essere
+aspettate; i thread per il modello e i documenti sono `16 × API_MAX_WORKERS + 8`.
 
 **Risultato già calcolato:** stesso file, profilo, serial e condition, conoscenza, modello,
 prompt e versione → stessi esiti subito e 0 $ (log `Risultato riusato (MG58)`). In memoria,
@@ -940,27 +967,26 @@ spazio e nel CSV lo mette su più righe. Se le celle del frontend mostreranno l'
 `LINE_BREAK` torna `"\n"`. Errori tecnici, controlli spenti e passi finiti hanno solo il titolo. Il testo intero resta in
 `report.json` e `report.md`.
 
-Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors» se
+Intestazione (frontend): «Validation Failed» se `state: failed` (il backend oggi risponde con un codice di errore); «Completed with Errors» se
 `cycle_errors_count` è più di 0 o c'è `_pipeline_errors`; altrimenti «Validation Passed», anche con dei Warning.
 
 ### 13.5 Chi è l'utente (`api/auth.py`)
 
-Tutto lo fa la libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`, come la v1. In `create_app` tre
-middleware, in quest'ordine:
+Tutto lo fa la libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`, come gli altri backend. In
+`create_app` tre middleware, in quest'ordine:
 
-1. `ServiceAccessMiddleware`: permessi da `permissions.json` su S3 (403); una chiave sola,
-   `cv`, come MRB (tutti gli utenti hanno `cv`; chi avesse solo `cv_ej200` resterebbe fuori);
-   per ora nessuna regola per percorso (`path_service_keys`): tutti
-   vedono tutti i cicli, civili ed EJ200, finché libreria e frontend non controlleranno
-   `cv_ej200` (allora si rimette `{"/cycle_validation/ej200": {"cv_ej200"}}`);
+1. `ServiceAccessMiddleware`: permessi da `permissions.json` su S3 (403, riletto ogni 10
+   minuti; 503 se non si legge). Entra chi ha `cv` o `cv_ej200`; sotto `/cycle_validation/ej200`
+   (`path_service_keys`) solo chi ha `cv_ej200`. `all` entra ovunque. Il controllo è per
+   prefisso: ogni rotta sotto `/ej200`, anche aggiunta domani, è protetta senza codice in più;
 2. `AuthMiddleware`: token dal cookie (401), `/health` pubblica, `Origin` = `FRONTEND_URL`;
 3. `CORSMiddleware`: il frontend.
 
 L'ultimo aggiunto è il più esterno: una richiesta passa da CORS, token, permessi, poi dal
-middleware degli errori (`unexpected`) e arriva alla rotta. Le rotte leggono l'utente con
-`sso(request)` (`current_user` della libreria): va nel percorso S3 di sessioni e feedback,
-quindi solo lettere, cifre e `.`, `_`, `@`, `-` (altrimenti 403). Senza la libreria il servizio
-non parte. I test usano una libreria finta (`tests/api_support.py`).
+middleware delle metriche e degli errori e arriva alla rotta. Le rotte leggono l'utente con la
+dipendenza `current_user` della libreria: l'SSO (9 cifre, controllato dalla libreria) va nel
+percorso S3 di sessioni e feedback. `create_app` accetta un validatore del token e una sorgente
+dei permessi diversi: i test usano quelli finti di `tests/api_support.py` con i middleware veri.
 
 ### 13.6 Le variabili d'ambiente
 
@@ -984,9 +1010,8 @@ scritto da `qa`.
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` (EJ200 vuoto = `EJ200_CATALOG_KEY`) |
 | `EJ200_VALIDATION_ENABLED` | no | `false` spegne EJ200 |
 | `KNOWLEDGE_WORKDIR`, `CYCLE_VALIDATION_CONFIG` | no | dove scaricare la conoscenza; file delle impostazioni |
-| `CLOUDWATCH_METRICS` | no | `false` per non pubblicare il costo |
+| `ENABLE_CLOUDWATCH_METRICS` | no | `true` per pubblicare su CloudWatch (`Chatbot/CV`) il costo di ogni validazione e numero e durata delle richieste, come gli altri backend; se manca, spento |
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB` | no | 6, 50 |
-| `API_INCLUDE_TRACEBACK` | no | **in produzione `false`** |
 | `AUTH_*` | sì | le legge la libreria di accesso (13.5), dal secret della v1 |
 
 `ENVIRONMENT`, `INPUT_TOKENS_COST` e `OUTPUT_TOKENS_COST` del secret della v1 non si leggono: il
@@ -1014,8 +1039,7 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
     "AWS_PROFILE": "<come la v1>", "CV_ENV_SECRET": "<come in load_secrets della v1>",
     "FRONTEND_URL": "http://localhost:3000", "CYCLE_VALIDATION_CONFIG": "data/settings.yaml",
     "MACHINES_SOURCE": "file", "MACHINES_FILE": "data/macchine_attive.json", "CIVIL_KNOWLEDGE_POINTER": "<puntatore civile>",
-    "EJ200_VALIDATION_ENABLED": "true", "EJ200_KNOWLEDGE_POINTER": "<puntatore EJ200>",
-    "CLOUDWATCH_METRICS": "false"
+    "EJ200_VALIDATION_ENABLED": "true", "EJ200_KNOWLEDGE_POINTER": "<puntatore EJ200>"
   }
 }
 ```
@@ -1228,7 +1252,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
     (copiato in `vendor/`), il secret di ambiente, il database e la tabella delle macchine;
   - scrive il Dockerfile della v2 con le `ENV` (`CV_ENV_SECRET`, `MACHINES_SOURCE=diretta`,
     `REDSHIFT_DATABASE`, `MACHINES_QUERY`, `CYCLE_VALIDATION_CONFIG`, i puntatori,
-    `EJ200_VALIDATION_ENABLED`, `API_INCLUDE_TRACEBACK=false`);
+    `EJ200_VALIDATION_ENABLED`);
   - copia `data/settings.yaml` in `config/settings.azienda.yaml` con i transcript spenti;
   - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;
   - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi).
@@ -1314,7 +1338,7 @@ src/cycle_validation/           ogni cartella ha in `__init__.py` l'elenco dei s
 ├── report/                     report.json, report.md, payload, lista dei manuali
 ├── services/                   macchine attive, Redshift
 ├── api/                        le parti del servizio (le rotte sono in app_backend.py)
-├── api_utils/                  come gli altri servizi: utils, logger, cloudwatch_metrics, ec2_to_s3
+├── api_utils/                  come gli altri servizi: utils, ec2_to_s3 (log e metriche dell'SDK)
 ├── cli/                        i comandi (sezione 14), un file per gruppo
 └── evaluation/                 prove, copie cieche (anche EJ200), campagna, banco, fotografie, prova EJ200
 ```
@@ -1394,7 +1418,6 @@ qualità dell'ingestion.
 | solo la prima SCHEDA e il primo SP.ORIG per operazione | le altre non si controllano |
 | PDF misto testo e scansione: solo il testo | le pagine scansionate mancano, senza avviso |
 | oltre il 20% di parole assenti dal PDF: WARNING | soglia da tarare |
-| chi ha `cv` usa tutte le rotte, anche EJ200 | deciso per ora (7-12), finché libreria e frontend non controllano `cv_ej200` |
 | elenco delle attive vuoto = registro non disponibile (WARNING) | voluto: un guasto non diventa ERRATO |
 
 **Da guardare una volta con i dati veri:** l'id del modello (`agent.model`), i marcatori DR
