@@ -30,18 +30,64 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ---
 
-## 1. Cosa fare adesso
+## 1. Checklist: cosa fare adesso
 
-**Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
+In ordine, un punto alla volta: lancia, guarda **Deve uscire**, manda la foto di **Mandami**,
+poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
+**Regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-5 (portate); ora passi 6-10.
-1. **Prove dal frontend** rimaste (sezione 4), con **i log del caricamento** (prova 5); per
-   capire se un ciclo ha errori veri, la 4.1.
-2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
-   «Una volta sola», 6.2 e 6.3.
-3. **Ingestion** (sezione 7): prompt D, C e B nella stessa chat di `ingestion_v2`, poi 7.4.
-4. **Dopo:** la grande ingestion (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task), poi la
-   sezione 5; dimmi quale conoscenza hai scelto; poi Salvare e QA.
+- [x] ✅ Modifiche del collega portate nel repository personale (2.4, passi 1-5).
+
+**A. Le due versioni sul PC** (2.4)
+
+- [ ] **1. Aggiornare alla versione «portate»** (2.4 passo 6): la riga `$versione`, poi il
+  blocco 2.1. *Deve uscire:* `versione: d95a919`, `passed`. *Mandami:* l'ultima riga.
+  Da qui al punto 4 `COPILOT.md` sul PC è quello vecchio: segui questa lista su GitHub.
+- [ ] **2. Controllo** (2.4 passo 7). *Deve uscire:* solo `tests/conftest.py` e
+  `tests/test_copilot_blocks.py` (forse `pyproject.toml`). *Mandami:* la foto. Altri file:
+  fermati.
+- [ ] **3. Salvare** (2.2). *Deve uscire:* niente `[ahead ...]`. *Mandami:* la parte finale.
+- [ ] **4. Aggiornare all'ultima versione** (2.1, senza `$versione`). *Deve uscire:* `passed`.
+  *Mandami:* l'ultima riga.
+- [ ] **5. Salvare** (2.2). *Mandami:* la parte finale.
+
+**B. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
+
+- [ ] **6. MOS più lungo:** risultato in meno di 10 minuti.
+- [ ] **7. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
+- [ ] **8. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
+  `FALLITA … WrongModuleError`.
+- [ ] **9. Storico** (riapri, rinomina, cancella) e **Download** del CSV.
+- [ ] **10. Log:** per ogni prova, nel terminale di «CV v2», le righe `Ciclo …` da `0/4` a
+  `4/4`.
+- *Mandami (punti 6-10):* l'intestazione dei risultati e le righe `Ciclo …`. Per capire se un
+  ciclo ha errori veri: 4.1.
+
+**C. QA** (sezione 6)
+
+- [ ] **11. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
+- [ ] **12. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
+  `[ahead ...]`. *Mandami:* la parte finale.
+- [ ] **13. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
+- [ ] **14. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le
+  righe con Error o Warning.
+- [ ] **15. Una volta sola: togliere la storia vecchia** (6.1, blocco «Una volta sola»), solo
+  se il collega lo sa. *Mandami:* la parte finale.
+
+**D. Ingestion** (sezione 7: Copilot su **Agent** solo nella finestra di `ingestion_v2`, niente
+«Allow all»)
+
+- [ ] **16. Prompt D** (7.1). *Mandami:* la fine.
+- [ ] **17. Prompt C** (7.2). *Mandami:* la spiegazione e la fine.
+- [ ] **18. Prompt B** (7.3). *Mandami:* la fine.
+- [ ] **19. Dopo** (7.4): guarda le modifiche, Copilot su **Ask**, salva con i due blocchi.
+  *Mandami:* la fine.
+
+**E. Dopo**
+
+- [ ] **20. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
+- [ ] **21. Sezione 5** (blocchi A, B, C), poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
+- [ ] **22. Salvare** (2.2) e **QA** (punti 12-14).
 
 ---
 
@@ -121,140 +167,6 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ---
 
-### 2.4 Portare a Claude le modifiche del collega
-
-**Attenzione:** dal passo 3 fino a «portate» (passo 5), **niente Aggiornare e niente Salvare**:
-cancellerebbero le modifiche del collega. ✅ = fatto.
-
-**✅ Passo 1 · Aggiornare** (2.1). Deve uscire `passed`.
-
-**✅ Passo 2 · Prima della pull** (non cambia niente: guarda e si segna il commit di adesso).
-
-```powershell
-$branch = git branch --show-current; $sporchi = @(git status --porcelain --untracked-files=no)
-if ($branch -ne "feature/cycle-validation-v2") { "FERMO: sei sul branch '$branch'. Niente cambiato." } else {
-  New-Item -ItemType Directory -Force runs/pull | Out-Null; git rev-parse HEAD | Set-Content runs/pull/prima.txt
-  git fetch --quiet origin feature/cycle-validation-v2
-  "Commit nuovi del collega: " + (git rev-list --count HEAD..origin/feature/cycle-validation-v2)
-  "Miei commit non mandati: " + (git rev-list --count origin/feature/cycle-validation-v2..HEAD)
-  "File modificati e non salvati: " + $sporchi.Count; $sporchi
-}
-```
-
-- **Deve uscire:** `Commit nuovi del collega: N` (più di 0), `Miei commit non mandati: 0`, `File
-  modificati e non salvati: 0`. Se uno degli ultimi due non è 0: **fermati**, foto a Claude.
-
-**✅ Passo 2 bis · Solo se Claude te lo dice.** I file modificati e non salvati sono le versioni
-del repository personale messe dall'ultimo Aggiornare: Claude le ha già, quindi si tolgono (prima
-se ne tiene una copia in `runs\pull\miei.diff`). Così la pull porta solo le modifiche del collega.
-
-```powershell
-git diff --output=runs/pull/miei.diff; git restore -- app_backend.py docs/DOCUMENTAZIONE.md src/cycle_validation/api/auth.py tests/api_support.py tests/test_api_sdk_auth.py
-"File modificati e non salvati: " + @(git status --porcelain --untracked-files=no).Count
-```
-
-- **Deve uscire:** `File modificati e non salvati: 0`.
-
-**✅ Passo 3 · La pull e il foglio delle differenze.** Fa la pull (solo se non ci sono conflitti),
-scrive i commit del collega, quali file ha cambiato nella v2 e fuori (il front-end), lancia i
-test e apre in VS Code `runs\pull\collega.diff` con tutte le modifiche alla v2 (senza
-`Dockerfile`, che ha i valori aziendali).
-
-```powershell
-$prima = Get-Content runs/pull/prima.txt; $sporchi = @(git status --porcelain --untracked-files=no)
-if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.Count) { "FERMO: ramo sbagliato o file non salvati. Niente cambiato." } else {
-  git pull --ff-only --quiet origin feature/cycle-validation-v2
-  if ($LASTEXITCODE -ne 0) { "FERMO: la pull non è andata: foto a Claude." } else {
-    "== Commit del collega"; git log --oneline "$prima..HEAD"
-    "== File della v2"; git diff --stat=110 $prima HEAD -- . ':!Dockerfile'
-    "== Fuori dalla v2 (front-end e altro)"; git -C .. diff --stat=110 $prima HEAD -- . ':!app_cycle_validation_v2'
-    git diff --output=runs/pull/collega.diff $prima HEAD -- . ':!Dockerfile'; code runs/pull/collega.diff
-    uv run pytest -q | Select-Object -Last 3
-  }
-}
-```
-
-- **Deve uscire:** l'elenco dei commit, i file della v2 con `+` e `-`, i file fuori dalla v2,
-  la riga dei test (`passed`, magari qualche `failed`), e si apre `collega.diff`.
-- **Mandami:** la foto del terminale. Del front-end basta l'elenco dei file.
-
-**✅ Passo 4 · Le foto di `collega.diff`** (tutte, fino alla riga 3985).
-
-**✅ Passo 4 bis · Il resto del terminale** (7-12): niente fuori dalla v2; commit di
-`app_backend.py`: quello della pull e, prima, «Middleware configuration» del collega (già sul PC
-prima della pull, quindi non è nel diff); `app_backend.py` 555 righe, `tests/test_api.py` 546.
-Mancava la riga dei test: è nel passo 4 quater.
-
-**✅ Passo 4 ter · Le foto dei due file interi** (al posto delle foto mosse del diff). Lancia una
-riga alla volta; si apre il file in VS Code:
-
-```powershell
-code tests/test_api.py
-```
-
-```powershell
-code app_backend.py
-```
-
-Per ognuno: **Ctrl+0**, poi **Ctrl+-** una volta, **Ctrl+Home**; una foto per schermata e
-**PagGiù** fino alla fine. Telefono fermo e dritto, tocca il testo sul telefono per mettere a
-fuoco. Si guarda e basta: niente scritto nei file (se per sbaglio sì: **Ctrl+Z**, non salvare).
-
-**✅ Passo 4 quater · Il commit «Middleware configuration» e i test** (7-12: solo una riga di
-`app_backend.py`, foglio vuoto, test tutti con il punto fino al 100%). Scrive quali file ha
-cambiato quel commit, fa il foglio delle sue modifiche (senza `app_backend.py`, già fotografato
-intero) e lancia i test.
-
-```powershell
-git show --stat=110 --format='%h %ad %s' --date=format:'%d-%m %H:%M' ec19d0e
-git show --format= --output=runs/pull/middleware.diff ec19d0e -- . ':!app_backend.py' ':!Dockerfile'
-"Righe di middleware.diff: " + (Get-Content runs/pull/middleware.diff).Count
-uv run pytest -q | Select-Object -Last 3
-```
-
-- **Deve uscire:** il commit con l'elenco dei file, le righe del foglio, la riga dei test
-  (`passed`; aspetta che finisca, ci vuole qualche minuto).
-- **Mandami:** la foto del terminale. Se le righe del foglio non sono 0: `code
-  runs/pull/middleware.diff`, **Ctrl+Home**, una foto per schermata con **PagGiù** fino alla fine.
-
-**✅ Passo 5 · Claude** ha portato le modifiche nel repository personale (7-12): «portate».
-
-Dopo «portate» Claude ha aggiunto i log del caricamento e le migliorie: per controllare il
-porting si scarica prima **la versione «portate»** (passi 6-8), poi l'ultima (passi 9-10).
-Così nel repository aziendale restano due commit: prima il porting, poi le migliorie.
-
-**Passo 6 · Aggiornare alla versione «portate».** Prima questa riga, poi il blocco di 2.1 (quello
-di adesso: non copia più `app_backend.py` e `uv.lock`):
-
-```powershell
-$versione = "d95a91975cd10160ba11b3e99587e86f9551decc"
-```
-
-- **Deve uscire:** `versione: d95a919`, poi `passed`, nessun `failed` (i test ora durano meno
-  di un minuto).
-- **Attenzione:** dopo questo passo `docs\COPILOT.md` sul PC è quello vecchio. Fino al passo 9
-  segui questi passi dal messaggio di Claude (o da GitHub).
-
-**Passo 7 · Il controllo.** Deve dare **solo** `tests/conftest.py` (i test senza attese) e
-`tests/test_copilot_blocks.py` (Aggiornare non copia `app_backend.py` e `uv.lock`); forse anche
-`pyproject.toml` con poche righe:
-
-```powershell
-git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml
-```
-
-- **Mandami:** la foto. Se c'è `pyproject.toml` anche la foto di `git diff pyproject.toml`. Se
-  esce qualche altro file: foto a Claude, niente Salvare.
-
-**Passo 8 · Salvare** (2.2), solo se il passo 7 è andato bene.
-
-**Passo 9 · Aggiornare** (2.1) **all'ultima versione:** il blocco senza la riga `$versione`.
-Porta i log del caricamento e le migliorie (MIGLIORIE: MG142-MG155). Deve uscire `passed`.
-
-**Passo 10 · Salvare** (2.2). Poi sezione 1.
-
----
-
 ### 2.3 Rileggere le macchine attive
 
 **Quando:** per avere l'elenco aggiornato. **Prima:** `aws sso login`. Il nome della tabella è
@@ -270,6 +182,40 @@ if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $e
   a quella della v1.`, `Macchine attive: N (...)` con N circa 3269. Con `Tabella nel file: NO`:
   apri il file con `code data\pc.env`, il nome va subito dopo l'uguale, Ctrl+S.
 - **Mandami:** la foto delle ultime righe.
+
+---
+
+### 2.4 Le modifiche del collega: due versioni
+
+✅ Passi 1-5 (7-12): la pull, le foto e «portate» nel repository personale.
+
+Dopo «portate» Claude ha aggiunto i log del caricamento e le migliorie (MG142-MG155). Prima si
+scarica e si controlla la versione «portate», poi l'ultima: così nel repository aziendale ci
+sono due commit, prima il porting e poi le migliorie.
+
+**Passo 6 · Aggiornare alla versione «portate».** Prima questa riga, poi il blocco di 2.1:
+
+```powershell
+$versione = "d95a91975cd10160ba11b3e99587e86f9551decc"
+```
+
+- **Deve uscire:** `versione: d95a919`, poi `passed`, nessun `failed`.
+- **Attenzione:** dopo questo passo `docs\COPILOT.md` sul PC è quello vecchio: fino al passo 9
+  segui la checklist (sezione 1) su GitHub.
+
+**Passo 7 · Il controllo.**
+
+```powershell
+git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml
+```
+
+- **Deve uscire:** **solo** `tests/conftest.py` (i test senza attese) e
+  `tests/test_copilot_blocks.py` (Aggiornare non copia `app_backend.py` e `uv.lock`); forse
+  anche `pyproject.toml` con poche righe.
+- **Mandami:** la foto. Con `pyproject.toml` anche la foto di `git diff pyproject.toml`. Con
+  qualche altro file: foto a Claude, niente Salvare.
+
+**Passi 8-10:** Salvare (2.2), Aggiornare (2.1) senza la riga `$versione`, Salvare (2.2).
 
 ---
 
