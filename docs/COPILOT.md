@@ -50,22 +50,11 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 1. **Ultime prove dal frontend:** la **sezione 4** (il 7-12 dopo il cambio dell'accesso:
    login, civile, EJ200 e chat a posto); per capire se un ciclo ha errori veri, la **4.1**.
-2. **Cancellare il ramo `refactor/codebase-structure`** (mai usato, detto dall'utente il
-   7-12). Il blocco lo cancella solo se non ha commit che `develop` non ha.
-
-   ```powershell
-   git fetch --quiet origin; $solo = git rev-list --count origin/develop..origin/refactor/codebase-structure
-   if ($solo -ne "0") { "FERMO: il ramo ha $solo commit che develop non ha. Niente cancellato:"; git log --oneline origin/develop..origin/refactor/codebase-structure | Select-Object -First 10 } else { git push origin --delete refactor/codebase-structure; git branch -D refactor/codebase-structure; "Rami rimasti:"; git branch -a }
-   ```
-
-   - **Deve uscire:** `[deleted] refactor/codebase-structure`, `Deleted branch
-     refactor/codebase-structure`, poi i rami rimasti, senza `refactor`.
-   - **Mandami:** la foto. Con `FERMO`: la foto, e decidiamo insieme.
-3. **QA** (sezione 6), quando il collega ha finito: prima la pull delle sue modifiche sul ramo
+2. **QA** (sezione 6), quando il collega ha finito: prima la pull delle sue modifiche sul ramo
    feature (e dimmi cosa ha cambiato), poi merge squash su `develop` (6.1) e il blocco «Una
    volta sola», pipeline, prova dal frontend QA. Il 7-12 i documenti vecchi erano solo nel
    ramo feature (30 commit): basta il blocco «Una volta sola».
-4. **Ingestion** (sezione 7): code review e correzioni di `ingestion_v2`, perché vada in QA.
+3. **Ingestion** (sezione 7): code review e correzioni di `ingestion_v2`, perché vada in QA.
 
 **Dopo: la grande ingestion.** Ingestion di tutti i documenti civili (mancano M4, M5, M6; a M3
 un capitolo; a M1 3 task); poi sezione 5, poi 3.3, 3.1 e 3.2; dimmi quale conoscenza hai
@@ -518,7 +507,9 @@ $radice = git rev-parse --show-toplevel 2>$null; if ($radice) { "In git. Ramo: "
 3. Nella chat di Copilot **di questa finestra** (non quella del workspace con più cartelle:
    lì `#codebase` legge anche gli altri repository): **Agent**. **Niente «Allow all»:** approva i comandi uno alla volta.
    Rifiuta tutto quello che usa `aws`, `git commit`, `git push`, `git reset`, cancella file fuori
-   dal codice o legge `data/`.
+   dal codice o legge `data/`. **Letture fuori da `ingestion_v2`** («Allow reading file outside
+   of workspace?»): **Skip**, tranne i `.py` di `app_cycle_validation_v2\src\cycle_validation\kb\`
+   (come la v2 legge la conoscenza). Mai `eval\`, `runs\`, `data\`: lì ci sono testi veri.
 
 ### 7.2 Prompt A · Ricognizione, code review e correzioni
 
