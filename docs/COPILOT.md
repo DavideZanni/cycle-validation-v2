@@ -50,6 +50,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 1. **Ultime prove dal frontend:** la **sezione 4** (il 7-12 dopo il cambio dell'accesso:
    login, civile, EJ200 e chat a posto); per capire se un ciclo ha errori veri, la **4.1**.
+   I dubbi dei cicli del 7-12: la **4.2**.
 2. **QA** (sezione 6), quando il collega ha finito: prima la pull delle sue modifiche sul ramo
    feature (e dimmi cosa ha cambiato), poi merge squash su `develop` (6.1) e il blocco «Una
    volta sola», pipeline, prova dal frontend QA. Il 7-12 i documenti vecchi erano solo nel
@@ -301,6 +302,80 @@ errore è un **falso errore**: è la cosa più grave.
 - **Mandami:** una riga per operazione, con il **numero** e `errore` o `ok`; per gli errori il
   **tipo** in parole semplici (lingue, targa, task, scheda, rimando, manuale, DR), **senza
   codici**. Per esempio: `060 errore: lingue · v2 sì · v1 no`.
+
+### 4.2 I dubbi del 7-12 (stadio 5, A3 stadio 7, ispezione a 10X)
+
+**Costa:** 0 $ (niente modello, niente AWS). I testi escono solo a schermo. Copilot non serve.
+
+**A. Targhe e schede di un ciclo.** Prima fai la **4.1 A** con `$nome = "160-2 A1.pdf"` (lo
+stadio 5); poi questo blocco. Legge il foglio `runs/analisi/ciclo.md` e scrive, per ogni
+operazione, la targa con la sua funzione e la scheda con il suo trattamento; sotto, le targhe
+della conoscenza che sembrano di presa in carico.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$md = Get-Content runs/analisi/ciclo.md -Raw -Encoding UTF8
+foreach ($s in ($md -split '(?m)^## Operazione ') | Select-Object -Skip 1) {
+    $n = ($s -split '\s')[0]
+    $tg = [regex]::Match($s, '- Targa: (.*)').Groups[1].Value.Trim(); $fz = [regex]::Match($s, 'targa nella conoscenza: (.*)').Groups[1].Value.Trim()
+    $sc = [regex]::Match($s, '- Scheda: (.*)').Groups[1].Value.Trim(); $tr = [regex]::Match($s, 'scheda nella conoscenza: (.*)').Groups[1].Value.Trim()
+    "$n · targa $tg ($fz) · scheda $sc ($tr)"
+}
+$t = Get-Content "$v/machine_tags.json" -Raw | ConvertFrom-Json
+"Targhe di presa in carico nella conoscenza:"
+$t | Where-Object { $_.function -match 'presa|carico|ricev|accett|receiv|receipt|handling|incoming' } | ForEach-Object { "  " + $_.tag + " · " + $_.function }
+```
+
+- **Deve uscire:** una riga per operazione (`020 · targa … (sì · funzione: …) · scheda - ()`),
+  poi `Targhe di presa in carico nella conoscenza:` con qualche riga sotto (anche nessuna).
+- **Mandami:** la foto delle righe.
+
+**B. Cercare parole dentro un task del manuale.** Cambia solo le due righe in alto. Il blocco
+trova il task in `tasks.json`, scrive le righe del task che contengono le parole e apre il
+manuale in VS Code all'inizio del task.
+
+1. **A3 stadio 7, FPI dopo la rimozione del metallo in rilievo:**
+   `$cerca = "32-200-801"` e `$parole = "penetrant|FPI|fluoresc|high metal"`.
+2. **Ispezione a 10X della 060 (stadio 5):** `$cerca = "31-220-001"` e
+   `$parole = "10X|magnif|blend|limit|serviceable"`.
+
+```powershell
+$cerca = "32-200-801"
+$parole = "penetrant|FPI|fluoresc|high metal"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents
+$tk = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json | Where-Object { $_.task -like "*$cerca*" }); "Task trovati: " + $tk.Count
+foreach ($r in $tk) {
+    $d = $m | Where-Object { ($_.key -replace '\s', '') -eq ($r.manual -replace '\s', '') } | Select-Object -First 1
+    $f = Join-Path $v $d.file; $righe = Get-Content $f -Encoding UTF8
+    "== task " + $r.task + " · righe " + $r.line_start + "-" + $r.line_end + " · " + (Split-Path $f -Leaf)
+    for ($i = $r.line_start; $i -le $r.line_end; $i++) { if ($righe[$i - 1] -match $parole) { "  " + $i + ": " + $righe[$i - 1].Trim() } }
+    code -g ($f + ":" + $r.line_start)
+}
+```
+
+- **Deve uscire:** `Task trovati: 1` (o più), poi `== task …` con sotto le righe che hanno le
+  parole; si apre il manuale. Con `Task trovati: 0` il task non è nella conoscenza: dimmelo.
+- **Mandami:** la foto delle righe a schermo e della prima schermata del task aperto (con la
+  rotella fino alla fine del task, se è lungo).
+
+**C. (Se c'è tempo) Gamma TiAl nei manuali.** Per capire se il passo di 0,05 mm «of a titanium
+part» vale anche per il gamma TiAl: dove i manuali nominano il gamma TiAl, fino a 3 righe per
+file.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+Select-String -Path (Join-Path $v "documents/*.md") -Pattern 'aluminide|gamma ti|\bTiAl\b' | Group-Object Filename | ForEach-Object { $_.Name + " · " + $_.Count + " righe"; $_.Group | Select-Object -First 3 | ForEach-Object { "  " + $_.LineNumber + ": " + $_.Line.Trim() } }
+```
+
+- **Deve uscire:** per ogni file un titolo con il numero di righe e fino a 3 righe sotto.
+- **Mandami:** la foto.
 
 ---
 
