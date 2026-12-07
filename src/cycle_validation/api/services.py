@@ -49,6 +49,6 @@ class ApiServices:
     # Chiamata una volta all'avvio, prima delle richieste: di solito `runner.preload(profili)`.
     # Se solleva, il servizio non parte e l'errore dice quale file.
     warmup: Callable[[], None] | None = None
-    # La libreria `chatbot_ai_sdk.auth` per `auth: sdk` (None = si importa; i test ne passano
-    # una finta).
+    # La libreria di accesso `chatbot_ai_sdk.auth` (None = si importa; i test ne passano una
+    # finta).
     auth_library: Any = None

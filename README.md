@@ -21,7 +21,7 @@ uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/s
 `run` senza `--cycle-json` legge il ciclo con il parser o con il modello (serve Bedrock).
 
 Il servizio, come la v1: `app_backend.py` (le rotte; `uv run uvicorn app_backend:app`) e
-`requirements.txt` (le dipendenze del Docker, versioni `==` e hash, fatto da `uv.lock`) accanto
+`requirements.txt` (le dipendenze del Docker, versioni `==`, fatto da `uv.lock`) accanto
 al Dockerfile. Il codice è in `src/cycle_validation/`: ogni cartella dice nel suo
 `__init__.py` che cosa contiene, file per file.
 

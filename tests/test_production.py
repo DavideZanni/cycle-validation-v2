@@ -495,9 +495,16 @@ def _fake_boto3(monkeypatch: pytest.MonkeyPatch, store: InMemoryObjectStore) -> 
 def test_the_service_starts_from_the_environment_alone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from types import SimpleNamespace
+
+    from api_support import LIBRARY
+
     from app_backend import create_app_from_env
 
     made = _fake_boto3(monkeypatch, _published())
+    # la libreria di accesso (in azienda il .whl della v1), qui la finta
+    monkeypatch.setitem(sys.modules, "chatbot_ai_sdk", SimpleNamespace(auth=LIBRARY))
+    monkeypatch.setitem(sys.modules, "chatbot_ai_sdk.auth", LIBRARY)
     environ = {
         "BUCKETNAME": "b",
         "REGION_NAME": "eu-south-1",

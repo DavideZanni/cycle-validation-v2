@@ -4,11 +4,11 @@ FROM python:3.14-slim
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
-# Dipendenze: solo quelle di requirements.txt, versioni esatte (==) e hash controllati; poi
-# pip check controlla che stiano insieme.
+# Dipendenze: quelle di requirements.txt, versioni esatte (==); pip check controlla che stiano
+# insieme.
 COPY requirements.txt ./
 RUN pip install --upgrade pip \
-    && pip install --require-hashes --no-deps -r requirements.txt \
+    && pip install -r requirements.txt \
     && pip check
 
 COPY app_backend.py ./

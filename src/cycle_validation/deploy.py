@@ -6,9 +6,9 @@ tabella delle macchine, impostazioni con l'id del modello) non ci stanno. Il com
 aziendale della v2:
 
 - base e certificati come la v1 (la riga `FROM` e le istruzioni che parlano di certificati);
-- le dipendenze della v2 da `requirements.txt` (versioni `==` e hash), poi la libreria di
-  accesso `chatbot_ai_sdk` come nei requirements della v1 (stesso `.whl` di `vendor/`, stesse
-  aggiunte, per esempio `[auth]`), di nuovo i requirements e `pip check`;
+- le dipendenze della v2 da `requirements.txt` (versioni `==`) e la libreria di accesso
+  `chatbot_ai_sdk` come nei requirements della v1 (stesso `.whl` di `vendor/`, stesse aggiunte,
+  per esempio `[auth]`) in un solo `pip install`, poi `pip check`;
 - le variabili aziendali come righe `ENV`;
 - gunicorn su `app_backend:app`, come il Dockerfile della v2.
 
@@ -104,18 +104,14 @@ def render_dockerfile(image: V1Image, wheel: str, extras: str, env: dict[str, st
     ]
     if certificates:
         parts += ["", "# certificati, come la v1", certificates]
-    pinned = "pip install --require-hashes --no-deps -r requirements.txt"
     parts += [
         "",
-        "# dipendenze: versioni esatte (==) e hash di requirements.txt; la libreria di accesso",
-        "# porta le sue: se ne cambia una fissata, il secondo giro la rimette e pip check dice",
-        "# se tutto sta insieme",
+        "# dipendenze: requirements.txt (versioni ==) e la libreria di accesso nello stesso",
+        "# comando: pip le mette insieme e si ferma se la libreria chiede una versione diversa",
         "COPY requirements.txt ./",
         "COPY vendor ./vendor",
         "RUN pip install --upgrade pip \\",
-        f"    && {pinned} \\",
-        f'    && pip install "./vendor/{wheel}{extras}" \\',
-        f"    && {pinned} \\",
+        f'    && pip install -r requirements.txt "./vendor/{wheel}{extras}" \\',
         "    && pip check",
         "",
         "COPY app_backend.py ./",

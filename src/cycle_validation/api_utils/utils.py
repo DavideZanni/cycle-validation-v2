@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import Request, UploadFile
 from fastapi.responses import JSONResponse
 
-from cycle_validation.api.auth import SERVICE_ALL, SERVICE_EJ200, Identity
+from cycle_validation.api.auth import valid_user
 from cycle_validation.api.models import SESSION_ID, ValidationOutput, ValidationResult
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import (
@@ -56,15 +56,13 @@ def first_error(errors: Sequence[Any]) -> str:
     return f"Richiesta non valida ({where}): {first.get('msg', '')}".strip()
 
 
-def identity(request: Request) -> Identity:
-    """L'utente della richiesta, messo dal middleware di accesso."""
-    found: Identity = request.state.identity
-    return found
-
-
-def military_allowed(request: Request) -> bool:
-    """I cicli militari solo a chi ha il servizio EJ200 nell'SSO."""
-    return bool(identity(request).services & {SERVICE_EJ200, SERVICE_ALL})
+def sso(request: Request) -> str:
+    """L'utente verificato dalla libreria di accesso (`current_user`, messo in `create_app`).
+    403 se non può stare in un percorso S3: finisce in quello delle sessioni e dei feedback."""
+    user = str(getattr(request.app.state.current_user(request), "sso", "") or "").strip()
+    if not valid_user(user):
+        raise ApiError(403, "Utente non valido.")
+    return user
 
 
 def check_session_id(value: str | None) -> None:

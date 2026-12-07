@@ -76,13 +76,14 @@ Le regole sono in `CLAUDE.md`. In più:
 - **Frontend** nel repository di un collega; in locale porta 3000, la v2 sulla 8003 (voce «CV
   v2»). Percorso: civile o EJ200 → «è un DR?» → serial e condition → PDF. **Confirm resta spento
   con i campi vuoti:** si scrive `-` (MG132).
-- **Pulsante militare** per chi è in `cv_ej200` o `all` di `permissions.json`
-  (`chatbot_ai_sdk` 0.4.0rc2 `[auth]`).
+- **Accesso:** solo i 3 middleware della libreria (`chatbot_ai_sdk` 0.4.0rc2 `[auth]`):
+  permessi, token, CORS (7-12, come gli altri servizi). Sotto `/ej200` solo `cv_ej200` di
+  `permissions.json`.
 - **Rotte usate dal frontend** (visto dal browser, F12 → Network, 7-12): civile `flow/start`,
   `conversation`, `upload`; militare `ej200/flow/start`, `ej200/upload`. La scelta civile/EJ200
-  la fa il frontend da solo: `validation/options` e `validation/upload` non le chiama mai. Quindi
-  `/upload` e `/ej200/upload` non si tolgono; con il login dell'azienda `validation/upload`
-  militare risponde 403 (i servizi si deducono dal percorso, `api/auth.py`).
+  la fa il frontend da solo: `validation/options` e `validation/upload` non le chiama mai.
+  **Deciso (7-12):** per ora restano tutte e tre; il militare di `validation/upload` è aperto a
+  tutti finché non arriva il controllo SSO dal frontend; poi resterà solo `validation/upload`.
 - **Bollini:** `N/A` grigio, `error…` rosso, `warning…` giallo, `no error…` verde, il resto
   «Info». «Completed with Errors» con un ERRATO o con il riquadro «Pipeline issues»,
   altrimenti «Validation Passed».
@@ -160,7 +161,8 @@ Le regole sono in `CLAUDE.md`. In più:
 - Le migliorie si scelgono dagli errori mai visti (copie cieche); prova senza modello e `eval
   rigioca`; campagna solo se cambiano modello o prompt. Esperimenti civili chiusi.
 - Struttura come gli altri servizi aziendali: `app_backend.py` e `requirements.txt` accanto al
-  Dockerfile, `api_utils/` con i soli file comuni, il resto in `api/`; dipendenze `==` con hash.
+  Dockerfile, `api_utils/` con i soli file comuni, il resto in `api/`; dipendenze `==` senza
+  hash (deciso col responsabile, 7-12), un solo `pip install` per requirements e libreria.
 - Worker `uvicorn-worker`; se in QA dà problemi si torna a `uvicorn.workers.UvicornWorker` (CMD in
   `deploy.py` e Dockerfile, extra `server`, `uv lock`, `requirements.txt`).
 

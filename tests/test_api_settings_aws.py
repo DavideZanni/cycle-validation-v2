@@ -128,13 +128,6 @@ def test_zero_simultaneous_validations_would_block_the_service() -> None:
         load_app_config({**ENV, "API_MAX_WORKERS": "0"})
 
 
-def test_the_identity_headers_can_be_renamed() -> None:
-    config = load_app_config(ENV)
-    assert (config.user_header, config.services_header) == ("X-User", "X-Services")
-    config = load_app_config({**ENV, "API_USER_HEADER": "X-Utente", "API_SERVICES_HEADER": "X-G"})
-    assert (config.user_header, config.services_header) == ("X-Utente", "X-G")
-
-
 def test_knowledge_pointers_have_standard_keys_and_can_be_turned_off() -> None:
     config = load_app_config(ENV)
     assert config.civil_knowledge_pointer == DEFAULT_CIVIL_POINTER

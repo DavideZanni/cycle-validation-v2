@@ -835,7 +835,7 @@ diventano variabili, senza sovrascrivere quelle già impostate.
 | `GET /health` | `{"status":"ok","code":200}`, senza login |
 | `GET /flow/start`, `POST /conversation` | la domanda «è un DR?», poi serial e condition (facoltativi) |
 | `POST /upload` | PDF civile: `file`, `is_dr`, `dr_serial_number`, `dr_condition` |
-| `GET /validation/options`, `POST /validation/upload` | scelta civile/militare e MOS/DR; militare solo con `cv_ej200` o `all` |
+| `GET /validation/options`, `POST /validation/upload` | scelta civile/militare e MOS/DR, per un frontend futuro; per ora il militare è aperto a tutti (il controllo SSO arriverà dal frontend) |
 | `GET /ej200/flow/start`, `POST /ej200/upload` | cicli militari |
 | `/sessions…`, `/ej200/sessions…` | chat salvate su S3 (`CycleValidationMemory/ChatSessions/<utente>/`, più la copia in `ChatSessionsComplete/` che non si cancella): elenco, apertura, salvataggio, cancellazione. Elenco in `sessions` e apertura in `session`, civile ed EJ200 (il frontend legge `response.data.sessions` e `response.data.session`); `file_key` resta anche nell'EJ200 |
 | `POST /feedback`, `/ej200/feedback` | pollice su/giù |
@@ -856,8 +856,8 @@ FastAPI controlla quello che esce, un campo non dichiarato è un errore. Success
 null}` (EJ200 anche `job_id`, `finished_at`). Errore imprevisto sul civile:
 200 con `state: failed` e il solo tipo dell'errore. Errori previsti: 400/415 file, 422 scelta,
 «Modulo sbagliato» o body non valido, 503 conoscenza o sorgente, 501 EJ200 spento, 401/403
-accesso. Ogni altro errore: 500; su EJ200 e sui cicli militari solo «Errore interno.»; nel log
-solo il tipo, mai il messaggio (può avere testo del ciclo). Al massimo 6 validazioni insieme
+accesso. Ogni altro errore: 500 con solo «Errore interno.» (middleware `unexpected`, il più
+interno); nel log solo il tipo, mai il messaggio (può avere testo del ciclo). Al massimo 6 validazioni insieme
 (`API_MAX_WORKERS`), file fino a 50 MB (`API_MAX_UPLOAD_MB`, almeno 1). Le rotte di sessioni e
 feedback e le metriche di costo (S3 e CloudWatch, sincroni) girano in un thread; i thread per
 il modello e i documenti sono `16 × API_MAX_WORKERS + 8`.
@@ -943,12 +943,19 @@ Intestazione: «Validation Failed» se `state: failed`; «Completed with Errors�
 
 ### 13.5 Chi è l'utente (`api/auth.py`)
 
-- `API_AUTH=sdk` (azienda; scelto da solo se c'è `AUTH_INTROSPECT_URL`): i middleware della v1
-  dalla libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`. Token dal cookie (401), permessi da
-  `permissions.json` su S3 (403; per `/ej200` serve `cv_ej200`), `Origin` = `FRONTEND_URL`.
-- `API_AUTH=header` (solo prove): utente e servizi dagli header `X-User`, `X-Services`.
+Tutto lo fa la libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`, come la v1. In `create_app` tre
+middleware, in quest'ordine:
 
-L'utente va nel percorso S3 di sessioni e feedback: solo lettere, cifre e `.`, `_`, `@`, `-`.
+1. `ServiceAccessMiddleware`: permessi da `permissions.json` su S3 (403); servizi `cv` e
+   `cv_ej200`, sotto `/ej200` solo `cv_ej200`;
+2. `AuthMiddleware`: token dal cookie (401), `/health` pubblica, `Origin` = `FRONTEND_URL`;
+3. `CORSMiddleware`: il frontend.
+
+L'ultimo aggiunto è il più esterno: una richiesta passa da CORS, token, permessi, poi dal
+middleware degli errori (`unexpected`) e arriva alla rotta. Le rotte leggono l'utente con
+`sso(request)` (`current_user` della libreria): va nel percorso S3 di sessioni e feedback,
+quindi solo lettere, cifre e `.`, `_`, `@`, `-` (altrimenti 403). Senza la libreria il servizio
+non parte. I test usano una libreria finta (`tests/api_support.py`).
 
 ### 13.6 Le variabili d'ambiente
 
@@ -975,7 +982,7 @@ scritto da `qa`.
 | `CLOUDWATCH_METRICS` | no | `false` per non pubblicare il costo |
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB` | no | 6, 50 |
 | `API_INCLUDE_TRACEBACK` | no | **in produzione `false`** |
-| `API_AUTH`, `AUTH_*`, `API_USER_HEADER`, `API_SERVICES_HEADER` | con `sdk` / `header` | accesso (13.5) |
+| `AUTH_*` | sì | le legge la libreria di accesso (13.5), dal secret della v1 |
 
 `ENVIRONMENT`, `INPUT_TOKENS_COST` e `OUTPUT_TOKENS_COST` del secret della v1 non si leggono: il
 costo del modello viene dai prezzi di `settings.yaml`. Un valore sbagliato (numero, tabella)
@@ -1230,11 +1237,13 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
 
 **Dipendenze.** In `pyproject.toml` ogni versione è fissa (`==`), anche quelle di sviluppo;
 `uv.lock` fissa anche le dipendenze delle dipendenze. `requirements.txt` (quello che installa il
-Docker) si fa da `uv.lock` con gli hash, con il comando scritto nella sua seconda riga:
-`uv export --frozen --no-dev --extra aws --extra redshift --extra server --no-emit-project
---format requirements-txt -o requirements.txt`. Il Docker installa con `pip install
---require-hashes --no-deps -r requirements.txt` (solo quelle versioni, file controllati), poi
-`pip check`; quello di `qa` rifà il giro dopo la libreria di accesso, che porta le sue.
+Docker) si fa da `uv.lock`, una riga `nome==versione` per pacchetto (54), senza hash né
+commenti: `uv export --frozen --no-dev --extra aws --extra redshift --extra server
+--no-emit-project --no-hashes --no-annotate --no-header --format requirements-txt -o
+requirements.txt`. Il Docker installa con `pip install -r requirements.txt`, poi `pip check`.
+Quello di `qa` installa requirements e libreria di accesso nello stesso comando (`pip install -r
+requirements.txt "./vendor/<.whl>[auth]"`): pip li mette insieme e si ferma subito se la libreria
+chiede una versione diversa dalle nostre.
 `tests/test_requirements.py` controlla che i tre file dicano le stesse versioni. Per cambiare
 una dipendenza: la versione in `pyproject.toml`, `uv lock`, l'export, i test.
 
@@ -1273,7 +1282,7 @@ I passi sono in `COPILOT.md`, sezione 6.
 
 ```
 app_backend.py                  il servizio: rotte e avvio (sezione 13), accanto al Dockerfile
-requirements.txt                le dipendenze del Docker, versioni == e hash (sezione 16)
+requirements.txt                le dipendenze del Docker, versioni == (sezione 16)
 config/settings.yaml            impostazioni (sezione 12)
 config/profiles/                mos.yaml, dr.yaml, ej200.yaml
 prompts/                        operation_check.md, extract_cycle.md, extract_cycle_ej200.md

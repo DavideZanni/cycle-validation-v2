@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from api_support import (
+    TOKENS,
     Env,
     FailingStore,
     civil_pdf,
@@ -37,28 +38,24 @@ def test_health_is_public_and_matches_the_recorded_response(env: Env) -> None:
     assert response.json() == recorded("health.json")
 
 
-def test_without_the_user_set_by_the_frontend_it_is_401(env: Env) -> None:
-    # L'accesso lo verifica il frontend: il backend non legge token, solo l'utente che riceve.
+def test_without_a_valid_token_it_is_401(env: Env) -> None:
     assert env.client.get(f"{BASE}/flow/start").status_code == 401
-    assert (
-        env.client.get(f"{BASE}/flow/start", headers={"Authorization": "Bearer x"}).status_code
-        == 401
-    )
-    assert env.client.get(f"{BASE}/flow/start", headers={"sso": "chiunque"}).status_code == 401
+    bad = {"Authorization": "Bearer sconosciuto"}
+    assert env.client.get(f"{BASE}/flow/start", headers=bad).status_code == 401
+    # gli header della vecchia modalità di prova non valgono più
+    old = {"X-User": "anna", "X-Services": "all"}
+    assert env.client.get(f"{BASE}/flow/start", headers=old).status_code == 401
 
 
 @pytest.mark.parametrize("user", ["", "  ", "../altro", "a/b", "..", "x" * 129, "anna\\bob"])
 def test_a_user_that_could_reach_other_users_files_is_refused(env: Env, user: str) -> None:
     # L'utente finisce nel percorso S3 delle sessioni: niente barre, niente vuoto.
-    headers = {"X-User": user, "X-Services": "all"}
-    assert env.client.get(f"{BASE}/flow/start", headers=headers).status_code == 401
-
-
-def test_the_header_names_follow_the_frontend(tmp_path: Path) -> None:
-    env = Env(tmp_path, user_header="X-Utente", services_header="X-Gruppi")
-    headers = {"X-Utente": "anna.rossi@example.com", "X-Gruppi": "cv, cv_ej200"}
-    assert env.client.get(f"{BASE}/ej200/flow/start", headers=headers).status_code == 200
-    assert env.client.get(f"{BASE}/flow/start", headers={"X-User": "anna"}).status_code == 401
+    TOKENS["strano"] = (user, frozenset({"all"}))
+    try:
+        response = env.client.get(f"{BASE}/sessions/x", headers=env.auth("strano"))
+    finally:
+        del TOKENS["strano"]
+    assert response.status_code == 403
 
 
 def test_service_permissions(env: Env) -> None:
@@ -499,7 +496,7 @@ def test_an_unexpected_failure_outside_the_upload_is_500_without_the_exception_t
     response = env.client.get(f"{BASE}/sessions/chiunque", headers=env.auth("civile"))
     assert response.status_code == 500
     assert "riservato" not in response.text
-    assert "ValueError" in response.json()["error"]["message"]
+    assert response.json()["error"]["message"] == "Errore interno."
 
 
 def test_civil_sessions_cannot_be_listed_without_a_user_segment(env: Env) -> None:

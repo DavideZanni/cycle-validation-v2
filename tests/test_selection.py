@@ -67,11 +67,6 @@ def test_options_describe_the_two_steps() -> None:
     assert all(item["enabled"] for item in first["options"] + second["options"])
 
 
-def test_options_without_permission_have_no_military_button() -> None:
-    first = selection_options(military_enabled=True, military_allowed=False)["steps"][0]
-    assert [item["value"] for item in first["options"]] == ["civil"]
-
-
 def test_options_mark_military_disabled() -> None:
     first = selection_options(military_enabled=False)["steps"][0]
     enabled = {item["value"]: item["enabled"] for item in first["options"]}
@@ -121,11 +116,10 @@ def test_options_route_returns_the_tree(env: Env) -> None:
     assert response.json() == selection_options(military_enabled=True)
 
 
-def test_options_hide_military_from_a_civil_only_user(env: Env) -> None:
-    """Il pulsante militare compare solo a chi ha il servizio EJ200 nell'SSO."""
+def test_options_show_military_to_everyone_for_now(env: Env) -> None:
+    """Per ora il pulsante militare lo vede chiunque: il controllo SSO arriverà dal frontend."""
     body = env.client.get(f"{BASE}/options", headers=env.auth("civile")).json()
-    assert [item["value"] for item in body["steps"][0]["options"]] == ["civil"]
-    assert body == selection_options(military_enabled=True, military_allowed=False)
+    assert [item["value"] for item in body["steps"][0]["options"]] == ["civil", "military"]
 
 
 def test_options_route_reports_military_disabled(tmp_path: Path) -> None:
@@ -198,11 +192,11 @@ def test_the_choice_is_checked_before_the_file(env: Env) -> None:
     assert runner.profiles == []
 
 
-def test_military_needs_the_ej200_permission(env: Env) -> None:
+def test_military_is_open_to_a_civil_user_for_now(env: Env) -> None:
     runner = spy(env)
     response = upload(env, "civile", pdf=ej200_pdf(), domain="military")
-    assert response.status_code == 403
-    assert runner.profiles == []
+    assert response.status_code != 403
+    assert runner.profiles == ["ej200"]
 
 
 def test_civil_does_not_need_the_ej200_permission(env: Env) -> None:

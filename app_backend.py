@@ -6,9 +6,9 @@ accanto al Dockerfile e a `requirements.txt`. Qui ci sono solo le rotte e l'avvi
 `src/cycle_validation/`: le parti del servizio in `api/` e gli aiuti in `api_utils/` (come gli
 altri servizi; gli elenchi sono nei loro `__init__.py`), la validazione in `pipeline.py`.
 
-Parti del file: le rotte delle sessioni e del feedback (`_sessions_router`), l'applicazione con
-le rotte di validazione e la traduzione degli errori (`create_app`), il montaggio dall'ambiente
-(`build_services`, `create_app_from_env`) e `app`.
+Parti del file: le rotte delle sessioni e del feedback (`_sessions_router`), l'applicazione
+(`create_app`: prima i middleware e gli errori, poi le rotte di validazione), il montaggio
+dall'ambiente (`build_services`, `create_app_from_env`) e `app`.
 
 `app` si costruisce al primo uso (`__getattr__` in fondo): l'avvio legge il secret di
 ambiente, valida la configurazione e scarica la conoscenza; importare il file nei test non
@@ -39,7 +39,14 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from cycle_validation.api.auth import PREFIX, IdentityMiddleware, install_sdk_auth
+from cycle_validation.api.auth import (
+    EJ200_PREFIX,
+    PREFIX,
+    PUBLIC_PATHS,
+    SERVICE_CIVIL,
+    SERVICE_EJ200,
+    load_library,
+)
 from cycle_validation.api.models import (
     SESSION_ID,
     ChatSession,
@@ -77,13 +84,10 @@ from cycle_validation.api_utils.utils import (
     error_response,
     failed,
     first_error,
-    frames,
-    identity,
-    military_allowed,
     parse_yes_no,
-    public_message,
     raise_for,
     read_upload,
+    sso,
     succeeded,
     with_job,
 )
@@ -130,7 +134,7 @@ def _sessions_router(
 
     def found(request: Request, session_id: str) -> dict[str, Any]:
         """La sessione dell'utente, oppure 404."""
-        session = store.get(identity(request).sso, session_id)
+        session = store.get(sso(request), session_id)
         if session is None:
             raise ApiError(404, "Sessione non trovata.")
         return session
@@ -142,11 +146,11 @@ def _sessions_router(
         """Salva (o sovrascrive) una sessione della chat dell'utente. Civile: la risposta
         della v1."""
         data = _parsed(model, session).model_dump()
-        sso = identity(request).sso
+        user = sso(request)
         if ej200:
             data["track"] = "ej200"
-            data["owner"] = sso
-        store.save(sso, data["id"], data)
+            data["owner"] = user
+        store.save(user, data["id"], data)
         if ej200:
             return OkResponse(ok=True, id=data["id"])
         return SessionSaved(status="success", session_id=data["id"])
@@ -157,7 +161,7 @@ def _sessions_router(
         `response.data.sessions` come per il civile (che le elenca con `{username}`, sotto)."""
         if not ej200:
             raise ApiError(404, "Percorso non trovato.")
-        return SessionList(sessions=store.list(identity(request).sso))
+        return SessionList(sessions=store.list(sso(request)))
 
     if not ej200:
 
@@ -166,7 +170,7 @@ def _sessions_router(
             """Le sessioni civili dell'utente, in `sessions` come la v1: il frontend legge
             `response.data.sessions`. `{username}` c'è per il frontend ma non sceglie il
             proprietario: conta solo l'SSO verificato."""
-            return SessionList(sessions=store.list(identity(request).sso))
+            return SessionList(sessions=store.list(sso(request)))
 
         @router.get(f"{base}/{{username}}/{{session_id}}", response_model=SessionOne)
         def get_civil(request: Request, username: str, session_id: SessionId) -> SessionOne:
@@ -190,14 +194,14 @@ def _sessions_router(
     ) -> OkResponse | SessionDeleted:
         """Cancella una sessione dell'utente. `?username=` è accettato e ignorato, come
         `{username}` sopra. Civile: la risposta della v1."""
-        store.delete(identity(request).sso, session_id)
+        store.delete(sso(request), session_id)
         return OkResponse(ok=True) if ej200 else SessionDeleted(status="success")
 
     @router.post("/ej200/feedback" if ej200 else "/feedback", response_model=OkResponse, **_OUT)
     def save_feedback(request: Request, body: Annotated[Any, Body()]) -> OkResponse:
         """Salva il voto dell'utente su una risposta. EJ200: il modello `Ej200Feedback`;
         civile: i campi della v1, con il voto `up` che diventa `positive`."""
-        sso = identity(request).sso
+        user = sso(request)
         now = services.clock().isoformat()
         if ej200:
             record = _parsed(Ej200Feedback, body).model_dump()
@@ -216,8 +220,8 @@ def _sessions_router(
             }
             key = str(body.get("messageId") or services.new_id())
             timestamp = str(record["timestamp"])
-        record["sso"] = sso
-        feedback.save(sso, timestamp, key, record)  # un errore di scrittura risale
+        record["sso"] = user
+        feedback.save(user, timestamp, key, record)  # un errore di scrittura risale
         return OkResponse(ok=True)
 
     return router
@@ -248,6 +252,57 @@ def create_app(services: ApiServices) -> FastAPI:
         openapi_url=None,
         lifespan=lifespan,
     )
+
+    # Il più interno: un errore non previsto diventa 500 «Errore interno.» e nel log va solo il
+    # tipo. Il messaggio può contenere testo del ciclo o dei manuali: senza questo, Starlette lo
+    # scriverebbe intero nel log e il 500 uscirebbe senza CORS («Network Error» nel browser).
+    @app.middleware("http")
+    async def unexpected(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            logger.error("Errore interno (%s) su %s", type(exc).__name__, request.url.path)
+            return error_response(500, "Errore interno.")
+
+    # L'accesso, come la v1: i tre middleware (vedi `api/auth.py`).
+    sdk = load_library(services.auth_library)
+    app.state.current_user = sdk.current_user  # per `sso(request)` nelle rotte
+    app.add_middleware(
+        sdk.ServiceAccessMiddleware,
+        service_keys={SERVICE_CIVIL, SERVICE_EJ200},
+        path_service_keys={EJ200_PREFIX: {SERVICE_EJ200}},
+        permissions=sdk.S3PermissionsSource.from_env(),
+    )
+    app.add_middleware(
+        sdk.AuthMiddleware,
+        validator=sdk.IntrospectionValidator(sdk.AuthSettings.from_env()),
+        public_paths=set(PUBLIC_PATHS),
+        allowed_origins=[services.config.frontend_url],
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[services.config.frontend_url],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Gli errori previsti escono nella forma della v1: `{"ok": false, "error": ...}`.
+    async def v1_error(request: Request, exc: Exception) -> JSONResponse:
+        if isinstance(exc, ApiError):
+            return error_response(exc.status, exc.message)
+        if isinstance(exc, SourceUnavailableError):
+            return error_response(503, str(exc))
+        if isinstance(exc, RequestValidationError):
+            return error_response(422, first_error(exc.errors()))
+        assert isinstance(exc, StarletteHTTPException)
+        return error_response(exc.status_code, str(exc.detail))
+
+    for error in (ApiError, SourceUnavailableError, RequestValidationError, StarletteHTTPException):
+        app.add_exception_handler(error, v1_error)
+
     router = APIRouter(prefix=PREFIX)
     # Tetto alle validazioni contemporanee (API_MAX_WORKERS): ognuna apre più sessioni del
     # modello. Le richieste oltre il tetto aspettano il loro turno.
@@ -322,18 +377,15 @@ def create_app(services: ApiServices) -> FastAPI:
         return await result_of(report, run.pdf_name)
 
     @router.get("/validation/options", response_model=ValidationOptions, **_OUT)
-    async def validation_options(request: Request) -> ValidationOptions:
-        """Le scelte iniziali per il frontend; militare solo a chi ha EJ200 nell'SSO."""
+    async def validation_options() -> ValidationOptions:
+        """Le scelte iniziali per un frontend futuro (quello di oggi non la chiama). Per ora il
+        militare lo vede chiunque: il controllo SSO arriverà dal frontend."""
         return ValidationOptions.model_validate(
-            selection_options(
-                military_enabled=services.config.ej200_enabled,
-                military_allowed=military_allowed(request),
-            )
+            selection_options(military_enabled=services.config.ej200_enabled)
         )
 
     @router.post("/validation/upload", response_model=ValidationResult, **_OUT)
     async def validation_upload(
-        request: Request,
         file: Annotated[UploadFile, File()],
         domain: Annotated[str | None, Form()] = None,
         civil_type: Annotated[str | None, Form()] = None,
@@ -341,8 +393,10 @@ def create_app(services: ApiServices) -> FastAPI:
         dr_condition: Annotated[str | None, Form()] = None,
         session_id: str | None = Query(None),
     ) -> ValidationResult:
-        """Caricamento con la scelta iniziale: civile (MOS o DR) oppure militare (EJ200).
-        La scelta e i selettori si controllano prima di leggere il file."""
+        """Caricamento con la scelta iniziale: civile (MOS o DR) oppure militare (EJ200), per
+        un frontend futuro. La scelta e i selettori si controllano prima di leggere il file.
+        Per ora il militare è aperto a chiunque abbia il servizio civile: `permissions.json`
+        controlla `cv_ej200` solo sotto `/ej200`."""
         check_session_id(session_id)
         try:
             profile = resolve_profile(domain, civil_type)
@@ -350,10 +404,6 @@ def create_app(services: ApiServices) -> FastAPI:
             raise ApiError(422, str(exc)) from exc
         selectors = enforce_dr_policy(profile == "dr", dr_serial_number, dr_condition)
         military = profile == MILITARY_PROFILE
-        # gli errori non previsti di un ciclo militare si nascondono come su EJ200
-        request.state.military = military
-        if military and not military_allowed(request):
-            raise ApiError(403, "Permesso insufficiente per i cicli militari.")
         if military and not services.config.ej200_enabled:
             raise ApiError(501, "La validazione dei cicli militari è disabilitata.")
         data = await read_upload(file, services.config.max_upload_bytes)
@@ -409,62 +459,6 @@ def create_app(services: ApiServices) -> FastAPI:
         )
     )
     app.include_router(router)
-
-    # Prima di autenticazione e CORS: le risposte di errore passano anche dal CORS.
-    @app.middleware("http")
-    async def unexpected(
-        request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        """Un errore non previsto: 500. Su EJ200 e sui cicli militari, o senza traceback, solo
-        «Errore interno.»; altrimenti il tipo e le posizioni nel codice, mai i messaggi
-        (`frames`). Qui e non con un exception handler: Starlette, dopo quello di
-        `Exception`, rilancia l'errore e il server ne scrive il messaggio nel log, che può
-        contenere testo del ciclo o dei manuali. Nel log solo il tipo."""
-        try:
-            return await call_next(request)
-        except Exception as exc:
-            logger.error("Errore interno (%s) su %s", type(exc).__name__, request.url.path)
-            hidden = (
-                request.url.path.startswith(f"{PREFIX}/ej200")
-                or getattr(request.state, "military", False)
-                or not services.config.include_traceback
-            )
-            if hidden:
-                return error_response(500, "Errore interno.")
-            return error_response(500, public_message(exc), traceback=frames(exc))
-
-    if services.config.auth == "sdk":
-        install_sdk_auth(app, services.config.frontend_url, services.auth_library)
-    else:
-        app.add_middleware(
-            IdentityMiddleware,
-            user_header=services.config.user_header,
-            services_header=services.config.services_header,
-        )
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[services.config.frontend_url],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
-    # Ogni errore esce nella forma della v1 (`error_response`): `{"ok": false, "error": ...}`.
-    @app.exception_handler(ApiError)
-    async def api_error(request: Request, exc: ApiError) -> JSONResponse:
-        return error_response(exc.status, exc.message)
-
-    @app.exception_handler(SourceUnavailableError)
-    async def unavailable(request: Request, exc: SourceUnavailableError) -> JSONResponse:
-        return error_response(503, str(exc))
-
-    @app.exception_handler(RequestValidationError)
-    async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
-        return error_response(422, first_error(exc.errors()))
-
-    @app.exception_handler(StarletteHTTPException)
-    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return error_response(exc.status_code, str(exc.detail))
 
     return app
 

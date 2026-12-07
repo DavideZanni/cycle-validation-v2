@@ -1,8 +1,8 @@
 """Le dipendenze hanno versioni fisse (==) e `requirements.txt`, che il Docker installa, è
 quello di `uv.lock`. Se uno dei tre file cambia da solo, qui si vede subito.
 
-Per rifare `requirements.txt` dopo un cambio di dipendenze: il comando scritto nella sua
-seconda riga (DOCUMENTAZIONE, «Dipendenze»)."""
+Per rifare `requirements.txt` dopo un cambio di dipendenze: il comando di DOCUMENTAZIONE,
+«Dipendenze» (una riga `nome==versione` per pacchetto, senza hash né commenti)."""
 
 import re
 import tomllib
@@ -47,7 +47,7 @@ def test_every_dependency_has_an_exact_version() -> None:
         assert loose == [], f"{group}: versioni non fisse"
 
 
-def test_the_requirements_are_the_locked_versions_with_hashes() -> None:
+def test_the_requirements_are_the_locked_versions() -> None:
     locked, required = _locked(), _requirements()
     assert required, "requirements.txt vuoto"
     assert {name: v for name, v in required.items() if locked.get(name) != v} == {}
@@ -55,8 +55,9 @@ def test_the_requirements_are_the_locked_versions_with_hashes() -> None:
         match = PIN.match(dep)
         assert match is not None
         assert required.get(_name(match[1])) == match[2], dep
-    text = (ROOT / "requirements.txt").read_text("utf-8")
-    assert text.count("--hash=sha256:") >= len(required)  # pip install --require-hashes
+    # pulito: solo `nome==versione`, niente hash né commenti
+    lines = (ROOT / "requirements.txt").read_text("utf-8").splitlines()
+    assert all(PIN.match(line) for line in lines if line.strip())
 
 
 WORKER = '"--worker-class", "uvicorn_worker.UvicornWorker"'

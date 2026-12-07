@@ -1,110 +1,20 @@
-"""Accesso come la v1 (`API_AUTH=sdk`): token e permessi li controlla la libreria interna
-`chatbot_ai_sdk`, qui sostituita da una finta con lo stesso comportamento visto nella v1
-(risposte C17, C19, C21): 401 senza token valido, 403 senza il servizio, `current_user(request)`
-con il campo `sso`."""
+"""Accesso come la v1: i tre middleware della libreria interna `chatbot_ai_sdk` (permessi,
+token, CORS), qui con la libreria finta di `api_support` (risposte C17, C19, C21 della v1)."""
 
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from api_support import Env, civil_pdf
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from api_support import CALLS, Env, civil_pdf
 from test_api import session_body
 
-from cycle_validation.api.settings import load_app_config
 from cycle_validation.errors import ConfigError
 
 BASE = "/cycle_validation"
-# token -> (sso, servizi in permissions.json)
-USERS = {
-    "t-civile": ("anna", {"cv"}),
-    "t-ej200": ("bruno", {"cv_ej200"}),
-    "t-altro": ("carla", {"altro"}),
-}
-CALLS: dict[str, Any] = {}
 
 
-@dataclass(frozen=True)
-class VerifiedUser:
-    sso: str
-    client_id: str = "frontend"
-
-
-class AuthMiddleware(BaseHTTPMiddleware):
-    def __init__(
-        self, app: Any, validator: Any, public_paths: set[str], allowed_origins: list[str]
-    ) -> None:
-        super().__init__(app)
-        CALLS["auth"] = {"public": public_paths, "origins": allowed_origins}
-        self.public = public_paths
-
-    async def dispatch(
-        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        if request.method == "OPTIONS" or request.url.path in self.public:
-            return await call_next(request)
-        token = request.cookies.get("session") or ""
-        if token not in USERS:
-            return JSONResponse({"detail": "token"}, 401)
-        request.state.user = VerifiedUser(USERS[token][0])
-        return await call_next(request)
-
-
-class ServiceAccessMiddleware(BaseHTTPMiddleware):
-    def __init__(
-        self,
-        app: Any,
-        service_keys: set[str],
-        path_service_keys: dict[str, set[str]],
-        permissions: Any,
-    ) -> None:
-        super().__init__(app)
-        CALLS["access"] = {"keys": service_keys, "paths": path_service_keys}
-        self.keys, self.paths = service_keys, path_service_keys
-
-    async def dispatch(
-        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
-    ) -> Response:
-        user = getattr(request.state, "user", None)
-        if user is None:
-            return await call_next(request)
-        needed = next(
-            (keys for path, keys in self.paths.items() if request.url.path.startswith(path)),
-            self.keys,
-        )
-        granted = next(services for sso, services in USERS.values() if sso == user.sso)
-        if not granted & (needed | {"all"}):
-            return JSONResponse({"detail": "permesso"}, 403)
-        return await call_next(request)
-
-
-def current_user(request: Request) -> VerifiedUser:
-    user: VerifiedUser = request.state.user
-    return user
-
-
-LIBRARY = SimpleNamespace(
-    AuthMiddleware=AuthMiddleware,
-    ServiceAccessMiddleware=ServiceAccessMiddleware,
-    IntrospectionValidator=lambda settings: object(),
-    AuthSettings=SimpleNamespace(from_env=lambda: object()),
-    S3PermissionsSource=SimpleNamespace(from_env=lambda: object()),
-    current_user=current_user,
-)
-
-
-def _env(tmp_path: Path) -> Env:
-    env = Env(tmp_path, auth="sdk", auth_library=LIBRARY)
-    return env
-
-
-def test_the_middlewares_are_set_up_like_the_v1(tmp_path: Path) -> None:
-    _env(tmp_path).client.get(f"{BASE}/health")  # Starlette li crea alla prima richiesta
+def test_the_three_middlewares_are_set_up_like_the_v1(tmp_path: Path) -> None:
+    Env(tmp_path).client.get(f"{BASE}/health")  # Starlette li crea alla prima richiesta
     assert CALLS["auth"] == {
         "public": {f"{BASE}/health"},
         "origins": ["https://frontend.example"],
@@ -113,68 +23,63 @@ def test_the_middlewares_are_set_up_like_the_v1(tmp_path: Path) -> None:
         "keys": {"cv", "cv_ej200"},
         "paths": {f"{BASE}/ej200": {"cv_ej200"}},
     }
+    from app_backend import create_app
+
+    app = create_app(Env(tmp_path).services)
+    names = [middleware.cls.__name__ for middleware in app.user_middleware]
+    # il primo è il più esterno: CORS, token, permessi, poi gli errori imprevisti
+    assert names == [
+        "CORSMiddleware",
+        "AuthMiddleware",
+        "ServiceAccessMiddleware",
+        "BaseHTTPMiddleware",
+    ]
 
 
 def test_without_a_valid_token_it_is_401_and_health_stays_public(tmp_path: Path) -> None:
-    client = _env(tmp_path).client
+    client = Env(tmp_path).client
     assert client.get(f"{BASE}/health").status_code == 200
     assert client.get(f"{BASE}/flow/start").status_code == 401
-    # gli header della modalità di prova non valgono più
-    headers = {"X-User": "anna", "X-Services": "all"}
-    assert client.get(f"{BASE}/flow/start", headers=headers).status_code == 401
 
 
 def test_the_user_comes_from_the_token_and_the_sessions_are_theirs(tmp_path: Path) -> None:
-    env = _env(tmp_path)
-    env.client.cookies.set("session", "t-civile")
-    assert env.client.get(f"{BASE}/flow/start").status_code == 200
-    created = env.client.post(f"{BASE}/sessions", json=session_body())
+    env = Env(tmp_path)
+    created = env.client.post(f"{BASE}/sessions", json=session_body(), headers=env.auth("civile"))
     assert created.status_code == 200, created.text
-    assert any("ChatSessions/anna/s1.json" in key for key in env.store.list_keys(""))
+    assert any("ChatSessions/sso-civile/s1.json" in key for key in env.store.list_keys(""))
 
 
 def test_ej200_needs_the_military_service(tmp_path: Path) -> None:
-    env = _env(tmp_path)
-    env.client.cookies.set("session", "t-civile")
-    assert env.client.get(f"{BASE}/ej200/flow/start").status_code == 403
-    env.client.cookies.set("session", "t-ej200")
-    assert env.client.get(f"{BASE}/ej200/flow/start").status_code == 200
-    env.client.cookies.set("session", "t-altro")
-    assert env.client.get(f"{BASE}/flow/start").status_code == 403
+    env = Env(tmp_path)
+    start = f"{BASE}/ej200/flow/start"
+    assert env.client.get(start, headers=env.auth("civile")).status_code == 403
+    assert env.client.get(start, headers=env.auth("ej200")).status_code == 200
+    assert env.client.get(f"{BASE}/flow/start", headers=env.auth("altro")).status_code == 403
 
 
-def test_military_cycles_go_through_the_ej200_routes_only(tmp_path: Path) -> None:
-    """I servizi dell'utente non arrivano alle rotte: sulla rotta nuova il militare è spento."""
-    env = _env(tmp_path)
-    env.client.cookies.set("session", "t-ej200")
-    options = env.client.get(f"{BASE}/validation/options").json()
+def test_the_new_route_shows_and_accepts_military_cycles_for_now(tmp_path: Path) -> None:
+    """Per ora `validation/options` e `validation/upload` aprono il militare a tutti: il
+    controllo SSO arriverà dal frontend (il frontend di oggi non le chiama)."""
+    env = Env(tmp_path)
+    options = env.client.get(f"{BASE}/validation/options", headers=env.auth("civile")).json()
     domains = [option["value"] for option in options["steps"][0]["options"]]
-    assert domains == ["civil"]
+    assert domains == ["civil", "military"]
     files = {"file": ("ciclo.pdf", civil_pdf(), "application/pdf")}
     response = env.client.post(
-        f"{BASE}/validation/upload", data={"domain": "military"}, files=files
+        f"{BASE}/validation/upload",
+        data={"domain": "military"},
+        files=files,
+        headers=env.auth("civile"),
     )
-    assert response.status_code == 403
+    assert response.status_code != 403
 
 
-def test_the_mode_is_chosen_from_the_v1_secret() -> None:
-    env = {"BUCKETNAME": "b", "REGION_NAME": "r", "FRONTEND_URL": "https://f.example"}
-    assert load_app_config(env).auth == "header"
-    assert load_app_config({**env, "AUTH_INTROSPECT_URL": "https://idp.example"}).auth == "sdk"
-    assert load_app_config({**env, "API_AUTH": "header", "AUTH_INTROSPECT_URL": "x"}).auth == (
-        "header"
-    )
-    with pytest.raises(ConfigError, match="API_AUTH"):
-        load_app_config({**env, "API_AUTH": "forse"})
-
-
-def test_sdk_mode_without_the_library_does_not_start(tmp_path: Path) -> None:
-    pytest.importorskip("fastapi")
+def test_without_the_library_the_service_does_not_start(tmp_path: Path) -> None:
     try:
         import chatbot_ai_sdk  # type: ignore[import-not-found]  # noqa: F401
     except ImportError:
         with pytest.raises(ConfigError, match="chatbot_ai_sdk"):
-            Env(tmp_path, auth="sdk")
+            Env(tmp_path, auth_library=None)
     else:
         pytest.skip("la libreria è installata")
 

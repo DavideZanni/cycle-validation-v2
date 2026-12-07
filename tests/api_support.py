@@ -1,18 +1,23 @@
 """Servizi API di test: autenticazione statica, store in memoria, pipeline con sessione finta."""
 
 import json
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from ej200_fixtures import judge, make_kb, pvrm320_pages
 from fakes import ScriptedSession
 from fastapi.testclient import TestClient
 from pdf_factory import build_pdf
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
 from support import example_cycle, make_deps, scripted_judge
 
 from app_backend import create_app
-from cycle_validation.api.auth import Identity
 from cycle_validation.api.runner import PipelineRunner
 from cycle_validation.api.services import ApiServices
 from cycle_validation.api.settings import AppConfig
@@ -22,12 +27,86 @@ from cycle_validation.pipeline import Dependencies
 from cycle_validation.services.machines import StaticMachineRegistry
 
 CONTRACT = Path(__file__).parent / "contract"
-TOKENS = {
-    "civile": Identity("sso-civile", frozenset({"cv"})),
-    "ej200": Identity("sso-ej", frozenset({"cv_ej200"})),
-    "tutto": Identity("sso-all", frozenset({"all"})),
-    "altro": Identity("sso-altro", frozenset({"altro"})),
+# token -> (sso, servizi in permissions.json); i test possono aggiungerne
+TOKENS: dict[str, tuple[str, frozenset[str]]] = {
+    "civile": ("sso-civile", frozenset({"cv"})),
+    "ej200": ("sso-ej", frozenset({"cv_ej200"})),
+    "tutto": ("sso-all", frozenset({"all"})),
+    "altro": ("sso-altro", frozenset({"altro"})),
 }
+CALLS: dict[str, Any] = {}
+
+
+# --- La libreria di accesso, finta, con lo stesso comportamento visto nella v1 (risposte C17,
+# C19, C21): 401 senza token valido, 403 senza il servizio, `current_user(request).sso`.
+
+
+@dataclass(frozen=True)
+class VerifiedUser:
+    sso: str
+
+
+class AuthMiddleware(BaseHTTPMiddleware):
+    def __init__(
+        self, app: Any, validator: Any, public_paths: set[str], allowed_origins: list[str]
+    ) -> None:
+        super().__init__(app)
+        CALLS["auth"] = {"public": public_paths, "origins": allowed_origins}
+        self.public = public_paths
+
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if request.method == "OPTIONS" or request.url.path in self.public:
+            return await call_next(request)
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if token not in TOKENS:
+            return JSONResponse({"detail": "token"}, 401)
+        request.state.user = VerifiedUser(TOKENS[token][0])
+        request.state.services = TOKENS[token][1]
+        return await call_next(request)
+
+
+class ServiceAccessMiddleware(BaseHTTPMiddleware):
+    def __init__(
+        self,
+        app: Any,
+        service_keys: set[str],
+        path_service_keys: dict[str, set[str]],
+        permissions: Any,
+    ) -> None:
+        super().__init__(app)
+        CALLS["access"] = {"keys": service_keys, "paths": path_service_keys}
+        self.keys, self.paths = service_keys, path_service_keys
+
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        granted = getattr(request.state, "services", None)
+        if granted is None:
+            return await call_next(request)
+        needed = next(
+            (keys for path, keys in self.paths.items() if request.url.path.startswith(path)),
+            self.keys,
+        )
+        if not granted & (needed | {"all"}):
+            return JSONResponse({"detail": "permesso"}, 403)
+        return await call_next(request)
+
+
+def current_user(request: Request) -> VerifiedUser:
+    user: VerifiedUser = request.state.user
+    return user
+
+
+LIBRARY = SimpleNamespace(
+    AuthMiddleware=AuthMiddleware,
+    ServiceAccessMiddleware=ServiceAccessMiddleware,
+    IntrospectionValidator=lambda settings: object(),
+    AuthSettings=SimpleNamespace(from_env=lambda: object()),
+    S3PermissionsSource=SimpleNamespace(from_env=lambda: object()),
+    current_user=current_user,
+)
 
 
 class RecordingMetrics:
@@ -74,7 +153,7 @@ class Env:
         self.session = ScriptedSession(scripted_judge)
         runner_override = changes.pop("runner", None)
         warmup = changes.pop("warmup", None)
-        auth_library = changes.pop("auth_library", None)
+        auth_library = changes.pop("auth_library", LIBRARY)
         self.deps_for = lambda profile: (
             ej200_deps(tmp_path) if profile == "ej200" else civil_deps(profile, tmp_path)
         )
@@ -91,9 +170,8 @@ class Env:
         self.client = TestClient(create_app(self.services), raise_server_exceptions=False)
 
     def auth(self, who: str = "tutto") -> dict[str, str]:
-        """Gli header che il frontend mette dopo aver verificato l'accesso dell'utente."""
-        identity = TOKENS[who]
-        return {"X-User": identity.sso, "X-Services": ",".join(sorted(identity.services))}
+        """Il token dell'utente: la libreria finta lo legge da `Authorization`."""
+        return {"Authorization": f"Bearer {who}"}
 
 
 def civil_pdf() -> bytes:
