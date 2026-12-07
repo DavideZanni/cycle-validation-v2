@@ -429,7 +429,10 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia.** I commit
+**Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia.** Solo quando
+il collega che lavora sul ramo feature ha finito e lo sa: dopo, deve riscaricare il ramo
+(`git fetch` e `git reset --hard origin/feature/cycle-validation-v2`), se no un suo push
+riporta la storia vecchia. I commit
 vecchi del ramo feature contengono ancora COPILOT, MEMORIA e gli altri documenti. Il blocco
 controlla che la v2 su `develop` sia uguale a quella del ramo feature, poi cancella il ramo
 feature dal repository aziendale e lo rifà partire da `develop` (stesso nome, senza la storia
@@ -511,17 +514,12 @@ Tutto in locale: niente commit, push o comandi AWS.
    git, su quale ramo e quanti file sono già modificati.
 
 ```powershell
-$ing = (Get-Location).ProviderPath
-if ((Split-Path -Leaf $ing) -ne "ingestion_v2") { "FERMO: il terminale non è nella cartella ingestion_v2." } else {
-  $zip = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "ingestion_v2-prima-della-review.zip"
-  Get-ChildItem -Force | Where-Object { $_.Name -notin ".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache" } | Compress-Archive -DestinationPath $zip -Force
-  "Copia di sicurezza: $zip"
-  $radice = git rev-parse --show-toplevel 2>$null
-  if (-not $radice) { "ingestion_v2 non è in git." } else { "In git. Ramo: " + (git branch --show-current); "File già modificati qui: " + @(git status --short -- .).Count }
-}
+$ing = (Get-Location).ProviderPath; $zip = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "ingestion_v2-prima-della-review.zip"
+if ((Split-Path -Leaf $ing) -eq "ingestion_v2") { Get-ChildItem -Force | Where-Object { $_.Name -notin ".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache" } | Compress-Archive -DestinationPath $zip -Force; "Copia di sicurezza fatta: " + (Test-Path $zip) } else { "FERMO: il terminale non è nella cartella ingestion_v2." }
+$radice = git rev-parse --show-toplevel 2>$null; if ($radice) { "In git. Ramo: " + (git branch --show-current) + " · file già modificati qui: " + @(git status --short -- .).Count } else { "ingestion_v2 non è in git." }
 ```
 
-- **Deve uscire:** `Copia di sicurezza: ...zip`, poi `ingestion_v2 non è in git.` oppure il
+- **Deve uscire:** `Copia di sicurezza fatta: True`, poi `ingestion_v2 non è in git.` oppure il
   ramo e il numero di file già modificati.
 - **Mandami:** la foto. Da questa Claude scrive come salvare le correzioni alla fine (7.4).
 

@@ -17,7 +17,8 @@ nel manuale». Dove il manuale non dice niente, la v2 lo dice invece di scrivere
 | Conoscenza | di prova: mancano M4, M5, M6 | campione QA; alcune fonti non sono su S3 |
 
 **Da fare, in ordine** (COPILOT sezione 1): ultime prove dal frontend; `qa`, Salvare, merge su
-`develop` (dal PC: l'utente è il proprietario e l'unico utente, niente pull request), prova dal frontend QA (tabella delle macchine uguale alla v1: MG108 fatta il 4-12); grande ingestion (MG73) e cancelli di `V1_CONTRO_V2.md`; produzione.
+`develop` (dal PC: l'utente è il proprietario, niente pull request; dal 7-12 anche un collega
+lavora sul ramo feature: l'utente fa la pull delle sue modifiche), prova dal frontend QA (tabella delle macchine uguale alla v1: MG108 fatta il 4-12); grande ingestion (MG73) e cancelli di `V1_CONTRO_V2.md`; produzione.
 
 **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe EJ200;
 una miglioria non può costare più del 10% di tempo per ciclo se non trova errori in più; grande
