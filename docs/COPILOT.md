@@ -47,14 +47,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Passo A · Ultime prove dal frontend:** la **sezione 4**; per capire se un ciclo ha errori veri, l'analisi a mano della **4.1**.
 
-**Passo B · Preparare la QA** (fatto il 4-12; si rilancia prima di Salvare se il codice cambia):
+**Passo B · Preparare la QA** (rifatto il 7-12, giusto; si rilancia prima di Salvare se il codice cambia):
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
 ```
 
 - **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (uscito così il 4-12;
-  se dice «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto (valori
+  se dice «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.` (0 se erano già spostati), `Dockerfile scritto (valori
   aziendali coperti):` con le righe del Dockerfile (`requirements.txt`, `pip check`,
   `app_backend.py`, `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
 - **Mandami:** la foto.
