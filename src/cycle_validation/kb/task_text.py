@@ -101,13 +101,33 @@ _SECTION_KIND = re.compile(r"(?P<section>\d{2}-\d{2}-\d{2}),?(?P<kind>[A-Z]+)\d{
 _FULL_HEADING = re.compile(_PREFIX.pattern + r"(?P<code>\d{2}-\d{2}-\d{2}-\d{3}-\d{3})", re.I)
 
 
+# MG147: «TASK 11-22-33-300-804 (11-22-33, REPAIR 004)»: il codice completo con, tra
+# parentesi, la sezione e il tipo a cui appartiene.
+_NAMED = re.compile(
+    r"(?P<code>\d{2}-\d{2}-\d{2}-\d{3}-\d{3})\s*\(\s*(?P<named>\d{2}-\d{2}-\d{2}\s*,?\s*[A-Za-z]+\s+\d{3})\s*\)"
+)
+
+
+def _named(line: str) -> tuple[str, str] | None:
+    """(codice completo, sezione e tipo normalizzati) se la riga li scrive tutti e due."""
+    found = _NAMED.search(line)
+    if found is None:
+        return None
+    return normalize_code(found["code"]), normalize_code(found["named"]).replace(",", "")
+
+
 def _part_of(line: str, wanted: str) -> bool:
     """La riga è il titolo di un task con il codice completo che fa parte del task con la
-    sezione `wanted` (stessa sezione, gruppo del suo tipo)."""
+    sezione `wanted` (stessa sezione, gruppo del suo tipo). MG147: se la riga dice tra
+    parentesi a quale task appartiene («(11-22-33, REPAIR 004)») e non è `wanted`, non ne fa
+    parte: è un rimando a un altro task (l'elenco «Referenced Procedures»)."""
     shape = _SECTION_KIND.fullmatch(wanted.upper())
     group = _KIND_GROUP.get(shape["kind"]) if shape else None
     heading = _FULL_HEADING.match(line)
     if shape is None or group is None or heading is None:
+        return False
+    named = _named(line)
+    if named is not None and named[1] != wanted.upper().replace(",", ""):
         return False
     code = heading["code"]
     return code.startswith(shape["section"] + "-") and code[9] == group
@@ -126,6 +146,7 @@ def find_task_in_text(
         return None
     pattern = re.compile(_code_body(wanted))
     section = wanted if _SECTION_SHAPE.fullmatch(wanted) else None
+    by_section = _SECTION_KIND.fullmatch(wanted.upper()) is not None
     best: tuple[int, int] | None = None
     index = 0
     while index < len(lines):
@@ -140,12 +161,31 @@ def find_task_in_text(
         ):
             end += 1
         last = _last_line(lines, start, end)
-        if best is None or last - start > best[1] - best[0] + 1:
+        # MG147: un titolo con la sezione seguito subito da un altro titolo è una voce di un
+        # elenco di rimandi, non il task (il suo file può mancare dalla conoscenza)
+        listed = by_section and last == start + 1 and end < len(lines)
+        if not listed and (best is None or last - start > best[1] - best[0] + 1):
             best = (start + 1, last)
         index = end
     if best is None and _FULL_SHAPE.fullmatch(wanted):
         best = _find_subtask(lines, pattern)
+    if best is None and by_section:
+        best = _by_full_code(lines, wanted.upper().replace(",", ""), standard_practices)
     return best
+
+
+def _by_full_code(
+    lines: Sequence[str], wanted: str, standard_practices: bool
+) -> tuple[int, int] | None:
+    """MG147: il manuale scrive il task anche come «TASK <codice completo> (<sezione>, REPAIR
+    002)». Se la sezione non apre un task, si passa dal codice completo: vale solo se quel
+    codice ha un titolo vero, con del testo prima del titolo dopo."""
+    codes = {named[0] for line in lines if (named := _named(line)) and named[1] == wanted}
+    for code in sorted(codes):
+        found = find_task_in_text(lines, code, standard_practices=standard_practices)
+        if found is not None and found[1] > found[0]:
+            return found
+    return None
 
 
 _FULL_SHAPE = re.compile(r"\d{2}-\d{2}-\d{2}-\d{3}-\d{3}")

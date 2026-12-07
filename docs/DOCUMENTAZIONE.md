@@ -323,6 +323,13 @@ il primo file può avere solo la copertina o un elenco (MG128). Il pezzo non si 
 con il codice completo della stessa sezione e del gruppo del suo tipo: sotto `… CLEANING 001` i
 task `…-1xx-…` (pulizia), sotto `INSPECTION` e `CHECK` i `…-2xx-…`, sotto `REPAIR` i `…-3xx-…`:
 lì c'è il testo vero. Un codice completo resta quello del primo file che lo ha.
+**Elenchi di rimandi (MG147):** una riga `TASK <codice completo> (<sezione>, REPAIR 004)` fa
+parte del pezzo solo se tra parentesi c'è proprio il task cercato; se no lo chiude (è un rimando
+a un altro task). Un titolo con la sezione seguito subito da un altro titolo è una voce
+dell'elenco («Referenced Procedures»), non il task: non vale. Se la sezione non apre niente, si
+passa dal codice completo scritto con lei tra parentesi, purché abbia un titolo vero con del
+testo. Un task il cui file non è nella conoscenza resta così «non trovato», non «trovato» con
+le righe di un altro file.
 
 ### 6.3 `machine_tag`: la macchina esiste ed è attiva
 

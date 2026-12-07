@@ -323,3 +323,49 @@ def test_a_section_task_keeps_the_full_code_tasks_of_its_kind() -> None:
     assert find_task_in_text(lines, "11-22-33 CLEANING 001") == (1, 3)
     assert find_task_in_text(lines, "11-22-33 REPAIR 005") == (4, 9)
     assert find_task_in_text(lines, "11-22-33-300-804") == (6, 7)
+
+
+# --- MG147: «REPAIR 00N» in un elenco di rimandi ---------------------------------------------
+
+REFERENCES = [
+    "CIR 11-22-33, INSPECTION 001",  # 1
+    "1. Ispezionare il pezzo.",  # 2
+    "Referenced Procedures",  # 3
+    "11-22-33, REPAIR 002",  # 4: voce dell'elenco, il file del REPAIR 002 non c'è
+    "TASK 11-22-33-300-804 (11-22-33, REPAIR 004)",  # 5
+    "TASK 11-22-33-300-805 (11-22-33, REPAIR 005)",  # 6
+    "2. Misurare le aree.",  # 7
+]
+
+
+def test_a_section_task_in_a_list_of_references_is_not_found() -> None:
+    """Il 7-12 «REPAIR 002» risultava trovato (le righe dell'ispezione al modello): le voci
+    con «(sezione, REPAIR 004)» lo allungavano come se fossero sue."""
+    assert find_task_in_text(REFERENCES, "11-22-33 REPAIR 002") is None
+    assert find_task_in_text(REFERENCES, "11-22-33 INSPECTION 001") == (1, 3)
+
+
+def test_a_reference_named_after_the_wanted_task_leads_to_its_full_code() -> None:
+    lines = [
+        *REFERENCES[:3],
+        "TASK 11-22-33-300-802 (11-22-33, REPAIR 002)",  # rimando: non è il task
+        "TASK 11-22-33-300-804 (11-22-33, REPAIR 004)",
+        "",
+        "TASK 11-22-33-300-802 RIPARAZIONE DI PROVA",  # il titolo vero, più avanti
+        "1. Raccordare.",
+        "CIR 11-22-33, REPAIR 006",
+    ]
+    assert find_task_in_text(lines, "11-22-33 REPAIR 002") == (7, 8)
+    # senza il titolo vero (file mancante) non si trova
+    assert find_task_in_text(lines[:6], "11-22-33 REPAIR 002") is None
+
+
+def test_a_section_title_with_its_own_full_code_tasks_is_still_whole() -> None:
+    lines = [
+        "CIR 11-22-33, REPAIR 002",
+        "TASK 11-22-33-300-802 (11-22-33, REPAIR 002)",  # il suo codice completo: ne fa parte
+        "1. Raccordare.",
+        "CIR 11-22-33, REPAIR 003",
+        "1. altro",
+    ]
+    assert find_task_in_text(lines, "11-22-33 REPAIR 002") == (1, 3)
