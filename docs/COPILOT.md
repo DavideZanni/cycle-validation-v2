@@ -34,7 +34,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-3; ora il passo 4 (foto del diff).
+0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-4; ora 4 bis e 4 ter.
    Fino a «portate» niente Aggiornare né Salvare.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
@@ -173,22 +173,35 @@ if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.C
   la riga dei test (`passed`, magari qualche `failed`), e si apre `collega.diff`.
 - **Mandami:** la foto del terminale. Del front-end basta l'elenco dei file.
 
-**Passo 4 · Le foto di `collega.diff`** (in corso: fatte fino alla riga 3057, dentro
-`tests/test_api.py`). In `collega.diff` **Ctrl+F** `a/app_cycle_validation_v2/tests/test_api_settings_aws.py`
-e da lì foto fino alla fine (senza foto `uv.lock`). Poi le foto dei due file interi, più sicure
-del diff per le parti riscritte: `code tests/test_api.py` e `code app_backend.py`, **Ctrl+Home**,
-una foto per schermata, **PagGiù**. Per foto nitide: **Ctrl+0** e poi **Ctrl+-** una volta sola,
-telefono fermo e dritto, tocca lo schermo del telefono sul testo per mettere a fuoco.
+**✅ Passo 4 · Le foto di `collega.diff`** (tutte, fino alla riga 3985).
 
-**Passo 4 bis · Il resto del terminale del passo 3** (front-end, test) e i commit di prima su
-`app_backend.py`:
+**Passo 4 bis · Il resto del terminale.** Scrive i file del front-end cambiati, gli ultimi commit
+di `app_backend.py`, quante righe hanno i due file da fotografare e la riga dei test.
 
 ```powershell
-$prima = Get-Content runs/pull/prima.txt; git -C .. diff --stat=110 $prima HEAD -- . ':!app_cycle_validation_v2'
-git log --format='%h %ad %s' --date=format:'%d-%m %H:%M' -4 $prima -- app_backend.py; uv run pytest -q | Select-Object -Last 3
+$prima = Get-Content runs/pull/prima.txt; "== Fuori dalla v2"; git -C .. diff --stat=110 $prima HEAD -- . ':!app_cycle_validation_v2'
+"== Commit di app_backend.py"; git log --format='%h %ad %s' --date=format:'%d-%m %H:%M' -4 -- app_backend.py
+foreach ($f in "app_backend.py", "tests/test_api.py") { "Righe di ${f}: " + (Get-Content $f).Count }
+uv run pytest -q | Select-Object -Last 3
 ```
 
+- **Deve uscire:** i file del front-end, fino a 4 commit, le righe dei due file, la riga dei test.
 - **Mandami:** la foto del terminale.
+
+**Passo 4 ter · Le foto dei due file interi** (al posto delle foto mosse del diff). Lancia una
+riga alla volta; si apre il file in VS Code:
+
+```powershell
+code tests/test_api.py
+```
+
+```powershell
+code app_backend.py
+```
+
+Per ognuno: **Ctrl+0**, poi **Ctrl+-** una volta, **Ctrl+Home**; una foto per schermata e
+**PagGiù** fino alla fine. Telefono fermo e dritto, tocca il testo sul telefono per mettere a
+fuoco. Si guarda e basta: niente scritto nei file (se per sbaglio sì: **Ctrl+Z**, non salvare).
 
 **Passo 5 · Claude** porta le modifiche nel repository personale e dice «portate».
 
