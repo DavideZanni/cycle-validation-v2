@@ -621,6 +621,7 @@ WARNING_MEANING = {
     "DR_NON_VERIFICATA": "DR senza serial number o condition",
     "SCHEDA_FORSE_MANCANTE": "processo speciale senza scheda di processo",
     "SCHEDA_TIPO_DA_GUARDARE": "scheda locale con task del pezzo intero, o il contrario",
+    "LINGUE_DA_GUARDARE": "lo stesso punto dell'elenco diverso tra le due lingue",
 }
 
 

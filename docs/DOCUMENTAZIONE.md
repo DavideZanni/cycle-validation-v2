@@ -449,6 +449,14 @@ scritto dopo); a un ERRATO o a un altro avviso «da guardare» si aggiunge in co
 Il rimando alla stessa operazione non conta. Non nei cicli EJ200 (riferimento a documenti
 interi).
 
+**Punti dell'elenco tra le lingue** (MG149, `point_mismatches` in `checks/languages.py`, senza
+modello): i punti numerati «1)», «(1)» (solo in sequenza 1, 2, 3…) si confrontano con quelli con
+lo stesso numero dell'altra lingua. Valori (tolte le conversioni mm/pollici e °C/°F) in un punto
+di una lingua sola, oppure «ammesso/consentito/allowed/permitted» senza negazione da una parte e
+una negazione dall'altra: WARNING «da guardare» `LINGUE_DA_GUARDARE`, che si unisce agli altri
+esiti come i rimandi. Sulle 14 stampe nessun avviso (test). Diventa ERRATO solo dopo una
+campagna senza falsi.
+
 **Testi di riferimento** (`resolve/civil.py`, `context_locations`), il primo che c'è:
 
 1. i task dell'operazione;
@@ -570,6 +578,7 @@ recommendation) resta un Error: è un dato sbagliato da correggere.
 | | `DR_NON_VERIFICATA` | mancano serial o condition per scegliere |
 | | `SCHEDA_FORSE_MANCANTE` | processo speciale senza scheda |
 | | `SCHEDA_TIPO_DA_GUARDARE` | scheda dei penetranti locale con task del pezzo intero, o il contrario (MG152) |
+| | `LINGUE_DA_GUARDARE` | lo stesso punto dell'elenco diverso tra le due lingue (MG149) |
 | | `RIMANDO_DA_GUARDARE` | la descrizione rimanda a una riga NOTE o a un'operazione che il ciclo non ha (MG124) |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO` | passi finiti, guasto |

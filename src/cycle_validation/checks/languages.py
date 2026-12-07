@@ -642,3 +642,61 @@ def action_mismatches(description: str) -> list[tuple[str, str]]:
     if not only_italian or not only_english:
         return []
     return [(", ".join(sorted(only_italian)), ", ".join(sorted(only_english)))]
+
+
+# --- MG149 (7-12): lo stesso punto dell'elenco nelle due lingue -------------------------------
+#
+# Il confronto dei numeri salta quelli scritti in una lingua sola (una frase in più non è un
+# errore). Ma dentro lo stesso punto dell'elenco («1)» in italiano, «(1)» in inglese) un valore
+# che c'è solo da una parte, o «ammesse» da una parte e una negazione dall'altra, va guardato:
+# l'italiano «1) sono ammesse cricche» contro l'inglese «(1) indications less than 0.015 inch
+# (0.38 mm) … need not be evaluated» passava OK. È un avviso da guardare, non un ERRATO.
+
+_POINT = re.compile(r"(?:^|(?<=[\s(]))\(?(?P<n>\d{1,2})\)(?=\s)")
+_ALLOWED = {
+    "it": re.compile(r"\bammess\w*|\bconsentit\w*|\baccettabil\w*", re.IGNORECASE),
+    "en": re.compile(r"\b(?:allowed|permitted|acceptable|accepted)\b", re.IGNORECASE),
+}
+
+
+def list_points(text: str) -> dict[int, str]:
+    """I punti dell'elenco del testo, 1), 2), … in ordine (un «5)» fuori sequenza è altro)."""
+    marks: list[tuple[int, int, int]] = []
+    for match in _POINT.finditer(text):
+        number = int(match["n"])
+        if number == len(marks) + 1:
+            marks.append((number, match.start(), match.end()))
+    return {
+        number: text[end : marks[k + 1][1] if k + 1 < len(marks) else len(text)].strip()
+        for k, (number, _, end) in enumerate(marks)
+    }
+
+
+def _values(text: str) -> list[str]:
+    """I valori del punto, senza le conversioni (una sola delle due misure di ogni coppia)."""
+    numbers = _numbers(text)
+    return [raw for raw, _ in _without_pairs(numbers, numbers)]
+
+
+def _allowed_only(text: str, language: str) -> bool:
+    return bool(_ALLOWED[language].search(text)) and not has_negation(text, language)
+
+
+def point_mismatches(description: str) -> list[str]:
+    """Le differenze tra i punti con lo stesso numero nelle due lingue, una frase per punto."""
+    parts = language_blocks(description)
+    if parts is None:
+        return []
+    italian, english = (list_points(part) for part in parts)
+    found: list[str] = []
+    for number in sorted(italian.keys() & english.keys()):
+        it_text, en_text = italian[number], english[number]
+        it_values, en_values = _values(it_text), _values(en_text)
+        if bool(it_values) != bool(en_values):
+            side, values = ("italiano", it_values) if it_values else ("inglese", en_values)
+            found.append(f"punto {number}: valori solo in {side} ({', '.join(values)})")
+        elif (_allowed_only(it_text, "it") and has_negation(en_text, "en")) or (
+            has_negation(it_text, "it") and _allowed_only(en_text, "en")
+        ):
+            found.append(f"punto {number}: «ammesso» da una parte e una negazione dall'altra")
+    return found

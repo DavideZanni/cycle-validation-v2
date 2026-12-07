@@ -354,3 +354,39 @@ def test_the_same_base_material_is_not_a_mismatch(description: str) -> None:
     from cycle_validation.checks.languages import material_mismatch
 
     assert material_mismatch(description) is None
+
+
+# --- MG149: lo stesso punto dell'elenco nelle due lingue ------------------------------------
+
+POINTS_IT = "ISPEZIONARE LE PALE. 1) SONO AMMESSE CRICCHE SUL BORDO. 2) NESSUNA BRUCIATURA"
+POINTS_EN = (
+    "INSPECT THE BLADES. (1) INDICATIONS LESS THAN 0.015 INCH (0.38 MM) NEED NOT BE "
+    "EVALUATED. (2) NO BURNS"
+)
+
+
+def test_a_value_in_one_language_only_inside_the_same_point_is_to_be_checked() -> None:
+    from cycle_validation.checks.languages import list_points, point_mismatches
+
+    assert sorted(list_points(POINTS_IT)) == [1, 2]
+    found = point_mismatches(f"{POINTS_IT} / {POINTS_EN}")
+    assert found == ["punto 1: valori solo in inglese (0.015)"]
+
+
+def test_allowed_against_a_negation_in_the_same_point_is_to_be_checked() -> None:
+    from cycle_validation.checks.languages import point_mismatches
+
+    italian = "1) LE AMMACCATURE SONO AMMESSE 2) PULIRE"
+    for english in ("(1) DENTS ARE NOT PERMITTED (2) CLEAN", "(1) DENTS MUST NOT REMAIN (2) CLEAN"):
+        assert point_mismatches(f"{italian} / {english}") == [
+            "punto 1: «ammesso» da una parte e una negazione dall'altra"
+        ]
+    assert point_mismatches(f"{italian} / (1) DENTS ARE PERMITTED (2) CLEAN") == []
+
+
+def test_points_that_agree_or_a_number_out_of_sequence_say_nothing() -> None:
+    from cycle_validation.checks.languages import list_points, point_mismatches
+
+    same = "1) RACCORDARE FINO A 0,5 MM 2) LUCIDARE / (1) BLEND UP TO 0.5 MM (2) POLISH"
+    assert point_mismatches(same) == []
+    assert list_points("SOLO (MAX 5) RIGHE") == {}  # «5)» senza 1) prima non è un punto

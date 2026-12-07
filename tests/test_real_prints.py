@@ -284,3 +284,14 @@ def test_an_empty_sheet_row_is_a_warning_that_says_so() -> None:
     assert found.verdict is Verdict.WARNING
     assert found.reason is Reason.SCHEDA_FORSE_MANCANTE
     assert "riga SCHEDA" in found.rationale and "vuoto" in found.rationale
+
+
+def test_no_list_point_warning_on_the_fourteen_prints() -> None:
+    """MG149 (7-12): il confronto punto per punto tra le lingue non dà avvisi sulle stampe (5
+    operazioni hanno elenchi numerati in tutte e due le lingue)."""
+    from cycle_validation.checks.languages import point_mismatches
+
+    for fingerprint, cycle in _cycles().items():
+        for operation in cycle.operations:
+            found = point_mismatches(operation.operation_description or "")
+            assert found == [], (fingerprint, operation.operation_number)

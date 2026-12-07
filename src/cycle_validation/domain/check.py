@@ -70,6 +70,9 @@ class Reason(StrEnum):
     # scheda dei liquidi penetranti locale con un task del pezzo intero, o il contrario
     # (MG152, 7-12): un avviso da guardare finché le 14 stampe giuste non dicono che non dà falsi
     SCHEDA_TIPO_DA_GUARDARE = "SCHEDA_TIPO_DA_GUARDARE"
+    # lo stesso punto dell'elenco dice cose diverse nelle due lingue (MG149, 7-12): valori in
+    # una lingua sola, o «ammesso» contro una negazione. Da guardare, non un errore sicuro
+    LINGUE_DA_GUARDARE = "LINGUE_DA_GUARDARE"
     BUDGET_ESAURITO = "BUDGET_ESAURITO"
     ERRORE_TECNICO = "ERRORE_TECNICO"
     BLOCCATO_A_MONTE = "BLOCCATO_A_MONTE"

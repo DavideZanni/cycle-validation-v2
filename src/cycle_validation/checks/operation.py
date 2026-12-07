@@ -19,7 +19,7 @@ esiti che il codice decide da solo), sessioni del manuale e delle lingue insieme
 import asyncio
 import contextvars
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from time import perf_counter
 
@@ -61,6 +61,7 @@ from cycle_validation.checks.languages import (
     limit_mismatches,
     material_mismatch,
     number_mismatches,
+    point_mismatches,
     strict_difference,
     without_precautions,
 )
@@ -921,26 +922,50 @@ async def check_operations(
     if language_jobs:
         results = _with_languages(results, different, language_usage)
     results = _with_references(ctx, results)
+    results = _with_points(ctx, results)
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors
 
 
 def _with_references(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
-    """MG124: un rimando a una riga NOTE o a un'operazione che il ciclo non ha. Si aggiunge a
-    un ERRATO o a un avviso da guardare; prende il posto di un OK o di un «non controllabile»,
-    che resta scritto dopo."""
+    """MG124: un rimando a una riga NOTE o a un'operazione che il ciclo non ha."""
     if ctx.profile.reference_mode == "document":
         return results
+
+    def note(operation: Operation) -> str | None:
+        problems = wrong_references(ctx.cycle, operation)
+        return f"La descrizione {'; '.join(problems)}." if problems else None
+
+    return _with_note(ctx, results, note, Reason.RIMANDO_DA_GUARDARE)
+
+
+def _with_points(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG149: lo stesso punto dell'elenco dice cose diverse in italiano e in inglese."""
+
+    def note(operation: Operation) -> str | None:
+        found = point_mismatches(operation.operation_description or "")
+        if not found:
+            return None
+        return f"Italiano e inglese, {'; '.join(found)}: una delle due può essere sbagliata."
+
+    return _with_note(ctx, results, note, Reason.LINGUE_DA_GUARDARE)
+
+
+def _with_note(
+    ctx: CheckContext,
+    results: list[CheckResult],
+    note: Callable[[Operation], str | None],
+    reason: Reason,
+) -> list[CheckResult]:
+    """Un avviso del codice sull'operazione. Si aggiunge a un ERRATO o a un avviso da guardare;
+    prende il posto di un OK o di un «non controllabile» (`reason`), che resta scritto dopo."""
     merged: list[CheckResult] = []
     for result in results:
         index = result.target.index
-        problems = (
-            wrong_references(ctx.cycle, ctx.cycle.operations[index]) if index is not None else []
-        )
-        if not problems:
+        text = note(ctx.cycle.operations[index]) if index is not None else None
+        if text is None:
             merged.append(result)
             continue
-        text = f"La descrizione {'; '.join(problems)}."
         if (
             result.verdict is Verdict.ERRATO
             or warning_kind(result.reason) is WarningKind.DA_GUARDARE
@@ -953,7 +978,7 @@ def _with_references(ctx: CheckContext, results: list[CheckResult]) -> list[Chec
             make_result(
                 CHECK,
                 result.target,
-                Reason.RIMANDO_DA_GUARDARE,
+                reason,
                 f"{text} Il resto del controllo: {result.rationale}",
                 evidence=result.evidence,
                 usage=result.usage,
