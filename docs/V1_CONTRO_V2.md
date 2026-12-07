@@ -151,5 +151,20 @@ La v2 aggiunge «da guardare» onesti (grana 500 e numero del subtask non scritt
 della matrice vetrificata solo per il titanio). La v1 a ottobre aveva un Error falso sulla fonte e
 due «task incompleto»: oggi niente. ➖ pari.
 
+**A1 stadio 5 GENX-2B (7-12).** Ciclo nuovo: non è tra i 14, quindi non c'è un originale da
+confrontare. Giudizio con l'SPM (foto del 7-12) e con quello che fanno i 14 cicli.
+
+| Operazione | v1 | v2 | Chi ha ragione |
+|---|---|---|---|
+| 010: «dettagli tecnici OP. 45-50 del ciclo» tecnico (un altro ciclo) | OK | Warning «il ciclo non ha l'operazione 045» | ❌ v2: il rimando è a un altro ciclo (MG151) |
+| 020: presa in carico con la targa del controllo visivo | Error targa: «serve la targa della presa in carico» | OK | da capire: nei 14 cicli la 020 ha sempre la targa della presa in carico (MG153) |
+| 030: 0,05 mm dopo la raccordatura a macchina | Warning «non nei documenti» ❌ (l'SPM lo dice, per il titanio) | OK con nota «riguarda parti in titanio» ✅ | ✅ v2 |
+| 040: attacco …110-033 | Warning task «incompleto» e Error scheda «non esiste» ❌ (l'SPM lo cita quattro volte) | OK ✅ | ✅ v2 |
+| 050: scheda dell'FPI di tutto il pezzo con il task dell'FPI locale …230-002 | Error scheda: «per questa scheda il task è …230-001; per …230-002 la scheda è quella locale» | OK | probabile ✅ v1: nei 14 cicli la scheda di …230-002 è sempre quella locale (MG152) |
+| 060 | OK | Warning «il manuale non basta» | come stadio 7 |
+
+Conto provvisorio: v1 3 Error, 1 falso, 2 forse veri; v2 nessun Error, 1 Warning falso. Da
+chiudere con le foto delle schede e delle targhe nella conoscenza.
+
 Da sapere dall'utente: se «op.10» (kaizen, A4) e le frasi solo in italiano (A3 st.6 050, A4 020
 e 160) sono errori veri.
