@@ -590,7 +590,48 @@ Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: f
 1. Guarda tu le modifiche in **Source Control**, file per file. Se una non ti convince, chiedi
    a Copilot di spiegarla o di annullarla.
 2. Commit e push nel repository dell'ingestion, come scritto nel suo `docs/COPILOT.md`.
-3. Rimetti Copilot su **Ask**.
-4. Nuova ingestion, poi qui la sezione 5 (blocchi A e B): la v2 deve leggere la nuova
+3. **Prompt R** (qui sotto), poi le risposte alle **domande aperte**: con quelle Claude scrive
+   il prompt C, che chiude i punti rimasti prima di QA.
+
+**Prompt R · Ricognizione su `ingestion_v2`** (il codice completo, sul PC). Copilot su **Ask**,
+con aperta **solo** la cartella `ingestion_v2` (File → Open Folder). Non cambia niente.
+
+```text
+#codebase Sei su Ask: non modificare niente, leggi solo il codice. Questa cartella è ingestion_v2 (ingestion e indice della conoscenza per Cycle Validation v2). Non aprire data/, .env, output, PDF o testi dei manuali. Nelle risposte niente nomi di bucket, account, ARN, host, regioni, id dei modelli, codici di manuali o serial: scrivi <bucket>, <prefisso>, <regione>, <modello>, <manuale>. Ogni risposta con percorso:riga; se nel codice non c'è, scrivi «non nel codice».
+Rispondi a queste domande, una per una:
+1. Come parte in QA e in produzione: punto di ingresso (handler SageMaker, Lambda, Glue, script), buildspec, Dockerfile, chi lo lancia (a mano, pianificato, evento) e con quali argomenti.
+2. I moduli: elenca cartelle e file Python (solo i nomi) con una riga su cosa fa ognuno. Segna quelli che vanno dai PDF ai record (lettori dei PDF, estrattori, batch, pipeline, config, runtime).
+3. Configurazione: tutte le variabili d'ambiente e i file di configurazione letti, con nome e file:riga. Quali valori sono scritti nel codice (regione, id dei modelli, bucket, prefissi): solo il nome e il file:riga, mai il valore.
+4. Modelli: quali modelli Bedrock usa e per quale passo (classificazione, estrazione, trascrizione…), e da dove legge id e regione.
+5. AWS: ogni chiamata AWS (servizio e azione, per esempio s3:GetObject, s3:PutObject, s3:ListBucket, s3:DeleteObject, bedrock:InvokeModel), su quali percorsi (<bucket>/<prefisso>/…), con file:riga. Alla fine la lista minima delle azioni IAM.
+6. EJ200: da dove legge i documenti EJ200 (S3? in quale regione, <regione>? cartella locale?), dove scrive, e se scrive testi o codici EJ200 su disco locale o nei log.
+7. Dipendenze: pyproject.toml o requirements, versione di Python, quali versioni non sono fissate.
+8. Memoria e tempi: dove tiene in memoria tutti i testi; istanza, memoria e timeout del job, se sono scritti nel buildspec o nel codice.
+9. Testo dal PDF: dove si converte il PDF in testo e come si trattano le parole spezzate a fine riga (OCR).
+Alla fine una tabella: numero della domanda, risposta in una riga, file:riga.
+```
+
+- **Deve uscire:** le 9 risposte e la tabella finale.
+- **Mandami:** la foto della tabella (copri nomi veri, se ne vedi).
+
+**Domande aperte prima di QA** (dal rapporto del prompt A; tra parentesi la proposta di Claude):
+1. Dove sta il codice che va in QA? (Nel repository privato, completo: si copiano da
+   `ingestion_v2` solo i file che mancano, senza dati, così restano le correzioni di Copilot.)
+2. Modelli e regione: (gli stessi della v2, letti da variabili d'ambiente; nel codice nessun
+   valore, nemmeno come segnaposto.)
+3. Permessi AWS: quale ruolo lancia l'ingestion in QA? (Si confronta con la lista del prompt R,
+   domanda 5; niente `s3:DeleteObject` se vale la 4.)
+4. Versioni orfane dopo un errore: (restano su S3, il puntatore non le vede; in più un blocco
+   all'inizio, così due giri con la stessa `--versione` non scrivono insieme.)
+5. Memoria (picco di circa 820 MB su 2000 documenti finti): (va bene; si misura nella grande
+   ingestion.)
+6. Registro della spesa con una riga scritta a metà: (la riga si salta, con un avviso.)
+7. DR identici: (si tiene una copia sola.) Issue EJ200 «02» e «2»: (si confrontano uguali, si
+   scrive come nella fonte; formato invariato.)
+8. Dipendenze: (tutte fissate con `==` e `uv.lock`, come la v2.)
+9. EJ200: (prima QA solo civile, come la v2; EJ200 dopo, con le fonti su S3 in AWS EU.)
+10. OCR: (si corregge nel lettore dei PDF, con test su testi finti; formato invariato.)
+4. Rimetti Copilot su **Ask**.
+5. Nuova ingestion, poi qui la sezione 5 (blocchi A e B): la v2 deve leggere la nuova
    conoscenza. **Deve uscire:** una `versione pubblicata` nuova, `kb-check` senza righe
    `Errore:` e nella lista dei manuali i numeri «mancano» e «task che mancano» più bassi.
