@@ -9,6 +9,7 @@ from cycle_validation.checks.machine_tag import check_machine_tags
 from cycle_validation.checks.process_sheet import (
     check_process_sheets,
     engine_family,
+    special_process,
     treatment_for_family,
 )
 from cycle_validation.checks.source import check_sources
@@ -305,6 +306,29 @@ def test_missing_sheet_is_not_asked_by_notes_precautions_or_inspections() -> Non
         _reasons(check_process_sheets(_ctx(cycle)))
         == [Reason.CAMPO_ASSENTE] * 4 + [Reason.SCHEDA_FORSE_MANCANTE] * 3
     )
+
+
+def test_an_inspection_with_a_caution_in_front_does_not_ask_for_a_sheet() -> None:
+    """MG144 (7-12, 032): «ATTENZIONE: verificare che il coating sia rimosso» è un'ispezione."""
+    assert (
+        special_process(
+            "ATTENZIONE: VERIFICARE CHE IL COATING SIA STATO RIMOSSO / "
+            "CAUTION: VERIFY THAT COATING IS REMOVED"
+        )
+        is None
+    )
+    # un processo vero resta tale anche con l'avvertenza davanti
+    assert special_process("ATTENZIONE: APPLICARE IL RIVESTIMENTO / APPLY THE COATING")
+
+
+def test_thermal_spray_or_a_reference_to_the_sheet_asks_for_a_sheet() -> None:
+    """MG145 (7-12, 120): spruzzatura termica, o «secondo la scheda di processo», senza riga
+    SCHEDA: «Manca la scheda» (avviso). Un controllo della metallizzazione no."""
+    assert special_process("ESEGUIRE METALLIZZAZIONE / PERFORM THERMAL SPRAY")
+    assert special_process(
+        "SABBIARE SECONDO LA SCHEDA DI PROCESSO / GRIT BLAST AS INDICATED IN THE PROCESS SHEET"
+    )
+    assert special_process("VERIFICARE LA METALLIZZAZIONE / CHECK THE THERMAL SPRAY") is None
 
 
 def test_a_sheet_is_found_without_hyphens_and_spaces() -> None:

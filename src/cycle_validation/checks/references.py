@@ -6,9 +6,17 @@ import re
 
 from cycle_validation.domain.cycle import Cycle, Operation
 
-# «op.10», «OP. 10», «operazione 70», «operation 20», «op. n. 30»
+# «op.10», «OP. 10», «operazione 70», «operation 20», «op. n. 30», «operation of 110» (MG146)
 _REFERENCE = re.compile(
-    r"\bop(?:erazion[ei]|eration)?\.?\s*(?:n[r°]?\.?\s*)?(\d{1,4})\b", re.IGNORECASE
+    r"\bop(?:erazion[ei]|eration)?\.?\s*(?:(?:of|di)\s+)?(?:n[r°]?\.?\s*)?(\d{1,4})\b",
+    re.IGNORECASE,
+)
+# MG151 (7-12): «OP. 45-50 DEL CICLO <codice>», «OP. 45 OF THE ROUTER <codice>»: un'operazione
+# di un altro ciclo, che questo ciclo non deve avere. Dopo il numero (o l'intervallo).
+_OTHER_CYCLE = re.compile(
+    r"^(?:\s*(?:-|/|,|e|and|to|a)\s*\d{1,4})*\s*,?\s*(?:del|dal|nel|of|in|from)\s+"
+    r"(?:the\s+)?(?:ciclo|router|cycle)\b",
+    re.IGNORECASE,
 )
 _LEADING_NUMBER = re.compile(r"\d+")
 
@@ -29,7 +37,10 @@ def wrong_references(cycle: Cycle, operation: Operation) -> list[str]:
     own = _number(operation)
     problems: list[str] = []
     seen = {own}
-    for match in _REFERENCE.finditer(operation.operation_description):
+    text = operation.operation_description
+    for match in _REFERENCE.finditer(text):
+        if _OTHER_CYCLE.match(text[match.end() : match.end() + 60]):
+            continue
         cited = int(match.group(1))
         if cited in seen:  # la stessa operazione in italiano e in inglese: una volta sola
             continue

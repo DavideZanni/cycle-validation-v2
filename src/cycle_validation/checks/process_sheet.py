@@ -77,7 +77,13 @@ def treatment_for_family(treatment: str | None, family: str | None) -> str | Non
 _ALWAYS = (
     r"attacco\s+chimic\w*|liquidi\s+penetranti|penetrant\w*|chemical\s+etch\w*|etching|\bFPI\b"
 )
-_APPLIED = r"lubrificant\w*\s+secc\w*|rivestiment\w*|dry[\s-]+film|dry\s+lubricant\w*|coating\w*"
+_APPLIED = (
+    r"lubrificant\w*\s+secc\w*|rivestiment\w*|dry[\s-]+film|dry\s+lubricant\w*|coating\w*"
+    # MG145 (7-12): spruzzatura termica; e la descrizione che rimanda alla scheda di processo
+    r"|metallizzazion\w*|thermal\s+spray\w*|plasma\s+spray\w*|spruzzatur\w*\s+(?:termic|al\s+plasma)\w*"
+    r"|(?:secondo|come\s+(?:da|indicato\s+nella))\s+(?:la\s+)?scheda\s+di\s+processo"
+    r"|(?:as\s+(?:indicated|specified|stated)\s+in|according\s+to|per)\s+(?:the\s+)?process\s+sheet"
+)
 _SPECIAL_PROCESS = re.compile(f"{_ALWAYS}|{_APPLIED}", re.IGNORECASE)
 _SPECIAL_IN_INSPECTION = re.compile(_ALWAYS, re.IGNORECASE)
 # Un'operazione che comincia con un controllo (dopo l'eventuale data «D.T. ...» e «eseguire»)
@@ -94,13 +100,19 @@ _PRECAUTION = re.compile(
     re.IGNORECASE,
 )
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+")
+# MG144 (7-12): «ATTENZIONE: VERIFICARE CHE IL COATING SIA RIMOSSO» / «CAUTION: VERIFY THAT …»
+# è un'ispezione: l'avvertenza davanti non conta per capire come comincia l'operazione.
+_WARNING_LEAD = re.compile(
+    r"^\s*(?:attenzione|attention|caution|warning|avvertenza|importante|important)\s*[:!.\-]\s*",
+    re.IGNORECASE,
+)
 
 
 def special_process(description: str | None) -> str | None:
     """La parola del processo speciale nella descrizione, se c'è. Non contano le frasi di
     precauzione né, nelle ispezioni, rivestimento e lubrificante (MG95)."""
     parts = [part.strip() for part in (description or "").split(LANGUAGE_SEPARATOR)]
-    inspection = any(_INSPECTION.match(part) for part in parts)
+    inspection = any(_INSPECTION.match(_WARNING_LEAD.sub("", part)) for part in parts)
     pattern = _SPECIAL_IN_INSPECTION if inspection else _SPECIAL_PROCESS
     for part in parts:
         for sentence in _SENTENCE.split(part):

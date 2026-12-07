@@ -131,6 +131,19 @@ def test_full_task_codes_are_read_whole() -> None:
     ]
 
 
+def test_a_full_task_code_without_the_word_task_is_read() -> None:
+    """MG143 (7-12): «SECONDO MANUALE … <codice> 3.A», «REFER TO … <codice>»."""
+    body = block(
+        ["NOTE", "0000"],
+        "005",
+        [
+            "ISPEZIONARE SECONDO MANUALE MAN-DEMO 72-11-31-200-801 3.A",
+            "REFER TO MAN-DEMO 72-11-31-300-802 / TASK 72-11-31-200-801",
+        ],
+    )
+    assert ops(one_page(body))["005"].task_codes == ["72-11-31-200-801", "72-11-31-300-802"]
+
+
 def test_civil_source_is_the_oem_manual_with_the_task_from_the_notes() -> None:
     cycle = civil()
     assert len(cycle.sources) == 1

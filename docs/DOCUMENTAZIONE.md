@@ -209,6 +209,9 @@ In più:
   si legge intero): nei cicli civili, in un'operazione senza scheda è un task citato
   (`task_codes`, colonna Task code, come la v1); con la scheda è il task della scheda; negli
   EJ200 è sempre un task citato, con lo SP.FIAT;
+- i **task della descrizione** (`task_codes`): `TASK <codice>`, `SUBTASK <codice>`, `TASK
+  <sezione> REPAIR 00N`; nei cicli civili anche un codice completo a cinque gruppi scritto senza
+  «TASK» («SECONDO MANUALE … <codice> 3.A», «REFER TO … <codice>»: MG143, come la v1);
 - una riga `SCHEDA :` con il codice vuoto segna l'operazione (`sheet_row_empty`);
 - il **tipo di operazione** (`operation_type`, la riga in alto nel frontend) è la nota in testata
   senza task e senza la richiesta dei DR (`S00/00000`): «BLENDING», «APPL. LUBRIFIC. SECCO»;
@@ -360,14 +363,17 @@ responsabile.
 ### 6.4 `process_sheet`: la scheda esiste ed è coerente
 
 - Nessuna scheda: N/A `CAMPO_ASSENTE`; ma con un **processo speciale** nella descrizione
-  (lubrificante secco, rivestimento, attacco chimico, liquidi penetranti, FPI) WARNING
+  (lubrificante secco, rivestimento, attacco chimico, liquidi penetranti, FPI; spruzzatura
+  termica, metallizzazione; «secondo la scheda di processo», «as indicated in the process
+  sheet»: MG145) WARNING
   `SCHEDA_FORSE_MANCANTE` «Scheda mancante», mai ERRATO. Il processo speciale **non conta**:
   - nella riga con targa `NOTE` (è una nota sul ciclo, non un'operazione);
   - in una frase di precauzione o di divieto («non danneggiare i riporti», «pay attention»,
     «penetrant inspection is not required»);
   - per rivestimento e lubrificante secco, se l'operazione comincia con un controllo
-    («ispezione visiva dell'area rivestita», «collaudo»). Attacco chimico e liquidi penetranti
-    contano anche in un controllo.
+    («ispezione visiva dell'area rivestita», «collaudo»), anche con un'avvertenza davanti
+    («ATTENZIONE:», «CAUTION:»: MG144). Attacco chimico e liquidi penetranti contano anche in
+    un controllo.
 
   Sulle 14 stampe giuste: nessun avviso; tolta la scheda alle 20 operazioni di processo
   speciale, l'avviso c'è sempre (`tests/test_real_prints.py`).
@@ -449,8 +455,9 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 che non sia una riga NOTE (si confrontano i numeri: «op.10» = 010). Se no, WARNING «da
 guardare» `RIMANDO_DA_GUARDARE` al posto di un OK o di un avviso «non controllabile» (che resta
 scritto dopo); a un ERRATO o a un altro avviso «da guardare» si aggiunge in coda («Inoltre: …»).
-Il rimando alla stessa operazione non conta. Non nei cicli EJ200 (riferimento a documenti
-interi).
+Il rimando alla stessa operazione non conta. Vale anche «operation of 110», «operazione di 110»
+(MG146). Non conta un rimando a un altro ciclo: «OP. 45-50 DEL CICLO <codice>», «OP. 45 OF THE
+ROUTER <codice>» (MG151). Non nei cicli EJ200 (riferimento a documenti interi).
 
 **Punti dell'elenco tra le lingue** (MG149, `point_mismatches` in `checks/languages.py`, senza
 modello): i punti numerati «1)», «(1)» (solo in sequenza 1, 2, 3…) si confrontano con quelli con

@@ -106,6 +106,9 @@ _TASK = re.compile(
     r"(?![\dA-Za-z-])",
     re.IGNORECASE,
 )
+# MG143 (7-12): un codice completo di task scritto senza «TASK» davanti («SECONDO MANUALE …
+# <codice> 3.A», «REFER TO … <codice>»): la forma a cinque gruppi è solo dei task. Come la v1.
+_FULL_TASK_IN_TEXT = re.compile(r"(?<![\dA-Za-z-])\d{2}-\d{2}-\d{2}-\d{3}-\d{3}(?![\dA-Za-z-])")
 # Fonti EJ200: il codice dopo la parola RDR, RN o EF ("DELLA RDR EJ00010X-01"); i codici RN
 # ed EF si riconoscono anche da soli, perché cominciano con il tipo ("RN-EJ-000-0000-01",
 # "EF000A0000-01"). Un codice contiene almeno una cifra: "RDR ALLEGATA" non è un riferimento.
@@ -596,6 +599,8 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 {"code": op.sheet, **{key: value for key, value in fields.items() if value}}
             )
         tasks = [" ".join(t.upper().replace(",", " ").split()) for t in _TASK.findall(description)]
+        if not ej200:
+            tasks += _FULL_TASK_IN_TEXT.findall(description)
         if ej200:
             # EJ200: i codici del data-module (SP.ORIG., SP.FIAT) si verificano come i task
             # code, come nel servizio precedente.
