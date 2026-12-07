@@ -48,7 +48,15 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Passo A · Ultime prove dal frontend:** la **sezione 4**; per capire se un ciclo ha errori veri, l'analisi a mano della **4.1**.
 
-**Passo B · Preparare la QA** (rifatto il 7-12, giusto; si rilancia prima di Salvare se il codice cambia):
+**Passo A2 · Prova dopo il cambio dell'accesso** (7-12: solo i 3 middleware della libreria,
+requirements senza hash). Dopo Aggiornare (2.1), avvia «CV v2» (sezione 4) e dal frontend:
+login, un ciclo civile MOS, un ciclo EJ200 delle prove, l'elenco delle chat a sinistra.
+- **Deve uscire:** nessun 401 o 403 dopo il login; il civile e l'EJ200 con il risultato come
+  prima; le chat salvate si vedono. Nel terminale di «CV v2» nessun `Errore interno`.
+- **Mandami:** la foto del risultato del civile e dell'EJ200 (copri nomi dei file e SSO), e del
+  terminale se c'è un errore.
+
+**Passo B · Preparare la QA** (da rilanciare: il Dockerfile è cambiato il 7-12):
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
@@ -56,8 +64,9 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
 
 - **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (uscito così il 4-12;
   se dice «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.` (0 se erano già spostati), `Dockerfile scritto (valori
-  aziendali coperti):` con le righe del Dockerfile (`requirements.txt`, `pip check`,
-  `app_backend.py`, `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
+  aziendali coperti):` con le righe del Dockerfile (**una sola** riga `pip install -r
+  requirements.txt "./vendor/…[auth]"`, niente `--require-hashes`, `pip check`, `app_backend.py`,
+  `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
 - **Mandami:** la foto.
 
 **Passo C · Salvare** (sezione 2.2), poi **QA** (sezione 6: merge su `develop`, pipeline, prova dal frontend QA).
