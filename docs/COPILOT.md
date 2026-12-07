@@ -48,32 +48,24 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **In ordine:**
 
-1. **Aggiornare (2.1) e Salvare (2.2):** portano l'accesso con la chiave sola `cv`.
-2. **Prova dopo il cambio dell'accesso** (7-12: i 3 middleware della libreria, chiave `cv`,
-   requirements senza hash). Avvia «CV v2» (sezione 4) e dal frontend: login, un ciclo civile
-   MOS, un ciclo EJ200 delle prove, l'elenco delle chat a sinistra.
-   - **Deve uscire:** nessun 401 o 403 dopo il login; il civile e l'EJ200 con il risultato
-     come prima; le chat salvate si vedono. Nel terminale di «CV v2» nessun `Errore interno`.
-   - **Mandami:** la foto del risultato del civile e dell'EJ200 (copri nomi dei file e SSO), e
-     del terminale se c'è un errore.
-3. **Ultime prove dal frontend:** la **sezione 4**; per capire se un ciclo ha errori veri,
-   l'analisi a mano della **4.1**.
-4. **Rami con i documenti vecchi** (prima della merge su `develop`). Non cambia niente: per
-   ogni ramo conta i commit che toccano i documenti che non vanno nel repository aziendale.
+1. **Ultime prove dal frontend:** la **sezione 4** (il 7-12 dopo il cambio dell'accesso:
+   login, civile, EJ200 e chat a posto); per capire se un ciclo ha errori veri, la **4.1**.
+2. **Cancellare il ramo `refactor/codebase-structure`** (mai usato, detto dall'utente il
+   7-12). Il blocco lo cancella solo se non ha commit che `develop` non ha.
 
    ```powershell
-   git fetch --quiet origin
-   $d = "docs/COPILOT.md", "docs/MEMORIA.md", "docs/MIGLIORIE.md", "docs/CONFRONTO_V1_14_CICLI.md", "docs/V1_CONTRO_V2.md", "docs/GUIDA_STUDIO.pdf"
-   foreach ($r in git for-each-ref --format='%(refname:short)' refs/heads refs/remotes) { "{0,-45} {1}" -f $r, (git rev-list --count $r -- $d) }
+   git fetch --quiet origin; $solo = git rev-list --count origin/develop..origin/refactor/codebase-structure
+   if ($solo -ne "0") { "FERMO: il ramo ha $solo commit che develop non ha. Niente cancellato:"; git log --oneline origin/develop..origin/refactor/codebase-structure | Select-Object -First 10 } else { git push origin --delete refactor/codebase-structure; git branch -D refactor/codebase-structure; "Rami rimasti:"; git branch -a }
    ```
 
-   - **Deve uscire:** sopra `0` solo `feature/cycle-validation-v2` e
-     `origin/feature/cycle-validation-v2`; `develop`, `main` e gli altri a `0`.
-   - **Mandami:** la foto dell'elenco. Se un altro ramo è sopra `0`, prima di 6.1 decidiamo
-     insieme.
-5. **QA** (sezione 6): merge squash su `develop` (6.1) e il blocco «Una volta sola»,
-   pipeline, prova dal frontend QA.
-6. **Ingestion** (sezione 7): code review e correzioni di `ingestion_v2`, perché vada in QA.
+   - **Deve uscire:** `[deleted] refactor/codebase-structure`, `Deleted branch
+     refactor/codebase-structure`, poi i rami rimasti, senza `refactor`.
+   - **Mandami:** la foto. Con `FERMO`: la foto, e decidiamo insieme.
+3. **QA** (sezione 6), quando il collega ha finito: prima la pull delle sue modifiche sul ramo
+   feature (e dimmi cosa ha cambiato), poi merge squash su `develop` (6.1) e il blocco «Una
+   volta sola», pipeline, prova dal frontend QA. Il 7-12 i documenti vecchi erano solo nel
+   ramo feature (30 commit): basta il blocco «Una volta sola».
+4. **Ingestion** (sezione 7): code review e correzioni di `ingestion_v2`, perché vada in QA.
 
 **Dopo: la grande ingestion.** Ingestion di tutti i documenti civili (mancano M4, M5, M6; a M3
 un capitolo; a M1 3 task); poi sezione 5, poi 3.3, 3.1 e 3.2; dimmi quale conoscenza hai
@@ -521,9 +513,10 @@ $radice = git rev-parse --show-toplevel 2>$null; if ($radice) { "In git. Ramo: "
 
 - **Deve uscire:** `Copia di sicurezza fatta: True`, poi `ingestion_v2 non è in git.` oppure il
   ramo e il numero di file già modificati.
-- **Mandami:** la foto. Da questa Claude scrive come salvare le correzioni alla fine (7.4).
+- **Mandami:** la foto.
 
-3. Nella chat di Copilot: **Agent**. **Niente «Allow all»:** approva i comandi uno alla volta.
+3. Nella chat di Copilot **di questa finestra** (non quella del workspace con più cartelle:
+   lì `#codebase` legge anche gli altri repository): **Agent**. **Niente «Allow all»:** approva i comandi uno alla volta.
    Rifiuta tutto quello che usa `aws`, `git commit`, `git push`, `git reset`, cancella file fuori
    dal codice o legge `data/`.
 
@@ -628,8 +621,26 @@ Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: f
 1. Guarda tu le modifiche file per file (Source Control, oppure confronto con la copia di
    sicurezza). Se una non ti convince, chiedi a Copilot di spiegarla o di annullarla.
 2. Rimetti Copilot su **Ask**.
-3. Salvare le correzioni: Claude scrive il blocco dopo la foto di 7.1 (dipende da dove sta
-   `ingestion_v2` in git).
+3. **Salvare le correzioni** (`ingestion_v2` è in git, ramo `pulizia-ingestion`, 7-12). Nel
+   terminale di `ingestion_v2`, due blocchi. **Blocco 1** (prepara, non salva):
+
+   ```powershell
+   if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
+   ```
+
+   - **Deve uscire:** righe `M`/`A`/`D` di codice, test e documenti; **niente** `.env`, `data/`,
+     output, PDF, `.zip`, `.venv`. Se ne vedi: `git reset -q`, poi foto a Claude.
+
+   **Blocco 2** (controlla da solo, poi commit e push sul ramo `pulizia-ingestion`):
+
+   ```powershell
+   $fuori = git diff --cached --name-only | Where-Object { $_ -notmatch '^ingestion_v2/' -or $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$' }
+   if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: code review e correzioni"; git push -u origin pulizia-ingestion; git log --oneline -1; git status -sb | Select-Object -First 1 }
+   ```
+
+   - **Deve uscire:** la riga del push, l'ultimo commit e `## pulizia-ingestion...origin/pulizia-ingestion`
+     senza `[ahead ...]`.
+   - **Mandami:** la foto della fine.
 4. Le risposte alle domande del rapporto finale, poi i bloccanti rimasti; poi la nuova
    ingestion e qui la sezione 5 (blocchi A e B). **Deve uscire:** una `versione pubblicata`
    nuova, `kb-check` senza righe `Errore:`, nella lista dei manuali «mancano» e «task che

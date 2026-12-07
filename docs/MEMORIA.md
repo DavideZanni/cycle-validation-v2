@@ -26,8 +26,8 @@ ingestion per ultima; EJ200 dal frontend in locale sì (1-12); nel frontend test
 120 caratteri, frase del manuale 80, descrizione circa 150).
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda. Ingestion e indice: repository
-cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7); la copia nel repository privato
-non si usa più (7-12).
+cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
+`pulizia-ingestion`; la copia nel repository privato non si usa più (7-12).
 
 ## 2. Come lavoriamo
 
