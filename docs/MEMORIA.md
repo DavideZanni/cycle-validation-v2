@@ -45,7 +45,9 @@ Le regole sono in `CLAUDE.md`. In più:
   Zscaler (riga in COPILOT 0).
 - Incollando un blocco le righe partono una alla volta: `} else {` sulla stessa riga della `}`.
 - L'antivirus a volte dà `PermissionError [WinError 5]`: il codice riprova.
-- **Copilot** sempre in **Ask** (se nelle foto è su Agent, ricordarlo); non legge `data/`.
+- **Copilot** in **Ask** (se nelle foto è su Agent, ricordarlo); non legge `data/`. Eccezione
+  (decisa dall'utente il 7-12): su **Agent** nel repository dell'ingestion per la code review
+  e le correzioni (COPILOT 7); poi di nuovo su Ask.
 - Stampe civili in `ProgettoDocumenti`, stampe EJ200 in `C:\stampe-ej200`, fotografie della
   conoscenza in `eval/casi/aziendali/conoscenza/foto-*`.
 - **Cercare nella conoscenza:** **Ctrl+Shift+F** nella cartella `documents/` (Ctrl+F cerca solo

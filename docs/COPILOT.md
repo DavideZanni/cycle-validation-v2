@@ -2,7 +2,8 @@
 
 Cosa fare sul PC, un passo alla volta. Come funziona il programma: `DOCUMENTAZIONE.md`.
 **Tu** lanci i blocchi e mandi la foto; **Claude** scrive il codice e dice il passo dopo (come
-cercare nei manuali lo scrive in chat); **Copilot** sempre in **Ask**.
+cercare nei manuali lo scrive in chat); **Copilot** in **Ask** (su **Agent** solo per la
+code review dell'ingestion, sezione 7).
 
 ## 0. Prima di iniziare
 
@@ -10,7 +11,7 @@ cercare nei manuali lo scrive in chat); **Copilot** sempre in **Ask**.
 `app_cycle_validation_v2>` (se no `cd` + il percorso); copia il blocco, **Ctrl+V**, **Invio**;
 aspetta, guarda **Deve uscire**, manda la foto di **Mandami**.
 
-**Regole:** Copilot mai su Agent. Mai foto di `runs\mutazioni\errori.yaml`,
+**Regole:** Copilot mai su Agent, tranne la sezione 7 (solo nel repository dell'ingestion). Mai foto di `runs\mutazioni\errori.yaml`,
 `data\errori-nascosti.yaml`, `data\nascosti\`, `report.md`, `prestazioni.md` interi,
 `transcripts`, `runs\manuali-da-ingestionare.txt`, `data\pc.env`. Nei messaggi niente codici veri
 (impronte, numeri di operazione, M1, M2…). Mai `--force`. I blocchi non si cambiano, tranne i
@@ -424,3 +425,120 @@ La conoscenza: nei blocchi c'è quella di prova; quando scegli la tua (dopo la g
 Claude cambia il puntatore qui. Se Claude dice che il comando `qa` è cambiato: rilancia lo
 stesso comando (senza `--ej200` finché i cicli militari sono spenti), poi Salvare.
 
+---
+
+## 7. Code review dell'ingestion e dell'indice (Copilot su Agent)
+
+**Dove:** nel repository dell'ingestion e dell'indice, non in questo. Copilot su **Agent**: legge
+il codice, lo corregge da solo e lancia i test. Fa tutto in locale: niente commit, push o
+comandi AWS. Il commit e il push li fai tu. Questi prompt per ora stanno qui; un giorno si
+spostano nel repository dell'ingestion.
+
+**Prima di iniziare:**
+- apri in VS Code **solo** il repository dell'ingestion (File → Open Folder) e fai un commit di
+  quello che c'è, così puoi tornare indietro;
+- nella chat di Copilot scegli **Agent**;
+- **niente «Allow all»:** approva i comandi uno alla volta. Rifiuta tutto quello che usa `aws`,
+  `git push`, `git commit`, cancella file fuori dal codice o legge `data/`.
+
+**Prompt A · Code review e correzioni.** Copia tutto il blocco nella chat di Copilot.
+
+```text
+#codebase Sei un revisore senior Python. Fai una code review completa e severa di questo repository (ingestion e indice della conoscenza per Cycle Validation v2), poi correggi tu il codice. Lavora in due fasi e non saltarne nessuna.
+
+REGOLE PER TUTTO IL LAVORO
+- Non aprire e non citare data/, output pubblicati, testi dei manuali, file .env, secret. Nel rapporto non scrivere nomi di bucket, account, ARN, host, codici di manuali, serial o numeri DR: scrivi <bucket>, <manuale>.
+- Solo comandi locali: test, lint, controllo dei tipi, lettura del codice. Niente comandi aws, niente chiamate a S3 o ad altri servizi, niente git commit, git push o git reset.
+- Ogni affermazione con percorso:riga. Se non sei sicuro scrivi «da verificare» e come verificarlo. Niente ipotesi presentate come fatti.
+
+FASE 1: ANALISI (non modificare ancora niente)
+
+1. Mappa
+- Punti di ingresso (CLI, handler SageMaker/Lambda/Glue, script, buildspec, Dockerfile), moduli e chi li chiama, configurazione (variabili d'ambiente, file), test e come si lanciano.
+- Il flusso completo: da dove si leggono i PDF, conversione in testo, divisione in task, schede, targhe, recommendation DR, scrittura su S3, puntatore current.json.
+
+2. Correttezza (la parte più importante)
+Il servizio Cycle Validation v2 legge l'output così. Verifica che il codice lo produca sempre esattamente così:
+- <prefisso>/knowledge/civil/current.json = {"version": "...", "path": "v/<versione>/"}, scritto per ULTIMO, solo dopo che tutta la versione è scritta e controllata. Una versione già pubblicata non si riscrive mai.
+- In v/<versione>/:
+  - manifest.json: per ogni documento key, file, lines, version, code, kind (SPM, DR_PROC…);
+  - documents/*.md: testo a righe, con <!-- page N --> a ogni pagina;
+  - tasks.json: manual = key del documento; line_start e line_end dentro il documento, con le stesse righe del .md;
+  - machine_tags.json: targhe con la funzione;
+  - process_sheets.json: edizione, trattamento, famiglie di motore;
+  - dr_recommendations.json: serial_number, conditions (lista di interi), procedure, reference, manual, tasks;
+  - uncertainty.json: con "format": 1.
+- Il tipo del documento lo decide la cartella (RDR, RN; EF si chiama RI).
+- Con oltre il 10% di documenti in meno rispetto alla versione precedente, la pubblicazione si ferma.
+- EJ200, se c'è: knowledge/ej200/v/<versione>/ con catalog.json, uncertainty.json e i testi in <document_id>/<content_hash>.md. I dati EJ200 restano in AWS EU: mai in log o file locali.
+Cerca in particolare:
+- righe spostate di 1 tra tasks.json e i .md;
+- task che si sovrappongono o restano fuori;
+- lo stesso task in due manuali;
+- codici normalizzati in modi diversi (spazi, trattini, maiuscole);
+- titoli come «72-00-01 REPAIR 001» non registrati come task;
+- testo rovinato dall'OCR (parole spezzate su più righe);
+- voci RDR «OTHER», nomi e alias dei manuali;
+- eccezioni ingoiate (except: pass);
+- file scritti a metà, e la ripresa dopo un errore;
+- liste S3 senza paginazione (più di 1000 oggetti);
+- encoding UTF-8, date e fusi orari.
+
+3. Qualità
+- Codice morto: funzioni, classi, import, parametri, rami e file mai usati. Per ognuno dimmi come l'hai verificato (riferimenti cercati, punti di ingresso indiretti).
+- Duplicazioni, funzioni troppo lunghe, nomi poco chiari, commenti sbagliati o mancanti, docstring dove servono, valori fissi nel codice che devono stare in configurazione (bucket, prefissi, regione).
+- Log: mai testo dei documenti né secret; messaggi d'errore chiari.
+- Test: cosa coprono, cosa manca (in ordine di rischio), test che non provano niente.
+- Dipendenze: versioni fissate, dipendenze inutili, problemi di sicurezza.
+
+4. Rapporto della fase 1
+- Tabella dei problemi: gravità (Bloccante / Importante / Minore), file:riga, cosa, perché è un problema, correzione proposta.
+- Elenco del codice morto, con la prova che non è usato.
+- I comandi esatti per lanciare test, lint e controllo dei tipi; lanciali e scrivi il risultato («prima»).
+
+FASE 2: CORREZIONI (le fai tu)
+
+Applica le correzioni in quest'ordine: Bloccanti, Importanti, codice morto, Minori.
+- Una correzione alla volta. Dopo ognuna rilancia test, lint e tipi. Se qualcosa si rompe, annulla quella correzione e scrivilo.
+- Non cambiare il formato dell'output descritto al punto 2: la v2 lo legge così. Se una correzione lo cambierebbe, NON farla: scrivila tra i punti aperti.
+- Non togliere codice usato in modo indiretto (punti di ingresso, buildspec, Dockerfile, configurazione, nomi letti da stringhe) senza la prova che non serve.
+- Per ogni bug corretto, aggiungi un test che senza la correzione fallisce.
+- Commenti e docstring brevi e veri: dicono perché, non ripetono il codice. Niente commenti su codice tolto.
+- Se il repository ha documenti (README, docs/), aggiornali quando cambia come si usa il codice.
+
+RAPPORTO FINALE
+- I file cambiati, con una riga ciascuno.
+- Test, lint e tipi «prima» e «dopo».
+- I problemi corretti e quelli lasciati aperti, con il motivo.
+- Checklist «Pronto per QA», ognuna con ✅/❌ e il motivo: test verdi; lint e tipi; configurazione solo da ambiente o secret, nessun valore aziendale nel codice; permessi AWS minimi; pubblicazione atomica; rilanciare due volte non rompe niente; tempi e memoria con tutti i documenti; cosa succede se una sorgente non risponde.
+- In fondo: «Pronto per QA: sì/no», con i bloccanti.
+```
+
+- **Deve uscire:** il rapporto della fase 1, poi le correzioni una alla volta, poi il rapporto
+  finale con test, lint e tipi verdi «dopo» e la riga «Pronto per QA».
+- **Mandami:** la foto della tabella dei problemi e del rapporto finale. Se vedi un nome di
+  bucket o un codice vero, coprilo prima della foto.
+
+**Prompt B · Controllo delle modifiche.** Nella stessa chat, dopo il prompt A.
+
+```text
+Rileggi tutte le modifiche che hai fatto (git diff, senza fare commit). Per ogni file cambiato controlla:
+- la modifica fa quello che il rapporto diceva, e niente di più;
+- il formato dell'output (current.json, manifest.json, documents/*.md, tasks.json, machine_tags.json, process_sheets.json, dr_recommendations.json, uncertainty.json) è uguale a prima;
+- nessun codice tolto è usato da qualche parte (cerca i riferimenti, anche come stringa);
+- commenti e docstring sono veri;
+- non ci sono valori aziendali, secret o testi dei manuali.
+Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: file controllati, errori trovati e corretti, risultato di test, lint e tipi, e «Pronto per QA: sì/no».
+```
+
+- **Deve uscire:** l'elenco dei file controllati, test, lint e tipi verdi, «Pronto per QA: sì».
+- **Mandami:** la foto della fine.
+
+**Dopo, in ordine:**
+1. Guarda tu le modifiche in **Source Control**, file per file. Se una non ti convince, chiedi
+   a Copilot di spiegarla o di annullarla.
+2. Commit e push nel repository dell'ingestion, come scritto nel suo `docs/COPILOT.md`.
+3. Rimetti Copilot su **Ask**.
+4. Nuova ingestion, poi qui la sezione 5 (blocchi A e B): la v2 deve leggere la nuova
+   conoscenza. **Deve uscire:** una `versione pubblicata` nuova, `kb-check` senza righe
+   `Errore:` e nella lista dei manuali i numeri «mancano» e «task che mancano» più bassi.
