@@ -620,6 +620,7 @@ WARNING_MEANING = {
     "BUDGET_ESAURITO": "la sessione ha finito i passi o il tempo",
     "DR_NON_VERIFICATA": "DR senza serial number o condition",
     "SCHEDA_FORSE_MANCANTE": "processo speciale senza scheda di processo",
+    "SCHEDA_TIPO_DA_GUARDARE": "scheda locale con task del pezzo intero, o il contrario",
 }
 
 

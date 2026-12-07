@@ -59,6 +59,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.DR_NON_VERIFICATA: "DR non verificata.",
     Reason.SCHEDA_FORSE_MANCANTE: "Manca la scheda di processo.",
     Reason.RIMANDO_DA_GUARDARE: "Rimando a un'altra operazione da guardare.",
+    Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
     Reason.ESTRAZIONE_NON_CONFERMATA: "Valore non ritrovato nel PDF: controllare la stampa.",
     Reason.BUDGET_ESAURITO: "Controllo non concluso: riprovare.",
     Reason.ERRORE_TECNICO: "Controllo non riuscito per un errore tecnico: riprovare.",

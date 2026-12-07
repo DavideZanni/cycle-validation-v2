@@ -22,7 +22,9 @@ from cycle_validation.domain.check import (
     Verdict,
 )
 from cycle_validation.domain.cycle import Operation
-from cycle_validation.kb.port import ProcessSheetEntry, process_sheets
+from cycle_validation.errors import SourceUnavailableError
+from cycle_validation.kb.documents import read_lines
+from cycle_validation.kb.port import ProcessSheetEntry, TaskLocation, process_sheets
 from cycle_validation.resolve.civil import (
     locate_task,
     manuals_for_operation,
@@ -155,6 +157,36 @@ def material_mismatch(description: str | None, treatment: str | None) -> tuple[s
 
 
 _LETTERS = re.compile(r"^[A-Z]+")
+
+# MG152 (7-12): liquidi penetranti locali («spot», «LOCAL REMOVER») o sul pezzo intero. Nei 14
+# cicli noti il task FPI locale va sempre con la scheda locale, quello del pezzo intero con
+# l'altra.
+_PENETRANT = re.compile(r"penetrant|\bFPI\b", re.IGNORECASE)
+_LOCAL = re.compile(r"\bspot\b|\blocal\w*", re.IGNORECASE)
+
+
+def task_title(location: TaskLocation) -> str:
+    """La riga del titolo del task nel suo documento ("" se il file non si legge)."""
+    try:
+        lines = read_lines(location.document.path)
+    except SourceUnavailableError:
+        return ""
+    return lines[location.line_start - 1] if 0 < location.line_start <= len(lines) else ""
+
+
+def local_mismatch(treatment: str | None, title: str) -> tuple[bool, bool] | None:
+    """(scheda locale, task locale) se una scheda dei liquidi penetranti e il task SP.ORIG
+    sono uno locale e l'altro no; None se coerenti o se non si parla di penetranti."""
+    if not treatment or not title:
+        return None
+    if not (_PENETRANT.search(treatment) or _PENETRANT.search(title)):
+        return None
+    sheet_local, task_local = bool(_LOCAL.search(treatment)), bool(_LOCAL.search(title))
+    return (sheet_local, task_local) if sheet_local != task_local else None
+
+
+def _kind_of(local: bool) -> str:
+    return "locale" if local else "su tutto il pezzo"
 
 
 def same_prefix_sheets(code: str, sheets: list[ProcessSheetEntry]) -> list[str]:
@@ -330,6 +362,14 @@ def _check_sheet(ctx: CheckContext, target: Target, operation: Operation) -> Che
                 f"materiale {', '.join(sorted(stated))}: scheda probabilmente sbagliata.",
                 evidence=[Evidence(document_key="SP", quote=f"{entry.code}: {entry.treatment}")],
             )
+        if (kind := _sheet_kind_mismatch(ctx, operation, entry, family)) is not None:
+            return make_result(
+                CHECK,
+                target,
+                Reason.SCHEDA_TIPO_DA_GUARDARE,
+                kind,
+                evidence=[Evidence(document_key="SP", quote=f"{entry.code}: {entry.treatment}")],
+            )
     edition = f" edizione {entry.edition}" if entry.edition else ""
     # L'applicabilità si afferma solo se è stata confrontata: serve la famiglia del motore e
     # l'elenco delle famiglie della scheda. Altrimenti è provata soltanto la presenza.
@@ -347,6 +387,26 @@ def _check_sheet(ctx: CheckContext, target: Target, operation: Operation) -> Che
         Reason.DATO_INCERTO if doubtful else Reason.VERIFICATO,
         f"La scheda {entry.code}{edition} {applicability}." + describe(entry.uncertain),
         evidence=[Evidence(document_key="SP", quote=f"{entry.code}: {entry.treatment or ''}")],
+    )
+
+
+def _sheet_kind_mismatch(
+    ctx: CheckContext, operation: Operation, entry: ProcessSheetEntry, family: str | None
+) -> str | None:
+    """MG152: la frase dell'avviso se la scheda e il task SP.ORIG sono di tipo diverso."""
+    task = normalize_code(operation.original_task or "")
+    if not _FULL_TASK.match(task):
+        return None
+    location = locate_task(ctx.kb, manuals_for_operation(ctx.cycle, operation), task)
+    if location is None:
+        return None
+    found = local_mismatch(treatment_for_family(entry.treatment, family), task_title(location))
+    if found is None:
+        return None
+    sheet_local, task_local = found
+    return (
+        f"La scheda {entry.code} è per i liquidi penetranti {_kind_of(sheet_local)}, il task "
+        f"SP.ORIG {task} {_kind_of(task_local)}: una delle due è probabilmente sbagliata."
     )
 
 

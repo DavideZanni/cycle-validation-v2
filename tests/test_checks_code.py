@@ -13,8 +13,15 @@ from cycle_validation.checks.process_sheet import (
 )
 from cycle_validation.checks.source import check_sources
 from cycle_validation.checks.task_code import check_task_codes
-from cycle_validation.domain.check import CheckResult, Reason, Verdict, WarningKind, shown_kind
-from cycle_validation.domain.cycle import Cycle
+from cycle_validation.domain.check import (
+    CheckResult,
+    Reason,
+    Verdict,
+    WarningKind,
+    shown_kind,
+    warning_kind,
+)
+from cycle_validation.domain.cycle import Cycle, Source
 from cycle_validation.extract.from_file import load_cycle
 from cycle_validation.kb.memory import IndexedKnowledgeBase
 from cycle_validation.kb.port import (
@@ -1069,3 +1076,36 @@ def test_with_the_source_task_missing_a_wrong_looking_code_is_only_a_warning(
     assert code.reason is Reason.TASK_INESISTENTE
     [sheet] = check_process_sheets(_sheet_ctx(whole, kb))
     assert sheet.reason is Reason.TASK_INESISTENTE
+
+
+def test_a_local_penetrant_sheet_with_a_whole_part_task_is_to_be_checked(tmp_path: Path) -> None:
+    """MG152 (7-12): scheda dei penetranti per tutto il pezzo con il task dell'FPI locale
+    («Spot»): la v1 dà Error, la v2 dava OK. Ora un avviso da guardare."""
+    path = tmp_path / "spm.md"
+    path.write_text(
+        "TASK 70-23-00-230-001 Fluorescent Penetrant Inspection - Whole Part\n1. a\n"
+        "TASK 70-23-00-230-002 Fluorescent Penetrant Inspection - Spot Method\n2. b\n",
+        "utf-8",
+    )
+    spm = DocumentInfo(key="SPM_X", path=path, code="SPM-X", kind="SPM")
+    sheets = [
+        ProcessSheetEntry(code="PP10-AA", treatment="FPI SENSITIVITY 3", engine_families=("GENX",)),
+        ProcessSheetEntry(
+            code="PP11-AA", treatment="FPI SENSITIVITY 3 LOCAL REMOVER", engine_families=("GENX",)
+        ),
+    ]
+    kb = IndexedKnowledgeBase("t", documents=[spm], process_sheets=sheets)
+    fpi = "FPI LOCALE / LOCAL FPI"
+
+    def reason(sheet: str, task: str) -> Reason:
+        cycle = _sheet_cycle(fpi, sheet, task).model_copy(
+            update={"sources": [Source(manual="SPM-X")]}
+        )
+        [result] = check_process_sheets(_sheet_ctx(cycle, kb))
+        return result.reason
+
+    assert reason("PP10-AA", "70-23-00-230-001") is Reason.VERIFICATO
+    assert reason("PP11-AA", "70-23-00-230-002") is Reason.VERIFICATO
+    assert reason("PP10-AA", "70-23-00-230-002") is Reason.SCHEDA_TIPO_DA_GUARDARE
+    assert reason("PP11-AA", "70-23-00-230-001") is Reason.SCHEDA_TIPO_DA_GUARDARE
+    assert warning_kind(Reason.SCHEDA_TIPO_DA_GUARDARE) is WarningKind.DA_GUARDARE

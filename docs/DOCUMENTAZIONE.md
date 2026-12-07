@@ -382,7 +382,11 @@ responsabile.
 3. scheda di un'altra famiglia di motore: ERRATO `SCHEDA_ALTRO_MOTORE`;
 4. materiale della descrizione («materiale base:», «base material:») senza niente in comune
    con quello della scheda: ERRATO `SCHEDA_MATERIALE_DIVERSO` (gamma TiAl e titanio vanno
-   d'accordo).
+   d'accordo);
+5. liquidi penetranti: scheda locale (nel trattamento «LOCAL», per esempio «LOCAL REMOVER») con
+   un task SP.ORIG. che nel titolo non dice «Spot»/«Local», o il contrario: WARNING
+   `SCHEDA_TIPO_DA_GUARDARE` `[da guardare]` (MG152). Diventa ERRATO solo se sulle 14 stampe
+   giuste non dà falsi avvisi.
 
 Le voci incerte (`DATO_INCERTO`) non danno mai questi ERRATO.
 
@@ -561,6 +565,7 @@ recommendation) resta un Error: è un dato sbagliato da correggere.
 | | `GIUDIZIO_INSTABILE` | una conferma smentisce l'ERRATO |
 | | `DR_NON_VERIFICATA` | mancano serial o condition per scegliere |
 | | `SCHEDA_FORSE_MANCANTE` | processo speciale senza scheda |
+| | `SCHEDA_TIPO_DA_GUARDARE` | scheda dei penetranti locale con task del pezzo intero, o il contrario (MG152) |
 | | `RIMANDO_DA_GUARDARE` | la descrizione rimanda a una riga NOTE o a un'operazione che il ciclo non ha (MG124) |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO` | passi finiti, guasto |
