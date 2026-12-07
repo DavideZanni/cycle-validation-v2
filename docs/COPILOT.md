@@ -34,7 +34,8 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4). Fino a «portate» niente Aggiornare né Salvare.
+0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1, 2 e 2 bis; ora il passo 3.
+   Fino a «portate» niente Aggiornare né Salvare.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
    «Una volta sola», 6.2 e 6.3.
@@ -117,11 +118,12 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ### 2.4 Portare a Claude le modifiche del collega
 
-**Attenzione:** dalla pull fino a quando Claude dice «portate», **niente Aggiornare e niente
-Salvare**. Aggiornare rimette i file del repository personale e cancellerebbe le modifiche del
-collega; Salvare le cancellerebbe anche nel repository aziendale.
+**Attenzione:** dal passo 3 fino a «portate» (passo 5), **niente Aggiornare e niente Salvare**:
+cancellerebbero le modifiche del collega. ✅ = fatto.
 
-**Blocco A: prima della pull** (non cambia niente: guarda e si segna il commit di adesso).
+**✅ Passo 1 · Aggiornare** (2.1). Deve uscire `passed`.
+
+**✅ Passo 2 · Prima della pull** (non cambia niente: guarda e si segna il commit di adesso).
 
 ```powershell
 $branch = git branch --show-current; $sporchi = @(git status --porcelain --untracked-files=no)
@@ -136,22 +138,21 @@ if ($branch -ne "feature/cycle-validation-v2") { "FERMO: sei sul branch '$branch
 
 - **Deve uscire:** `Commit nuovi del collega: N` (più di 0), `Miei commit non mandati: 0`, `File
   modificati e non salvati: 0`. Se uno degli ultimi due non è 0: **fermati**, foto a Claude.
-- **Mandami:** la foto.
 
-**Blocco A2: solo se Claude te lo dice.** I file modificati e non salvati sono le versioni del
-repository personale messe dall'ultimo Aggiornare: Claude le ha già, quindi si tolgono (prima se
-ne tiene una copia in `runs\pull\miei.diff`). Così la pull porta solo le modifiche del collega.
+**✅ Passo 2 bis · Solo se Claude te lo dice.** I file modificati e non salvati sono le versioni
+del repository personale messe dall'ultimo Aggiornare: Claude le ha già, quindi si tolgono (prima
+se ne tiene una copia in `runs\pull\miei.diff`). Così la pull porta solo le modifiche del collega.
 
 ```powershell
 git diff --output=runs/pull/miei.diff; git restore -- app_backend.py docs/DOCUMENTAZIONE.md src/cycle_validation/api/auth.py tests/api_support.py tests/test_api_sdk_auth.py
 "File modificati e non salvati: " + @(git status --porcelain --untracked-files=no).Count
 ```
 
-- **Deve uscire:** `File modificati e non salvati: 0`. Poi subito il blocco B.
+- **Deve uscire:** `File modificati e non salvati: 0`.
 
-**Blocco B: la pull e il foglio delle differenze.** Fa la pull (solo se non ci sono conflitti),
+**Passo 3 · La pull e il foglio delle differenze.** Fa la pull (solo se non ci sono conflitti),
 scrive i commit del collega, quali file ha cambiato nella v2 e fuori (il front-end), lancia i
-test e apre in VS Code il file `runs\pull\collega.diff` con tutte le modifiche alla v2 (senza
+test e apre in VS Code `runs\pull\collega.diff` con tutte le modifiche alla v2 (senza
 `Dockerfile`, che ha i valori aziendali).
 
 ```powershell
@@ -170,24 +171,26 @@ if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.C
 
 - **Deve uscire:** l'elenco dei commit, i file della v2 con `+` e `-`, i file fuori dalla v2,
   la riga dei test (`passed`, magari qualche `failed`), e si apre `collega.diff`.
-- **Mandami, in quest'ordine:**
-  1. la foto del terminale (commit, elenchi dei file, test);
-  2. le foto di `collega.diff`, dall'inizio alla fine: **Ctrl+Home**, poi una foto per
-     schermata e **PagGiù**. Prima ingrandisci il pannello (doppio clic sulla scheda) e
-     rimpicciolisci il testo con **Ctrl+-** finché le righe si leggono ancora bene nella foto.
-     Le righe verdi `+` sono le aggiunte del collega, le rosse `-` le parti tolte.
-  Del front-end basta l'elenco dei file. Se il diff è molto lungo, dopo la foto del terminale
-  ti dico io quali file fotografare.
+- **Mandami:** la foto del terminale. Del front-end basta l'elenco dei file.
 
-**Dopo:** Claude porta le modifiche nel repository personale e dice «portate». Poi Aggiornare
-(2.1) e questo controllo, che deve dare **nessun file**, oppure solo i file che Claude scrive
+**Passo 4 · Le foto di `collega.diff`** (se il diff è lungo, Claude ti dice quali file). Doppio
+clic sulla scheda per ingrandirla, **Ctrl+-** finché le righe si leggono ancora bene, **Ctrl+Home**,
+poi una foto per schermata e **PagGiù** fino alla fine. Verdi `+` aggiunte, rosse `-` tolte.
+
+**Passo 5 · Claude** porta le modifiche nel repository personale e dice «portate».
+
+**Passo 6 · Aggiornare** (2.1).
+
+**Passo 7 · Il controllo.** Deve dare **nessun file**, oppure solo i file che Claude scrive
 insieme a «portate» (le sue modifiche non ancora salvate):
 
 ```powershell
 git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml
 ```
 
-Se esce qualche altro file: foto a Claude, niente Salvare. Altrimenti: Salvare (2.2).
+Se esce qualche altro file: foto a Claude, niente Salvare.
+
+**Passo 8 · Salvare** (2.2), solo se il passo 7 è andato bene.
 
 ---
 
