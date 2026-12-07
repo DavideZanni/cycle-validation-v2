@@ -181,6 +181,11 @@ Le regole sono in `CLAUDE.md`. In più:
 - Targa `90`: funzione con lettere rovinate in tre righe; se non c'è tempo `uncertainty.json`
   con `{"format": 1, "machine_tags": {"90": ["da_record_parziale"]}}`.
 - Voci RDR «OTHER» e nomi dei manuali (`aliases.json`).
+- Un task SPM (capitolo 70) citato dentro un manuale del motore diventa un task di quel
+  documento e ne copre quasi tutto (visto il 7-12 nel file d'ispezione delle pale stadio 6:
+  righe 75-1752). La v2 cerca il capitolo 70 prima nell'SPM, ma l'indice va corretto.
+- Pale stadio 6 (sezione 31): nella conoscenza c'è l'ispezione e il REPAIR 004, manca il
+  REPAIR 001 (7-12).
 
 ## 11. Le stampe viste
 
