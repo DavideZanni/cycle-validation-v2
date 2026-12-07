@@ -146,5 +146,10 @@ Stessa stampa senza errori (7-12): v2 «Validation Passed», solo 060 Warning «
 basta»; v1 1 Error falso sulla 040 (scheda: «…110-033 non esiste», ma l'SPM della raccordatura
 lo cita quattro volte). ✅ v2.
 
+**A3 stadio 7, stampa giusta (7-12)** (è 4e64d49a): v1 e v2 «Validation Passed», tutte OK o N/A.
+La v2 aggiunge «da guardare» onesti (grana 500 e numero del subtask non scritti nell'SPM, divieto
+della matrice vetrificata solo per il titanio). La v1 a ottobre aveva un Error falso sulla fonte e
+due «task incompleto»: oggi niente. ➖ pari.
+
 Da sapere dall'utente: se «op.10» (kaizen, A4) e le frasi solo in italiano (A3 st.6 050, A4 020
 e 160) sono errori veri.
