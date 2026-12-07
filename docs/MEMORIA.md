@@ -78,6 +78,11 @@ Le regole sono in `CLAUDE.md`. In più:
   con i campi vuoti:** si scrive `-` (MG132).
 - **Pulsante militare** per chi è in `cv_ej200` o `all` di `permissions.json`
   (`chatbot_ai_sdk` 0.4.0rc2 `[auth]`).
+- **Rotte usate dal frontend** (visto dal browser, F12 → Network, 7-12): civile `flow/start`,
+  `conversation`, `upload`; militare `ej200/flow/start`, `ej200/upload`. La scelta civile/EJ200
+  la fa il frontend da solo: `validation/options` e `validation/upload` non le chiama mai. Quindi
+  `/upload` e `/ej200/upload` non si tolgono; con il login dell'azienda `validation/upload`
+  militare risponde 403 (i servizi si deducono dal percorso, `api/auth.py`).
 - **Bollini:** `N/A` grigio, `error…` rosso, `warning…` giallo, `no error…` verde, il resto
   «Info». «Completed with Errors» con un ERRATO o con il riquadro «Pipeline issues»,
   altrimenti «Validation Passed».
