@@ -138,6 +138,17 @@ if ($branch -ne "feature/cycle-validation-v2") { "FERMO: sei sul branch '$branch
   modificati e non salvati: 0`. Se uno degli ultimi due non è 0: **fermati**, foto a Claude.
 - **Mandami:** la foto.
 
+**Blocco A2: solo se Claude te lo dice.** I file modificati e non salvati sono le versioni del
+repository personale messe dall'ultimo Aggiornare: Claude le ha già, quindi si tolgono (prima se
+ne tiene una copia in `runs\pull\miei.diff`). Così la pull porta solo le modifiche del collega.
+
+```powershell
+git diff --output=runs/pull/miei.diff; git restore -- app_backend.py docs/DOCUMENTAZIONE.md src/cycle_validation/api/auth.py tests/api_support.py tests/test_api_sdk_auth.py
+"File modificati e non salvati: " + @(git status --porcelain --untracked-files=no).Count
+```
+
+- **Deve uscire:** `File modificati e non salvati: 0`. Poi subito il blocco B.
+
 **Blocco B: la pull e il foglio delle differenze.** Fa la pull (solo se non ci sono conflitti),
 scrive i commit del collega, quali file ha cambiato nella v2 e fuori (il front-end), lancia i
 test e apre in VS Code il file `runs\pull\collega.diff` con tutte le modifiche alla v2 (senza
@@ -169,14 +180,14 @@ if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.C
   ti dico io quali file fotografare.
 
 **Dopo:** Claude porta le modifiche nel repository personale e dice «portate». Poi Aggiornare
-(2.1) e questo controllo, che deve dare **nessun file** (vuol dire che le modifiche del collega
-sono tutte arrivate e niente è stato tolto):
+(2.1) e questo controllo, che deve dare **nessun file**, oppure solo i file che Claude scrive
+insieme a «portate» (le sue modifiche non ancora salvate):
 
 ```powershell
 git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml
 ```
 
-Se esce qualche file: foto a Claude, niente Salvare. Se è vuoto: Salvare (2.2).
+Se esce qualche altro file: foto a Claude, niente Salvare. Altrimenti: Salvare (2.2).
 
 ---
 
