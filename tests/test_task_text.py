@@ -164,7 +164,8 @@ def test_a_subtask_is_found_inside_its_task() -> None:
         "Grana 400.",
         "## TASK 70-11-00-350-003 Altro",
     ]
-    assert find_task_in_text(lines, "70-11-00-350-035") == (3, 4)
+    # MG154: il subtask porta con sé quelli dopo dello stesso paragrafo
+    assert find_task_in_text(lines, "70-11-00-350-035") == (3, 7)
     assert find_task_in_text(lines, "70-11-00-350-029") == (6, 7)
     # un codice citato dentro una frase non apre niente
     assert find_task_in_text(["Vedi SUBTASK 70-11-00-350-099."], "70-11-00-350-099") is None
@@ -369,3 +370,24 @@ def test_a_section_title_with_its_own_full_code_tasks_is_still_whole() -> None:
         "1. altro",
     ]
     assert find_task_in_text(lines, "11-22-33 REPAIR 002") == (1, 3)
+
+
+def test_a_cited_subtask_stops_at_the_next_lettered_paragraph() -> None:
+    """MG154 (7-12): «secondo subtask …220-001» dava solo le cricche; i limiti di intaccature e
+    ammaccature sono nei subtask dopo, fino a «B.»."""
+    lines = [
+        "TASK 72-11-31-200-801 Ispezione",  # 1
+        "A. Do an inspection of the blades.",  # 2
+        "(1) SUBTASK 72-11-31-220-001 Cricche",  # 3
+        "Nessuna cricca ammessa.",  # 4
+        "(2) SUBTASK 72-11-31-220-002 Intaccature",  # 5
+        "Ammesse fino a 0,25 mm.",  # 6
+        "(3) SUBTASK 72-11-31-220-003 Ammaccature",  # 7
+        "Ammesse fino a 0,50 mm.",  # 8
+        "B. Do a dimensional check.",  # 9
+        "(1) SUBTASK 72-11-31-220-004 Misure",  # 10
+        "Lunghezza.",  # 11
+    ]
+    assert find_task_in_text(lines, "72-11-31-220-001") == (3, 8)
+    assert find_task_in_text(lines, "72-11-31-220-003") == (7, 8)
+    assert find_task_in_text(lines, "72-11-31-220-004") == (10, 11)

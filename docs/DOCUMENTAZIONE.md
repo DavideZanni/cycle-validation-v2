@@ -322,7 +322,10 @@ In ordine:
 **Come si trova un task nel testo** (`kb/task_text.py`, se l'indice non lo ha): una riga apre il
 task se comincia con il codice (tolti spazi, `#`, grassetto, `TASK` o `CIR`; ammessa una virgola
 dopo la sezione); negli SPM basta la sezione; il task finisce al titolo di un altro task; se si
-apre in più punti si tiene il blocco più lungo; `SUBTASK <codice>` fino al prossimo subtask.
+apre in più punti si tiene il blocco più lungo; `SUBTASK <codice>` fino al prossimo subtask, più
+i subtask dopo dello stesso paragrafo, fino alla lettera del paragrafo dopo («B. …»), al titolo
+di un task o a 100 righe (MG154: i limiti di intaccature e ammaccature stanno nei subtask dopo
+quello delle cricche).
 Un task scritto con la sezione (`72-00-01 REPAIR 005`, `… CLEANING 001`) in un manuale diviso
 in più file si cerca in **tutti** i file, nell'indice e nel testo, e si tiene il pezzo più lungo:
 il primo file può avere solo la copertina o un elenco (MG128). Il pezzo non si chiude ai task

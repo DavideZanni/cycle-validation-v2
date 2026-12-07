@@ -205,18 +205,45 @@ def _last_line(lines: Sequence[str], start: int, end: int) -> int:
     return last
 
 
+# MG154 (7-12): un subtask citato porta con sé i subtask che lo seguono nello stesso paragrafo
+# («A. Do an inspection…»): lì stanno gli altri limiti (cricche, poi intaccature, ammaccature).
+# Ci si ferma alla lettera del paragrafo dopo («B. …»), al titolo di un task o a questo tetto.
+_LETTER_PARAGRAPH = re.compile(r"^\s*(?:#{1,6}\s*)?[*_]*\s*[A-Z]\.\s+\S")
+SUBTASK_PARAGRAPH_MAX_LINES = 100
+
+
+def _subtask_end(lines: Sequence[str], start: int) -> int:
+    """L'indice dopo l'ultima riga del subtask che comincia in `start` (escluso)."""
+    end = start + 1
+    while end < len(lines) and not (_SUBTASK.match(lines[end]) or _ANY_TASK.match(lines[end])):
+        end += 1
+    return end
+
+
+def _paragraph_end(lines: Sequence[str], start: int, end: int) -> int:
+    """Da `end` (fine del subtask citato) aggiunge i subtask dopo dello stesso paragrafo."""
+    segment = start
+    while end < len(lines) and _SUBTASK.match(lines[end]):
+        if any(_LETTER_PARAGRAPH.match(line) for line in lines[segment + 1 : end]):
+            break  # prima di questo subtask comincia il paragrafo dopo
+        following = _subtask_end(lines, end)
+        if following - start > SUBTASK_PARAGRAPH_MAX_LINES:
+            break
+        segment, end = end, following
+    letter = next((k for k in range(segment + 1, end) if _LETTER_PARAGRAPH.match(lines[k])), None)
+    return end if letter is None else letter
+
+
 def _find_subtask(lines: Sequence[str], pattern: re.Pattern[str]) -> tuple[int, int] | None:
     """Righe del subtask del `pattern`: dalla riga `SUBTASK <codice>` al prossimo SUBTASK o
-    titolo di task."""
+    titolo di task, più i subtask dopo dello stesso paragrafo (MG154)."""
     for index, line in enumerate(lines):
         heading = _SUBTASK.match(line)
         if heading is None or _TOC.search(line):
             continue
         if pattern.match(_clean(line[heading.end() :])) is None:
             continue
-        end = index + 1
-        while end < len(lines) and not (_SUBTASK.match(lines[end]) or _ANY_TASK.match(lines[end])):
-            end += 1
+        end = _paragraph_end(lines, index, _subtask_end(lines, index))
         return (index + 1, _last_line(lines, index, end))
     return None
 
