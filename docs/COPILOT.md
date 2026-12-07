@@ -34,8 +34,8 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-4 e 4 ter; ora 4 bis.
-   Fino a «portate» niente Aggiornare né Salvare.
+0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-4, 4 bis (in parte), 4 ter; ora il
+   passo 4 quater. Fino a «portate» niente Aggiornare né Salvare.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
    «Una volta sola», 6.2 e 6.3.
@@ -175,18 +175,10 @@ if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.C
 
 **✅ Passo 4 · Le foto di `collega.diff`** (tutte, fino alla riga 3985).
 
-**Passo 4 bis · Il resto del terminale.** Scrive i file del front-end cambiati, gli ultimi commit
-di `app_backend.py`, quante righe hanno i due file da fotografare e la riga dei test.
-
-```powershell
-$prima = Get-Content runs/pull/prima.txt; "== Fuori dalla v2"; git -C .. diff --stat=110 $prima HEAD -- . ':!app_cycle_validation_v2'
-"== Commit di app_backend.py"; git log --format='%h %ad %s' --date=format:'%d-%m %H:%M' -4 -- app_backend.py
-foreach ($f in "app_backend.py", "tests/test_api.py") { "Righe di ${f}: " + (Get-Content $f).Count }
-uv run pytest -q | Select-Object -Last 3
-```
-
-- **Deve uscire:** i file del front-end, fino a 4 commit, le righe dei due file, la riga dei test.
-- **Mandami:** la foto del terminale.
+**✅ Passo 4 bis · Il resto del terminale** (7-12): niente fuori dalla v2; commit di
+`app_backend.py`: quello della pull e, prima, «Middleware configuration» del collega (già sul PC
+prima della pull, quindi non è nel diff); `app_backend.py` 555 righe, `tests/test_api.py` 546.
+Mancava la riga dei test: è nel passo 4 quater.
 
 **✅ Passo 4 ter · Le foto dei due file interi** (al posto delle foto mosse del diff). Lancia una
 riga alla volta; si apre il file in VS Code:
@@ -202,6 +194,22 @@ code app_backend.py
 Per ognuno: **Ctrl+0**, poi **Ctrl+-** una volta, **Ctrl+Home**; una foto per schermata e
 **PagGiù** fino alla fine. Telefono fermo e dritto, tocca il testo sul telefono per mettere a
 fuoco. Si guarda e basta: niente scritto nei file (se per sbaglio sì: **Ctrl+Z**, non salvare).
+
+**Passo 4 quater · Il commit «Middleware configuration» e i test.** Scrive quali file ha
+cambiato quel commit, fa il foglio delle sue modifiche (senza `app_backend.py`, già fotografato
+intero) e lancia i test.
+
+```powershell
+git show --stat=110 --format='%h %ad %s' --date=format:'%d-%m %H:%M' ec19d0e
+git show --format= --output=runs/pull/middleware.diff ec19d0e -- . ':!app_backend.py' ':!Dockerfile'
+"Righe di middleware.diff: " + (Get-Content runs/pull/middleware.diff).Count
+uv run pytest -q | Select-Object -Last 3
+```
+
+- **Deve uscire:** il commit con l'elenco dei file, le righe del foglio, la riga dei test
+  (`passed`; aspetta che finisca, ci vuole qualche minuto).
+- **Mandami:** la foto del terminale. Se le righe del foglio non sono 0: `code
+  runs/pull/middleware.diff`, **Ctrl+Home**, una foto per schermata con **PagGiù** fino alla fine.
 
 **Passo 5 · Claude** porta le modifiche nel repository personale e dice «portate».
 
