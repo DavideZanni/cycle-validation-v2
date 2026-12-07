@@ -59,7 +59,7 @@ uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-te
   `app_backend.py`, `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
 - **Mandami:** la foto.
 
-**Passo C · Salvare** (sezione 2.2), poi **QA** (sezione 6: controllo, pull request verso `develop`, pipeline, prova dal frontend QA).
+**Passo C · Salvare** (sezione 2.2), poi **QA** (sezione 6: merge su `develop`, pipeline, prova dal frontend QA).
 
 **Dopo: la grande ingestion.** Ingestion di tutti i documenti civili (mancano M4, M5, M6; a M3
 un capitolo; a M1 3 task); poi sezione 5, poi 3.3, 3.1 e 3.2; dimmi quale conoscenza hai
@@ -348,51 +348,49 @@ QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su 
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
 
-**6.1 Controllo prima della pull request.** Dopo Salvare (2.2, push fatto). Il blocco non
-cambia niente: scarica lo stato di `develop`, controlla che la pull request porti **solo** la
-cartella della v2 e il `buildspec.yml`, e apre nel browser la pagina della pull request.
+**6.1 Portare la v2 su `develop`** (la merge la fai tu dal PC). Dopo Salvare (2.2, push
+fatto). Il blocco controlla prima tutto e, se qualcosa non torna, scrive `FERMO` e non cambia
+niente: ramo giusto, niente commit da mandare, niente file modificati non salvati, e che la
+merge porti **solo** la cartella della v2 e il `buildspec.yml`. Poi fa la merge di
+`feature/cycle-validation-v2` in `develop`, la manda (`push`) e torna sul ramo feature. Se ci
+sono conflitti annulla la merge e torna indietro.
 
 ```powershell
 git fetch --quiet origin develop feature/cycle-validation-v2
 $branch = git branch --show-current; $avanti = git rev-list --count origin/feature/cycle-validation-v2..HEAD
-$file = @(git diff --name-only origin/develop...origin/feature/cycle-validation-v2)
-$fuori = $file | Where-Object { $_ -notmatch '^app_cycle_validation_v2/|^buildspec\.yml$' }
-$loro = git diff --name-only origin/feature/cycle-validation-v2...origin/develop | Where-Object { $_ -match '^app_cycle_validation_v2/|^buildspec\.yml$' }
+$sporchi = git status --porcelain --untracked-files=no
+$fuori = git diff --name-only origin/develop...origin/feature/cycle-validation-v2 | Where-Object { $_ -notmatch '^app_cycle_validation_v2/|^buildspec\.yml$' }
 if ($branch -ne "feature/cycle-validation-v2") {
-  "FERMO: sei sul branch '$branch'. Niente pull request."
+  "FERMO: sei sul branch '$branch'. Niente cambiato."
 } elseif ($avanti -ne "0") {
-  "FERMO: $avanti commit non ancora mandati: prima Salvare, blocco 2."
+  "FERMO: $avanti commit non ancora mandati: prima Salvare, blocco 2. Niente cambiato."
+} elseif ($sporchi) {
+  "FERMO: file modificati e non salvati: prima Salvare. Niente cambiato:"; $sporchi
 } elseif ($fuori) {
-  "FERMO: la pull request porterebbe file fuori dalla v2:"; $fuori
+  "FERMO: la merge porterebbe file fuori dalla v2. Niente cambiato:"; $fuori
 } else {
-  "OK: la pull request porta $($file.Count) file, tutti della v2 o il buildspec."
-  if ($loro) { "ATTENZIONE: su develop sono cambiati anche questi file (conflitti possibili):"; $loro }
-  $url = (git remote get-url origin) -replace '//[^@/]+@', '//' -replace '^git@([^:]+):', 'https://$1/' -replace '\.git$', ''
-  if ($url -match 'github') { Start-Process "$url/compare/develop...feature/cycle-validation-v2?expand=1" } else { "Il repository non è su GitHub: apri la pull request dal suo sito." }
+  git checkout --quiet develop; git merge --quiet --ff-only origin/develop
+  if ($LASTEXITCODE -ne 0) {
+    git checkout --quiet feature/cycle-validation-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato."
+  } else {
+    git merge --no-ff --no-edit origin/feature/cycle-validation-v2
+    if ($LASTEXITCODE -ne 0) {
+      git merge --abort; git checkout --quiet feature/cycle-validation-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato."
+    } else {
+      git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1; git checkout --quiet feature/cycle-validation-v2
+    }
+  }
 }
 ```
 
-- **Deve uscire:** `OK: la pull request porta N file, tutti della v2 o il buildspec.` e si apre
-  nel browser la pagina «Open a pull request» con `base: develop` ← `compare:
-  feature/cycle-validation-v2`. Con `FERMO`: niente pull request, foto a Claude. Con
-  `ATTENZIONE`: foto a Claude prima di andare avanti.
-- **Mandami:** la foto del terminale.
+- **Deve uscire:** la riga della merge (`Merge made by the 'ort' strategy.` e i file della v2),
+  la riga del push verso `develop`, l'ultimo commit (`Merge remote-tracking branch
+  'origin/feature/cycle-validation-v2' into develop`) e `## develop...origin/develop` **senza**
+  `[ahead ...]`. Alla fine il terminale è di nuovo su `feature/cycle-validation-v2`.
+- **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
+- **Mandami:** la foto della parte finale.
 
-**6.2 La pull request** (nel browser):
-
-1. Controlla in alto `base: develop` e `compare: feature/cycle-validation-v2`.
-2. Titolo: `Cycle Validation v2 in QA`. Descrizione: `Porta la v2 in QA: cartella
-   app_cycle_validation_v2 e buildspec.yml. La v1 resta nel repository; per tornare alla v1:
-   cycle-validation qa --torna-alla-v1.`
-3. **Create pull request.** Nella scheda **Files changed** ci devono essere solo file sotto
-   `app_cycle_validation_v2/` e `buildspec.yml`.
-4. Se il repository chiede l'approvazione di un revisore, chiedila come per gli altri servizi.
-5. **Merge** con il tipo che il repository propone. Se dopo la merge GitHub propone **Delete
-   branch**: **non** cancellarlo (Salvare usa quel ramo).
-
-- **Mandami:** la foto della pull request unita (scritta viola «Merged»).
-
-**6.3 La pipeline.** La merge su `develop` fa partire la pipeline di QA (come per la v1). Nella
+**6.2 La pipeline.** Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
 console AWS (SSO, `eu-south-1`) apri la pipeline della cycle validation e aspetta che tutti i
 passi siano verdi.
 
@@ -402,21 +400,21 @@ passi siano verdi.
   (niente secret: se ne vedi uno, coprilo). Non rifare la merge.
 - **Mandami:** la foto della pipeline verde.
 
-**6.4 La prova dal frontend QA.** Un ciclo MOS e un DR (con serial e condition, come il 7-12).
+**6.3 La prova dal frontend QA.** Un ciclo MOS e un DR (con serial e condition, come il 7-12).
 In QA le targhe si controllano davvero, dalla stessa tabella della v1.
 
 - **Deve uscire:** risultati come in locale (A6 con condition 1: 1 Error sulla 060), targhe
   attive OK.
 - **Mandami:** la foto dell'intestazione dei risultati e delle righe con Error o Warning.
 
-**6.5 Se la v2 in QA non parte o dà errori su tutti i cicli:** si torna alla v1, poi Salvare
-(2.2) e una nuova pull request verso `develop` (6.1, 6.2).
+**6.4 Se la v2 in QA non parte o dà errori su tutti i cicli:** si torna alla v1, poi Salvare
+(2.2) e di nuovo la merge su `develop` (6.1).
 
 ```powershell
 uv run cycle-validation qa --torna-alla-v1
 ```
 
-**6.6 Cicli militari** (solo dopo una prova QA riuscita), poi Salvare (2.2) e pull request:
+**6.5 Cicli militari** (solo dopo una prova QA riuscita), poi Salvare (2.2) e la merge su `develop` (6.1):
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --ej200 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"

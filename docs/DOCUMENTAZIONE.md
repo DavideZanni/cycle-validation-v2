@@ -1221,7 +1221,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;
   - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi).
 - Primo passaggio **con EJ200 spento**.
-- La pull request verso `develop` porta QA sulla v2; su `main` anche la produzione: **prima una
+- La merge su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
 - Il Dockerfile del repository personale è generico (Python 3.14): in azienda vale quello di
   `qa`. Tutti e due copiano `requirements.txt` (non `pyproject.toml`), `app_backend.py`, `src`,
