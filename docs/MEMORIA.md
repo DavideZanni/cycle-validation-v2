@@ -28,6 +28,9 @@ ingestion per ultima; EJ200 dal frontend in locale sì (1-12); nel frontend test
 **Quando c'è tempo:** guida agli unit test chiesta in azienda. Ingestion e indice: repository
 cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
 `pulizia-ingestion`; la copia nel repository privato non si usa più (7-12).
+**Modifiche del collega alla v2 (7-12):** l'utente fa la pull sul PC e le manda in foto
+(COPILOT 2.4); Claude le porta su `main` e dice «portate». Fino ad allora niente Aggiornare né
+Salvare (Aggiornare cancellerebbe le modifiche). Poi le correzioni scritte in MIGLIORIE.
 **Code review dell'ingestion (7-12):** prompt A fatto da Copilot (34 file, test, lint e tipi
 verdi, niente commit). Da correggere: `uncertainty.json` con uno schema che la v2 non legge
 (campi in più, liste al posto dei dizionari: la v2 ignora tutto il file; COPILOT 7.1); i 5 task
