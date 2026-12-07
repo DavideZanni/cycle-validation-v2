@@ -31,6 +31,7 @@ cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
 **Modifiche del collega alla v2 (7-12):** l'utente fa la pull sul PC e le manda in foto
 (COPILOT 2.4); Claude le porta su `main` e dice «portate». Fino ad allora niente Aggiornare né
 Salvare (Aggiornare cancellerebbe le modifiche). Poi le correzioni scritte in MIGLIORIE.
+`app_backend.py` è del collega: si tiene identico al suo e Claude non lo tocca (deciso dall'utente).
 **Code review dell'ingestion (7-12):** prompt A fatto da Copilot (34 file, test, lint e tipi
 verdi, niente commit). Da correggere: `uncertainty.json` con uno schema che la v2 non legge
 (campi in più, liste al posto dei dizionari: la v2 ignora tutto il file; COPILOT 7.1); i 5 task

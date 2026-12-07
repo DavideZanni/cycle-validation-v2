@@ -34,7 +34,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-4; ora 4 bis e 4 ter.
+0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-4 e 4 ter; ora 4 bis.
    Fino a «portate» niente Aggiornare né Salvare.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
@@ -188,7 +188,7 @@ uv run pytest -q | Select-Object -Last 3
 - **Deve uscire:** i file del front-end, fino a 4 commit, le righe dei due file, la riga dei test.
 - **Mandami:** la foto del terminale.
 
-**Passo 4 ter · Le foto dei due file interi** (al posto delle foto mosse del diff). Lancia una
+**✅ Passo 4 ter · Le foto dei due file interi** (al posto delle foto mosse del diff). Lancia una
 riga alla volta; si apre il file in VS Code:
 
 ```powershell
