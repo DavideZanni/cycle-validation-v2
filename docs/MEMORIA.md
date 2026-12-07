@@ -194,6 +194,13 @@ Le regole sono in `CLAUDE.md`. In più:
   `treatment` in `process_sheets.json`: «LOCAL REMOVER» o no.
   Nei 14 cicli la scheda dell'attacco con …110-033 non ha mai la lettera della classe dopo lo
   SP.ORIG.; l'FPI ha sempre «D».
+- Targhe (7-12): la targa del controllo visivo usata anche per la 020 ha tra le funzioni «presa
+  in carico»; ci sono anche due targhe solo di presa in carico (interna ed esterna).
+- Ispezione pale stadio 7 (…200-801): prima del bollettino di servizio il limite delle
+  intaccature è 0,003 inch «after the removal of high metal»; dopo il bollettino 0,005 inch
+  «accepted through FPI after the removal of high metal». Il ciclo A3 (4e64d49a) non ha l'FPI:
+  se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
+  alla riga 161, a metà frase (MG155).
 - Pale stadio 7 (sezione 32): nella conoscenza c'è anche il file dell'ispezione (…200-801,
   figura 801 con i limiti 4/2/2), visto aperto il 7-12. L'SPM della raccordatura (…350-002) cita
   l'attacco …110-033 e l'FPI spot …230-002: gli Error della v1 «il codice non esiste» su questi

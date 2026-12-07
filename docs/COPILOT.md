@@ -363,6 +363,29 @@ foreach ($r in $tk) {
 - **Mandami:** la foto delle righe a schermo e della prima schermata del task aperto (con la
   rotella fino alla fine del task, se è lungo).
 
+**D. Dove l'indice taglia i task di un manuale.** Per il task in `$cerca`, elenca i task
+dell'indice (`tasks.json`) dello stesso file vicini a lui: righe, codice e con cosa comincia la
+prima riga. Serve a vedere se un task finisce a metà frase perché la riga dopo comincia con un
+rimando «TASK …» (MG155). Prima con `$cerca = "32-200-801"`, poi con `$cerca = "31-220-001"`.
+
+```powershell
+$cerca = "32-200-801"
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents; $all = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json)
+$r = @($all | Where-Object { $_.task -like "*$cerca*" })[0]; $man = $r.manual -replace '\s', ''
+$d = $m | Where-Object { ($_.key -replace '\s', '') -eq $man } | Select-Object -First 1; $righe = Get-Content (Join-Path $v $d.file) -Encoding UTF8
+"File: " + (Split-Path $d.file -Leaf) + " · " + $righe.Count + " righe"
+$all | Where-Object { ($_.manual -replace '\s', '') -eq $man -and [int]$_.line_start -ge ([int]$r.line_start - 20) -and [int]$_.line_start -le ([int]$r.line_end + 150) } | Sort-Object { [int]$_.line_start } | ForEach-Object {
+    $t = $righe[[int]$_.line_start - 1].Trim(); if ($t.Length -gt 60) { $t = $t.Substring(0, 60) }
+    "  {0}-{1} · {2} · comincia con: {3}" -f $_.line_start, $_.line_end, $_.task, $t
+}
+```
+
+- **Deve uscire:** `File: … · N righe`, poi una riga per task (righe, codice, inizio).
+- **Mandami:** la foto, per tutti e due i `$cerca`.
+
 **C. (Se c'è tempo) Gamma TiAl nei manuali.** Per capire se il passo di 0,05 mm «of a titanium
 part» vale anche per il gamma TiAl: dove i manuali nominano il gamma TiAl, fino a 3 righe per
 file.
