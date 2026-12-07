@@ -173,11 +173,12 @@ if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.C
   la riga dei test (`passed`, magari qualche `failed`), e si apre `collega.diff`.
 - **Mandami:** la foto del terminale. Del front-end basta l'elenco dei file.
 
-**Passo 4 · Le foto di `collega.diff`** (in corso: fatte fino alla riga 1220, l'inizio di
-`api/auth.py`). Si continua fino alla fine con **PagGiù**, una foto per schermata. Si saltano
-(con la rotella, senza foto) i file cancellati dal collega, tutti righe rosse `-`:
-`api_utils/cloudwatch_metrics.py`, `api_utils/logger.py`, `tests/test_api_logger.py`,
-`tests/test_api_sdk_auth.py`; e `uv.lock`.
+**Passo 4 · Le foto di `collega.diff`** (in corso: fatte fino alla riga 3057, dentro
+`tests/test_api.py`). In `collega.diff` **Ctrl+F** `a/app_cycle_validation_v2/tests/test_api_settings_aws.py`
+e da lì foto fino alla fine (senza foto `uv.lock`). Poi le foto dei due file interi, più sicure
+del diff per le parti riscritte: `code tests/test_api.py` e `code app_backend.py`, **Ctrl+Home**,
+una foto per schermata, **PagGiù**. Per foto nitide: **Ctrl+0** e poi **Ctrl+-** una volta sola,
+telefono fermo e dritto, tocca lo schermo del telefono sul testo per mettere a fuoco.
 
 **Passo 4 bis · Il resto del terminale del passo 3** (front-end, test) e i commit di prima su
 `app_backend.py`:
