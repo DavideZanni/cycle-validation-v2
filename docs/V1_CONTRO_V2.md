@@ -160,11 +160,11 @@ confrontare. Giudizio con l'SPM (foto del 7-12) e con quello che fanno i 14 cicl
 | 020: presa in carico con la targa del controllo visivo | Error targa: «serve la targa della presa in carico» | OK | da capire: nei 14 cicli la 020 ha sempre la targa della presa in carico (MG153) |
 | 030: 0,05 mm dopo la raccordatura a macchina | Warning «non nei documenti» ❌ (l'SPM lo dice, per il titanio) | OK con nota «riguarda parti in titanio» ✅ | ✅ v2 |
 | 040: attacco …110-033 | Warning task «incompleto» e Error scheda «non esiste» ❌ (l'SPM lo cita quattro volte) | OK ✅ | ✅ v2 |
-| 050: scheda dell'FPI di tutto il pezzo con il task dell'FPI locale …230-002 | Error scheda: «per questa scheda il task è …230-001; per …230-002 la scheda è quella locale» | OK | probabile ✅ v1: nei 14 cicli la scheda di …230-002 è sempre quella locale (MG152) |
+| 050: scheda dell'FPI di tutto il pezzo con il task dell'FPI locale …230-002 | Error scheda: «per questa scheda il task è …230-001; per …230-002 la scheda è quella locale» | OK | ✅ v1: nella conoscenza la scheda usata è «post emulsified lev.3», quella dopo è «lev.3 local remover»; nei 14 cicli …230-002 va sempre con la scheda «local remover» (MG152) |
 | 060 | OK | Warning «il manuale non basta» | come stadio 7 |
 
-Conto provvisorio: v1 3 Error, 1 falso, 2 forse veri; v2 nessun Error, 1 Warning falso. Da
-chiudere con le foto delle schede e delle targhe nella conoscenza.
+Conto provvisorio: v1 3 Error, 1 falso, 1 vero (050), 1 forse vero (020); v2 nessun Error, 1 Warning falso. Da
+chiudere con la foto delle targhe nella conoscenza.
 
 Da sapere dall'utente: se «op.10» (kaizen, A4) e le frasi solo in italiano (A3 st.6 050, A4 020
 e 160) sono errori veri.

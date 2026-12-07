@@ -190,7 +190,8 @@ Le regole sono in `CLAUDE.md`. In più:
   …230-002 va sempre con la scheda locale, l'FPI del pezzo intero …230-001 con l'altra. L'SPM
   della raccordatura cita quattro volte l'attacco …110-033 e l'FPI locale …230-002, e dice 0,05 mm
   in più a mano dopo la raccordatura a macchina «of a titanium part» (visto il 7-12). Lo stadio 5
-  GENX-2B non è tra i 14 cicli.
+  GENX-2B non è tra i 14 cicli. Le schede FPI GENX (livello 3) si distinguono solo dal campo
+  `treatment` in `process_sheets.json`: «LOCAL REMOVER» o no.
 - Pale stadio 7 (sezione 32): nella conoscenza c'è anche il file dell'ispezione (…200-801,
   figura 801 con i limiti 4/2/2), visto aperto il 7-12. L'SPM della raccordatura (…350-002) cita
   l'attacco …110-033 e l'FPI spot …230-002: gli Error della v1 «il codice non esiste» su questi
