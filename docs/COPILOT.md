@@ -11,7 +11,7 @@ code review dell'ingestion, sezione 7).
 `app_cycle_validation_v2>` (se no `cd` + il percorso); copia il blocco, **Ctrl+V**, **Invio**;
 aspetta, guarda **Deve uscire**, manda la foto di **Mandami**.
 
-**Regole:** Copilot mai su Agent, tranne la sezione 7 (solo nel repository dell'ingestion). Mai foto di `runs\mutazioni\errori.yaml`,
+**Regole:** Copilot mai su Agent, tranne la sezione 7 (solo nella cartella `ingestion_v2`). Mai foto di `runs\mutazioni\errori.yaml`,
 `data\errori-nascosti.yaml`, `data\nascosti\`, `report.md`, `prestazioni.md` interi,
 `transcripts`, `runs\manuali-da-ingestionare.txt`, `data\pc.env`. Nei messaggi niente codici veri
 (impronte, numeri di operazione, M1, M2…). Mai `--force`. I blocchi non si cambiano, tranne i
@@ -46,30 +46,34 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima fai **Aggiornare** (2.1).
 
-**Passo A · Ultime prove dal frontend:** la **sezione 4**; per capire se un ciclo ha errori veri, l'analisi a mano della **4.1**.
+**In ordine:**
 
-**Passo A2 · Prova dopo il cambio dell'accesso** (7-12: solo i 3 middleware della libreria,
-requirements senza hash). Dopo Aggiornare (2.1), avvia «CV v2» (sezione 4) e dal frontend:
-login, un ciclo civile MOS, un ciclo EJ200 delle prove, l'elenco delle chat a sinistra.
-- **Deve uscire:** nessun 401 o 403 dopo il login; il civile e l'EJ200 con il risultato come
-  prima; le chat salvate si vedono. Nel terminale di «CV v2» nessun `Errore interno`.
-- **Mandami:** la foto del risultato del civile e dell'EJ200 (copri nomi dei file e SSO), e del
-  terminale se c'è un errore.
+1. **Aggiornare (2.1) e Salvare (2.2):** portano l'accesso con la chiave sola `cv`.
+2. **Prova dopo il cambio dell'accesso** (7-12: i 3 middleware della libreria, chiave `cv`,
+   requirements senza hash). Avvia «CV v2» (sezione 4) e dal frontend: login, un ciclo civile
+   MOS, un ciclo EJ200 delle prove, l'elenco delle chat a sinistra.
+   - **Deve uscire:** nessun 401 o 403 dopo il login; il civile e l'EJ200 con il risultato
+     come prima; le chat salvate si vedono. Nel terminale di «CV v2» nessun `Errore interno`.
+   - **Mandami:** la foto del risultato del civile e dell'EJ200 (copri nomi dei file e SSO), e
+     del terminale se c'è un errore.
+3. **Ultime prove dal frontend:** la **sezione 4**; per capire se un ciclo ha errori veri,
+   l'analisi a mano della **4.1**.
+4. **Rami con i documenti vecchi** (prima della merge su `develop`). Non cambia niente: per
+   ogni ramo conta i commit che toccano i documenti che non vanno nel repository aziendale.
 
-**Passo B · Preparare la QA** (da rilanciare: il Dockerfile è cambiato il 7-12):
+   ```powershell
+   git fetch --quiet origin
+   $d = "docs/COPILOT.md", "docs/MEMORIA.md", "docs/MIGLIORIE.md", "docs/CONFRONTO_V1_14_CICLI.md", "docs/V1_CONTRO_V2.md", "docs/GUIDA_STUDIO.pdf"
+   foreach ($r in git for-each-ref --format='%(refname:short)' refs/heads refs/remotes) { "{0,-45} {1}" -f $r, (git rev-list --count $r -- $d) }
+   ```
 
-```powershell
-uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
-```
-
-- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (uscito così il 4-12;
-  se dice «diversa»: fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.` (0 se erano già spostati), `Dockerfile scritto (valori
-  aziendali coperti):` con le righe del Dockerfile (**una sola** riga `pip install -r
-  requirements.txt "./vendor/…[auth]"`, niente `--require-hashes`, `pip check`, `app_backend.py`,
-  `uvicorn_worker.UvicornWorker`; senza `pyproject.toml`), nessun `Errore`.
-- **Mandami:** la foto.
-
-**Passo C · Salvare** (sezione 2.2), poi **QA** (sezione 6: merge su `develop`, pipeline, prova dal frontend QA).
+   - **Deve uscire:** sopra `0` solo `feature/cycle-validation-v2` e
+     `origin/feature/cycle-validation-v2`; `develop`, `main` e gli altri a `0`.
+   - **Mandami:** la foto dell'elenco. Se un altro ramo è sopra `0`, prima di 6.1 decidiamo
+     insieme.
+5. **QA** (sezione 6): merge squash su `develop` (6.1) e il blocco «Una volta sola»,
+   pipeline, prova dal frontend QA.
+6. **Ingestion** (sezione 7): code review e correzioni di `ingestion_v2`, perché vada in QA.
 
 **Dopo: la grande ingestion.** Ingestion di tutti i documenti civili (mancano M4, M5, M6; a M3
 un capitolo; a M1 3 task); poi sezione 5, poi 3.3, 3.1 e 3.2; dimmi quale conoscenza hai
@@ -207,7 +211,7 @@ uv run cycle-validation eval prova @cicli --nome $nome --knowledge $v --config d
 
 - **Deve uscire:** una riga per ciclo (`<impronta> errori|giusto|vero (MOS|DR): trovati ... ·
   mancati ... · ERRATO in più ...`; per le copie cieche solo `mai visto: trovato|mancato`), poi
-  `Prova «...»: visti ... · costo ... $`. Se esce `ATTENZIONE: prova non valida`: sezione 0.4.
+  `Prova «...»: visti ... · costo ... $`. Se esce `ATTENZIONE: prova non valida`: foto a Claude.
 - **Mandami:** la foto della riga finale.
 
 ### 3.3 Togliere e archiviare le prove
@@ -239,9 +243,8 @@ Vanno bene: un OK con «Da guardare a mano: …» e i Warning `[da guardare]` o
 
 1. **I tre cicli «con errori»** (MOS): gli Error devono essere quelli noti.
 2. **Il ciclo MOS più lungo:** risultato in meno di **10 minuti**.
-3. **DR:** «è un DR?» **sì**. Con **`-`** e la stampa «SENZA sn» fatto (4-12): giusto.
-   Restano: una stampa DR con il serial (dopo «APPLY ON S/N») e **`-`**; poi serial e condition
-   da `dr_recommendations.json`. Esito DR: OK = `Repair`; Error «nessuna corrispondenza» = serial
+3. **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
+   **`-`**, o presi da `dr_recommendations.json`. Esito DR: OK = `Repair`; Error «nessuna corrispondenza» = serial
    o condition senza recommendation; Info azzurro «Riparazione non prevista dal DR» = `Reject` o
    `Accept as is` (con il riquadro in alto e senza «1 error»).
 4. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
@@ -361,6 +364,20 @@ QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su 
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
 
+**6.0 Preparare la QA** (fatto il 7-12; da rilanciare solo se Claude dice che `qa` è
+cambiato, poi Salvare):
+
+```powershell
+uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
+```
+
+- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (se dice «diversa»:
+  fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.` (0 se erano già
+  spostati), `Dockerfile scritto (valori aziendali coperti):` con una sola riga `pip install -r
+  requirements.txt "./vendor/…[auth]"`, `pip check`, `uvicorn_worker.UvicornWorker`; nessun
+  `Errore`.
+- **Mandami:** la foto.
+
 **6.1 Portare la v2 su `develop`** (la merge la fai tu dal PC). Dopo Salvare (2.2, push
 fatto). Il blocco controlla prima tutto e, se qualcosa non torna, scrive `FERMO` e non cambia
 niente: ramo giusto, niente commit da mandare, niente file modificati non salvati, e che la
@@ -479,159 +496,143 @@ stesso comando (senza `--ej200` finché i cicli militari sono spenti), poi Salva
 
 ---
 
-## 7. Code review dell'ingestion e dell'indice (Copilot su Agent)
+## 7. Code review e correzioni dell'ingestion (`ingestion_v2`, Copilot su Agent)
 
-**Dove:** nel repository dell'ingestion e dell'indice, non in questo. Copilot su **Agent**: legge
-il codice, lo corregge da solo e lancia i test. Fa tutto in locale: niente commit, push o
-comandi AWS. Il commit e il push li fai tu. Questi prompt per ora stanno qui; un giorno si
-spostano nel repository dell'ingestion.
+**Dove:** la cartella `ingestion_v2` sul PC: il codice completo dell'ingestion e dell'indice che
+la v2 legge da S3. La copia nel repository privato non si usa più (7-12). Copilot su **Agent**:
+legge il codice, dice come avviene l'ingestion e se è completa, lo corregge e lancia i test.
+Tutto in locale: niente commit, push o comandi AWS.
 
-**Prima di iniziare:**
-- apri in VS Code **solo** il repository dell'ingestion (File → Open Folder) e fai un commit di
-  quello che c'è, così puoi tornare indietro;
-- nella chat di Copilot scegli **Agent**;
-- **niente «Allow all»:** approva i comandi uno alla volta. Rifiuta tutto quello che usa `aws`,
-  `git push`, `git commit`, cancella file fuori dal codice o legge `data/`.
+### 7.1 Prima di iniziare
 
-**Prompt A · Code review e correzioni.** Copia tutto il blocco nella chat di Copilot.
+1. In VS Code: **File → Open Folder → `ingestion_v2`** (una finestra con **solo** quella
+   cartella). Terminale: **Terminal → New Terminal** (si apre dentro `ingestion_v2`).
+2. Il blocco fa una copia di sicurezza (fuori da git, in Documenti) e dice se la cartella è in
+   git, su quale ramo e quanti file sono già modificati.
+
+```powershell
+$ing = (Get-Location).ProviderPath
+if ((Split-Path -Leaf $ing) -ne "ingestion_v2") { "FERMO: il terminale non è nella cartella ingestion_v2." } else {
+  $zip = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "ingestion_v2-prima-della-review.zip"
+  Get-ChildItem -Force | Where-Object { $_.Name -notin ".venv", ".pytest_cache", ".ruff_cache", ".mypy_cache" } | Compress-Archive -DestinationPath $zip -Force
+  "Copia di sicurezza: $zip"
+  $radice = git rev-parse --show-toplevel 2>$null
+  if (-not $radice) { "ingestion_v2 non è in git." } else { "In git. Ramo: " + (git branch --show-current); "File già modificati qui: " + @(git status --short -- .).Count }
+}
+```
+
+- **Deve uscire:** `Copia di sicurezza: ...zip`, poi `ingestion_v2 non è in git.` oppure il
+  ramo e il numero di file già modificati.
+- **Mandami:** la foto. Da questa Claude scrive come salvare le correzioni alla fine (7.4).
+
+3. Nella chat di Copilot: **Agent**. **Niente «Allow all»:** approva i comandi uno alla volta.
+   Rifiuta tutto quello che usa `aws`, `git commit`, `git push`, `git reset`, cancella file fuori
+   dal codice o legge `data/`.
+
+### 7.2 Prompt A · Ricognizione, code review e correzioni
+
+Le **decisioni** dentro il prompt sono le proposte di Claude (7-12): se una non ti va, cambiala
+nel testo prima di incollarlo. Copia tutto il blocco nella chat di Copilot.
 
 ```text
-#codebase Sei un revisore senior Python. Fai una code review completa e severa di questo repository (ingestion e indice della conoscenza per Cycle Validation v2), poi correggi tu il codice. Lavora in due fasi e non saltarne nessuna.
+#codebase Sei un revisore senior Python. Questa cartella è ingestion_v2: l'ingestion e l'indice della conoscenza che Cycle Validation v2 legge da S3. Devi dirmi come avviene l'ingestion e se è completa, fare una code review severa e poi correggere tu il codice, perché vada in QA. Lavora in tre fasi e non saltarne nessuna.
 
 REGOLE PER TUTTO IL LAVORO
-- Non aprire e non citare data/, output pubblicati, testi dei manuali, file .env, secret. Nel rapporto non scrivere nomi di bucket, account, ARN, host, codici di manuali, serial o numeri DR: scrivi <bucket>, <manuale>.
+- Leggi AGENTS.md e CLAUDE.md della cartella, ma se dicono altro valgono queste regole.
+- Non aprire e non citare data/, output pubblicati, testi dei manuali, PDF, file .env, secret. Nel rapporto niente nomi di bucket, account, ARN, host, regioni, id dei modelli, codici di manuali, serial o numeri DR: scrivi <bucket>, <prefisso>, <regione>, <modello>, <manuale>.
 - Solo comandi locali: test, lint, controllo dei tipi, lettura del codice. Niente comandi aws, niente chiamate a S3 o ad altri servizi, niente git commit, git push o git reset.
 - Ogni affermazione con percorso:riga. Se non sei sicuro scrivi «da verificare» e come verificarlo. Niente ipotesi presentate come fatti.
 
-FASE 1: ANALISI (non modificare ancora niente)
+DECISIONI GIÀ PRESE (applicale, non chiedere)
+- Modelli e regione: gli stessi di Cycle Validation v2, letti da variabili d'ambiente. Nel codice nessun valore, nemmeno come segnaposto; se una variabile manca, errore chiaro all'avvio con il suo nome.
+- Permessi AWS: il ruolo esiste già. Scrivi solo la lista minima delle azioni IAM che il codice usa, per confrontarla. Niente s3:DeleteObject.
+- Versioni scritte a metà dopo un errore: restano su S3 (il puntatore non le vede). All'inizio di un giro un blocco con scrittura condizionata (If-None-Match), così due giri con la stessa versione non scrivono insieme.
+- Memoria: per ora va bene tenere tutto in memoria; misura il picco su un carico finto e scrivilo.
+- Registro della spesa: una riga scritta a metà si salta con un avviso.
+- DR identici: se ne tiene una copia sola. Issue EJ200 «02» e «2»: uguali nel confronto, scritte come nella fonte.
+- Dipendenze: tutte fissate con == in pyproject.toml, con uv.lock.
+- EJ200: la prima QA è solo civile. Il codice EJ200 resta, ma legge le fonti solo da S3 in AWS EU e non scrive mai testi o codici EJ200 su disco locale o nei log.
+- Testo dal PDF: le parole spezzate a fine riga (OCR) si correggono nel lettore dei PDF, con test su testi finti; il formato dell'output non cambia.
 
-1. Mappa
-- Punti di ingresso (CLI, handler SageMaker/Lambda/Glue, script, buildspec, Dockerfile), moduli e chi li chiama, configurazione (variabili d'ambiente, file), test e come si lanciano.
-- Il flusso completo: da dove si leggono i PDF, conversione in testo, divisione in task, schede, targhe, recommendation DR, scrittura su S3, puntatore current.json.
+FASE 1: RICOGNIZIONE (non modificare niente)
+1. Come parte in QA e in produzione: punto di ingresso (SageMaker, avvio_sagemaker.ipynb, Lambda, Glue, script), Dockerfile, buildspec, chi lo lancia (a mano, pianificato, evento) e con quali argomenti.
+2. Il flusso completo, passo per passo, con file:riga: da dove si leggono i PDF, tipo del documento, conversione in testo, divisione in task, schede, targhe, recommendation DR, catalogo EJ200, scrittura su S3, puntatore current.json. Per ogni passo: c'è, manca o è incompleto. Poi «Ingestion completa: sì/no» e cosa manca.
+3. Configurazione: tutte le variabili d'ambiente e i file letti, con nome e file:riga. Quali valori sono scritti nel codice (regione, modelli, bucket, prefissi): solo il nome e il file:riga, mai il valore.
+4. Modelli: quali modelli Bedrock usa e per quale passo, e da dove legge id e regione.
+5. AWS: ogni chiamata AWS (servizio e azione), su quali percorsi (<bucket>/<prefisso>/...), con file:riga. Alla fine la lista minima delle azioni IAM.
+6. EJ200: da dove legge i documenti, dove scrive, se scrive testi o codici EJ200 su disco locale o nei log.
+7. Dipendenze e versione di Python; memoria e tempi (istanza, memoria, timeout del job, se scritti).
 
-2. Correttezza (la parte più importante)
-Il servizio Cycle Validation v2 legge l'output così. Verifica che il codice lo produca sempre esattamente così:
+FASE 2: ANALISI (non modificare ancora niente)
+Correttezza (la parte più importante). Cycle Validation v2 legge l'output così; verifica che il codice lo produca sempre esattamente così:
 - <prefisso>/knowledge/civil/current.json = {"version": "...", "path": "v/<versione>/"}, scritto per ULTIMO, solo dopo che tutta la versione è scritta e controllata. Una versione già pubblicata non si riscrive mai.
-- In v/<versione>/:
-  - manifest.json: per ogni documento key, file, lines, version, code, kind (SPM, DR_PROC…);
-  - documents/*.md: testo a righe, con <!-- page N --> a ogni pagina;
-  - tasks.json: manual = key del documento; line_start e line_end dentro il documento, con le stesse righe del .md;
-  - machine_tags.json: targhe con la funzione;
-  - process_sheets.json: edizione, trattamento, famiglie di motore;
-  - dr_recommendations.json: serial_number, conditions (lista di interi), procedure, reference, manual, tasks;
-  - uncertainty.json: con "format": 1.
+- In v/<versione>/: manifest.json (per ogni documento key, file, lines, version, code, kind); documents/*.md (testo a righe, con <!-- page N --> a ogni pagina); tasks.json (manual = key del documento; line_start e line_end dentro il documento, con le stesse righe del .md); machine_tags.json (targhe con la funzione); process_sheets.json (edizione, trattamento, famiglie di motore); dr_recommendations.json (serial_number, conditions come lista di interi, procedure, reference, manual, tasks); uncertainty.json con "format": 1.
 - Il tipo del documento lo decide la cartella (RDR, RN; EF si chiama RI).
 - Con oltre il 10% di documenti in meno rispetto alla versione precedente, la pubblicazione si ferma.
-- EJ200, se c'è: knowledge/ej200/v/<versione>/ con catalog.json, uncertainty.json e i testi in <document_id>/<content_hash>.md. I dati EJ200 restano in AWS EU: mai in log o file locali.
-Cerca in particolare:
-- righe spostate di 1 tra tasks.json e i .md;
-- task che si sovrappongono o restano fuori;
-- lo stesso task in due manuali;
-- codici normalizzati in modi diversi (spazi, trattini, maiuscole);
-- titoli come «72-00-01 REPAIR 001» non registrati come task;
-- testo rovinato dall'OCR (parole spezzate su più righe);
-- voci RDR «OTHER», nomi e alias dei manuali;
-- eccezioni ingoiate (except: pass);
-- file scritti a metà, e la ripresa dopo un errore;
-- liste S3 senza paginazione (più di 1000 oggetti);
-- encoding UTF-8, date e fusi orari.
+- EJ200: knowledge/ej200/v/<versione>/ con catalog.json, uncertainty.json e i testi in <document_id>/<content_hash>.md.
+Cerca in particolare: righe spostate di 1 tra tasks.json e i .md; task che si sovrappongono o restano fuori; lo stesso task in due manuali; codici normalizzati in modi diversi (spazi, trattini, maiuscole); testo rovinato dall'OCR; eccezioni ingoiate; file scritti a metà e ripresa dopo un errore; liste S3 senza paginazione; encoding UTF-8, date e fusi orari.
+In una copia parziale di questo codice erano stati trovati questi problemi: controlla se ci sono anche qui.
+- uncertainty.json non scritto, né civile né EJ200.
+- Titoli «72-00-01 REPAIR 001» e «CIR 72-00-01, REPAIR 002» non registrati come task; il task prima si allungava fin dentro la sezione dopo.
+- Comandi che per EJ200 scrivono testi o codici su file locali.
+- Puntatore spostato senza controllare che la versione sia completa; indice vuoto pubblicato se non c'era ancora un puntatore.
+- Voce RDR «OTHER» confrontata con maiuscole diverse.
+- Schede uguali per la v2 (X-1 e X1) che diventano due righe; doppioni EJ200 cercati con un codice diverso da quello della v2 (codice senza issue).
+- Manuale indicato dal DR cercato solo per chiave esatta, mentre la v2 cerca anche per codice e alias.
+- needs_review dei record persi.
+- Errore inatteso stampato con il traceback (il messaggio di S3 può contenere bucket e chiavi): solo il tipo dell'errore.
+- Condizioni DR: 1.9 diventava 1 e True diventava 1, in silenzio.
+- Body letto da S3 non chiuso; prefisso aziendale vero in esempi e help; os.name che fa fallire mypy su Windows; funzioni private importate da altri moduli.
+Qualità: codice morto (con la prova che non è usato, anche in modo indiretto); duplicazioni; funzioni troppo lunghe; nomi poco chiari; commenti sbagliati; valori fissi che devono stare in configurazione; log senza testo dei documenti né secret; test mancanti in ordine di rischio; dipendenze non fissate o inutili.
+Rapporto della fase 2: tabella dei problemi (gravità Bloccante/Importante/Minore, file:riga, cosa, perché, correzione proposta); codice morto con la prova; comandi esatti di test, lint e tipi, lanciati, con il risultato «prima».
 
-3. Qualità
-- Codice morto: funzioni, classi, import, parametri, rami e file mai usati. Per ognuno dimmi come l'hai verificato (riferimenti cercati, punti di ingresso indiretti).
-- Duplicazioni, funzioni troppo lunghe, nomi poco chiari, commenti sbagliati o mancanti, docstring dove servono, valori fissi nel codice che devono stare in configurazione (bucket, prefissi, regione).
-- Log: mai testo dei documenti né secret; messaggi d'errore chiari.
-- Test: cosa coprono, cosa manca (in ordine di rischio), test che non provano niente.
-- Dipendenze: versioni fissate, dipendenze inutili, problemi di sicurezza.
-
-4. Rapporto della fase 1
-- Tabella dei problemi: gravità (Bloccante / Importante / Minore), file:riga, cosa, perché è un problema, correzione proposta.
-- Elenco del codice morto, con la prova che non è usato.
-- I comandi esatti per lanciare test, lint e controllo dei tipi; lanciali e scrivi il risultato («prima»).
-
-FASE 2: CORREZIONI (le fai tu)
-
-Applica le correzioni in quest'ordine: Bloccanti, Importanti, codice morto, Minori.
+FASE 3: CORREZIONI (le fai tu)
+- Applica le DECISIONI e correggi in quest'ordine: Bloccanti, Importanti, codice morto, Minori.
 - Una correzione alla volta. Dopo ognuna rilancia test, lint e tipi. Se qualcosa si rompe, annulla quella correzione e scrivilo.
-- Non cambiare il formato dell'output descritto al punto 2: la v2 lo legge così. Se una correzione lo cambierebbe, NON farla: scrivila tra i punti aperti.
-- Non togliere codice usato in modo indiretto (punti di ingresso, buildspec, Dockerfile, configurazione, nomi letti da stringhe) senza la prova che non serve.
-- Per ogni bug corretto, aggiungi un test che senza la correzione fallisce.
-- Commenti e docstring brevi e veri: dicono perché, non ripetono il codice. Niente commenti su codice tolto.
-- Se il repository ha documenti (README, docs/), aggiornali quando cambia come si usa il codice.
+- Non cambiare il formato dell'output descritto sopra: la v2 lo legge così. Se una correzione lo cambierebbe, NON farla: scrivila tra i punti aperti.
+- Non togliere codice usato in modo indiretto (punti di ingresso, notebook, Dockerfile, buildspec, configurazione, nomi letti da stringhe) senza la prova che non serve.
+- Per ogni bug corretto, un test che senza la correzione fallisce.
+- Commenti e docstring brevi e veri. Aggiorna README e docs/ quando cambia come si usa il codice.
 
 RAPPORTO FINALE
-- I file cambiati, con una riga ciascuno.
-- Test, lint e tipi «prima» e «dopo».
+- Come avviene l'ingestion, in 10 righe, e «Ingestion completa: sì/no» con cosa manca.
+- I file cambiati, una riga ciascuno. Test, lint e tipi «prima» e «dopo».
 - I problemi corretti e quelli lasciati aperti, con il motivo.
-- Checklist «Pronto per QA», ognuna con ✅/❌ e il motivo: test verdi; lint e tipi; configurazione solo da ambiente o secret, nessun valore aziendale nel codice; permessi AWS minimi; pubblicazione atomica; rilanciare due volte non rompe niente; tempi e memoria con tutti i documenti; cosa succede se una sorgente non risponde.
-- In fondo: «Pronto per QA: sì/no», con i bloccanti.
+- La lista minima delle azioni IAM e le variabili d'ambiente da impostare nel job (solo i nomi).
+- Checklist «Pronto per QA», ognuna con ✅/❌ e il motivo: test verdi; lint e tipi; configurazione solo da ambiente; permessi AWS minimi; pubblicazione atomica; rilanciare due volte non rompe niente; tempi e memoria; cosa succede se una sorgente non risponde.
+- «Pronto per QA: sì/no», con i bloccanti. Poi le domande per me: solo quelle che il codice non può risolvere.
 ```
 
-- **Deve uscire:** il rapporto della fase 1, poi le correzioni una alla volta, poi il rapporto
-  finale con test, lint e tipi verdi «dopo» e la riga «Pronto per QA».
-- **Mandami:** la foto della tabella dei problemi e del rapporto finale. Se vedi un nome di
-  bucket o un codice vero, coprilo prima della foto.
+- **Deve uscire:** la ricognizione con «Ingestion completa: sì/no», la tabella dei problemi, le
+  correzioni una alla volta, il rapporto finale con test, lint e tipi verdi «dopo».
+- **Mandami:** le foto della ricognizione (punti 1 e 2), della tabella dei problemi e del
+  rapporto finale. Se vedi un nome di bucket o un codice vero, coprilo prima della foto.
 
-**Prompt B · Controllo delle modifiche.** Nella stessa chat, dopo il prompt A.
+### 7.3 Prompt B · Controllo delle modifiche
+
+Nella stessa chat, dopo il prompt A.
 
 ```text
-Rileggi tutte le modifiche che hai fatto (git diff, senza fare commit). Per ogni file cambiato controlla:
+Rileggi tutte le modifiche che hai fatto (senza commit). Per ogni file cambiato controlla:
 - la modifica fa quello che il rapporto diceva, e niente di più;
-- il formato dell'output (current.json, manifest.json, documents/*.md, tasks.json, machine_tags.json, process_sheets.json, dr_recommendations.json, uncertainty.json) è uguale a prima;
-- nessun codice tolto è usato da qualche parte (cerca i riferimenti, anche come stringa);
+- il formato dell'output (current.json, manifest.json, documents/*.md, tasks.json, machine_tags.json, process_sheets.json, dr_recommendations.json, uncertainty.json, catalog.json) è uguale a prima;
+- nessun codice tolto è usato da qualche parte (cerca i riferimenti, anche come stringa e nel notebook);
 - commenti e docstring sono veri;
 - non ci sono valori aziendali, secret o testi dei manuali.
 Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: file controllati, errori trovati e corretti, risultato di test, lint e tipi, e «Pronto per QA: sì/no».
 ```
 
-- **Deve uscire:** l'elenco dei file controllati, test, lint e tipi verdi, «Pronto per QA: sì».
+- **Deve uscire:** l'elenco dei file controllati, test, lint e tipi verdi, «Pronto per QA».
 - **Mandami:** la foto della fine.
 
-**Dopo, in ordine:**
-1. Guarda tu le modifiche in **Source Control**, file per file. Se una non ti convince, chiedi
-   a Copilot di spiegarla o di annullarla.
-2. Commit e push nel repository dell'ingestion, come scritto nel suo `docs/COPILOT.md`.
-3. **Prompt R** (qui sotto), poi le risposte alle **domande aperte**: con quelle Claude scrive
-   il prompt C, che chiude i punti rimasti prima di QA.
+### 7.4 Dopo
 
-**Prompt R · Ricognizione su `ingestion_v2`** (il codice completo, sul PC). Copilot su **Ask**,
-con aperta **solo** la cartella `ingestion_v2` (File → Open Folder). Non cambia niente.
-
-```text
-#codebase Sei su Ask: non modificare niente, leggi solo il codice. Questa cartella è ingestion_v2 (ingestion e indice della conoscenza per Cycle Validation v2). Non aprire data/, .env, output, PDF o testi dei manuali. Nelle risposte niente nomi di bucket, account, ARN, host, regioni, id dei modelli, codici di manuali o serial: scrivi <bucket>, <prefisso>, <regione>, <modello>, <manuale>. Ogni risposta con percorso:riga; se nel codice non c'è, scrivi «non nel codice».
-Rispondi a queste domande, una per una:
-1. Come parte in QA e in produzione: punto di ingresso (handler SageMaker, Lambda, Glue, script), buildspec, Dockerfile, chi lo lancia (a mano, pianificato, evento) e con quali argomenti.
-2. I moduli: elenca cartelle e file Python (solo i nomi) con una riga su cosa fa ognuno. Segna quelli che vanno dai PDF ai record (lettori dei PDF, estrattori, batch, pipeline, config, runtime).
-3. Configurazione: tutte le variabili d'ambiente e i file di configurazione letti, con nome e file:riga. Quali valori sono scritti nel codice (regione, id dei modelli, bucket, prefissi): solo il nome e il file:riga, mai il valore.
-4. Modelli: quali modelli Bedrock usa e per quale passo (classificazione, estrazione, trascrizione…), e da dove legge id e regione.
-5. AWS: ogni chiamata AWS (servizio e azione, per esempio s3:GetObject, s3:PutObject, s3:ListBucket, s3:DeleteObject, bedrock:InvokeModel), su quali percorsi (<bucket>/<prefisso>/…), con file:riga. Alla fine la lista minima delle azioni IAM.
-6. EJ200: da dove legge i documenti EJ200 (S3? in quale regione, <regione>? cartella locale?), dove scrive, e se scrive testi o codici EJ200 su disco locale o nei log.
-7. Dipendenze: pyproject.toml o requirements, versione di Python, quali versioni non sono fissate.
-8. Memoria e tempi: dove tiene in memoria tutti i testi; istanza, memoria e timeout del job, se sono scritti nel buildspec o nel codice.
-9. Testo dal PDF: dove si converte il PDF in testo e come si trattano le parole spezzate a fine riga (OCR).
-Alla fine una tabella: numero della domanda, risposta in una riga, file:riga.
-```
-
-- **Deve uscire:** le 9 risposte e la tabella finale.
-- **Mandami:** la foto della tabella (copri nomi veri, se ne vedi).
-
-**Domande aperte prima di QA** (dal rapporto del prompt A; tra parentesi la proposta di Claude):
-1. Dove sta il codice che va in QA? (Nel repository privato, completo: si copiano da
-   `ingestion_v2` solo i file che mancano, senza dati, così restano le correzioni di Copilot.)
-2. Modelli e regione: (gli stessi della v2, letti da variabili d'ambiente; nel codice nessun
-   valore, nemmeno come segnaposto.)
-3. Permessi AWS: quale ruolo lancia l'ingestion in QA? (Si confronta con la lista del prompt R,
-   domanda 5; niente `s3:DeleteObject` se vale la 4.)
-4. Versioni orfane dopo un errore: (restano su S3, il puntatore non le vede; in più un blocco
-   all'inizio, così due giri con la stessa `--versione` non scrivono insieme.)
-5. Memoria (picco di circa 820 MB su 2000 documenti finti): (va bene; si misura nella grande
-   ingestion.)
-6. Registro della spesa con una riga scritta a metà: (la riga si salta, con un avviso.)
-7. DR identici: (si tiene una copia sola.) Issue EJ200 «02» e «2»: (si confrontano uguali, si
-   scrive come nella fonte; formato invariato.)
-8. Dipendenze: (tutte fissate con `==` e `uv.lock`, come la v2.)
-9. EJ200: (prima QA solo civile, come la v2; EJ200 dopo, con le fonti su S3 in AWS EU.)
-10. OCR: (si corregge nel lettore dei PDF, con test su testi finti; formato invariato.)
-4. Rimetti Copilot su **Ask**.
-5. Nuova ingestion, poi qui la sezione 5 (blocchi A e B): la v2 deve leggere la nuova
-   conoscenza. **Deve uscire:** una `versione pubblicata` nuova, `kb-check` senza righe
-   `Errore:` e nella lista dei manuali i numeri «mancano» e «task che mancano» più bassi.
+1. Guarda tu le modifiche file per file (Source Control, oppure confronto con la copia di
+   sicurezza). Se una non ti convince, chiedi a Copilot di spiegarla o di annullarla.
+2. Rimetti Copilot su **Ask**.
+3. Salvare le correzioni: Claude scrive il blocco dopo la foto di 7.1 (dipende da dove sta
+   `ingestion_v2` in git).
+4. Le risposte alle domande del rapporto finale, poi i bloccanti rimasti; poi la nuova
+   ingestion e qui la sezione 5 (blocchi A e B). **Deve uscire:** una `versione pubblicata`
+   nuova, `kb-check` senza righe `Errore:`, nella lista dei manuali «mancano» e «task che
+   mancano» più bassi.

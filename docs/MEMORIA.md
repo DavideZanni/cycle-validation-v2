@@ -25,7 +25,8 @@ ingestion per ultima; EJ200 dal frontend in locale sì (1-12); nel frontend test
 120 caratteri, frase del manuale 80, descrizione circa 150).
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda. Ingestion e indice: repository
-privato `Knowledge-ingestion-index` (passi nel suo `docs/COPILOT.md`), fermo dal 2-12.
+cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7); la copia nel repository privato
+non si usa più (7-12).
 
 ## 2. Come lavoriamo
 
@@ -46,8 +47,8 @@ Le regole sono in `CLAUDE.md`. In più:
 - Incollando un blocco le righe partono una alla volta: `} else {` sulla stessa riga della `}`.
 - L'antivirus a volte dà `PermissionError [WinError 5]`: il codice riprova.
 - **Copilot** in **Ask** (se nelle foto è su Agent, ricordarlo); non legge `data/`. Eccezione
-  (decisa dall'utente il 7-12): su **Agent** nel repository dell'ingestion per la code review
-  e le correzioni (COPILOT 7); poi di nuovo su Ask.
+  (decisa dall'utente il 7-12): su **Agent** nella cartella `ingestion_v2`, aperta da sola, per
+  la code review e le correzioni (COPILOT 7), senza «Allow all»; poi di nuovo su Ask.
 - Stampe civili in `ProgettoDocumenti`, stampe EJ200 in `C:\stampe-ej200`, fotografie della
   conoscenza in `eval/casi/aziendali/conoscenza/foto-*`.
 - **Cercare nella conoscenza:** **Ctrl+Shift+F** nella cartella `documents/` (Ctrl+F cerca solo

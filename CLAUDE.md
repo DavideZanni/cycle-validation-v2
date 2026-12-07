@@ -56,8 +56,8 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   ogni commit niente numeri di 6 o più cifre e niente sigle dei codici veri (le lettere
   G-E-K dei manuali GE e T-E-C-P-R, scritte attaccate).
 - Se nelle foto Copilot è su **Agent** (spesso con «Allow all»), ricordare all'utente di
-  rimetterlo su **Ask**. Eccezione (decisa dall'utente il 7-12): Agent nel repository
-  dell'ingestion per la code review e le correzioni (`COPILOT.md` sezione 7).
+  rimetterlo su **Ask**. Eccezione (decisa dall'utente il 7-12): Agent nella cartella
+  `ingestion_v2` per la code review e le correzioni (`COPILOT.md` sezione 7).
 - Le cose da fare per l'utente si scrivono in ordine, ognuna con il paragrafo di `COPILOT.md`,
   *Deve uscire* e *Mandami*. Lo stato del lavoro e il piano verso la presentazione sono in
   `docs/MEMORIA.md`, sezione 1.
