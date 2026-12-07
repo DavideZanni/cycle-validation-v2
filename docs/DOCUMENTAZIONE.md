@@ -947,7 +947,9 @@ Tutto lo fa la libreria `chatbot_ai_sdk` 0.4.0rc2 `[auth]`, come la v1. In `crea
 middleware, in quest'ordine:
 
 1. `ServiceAccessMiddleware`: permessi da `permissions.json` su S3 (403); servizi `cv` e
-   `cv_ej200`, sotto `/ej200` solo `cv_ej200`;
+   `cv_ej200`; per ora, come MRB, nessuna regola per percorso (`path_service_keys`): tutti
+   vedono tutti i cicli, civili ed EJ200, finché libreria e frontend non controlleranno
+   `cv_ej200` (allora si rimette `{"/cycle_validation/ej200": {"cv_ej200"}}`);
 2. `AuthMiddleware`: token dal cookie (401), `/health` pubblica, `Origin` = `FRONTEND_URL`;
 3. `CORSMiddleware`: il frontend.
 
@@ -1388,7 +1390,7 @@ qualità dell'ingestion.
 | solo la prima SCHEDA e il primo SP.ORIG per operazione | le altre non si controllano |
 | PDF misto testo e scansione: solo il testo | le pagine scansionate mancano, senza avviso |
 | oltre il 20% di parole assenti dal PDF: WARNING | soglia da tarare |
-| chi ha solo `cv_ej200` usa anche le rotte civili | come la v1 |
+| chi ha `cv` o `cv_ej200` usa tutte le rotte, anche EJ200 | deciso per ora (7-12), finché libreria e frontend non controllano `cv_ej200` |
 | elenco delle attive vuoto = registro non disponibile (WARNING) | voluto: un guasto non diventa ERRATO |
 
 **Da guardare una volta con i dati veri:** l'id del modello (`agent.model`), i marcatori DR

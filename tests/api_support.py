@@ -72,12 +72,12 @@ class ServiceAccessMiddleware(BaseHTTPMiddleware):
         self,
         app: Any,
         service_keys: set[str],
-        path_service_keys: dict[str, set[str]],
         permissions: Any,
+        path_service_keys: dict[str, set[str]] | None = None,
     ) -> None:
         super().__init__(app)
         CALLS["access"] = {"keys": service_keys, "paths": path_service_keys}
-        self.keys, self.paths = service_keys, path_service_keys
+        self.keys, self.paths = service_keys, path_service_keys or {}
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Awaitable[Response]]

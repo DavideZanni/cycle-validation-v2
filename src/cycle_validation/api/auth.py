@@ -3,8 +3,9 @@
 
 Tre middleware, aggiunti in `create_app` (`app_backend.py`) in quest'ordine:
 
-- `ServiceAccessMiddleware`: i permessi di `permissions.json` su S3; servizi `cv` e `cv_ej200`,
-  sotto `/cycle_validation/ej200` solo `cv_ej200` (403);
+- `ServiceAccessMiddleware`: i permessi di `permissions.json` su S3; entra chi ha `cv` o
+  `cv_ej200` (403). Per ora, come MRB, nessuna regola per percorso: tutti vedono tutti i cicli,
+  civili ed EJ200, finché la libreria e il frontend non controlleranno `cv_ej200`;
 - `AuthMiddleware`: il token del cookie (401), `/cycle_validation/health` pubblica, `Origin`
   uguale a `FRONTEND_URL`;
 - `CORSMiddleware` (di FastAPI): il frontend.
@@ -22,7 +23,6 @@ from typing import Any
 from cycle_validation.errors import ConfigError
 
 PREFIX = "/cycle_validation"
-EJ200_PREFIX = f"{PREFIX}/ej200"
 PUBLIC_PATHS = frozenset({f"{PREFIX}/health"})
 
 SERVICE_CIVIL = "cv"

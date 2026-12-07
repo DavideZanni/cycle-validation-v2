@@ -21,7 +21,7 @@ def test_the_three_middlewares_are_set_up_like_the_v1(tmp_path: Path) -> None:
     }
     assert CALLS["access"] == {
         "keys": {"cv", "cv_ej200"},
-        "paths": {f"{BASE}/ej200": {"cv_ej200"}},
+        "paths": None,  # per ora nessuna regola per percorso, come MRB
     }
     from app_backend import create_app
 
@@ -49,11 +49,15 @@ def test_the_user_comes_from_the_token_and_the_sessions_are_theirs(tmp_path: Pat
     assert any("ChatSessions/sso-civile/s1.json" in key for key in env.store.list_keys(""))
 
 
-def test_ej200_needs_the_military_service(tmp_path: Path) -> None:
+def test_for_now_every_cv_user_reaches_every_cycle(tmp_path: Path) -> None:
+    """Deciso il 7-12: finché libreria e frontend non controllano `cv_ej200`, chi ha `cv` o
+    `cv_ej200` entra anche nelle rotte EJ200; chi non ha nessuno dei due resta fuori."""
     env = Env(tmp_path)
     start = f"{BASE}/ej200/flow/start"
-    assert env.client.get(start, headers=env.auth("civile")).status_code == 403
+    assert env.client.get(start, headers=env.auth("civile")).status_code == 200
     assert env.client.get(start, headers=env.auth("ej200")).status_code == 200
+    assert env.client.get(f"{BASE}/flow/start", headers=env.auth("ej200")).status_code == 200
+    assert env.client.get(start, headers=env.auth("altro")).status_code == 403
     assert env.client.get(f"{BASE}/flow/start", headers=env.auth("altro")).status_code == 403
 
 

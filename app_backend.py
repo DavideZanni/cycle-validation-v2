@@ -40,7 +40,6 @@ from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from cycle_validation.api.auth import (
-    EJ200_PREFIX,
     PREFIX,
     PUBLIC_PATHS,
     SERVICE_CIVIL,
@@ -272,7 +271,6 @@ def create_app(services: ApiServices) -> FastAPI:
     app.add_middleware(
         sdk.ServiceAccessMiddleware,
         service_keys={SERVICE_CIVIL, SERVICE_EJ200},
-        path_service_keys={EJ200_PREFIX: {SERVICE_EJ200}},
         permissions=sdk.S3PermissionsSource.from_env(),
     )
     app.add_middleware(
@@ -395,8 +393,7 @@ def create_app(services: ApiServices) -> FastAPI:
     ) -> ValidationResult:
         """Caricamento con la scelta iniziale: civile (MOS o DR) oppure militare (EJ200), per
         un frontend futuro. La scelta e i selettori si controllano prima di leggere il file.
-        Per ora il militare è aperto a chiunque abbia il servizio civile: `permissions.json`
-        controlla `cv_ej200` solo sotto `/ej200`."""
+        Per ora il militare è aperto a tutti, come le rotte `/ej200`."""
         check_session_id(session_id)
         try:
             profile = resolve_profile(domain, civil_type)

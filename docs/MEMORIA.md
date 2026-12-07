@@ -77,8 +77,9 @@ Le regole sono in `CLAUDE.md`. In più:
   v2»). Percorso: civile o EJ200 → «è un DR?» → serial e condition → PDF. **Confirm resta spento
   con i campi vuoti:** si scrive `-` (MG132).
 - **Accesso:** solo i 3 middleware della libreria (`chatbot_ai_sdk` 0.4.0rc2 `[auth]`):
-  permessi, token, CORS (7-12, come gli altri servizi). Sotto `/ej200` solo `cv_ej200` di
-  `permissions.json`.
+  permessi, token, CORS (7-12, come gli altri servizi). **Per ora tutti vedono tutti i cicli**
+  (deciso 7-12): nessun `path_service_keys`, come MRB; quando libreria e frontend
+  controlleranno `cv_ej200` si rimette la regola su `/ej200`.
 - **Rotte usate dal frontend** (visto dal browser, F12 → Network, 7-12): civile `flow/start`,
   `conversation`, `upload`; militare `ej200/flow/start`, `ej200/upload`. La scelta civile/EJ200
   la fa il frontend da solo: `validation/options` e `validation/upload` non le chiama mai.

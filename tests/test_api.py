@@ -60,7 +60,8 @@ def test_a_user_that_could_reach_other_users_files_is_refused(env: Env, user: st
 
 def test_service_permissions(env: Env) -> None:
     assert env.client.get(f"{BASE}/flow/start", headers=env.auth("altro")).status_code == 403
-    assert env.client.get(f"{BASE}/ej200/flow/start", headers=env.auth("civile")).status_code == 403
+    # per ora tutti vedono tutti i cicli (nessuna regola per percorso)
+    assert env.client.get(f"{BASE}/ej200/flow/start", headers=env.auth("civile")).status_code == 200
     assert env.client.get(f"{BASE}/ej200/flow/start", headers=env.auth("ej200")).status_code == 200
     assert env.client.get(f"{BASE}/flow/start", headers=env.auth("ej200")).status_code == 200
     assert env.client.get(f"{BASE}/ej200/flow/start", headers=env.auth("tutto")).status_code == 200
