@@ -43,7 +43,6 @@ from cycle_validation.api.auth import (
     PREFIX,
     PUBLIC_PATHS,
     SERVICE_CIVIL,
-    SERVICE_EJ200,
     load_library,
 )
 from cycle_validation.api.models import (
@@ -270,7 +269,7 @@ def create_app(services: ApiServices) -> FastAPI:
     app.state.current_user = sdk.current_user  # per `sso(request)` nelle rotte
     app.add_middleware(
         sdk.ServiceAccessMiddleware,
-        service_keys={SERVICE_CIVIL, SERVICE_EJ200},
+        service_keys={SERVICE_CIVIL},
         permissions=sdk.S3PermissionsSource.from_env(),
     )
     app.add_middleware(

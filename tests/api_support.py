@@ -30,7 +30,8 @@ CONTRACT = Path(__file__).parent / "contract"
 # token -> (sso, servizi in permissions.json); i test possono aggiungerne
 TOKENS: dict[str, tuple[str, frozenset[str]]] = {
     "civile": ("sso-civile", frozenset({"cv"})),
-    "ej200": ("sso-ej", frozenset({"cv_ej200"})),
+    "ej200": ("sso-ej", frozenset({"cv", "cv_ej200"})),  # chi ha EJ200 ha anche `cv`
+    "solo-ej200": ("sso-solo-ej", frozenset({"cv_ej200"})),  # oggi non esiste
     "tutto": ("sso-all", frozenset({"all"})),
     "altro": ("sso-altro", frozenset({"altro"})),
 }
