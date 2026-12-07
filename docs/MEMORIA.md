@@ -186,6 +186,8 @@ Le regole sono in `CLAUDE.md`. In più:
   righe 75-1752). La v2 cerca il capitolo 70 prima nell'SPM, ma l'indice va corretto.
 - Pale stadio 6 (sezione 31): nella conoscenza c'è l'ispezione e il REPAIR 004, manca il
   REPAIR 001 (7-12).
+- Negli elenchi «Referenced Procedures» le righe `72-56-31 Repair 002` sembrano titoli: la v2
+  le prende per il task (MG147). Il codice completo sta nel testo: «TASK …-300-802 (…, REPAIR 002)».
 
 ## 11. Le stampe viste
 
