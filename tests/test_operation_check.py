@@ -658,6 +658,21 @@ def test_the_dr_procedure_goes_with_the_found_tasks(tmp_path: Path) -> None:
     assert "vale più del manuale" in jobs[0].request.prompt
 
 
+def test_a_missing_task_in_a_dr_is_compared_with_the_dr_procedure(tmp_path: Path) -> None:
+    """MG141: in un DR il task citato manca e la fonte non ha un task (riga «- -»): si
+    confronta con la procedura della D.R., non si dà FONTE_ASSENTE."""
+    context = _dr_ctx(tmp_path)
+    context.cycle.sources[0] = context.cycle.sources[0].model_copy(update={"task": None})
+    context.cycle.operations[0] = op(codes=["70-99-00"])
+    jobs, immediate = plan_operation_checks(context, SETTINGS, "s")
+    assert immediate == []
+    assert [item.document.key for item in jobs[0].locations] == ["DR_PROC_77"]
+    assert "I task citati (70-99-00) non sono nel manuale" in jobs[0].request.prompt
+    off = SETTINGS.model_copy(update={"compare_without_task": False})
+    jobs, immediate = plan_operation_checks(context, off, "s")
+    assert jobs == [] and [r.reason for r in immediate] == [Reason.FONTE_ASSENTE]
+
+
 def test_without_a_dr_procedure_the_prompt_has_no_dr_note() -> None:
     jobs, _ = plan_operation_checks(ctx([op()]), SETTINGS, "s")
     assert "**D.R.**" not in jobs[0].request.prompt

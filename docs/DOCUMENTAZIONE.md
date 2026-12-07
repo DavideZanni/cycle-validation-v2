@@ -412,8 +412,9 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 4. si cercano i **testi di riferimento** (sotto); sorgente che non risponde: WARNING
    `ERRORE_TECNICO`;
 5. task citati che il manuale non ha: se una fonte collegata all'operazione ha il suo task (o la
-   sua sezione) nel manuale, la sessione del modello si fa lo stesso, con il testo delle fonti e
-   la frase «i task citati non sono nel manuale» (MG125, `compare_without_task`, acceso);
+   sua sezione) nel manuale, o se il ciclo è un DR con la procedura della D.R. nella conoscenza
+   (MG141), la sessione del modello si fa lo stesso, con quel testo e la frase «i task citati
+   non sono nel manuale» (MG125, `compare_without_task`, acceso);
    l'avviso sul task resta nella colonna Task code. Se no (o con `compare_without_task: false`):
    WARNING `FONTE_ASSENTE` subito, senza modello;
 6. nessun testo: WARNING `FONTE_ASSENTE`;
@@ -785,7 +786,7 @@ in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica anc
 | `agent.inline_max_lines`, `citation_window` | 150, 3 | testo in linea, tolleranza delle citazioni |
 | `agent.confirm_contradiction` | 2 | conferme per ogni ERRATO del modello |
 | `agent.language_batch_size` | 8 | confronti tra le lingue di più operazioni in una sessione |
-| `agent.compare_without_task` | `true` | operazione con il task citato che non c'è: si confronta lo stesso con il testo delle fonti (MG125) |
+| `agent.compare_without_task` | `true` | operazione con il task citato che non c'è: si confronta lo stesso con il testo delle fonti o della procedura della D.R. (MG125, MG141) |
 | `agent.italian_only` | `false` | solo la parte italiana delle descrizioni: la misura per EJ200 (MG93) |
 | `agent.direct_input_price`, `direct_output_price` | 0,10 e 0,50 | $ per milione di token |
 | `agent.final_rules` | `[fonte_assente_una_volta, parola_limite_contro_citazione, limite_contro_citazione]` | regole finali (5.7) |

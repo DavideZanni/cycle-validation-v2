@@ -113,7 +113,7 @@ Stesso PDF nella v1 (in azienda) e nella v2 (in locale). Solo le differenze.
 | A4 · 060, 070 | OK | Warning: «OP.10» è la NOTE | ✅ v2, se l'errore è vero |
 | A4 · 090, 100, 130 | Warning macchina e scheda | OK | ✅ v2 |
 | A4 · 140 | OK | non controllabile | ➖: l'inglese ha «FPI non richiesto», l'italiano no; nessuna lo vede |
-| DR 737dec71, la stampa giusta (`-`) · esito | — | 1 Error: 060, l'errore vero noto («superiore» contro «not to exceed» 4X; il DR dice «not to exceed»: è sbagliato l'italiano); 030 Warning «task incompleto» | ✅ v2 |
+| DR 737dec71, la stampa giusta (`-`) · esito | — | 1 Error: 060, l'errore vero noto («superiore» contro «not to exceed» 4X; il DR dice «not to exceed»: è sbagliato l'italiano); 030 Warning «task incompleto»; dal 7-12 la 030 si confronta con la procedura della D.R. (MG141), prima «fonte assente» | ✅ v2 |
 | DR 22f586bb (`-`) · esito | si ferma (dati DR) | 5 Error: 010, 030, 050, 060 (e la scheda) | ✅ v2: gli errori noti, come nella prova senza modello |
 | DR 22f586bb · non detti | — | 030 «remove till 0.2 inch» solo in inglese; 050 classe A (il materiale TIAL contro INCO718 dal 4-12 sì, MG136) | ➖ le operazioni sono già Error per altro |
 | DR con serial (condition 2 = `Accept as is`) | Error DR, ciclo fermo, riquadro «Pipeline issues» | ciclo fermo; dal 4-12 riga DR in azzurro «Riparazione non prevista dal DR», con le condition giuste (MG134, MG137), senza «1 error», e il riquadro con testo neutro (MG135) | ✅ v2: stessa decisione, detta come scelta del DR e non come errore |

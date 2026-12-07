@@ -293,8 +293,9 @@ def _dedupe_lines(locations: tuple[TaskLocation, ...]) -> tuple[TaskLocation, ..
 
 
 def _source_has_text(ctx: CheckContext, operation: Operation) -> bool:
-    """MG125: una fonte collegata all'operazione ha un task (o una sezione) nel manuale. Solo
-    allora un'operazione con il task mancante si confronta: con il testo della fonte."""
+    """MG125: una fonte collegata all'operazione ha un task (o una sezione) nel manuale. Allora
+    (o con la procedura della D.R., MG141) un'operazione con il task mancante si confronta con
+    quel testo."""
     for source in linked_sources(ctx.cycle, operation):
         if source.task is None:
             continue
@@ -361,7 +362,10 @@ def plan_operation_checks(
                 make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
             )
             continue
-        compare = settings.compare_without_task and _source_has_text(ctx, operation)
+        # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare
+        compare = settings.compare_without_task and (
+            _source_has_text(ctx, operation) or _has_dr_procedure(locations)
+        )
         if missing_tasks and (not compare or not locations):
             immediate.append(
                 make_result(
