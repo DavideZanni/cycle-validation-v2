@@ -14,8 +14,13 @@ from chatbot_ai_sdk.logging import get_logger
 from cycle_validation import __version__
 from cycle_validation.domain.check import Reason, Usage
 from cycle_validation.domain.report import Report
-from cycle_validation.errors import KnowledgeError, ProfileUnavailableError, SourceUnavailableError
-from cycle_validation.pipeline import Dependencies, RunRequest, arun_validation
+from cycle_validation.errors import (
+    CycleValidationError,
+    KnowledgeError,
+    ProfileUnavailableError,
+    SourceUnavailableError,
+)
+from cycle_validation.pipeline import Dependencies, Progress, RunRequest, arun_validation
 
 logger = get_logger(__name__)
 
@@ -57,6 +62,26 @@ class ResultCache:
             self._items.move_to_end(key)
             while len(self._items) > self._max:
                 self._items.popitem(last=False)
+
+
+def _fingerprint(request: RunRequest) -> str:
+    """Le prime 8 cifre dell'impronta del file: riconoscono il caricamento nei log senza il
+    nome del file (che può contenere codici veri)."""
+    if request.pdf_bytes is not None:
+        return hashlib.sha256(request.pdf_bytes).hexdigest()[:8]
+    return uuid.uuid4().hex[:8]
+
+
+def _failure(exc: BaseException, request: RunRequest, tag: str) -> str:
+    """Il perché di una validazione fallita, per il log. Gli errori previsti hanno il loro
+    messaggio (quello che vede l'utente, con l'impronta al posto del nome del file); gli altri
+    solo il tipo: il dettaglio lo scrive il gestore degli errori del backend."""
+    if isinstance(exc, asyncio.CancelledError):
+        return "interrotta (richiesta chiusa dal frontend o servizio fermato)"
+    if isinstance(exc, CycleValidationError):
+        message = str(exc).replace(request.pdf_name, tag) if request.pdf_name else str(exc)
+        return f"{type(exc).__name__}: {message}"
+    return f"{type(exc).__name__} (errore inatteso)"
 
 
 def _reusable(report: Report) -> bool:
@@ -152,10 +177,39 @@ class PipelineRunner:
         )
 
     async def run(self, profile: str, request: RunRequest) -> Report:
-        """Valida il ciclo, o ridà il risultato già calcolato per la stessa richiesta."""
-        self._check_available(profile)
-        deps = self._deps_for(profile)
+        """Valida il ciclo, o ridà il risultato già calcolato per la stessa richiesta.
+
+        Log del caricamento: una riga per passo, tutte con «Ciclo <impronta>:», così si segue
+        un caricamento anche quando ce ne sono altri insieme (0/4 inizio … 4/4 fine, oppure
+        FALLITA con il motivo)."""
+        self._check_available(profile)  # profilo spento: lo dice già il gestore degli errori
         began = perf_counter()
+        tag = await asyncio.to_thread(_fingerprint, request)
+
+        def progress(message: str) -> None:
+            logger.info("Ciclo %s: %s", tag, message)
+
+        size = f", {len(request.pdf_bytes) / 1024:.0f} KB" if request.pdf_bytes is not None else ""
+        with self._lock:
+            others = sum(self._running.values())
+        progress(
+            f"0/4 caricamento ricevuto ({profile}{size}); altre validazioni in corso: {others}"
+        )
+        try:
+            return await self._run(profile, request, began, progress)
+        except BaseException as exc:
+            logger.warning(
+                "Ciclo %s: FALLITA dopo %.1f s: %s",
+                tag,
+                perf_counter() - began,
+                _failure(exc, request, tag),
+            )
+            raise
+
+    async def _run(
+        self, profile: str, request: RunRequest, began: float, progress: Progress
+    ) -> Report:
+        deps = self._deps_for(profile)
         key = await asyncio.to_thread(self._key, profile, request, deps)
         saved = self._cache.get(key) if key is not None else None
         if saved is not None:
@@ -174,30 +228,25 @@ class PipelineRunner:
                     "timings_ms": {"total": round((perf_counter() - began) * 1000)},
                 }
             )
-            logger.info(
-                "Risultato riusato (MG58): run %s uguale a %s",
-                reused.meta.run_id,
-                saved.meta.run_id,
+            progress(
+                f"4/4 fine: risultato riusato (MG58), run {reused.meta.run_id} uguale a "
+                f"{saved.meta.run_id}, stato {saved.status.value}, costo 0 $"
             )
             return reused
-        report = await self._validate(profile, request, deps)
-        logger.info(
-            "Validazione %s (%s) finita in %.1f s",
-            report.meta.run_id,
-            profile,
-            perf_counter() - began,
-        )
+        report = await self._validate(profile, request, deps, progress)
         if key is not None and report.meta.knowledge_version == key[6] and _reusable(report):
             self._cache.put(key, report)
         return report
 
-    async def _validate(self, profile: str, request: RunRequest, deps: Dependencies) -> Report:
+    async def _validate(
+        self, profile: str, request: RunRequest, deps: Dependencies, progress: Progress
+    ) -> Report:
         # Il contatore e la pulizia stanno sotto lo stesso lock: una validazione che parte
         # mentre si pulisce aspetta la fine della pulizia, poi riscrive i testi che le servono.
         with self._lock:
             self._running[profile] += 1
         try:
-            return await arun_validation(request, deps)
+            return await arun_validation(request, deps, progress=progress)
         finally:
             with self._lock:
                 self._running[profile] -= 1

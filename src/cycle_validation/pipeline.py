@@ -2,7 +2,8 @@
 
 import asyncio
 import uuid
-from collections.abc import Callable, Collection
+from collections import Counter
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,7 +21,7 @@ from cycle_validation.checks.process_sheet import check_process_sheets
 from cycle_validation.checks.source import check_sources
 from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.config import ModuleCheckSettings, ProfileConfig, Settings
-from cycle_validation.domain.check import CheckName, CheckResult, Usage
+from cycle_validation.domain.check import CheckName, CheckResult, TargetKind, Usage, Verdict
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import PipelineError, Report, RunMeta
 from cycle_validation.errors import ExtractionError, ProfileUnavailableError
@@ -42,6 +43,9 @@ from cycle_validation.verdict.consolidate import (
 from cycle_validation.verdict.final_rules import apply_final_rules
 
 SyncCheck = Callable[[CheckContext], list[CheckResult]]
+# Le righe di avanzamento di una validazione (log del caricamento dall'API). Solo conteggi,
+# esiti, controlli e numeri di operazione: mai testo del ciclo o dei manuali (vale per EJ200).
+Progress = Callable[[str], None]
 
 SYNC_CHECKS: dict[CheckName, SyncCheck] = {
     CheckName.DR_RECOMMENDATION: check_dr_recommendation,
@@ -85,6 +89,30 @@ class Dependencies:
 
 def _ms(start: float) -> int:
     return round((perf_counter() - start) * 1000)
+
+
+def _no_progress(message: str) -> None:
+    return None
+
+
+def _verdicts(results: Iterable[CheckResult]) -> str:
+    """«CORRETTO 12, WARNING 3, ERRATO 1, NON_APPLICABILE 2»: gli esiti in ordine fisso."""
+    counts = Counter(result.verdict for result in results)
+    return ", ".join(f"{verdict.value} {counts[verdict]}" for verdict in Verdict) or "nessuno"
+
+
+def _where(result: CheckResult) -> str:
+    """Il numero di operazione; «ciclo» o «fonte» per il resto (il codice della fonte no)."""
+    target = result.target
+    if target.kind is TargetKind.OPERATION:
+        return f"op. {target.label}"
+    return "fonte" if target.kind is TargetKind.SOURCE else "ciclo"
+
+
+def _errati(results: Iterable[CheckResult]) -> str:
+    """Dove sono gli ERRATO: controllo e numero di operazione."""
+    seen = [f"{r.check.value} {_where(r)}" for r in results if r.verdict is Verdict.ERRATO]
+    return "; ".join(dict.fromkeys(seen))
 
 
 def _read(
@@ -143,9 +171,13 @@ def _italian_only(cycle: Cycle) -> Cycle:
 
 
 async def arun_validation(
-    request: RunRequest, deps: Dependencies, run_dir: Path | None = None
+    request: RunRequest,
+    deps: Dependencies,
+    run_dir: Path | None = None,
+    progress: Progress = _no_progress,
 ) -> Report:
-    """Una validazione completa: lettura, controlli, regole finali, report."""
+    """Una validazione completa: lettura, controlli, regole finali, report. `progress` riceve
+    una riga per ogni passo (log del caricamento)."""
     started = datetime.now(UTC)
     began = perf_counter()
     timings: dict[str, int] = {}
@@ -161,6 +193,7 @@ async def arun_validation(
     if callable(current):
         deps = replace(deps, kb=await asyncio.to_thread(deps.kb.current))  # type: ignore[attr-defined]
 
+    progress(f"1/4 lettura del file ({profile.name})")
     mark = perf_counter()
     pdf, ingest_usage = await asyncio.to_thread(
         _read,
@@ -171,6 +204,14 @@ async def arun_validation(
         deps.settings.agent.transcribe_concurrency,
     )
     timings["ingest"] = _ms(mark)
+    transcribed = (
+        f", {ingest_usage.sessions} pagine trascritte dal modello" if ingest_usage.sessions else ""
+    )
+    progress(
+        f"1/4 letto: pagine {len(pdf.pages)}, caratteri {pdf.n_chars}{transcribed}, "
+        f"tipo di modulo giusto, {timings['ingest'] / 1000:.1f} s"
+    )
+    progress("2/4 estrazione delle operazioni")
 
     mark = perf_counter()
     cycle, extraction_usage = await deps.extractor.extract(pdf)
@@ -188,6 +229,15 @@ async def arun_validation(
     if deps.settings.agent.italian_only:
         cycle = _italian_only(cycle)
     timings["extract"] = _ms(mark)
+    progress(
+        f"2/4 estratte {len(cycle.operations)} operazioni, {timings['extract'] / 1000:.1f} s"
+        + (
+            f" (DR: serial {'sì' if selectors.serial_number else 'no'}, condition "
+            f"{len(selectors.conditions)})"
+            if selectors is not None
+            else ""
+        )
+    )
 
     integrity = (
         check_extraction_integrity(cycle, pdf)
@@ -203,6 +253,11 @@ async def arun_validation(
         integrity.unconfirmed,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]
+    if integrity.unconfirmed:
+        progress(
+            f"   integrità: {len(integrity.unconfirmed)} valori estratti non ritrovati nel PDF"
+        )
+    progress(f"3/4 controlli: {', '.join(c.value for c in active) or 'nessuno'}")
     results: list[CheckResult] = []
     pipeline_errors: list[PipelineError] = []
     blocked = False
@@ -215,6 +270,7 @@ async def arun_validation(
     cause = next((item for item in results if is_blocking_failure(item)), None)
     if cause is not None:
         blocked = True
+        progress(f"3/4 bloccato dal controllo {cause.check.value} ({cause.reason.value})")
         results.extend(blocked_results(cycle, rest, cause))
     else:
         # I controlli deterministici (knowledge base, registro macchine) e le sessioni
@@ -250,6 +306,16 @@ async def arun_validation(
             )
             raise
     timings["checks"] = _ms(mark)
+    progress(f"3/4 controlli finiti: {_verdicts(results)}, {timings['checks'] / 1000:.1f} s")
+    if pipeline_errors:
+        stages = Counter(error.stage for error in pipeline_errors)
+        where = ", ".join(dict.fromkeys(e.target for e in pipeline_errors if e.target))
+        progress(
+            f"   guasti tecnici: {len(pipeline_errors)} ("
+            + ", ".join(f"{stage} {n}" for stage, n in stages.items())
+            + (f"; operazioni {where}" if where else "")
+            + ")"
+        )
 
     results = apply_integrity(results, integrity.unconfirmed)
     results = apply_final_rules(cycle, results, deps.settings.agent.final_rules)
@@ -275,6 +341,13 @@ async def arun_validation(
         blocked=blocked,
         extra_usage=extraction_usage + ingest_usage,
         session_modes=session_modes,
+    )
+    errati = _errati(report.results)
+    progress(
+        f"4/4 fine: run {meta.run_id}, stato {report.status.value}, esiti {_verdicts(report.results)}"
+        + (f"; ERRATO in {errati}" if errati else "")
+        + f"; sessioni del modello {report.usage.sessions}, costo {report.usage.cost_usd:.3f} $, "
+        f"{timings['total'] / 1000:.1f} s"
     )
     if run_dir is not None:
         await asyncio.to_thread(write_outputs, report, run_dir)

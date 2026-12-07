@@ -833,6 +833,25 @@ d'ambiente (13.6): le controlla tutte prima e le elenca insieme se qualcosa manc
 dei secret. Con `CV_ENV_SECRET` (il secret «di ambiente» della v1) le chiavi del secret
 diventano variabili, senza sovrascrivere quelle già impostate.
 
+**Log del caricamento** (`api/runner.py` e `pipeline.py`, parametro `progress`): ogni
+validazione scrive una riga per passo, tutte con `Ciclo <impronta>:` (le prime 8 cifre dello
+sha256 del file, non il nome, che può avere codici veri), così si segue un caricamento anche con
+altri in corso:
+
+| Riga | Cosa dice |
+|---|---|
+| `0/4 caricamento ricevuto` | profilo, peso, quante altre validazioni sono in corso |
+| `1/4 lettura del file` → `1/4 letto` | pagine, caratteri, pagine trascritte dal modello, tipo di modulo giusto, secondi |
+| `2/4 estrazione delle operazioni` → `2/4 estratte N operazioni` | per un DR anche serial sì/no e quante condition |
+| `integrità` | quanti valori estratti non si ritrovano nel PDF (solo se ce ne sono) |
+| `3/4 controlli` → `3/4 controlli finiti` | i controlli; poi gli esiti contati (o `bloccato dal controllo ...`) |
+| `guasti tecnici` | quanti, di che stadio, su quali operazioni (solo se ce ne sono) |
+| `4/4 fine` | run, stato, esiti, dove sono gli ERRATO (controllo e numero di operazione), sessioni del modello, costo, secondi; oppure `risultato riusato` (MG58) |
+| `FALLITA dopo N s` (WARNING) | il motivo: per gli errori previsti il messaggio che vede l'utente (con l'impronta al posto del nome), per gli altri solo il tipo; la riga prima dice a che passo si è fermata |
+
+Solo conteggi, esiti, controlli e numeri di operazione: mai testo del ciclo o dei manuali,
+quindi vanno bene anche per EJ200. La CLI non scrive queste righe.
+
 ### 13.2 Le rotte
 
 Le stesse rotte, scritte una volta sola (`router` in `app_backend.py`), sono montate su due
