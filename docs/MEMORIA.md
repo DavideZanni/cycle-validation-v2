@@ -28,6 +28,12 @@ ingestion per ultima; EJ200 dal frontend in locale sì (1-12); nel frontend test
 **Quando c'è tempo:** guida agli unit test chiesta in azienda. Ingestion e indice: repository
 cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
 `pulizia-ingestion`; la copia nel repository privato non si usa più (7-12).
+**Code review dell'ingestion (7-12):** prompt A fatto da Copilot (34 file, test, lint e tipi
+verdi, niente commit). Da correggere: `uncertainty.json` con uno schema che la v2 non legge
+(campi in più, liste al posto dei dizionari: la v2 ignora tutto il file; COPILOT 7.1); i 5 task
+falsi non li ha visti (COPILOT 7.2). Giusti: i testi EJ200 in `<versione>/text/<id>/<hash>.md` e i
+task «72-00-01 REPAIR 001». Lasciati per dopo: comandi `review`/`rollback`/`publish`,
+`CONVERTER_VERSION` (parole spezzate nei documenti vecchi: alla grande ingestion).
 
 ## 2. Come lavoriamo
 
@@ -202,7 +208,7 @@ Le regole sono in `CLAUDE.md`. In più:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
   alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
   visto il 7-12). In tutto l'indice i task falsi sono 5 su 28 (anche nei manuali motore stadio 6
-  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.4).
+  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.2).
 - Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
   titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
   non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo
