@@ -1,13 +1,9 @@
-# Cartella docs: in git solo i file nominati qui sotto (COPILOT, MEMORIA e MIGLIORIE sono già
-# seguiti). Dentro, sul PC, ci sono anche esempi reali, foto e materiale di lavoro: mai in git.
+# Cartella docs: nel repository aziendale va solo DOCUMENTAZIONE.md (deciso dall'utente il 7-12).
+# COPILOT, MEMORIA, MIGLIORIE, CONFRONTO_V1_14_CICLI, V1_CONTRO_V2 e GUIDA_STUDIO.pdf sono seguiti
+# solo nel repository personale (git continua a seguirli; un file nuovo lì: git add -f).
+# Sul PC restano su disco, ma git li ignora. Dentro ci sono anche esempi reali e foto: mai in git.
 docs/*
 !docs/DOCUMENTAZIONE.md
-# la v1 sui 14 cicli noti, con i codici veri: permesso dal responsabile dell'utente (27-11)
-!docs/CONFRONTO_V1_14_CICLI.md
-# il confronto v1 contro v2 per aspetto, chiesto dall'utente (27-11): solo impronte e numeri
-!docs/V1_CONTRO_V2.md
-# la guida allo studio in PDF, chiesta dall'utente (28-11): solo valori inventati
-!docs/GUIDA_STUDIO.pdf
 
 # Materiale aziendale: mai in git
 data/

@@ -113,7 +113,9 @@ Differenze dalla v1:
 - **Repository personale** (pubblico): il codice, solo `main`.
 - **Repository aziendale**: la v2 in `app_cycle_validation_v2/` sul ramo
   `feature/cycle-validation-v2`, accanto alla v1 (`app_cycle_validation/`). `develop` = QA,
-  `main` = produzione.
+  `main` = produzione. Di `docs/` ci va solo `DOCUMENTAZIONE.md`; gli altri documenti stanno
+  solo nel repository personale (sul PC su disco, fuori da git). Su `develop` la v2 arriva con
+  una merge squash: un solo commit, senza la storia del ramo feature.
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
 - **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14 (`.python-version` scritto da
@@ -1230,7 +1232,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;
   - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi).
 - Primo passaggio **con EJ200 spento**.
-- La merge su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
+- La merge squash su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
 - Il Dockerfile del repository personale è generico (Python 3.14): in azienda vale quello di
   `qa`. Tutti e due copiano `requirements.txt` (non `pyproject.toml`), `app_backend.py`, `src`,
@@ -1265,8 +1267,9 @@ I passi sono in `COPILOT.md`, sezione 6.
   codici dei cicli, profilo AWS, database, tabella delle macchine. Si possono scrivere capitoli,
   sezioni e task (`72-56-32`) e impronte. Unica eccezione: `docs/CONFRONTO_V1_14_CICLI.md`.
 - **Dati veri solo dove git non guarda:** `data/`, `runs/`, `eval/casi/aziendali/`,
-  `eval/casi/mutazioni/`, `eval/risultati/`, `.env`, `corpus cicli/`; in `docs/` entrano solo i
-  file nominati in `.gitignore`.
+  `eval/casi/mutazioni/`, `eval/risultati/`, `.env`, `corpus cicli/`; di `docs/` `.gitignore`
+  lascia passare solo `DOCUMENTAZIONE.md` (gli altri documenti del repository personale sono
+  già seguiti da git; nel repository aziendale non entrano).
 - **Valori veri del PC** (per ora la tabella delle macchine, `REDSHIFT_TABLE`): in
   `data/pc.env`, una riga `NOME=valore` per valore. Sta in `data/`: fuori da git e Copilot non lo
   legge. Host, porta e database non servono lì: il blocco del PC li legge da DBeaver.

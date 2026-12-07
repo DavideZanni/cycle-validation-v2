@@ -113,8 +113,13 @@ Le regole sono in `CLAUDE.md`. In più:
   i `report.md`, i `prestazioni.md` interi, i `transcripts`, `runs/manuali-da-ingestionare.txt`,
   `data/pc.env`.
 - **Nelle foto** bucket, matricola, nomi, account, secret, host, percorsi aziendali: mai ripeterli.
-- **Nel diff** niente numeri di 6 o più cifre. Un file nuovo in `docs/` va aggiunto in
-  `.gitignore` (`!docs/<file>`), se no non arriva su GitHub.
+- **Nel diff** niente numeri di 6 o più cifre. Un file nuovo in `docs/` del repository
+  personale va messo in git con `git add -f` (`.gitignore` lascia passare solo
+  `DOCUMENTAZIONE.md`).
+- **Repository aziendale** (deciso 7-12): di `docs/` solo `DOCUMENTAZIONE.md`. COPILOT,
+  MEMORIA, MIGLIORIE, i due confronti e la guida restano sul PC ma fuori da git (Salvare li
+  toglie con `git rm --cached`). Su `develop` la v2 arriva con merge **squash** (COPILOT 6.1);
+  dopo la prima, il ramo feature si rifà da `develop` per togliere la storia vecchia.
 - **`GUIDA_STUDIO.pdf`** si rifà solo alla fine o quando l'utente la chiede.
 
 ## 8. Problemi già visti

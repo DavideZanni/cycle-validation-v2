@@ -108,27 +108,32 @@ if ($ok) { uv run pytest -q }
 
 **Quando:** dopo un Aggiornare andato bene. Salva la v2 sul ramo `feature/cycle-validation-v2`
 (`develop` e `main` non cambiano; i dati aziendali restano fuori). Due blocchi: commit e push.
+Di `docs/` va nel repository aziendale **solo** `DOCUMENTAZIONE.md`: gli altri documenti
+(COPILOT, MEMORIA, MIGLIORIE, i confronti, la guida) restano sul PC, ma fuori da git.
 
 **Blocco 1: commit**
 
 ```powershell
 git rm -r -q --ignore-unmatch eval/casi/sintetici eval/modelli
-git add app_backend.py requirements.txt src tests docs examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
+git rm -r -q --cached --ignore-unmatch docs
+git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
 if (Test-Path vendor) { git add vendor }
 git status --short
 git commit -m "v2: aggiornamento dal repository personale"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo sotto le cartelle del `git add`, **niente** sotto
-  `data/` o `runs/`; poi il riepilogo del commit. `nothing to commit` va bene: lancia lo stesso
-  il blocco 2.
+  `data/` o `runs/`; sotto `docs/` solo `DOCUMENTAZIONE.md`. **La prima volta** anche 6 righe
+  `D` sotto `docs/` (`COPILOT.md`, `MEMORIA.md`, `MIGLIORIE.md`, `CONFRONTO_V1_14_CICLI.md`,
+  `V1_CONTRO_V2.md`, `GUIDA_STUDIO.pdf`): escono dal repository aziendale, **non** dal disco.
+  Poi il riepilogo del commit. `nothing to commit` va bene: lancia lo stesso il blocco 2.
 
 **Blocco 2: push** (controlla da solo ramo e file; se qualcosa non torna scrive `FERMO` e non
-manda niente)
+manda niente; i file tolti non contano, conta quello che entra)
 
 ```powershell
 $branch = git branch --show-current
-$fuori = git show --name-only --format= HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|docs|examples|eval/casi/sintetici|eval/varianti|eval/modelli|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
+$fuori = git show --name-only --diff-filter=d --format= HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/DOCUMENTAZIONE\.md|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
 if ($branch -ne "feature/cycle-validation-v2") {
   "FERMO: sei sul branch '$branch', non su feature/cycle-validation-v2. Niente push."
 } elseif ($fuori) {
@@ -361,9 +366,11 @@ pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA pa
 **6.1 Portare la v2 su `develop`** (la merge la fai tu dal PC). Dopo Salvare (2.2, push
 fatto). Il blocco controlla prima tutto e, se qualcosa non torna, scrive `FERMO` e non cambia
 niente: ramo giusto, niente commit da mandare, niente file modificati non salvati, e che la
-merge porti **solo** la cartella della v2 e il `buildspec.yml`. Poi fa la merge di
-`feature/cycle-validation-v2` in `develop`, la manda (`push`) e torna sul ramo feature. Se ci
-sono conflitti annulla la merge e torna indietro.
+merge porti **solo** la cartella della v2 e il `buildspec.yml`. Poi fa la merge **squash** di
+`feature/cycle-validation-v2` in `develop`: su `develop` arriva **un solo commit** con la v2 com'è
+adesso, senza la storia del ramo feature (e quindi senza i documenti che c'erano prima). La
+manda (`push`), torna sul ramo feature e ci porta `develop` (così la merge dopo non dà
+conflitti). Se ci sono conflitti annulla la merge e torna indietro.
 
 ```powershell
 git fetch --quiet origin develop feature/cycle-validation-v2
@@ -383,21 +390,59 @@ if ($branch -ne "feature/cycle-validation-v2") {
   if ($LASTEXITCODE -ne 0) {
     git checkout --quiet feature/cycle-validation-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato."
   } else {
-    git merge --no-ff --no-edit origin/feature/cycle-validation-v2
+    git merge --squash origin/feature/cycle-validation-v2
     if ($LASTEXITCODE -ne 0) {
-      git merge --abort; git checkout --quiet feature/cycle-validation-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato."
+      git reset --quiet --merge; git checkout --quiet feature/cycle-validation-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato."
     } else {
-      git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1; git checkout --quiet feature/cycle-validation-v2
+      git diff --cached --quiet
+      if ($LASTEXITCODE -eq 0) {
+        git checkout --quiet feature/cycle-validation-v2; "Niente da portare: develop ha già questa v2."
+      } else {
+        git commit --quiet -m "v2: aggiornamento da feature/cycle-validation-v2"
+        git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
+        git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/cycle-validation-v2
+      }
     }
   }
 }
 ```
 
-- **Deve uscire:** la riga della merge (`Merge made by the 'ort' strategy.` e i file della v2),
-  la riga del push verso `develop`, l'ultimo commit (`Merge remote-tracking branch
-  'origin/feature/cycle-validation-v2' into develop`) e `## develop...origin/develop` **senza**
-  `[ahead ...]`. Alla fine il terminale è di nuovo su `feature/cycle-validation-v2`.
+- **Deve uscire:** `Squash commit -- not updating HEAD` (o `Automatic merge went well`), la
+  riga del push verso `develop`, l'ultimo commit (`v2: aggiornamento da
+  feature/cycle-validation-v2`) e `## develop...origin/develop` **senza** `[ahead ...]`. Alla
+  fine il terminale è di nuovo su `feature/cycle-validation-v2`, senza altri messaggi.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
+- **Mandami:** la foto della parte finale.
+
+**Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia.** I commit
+vecchi del ramo feature contengono ancora COPILOT, MEMORIA e gli altri documenti. Il blocco
+controlla che la v2 su `develop` sia uguale a quella del ramo feature, poi cancella il ramo
+feature dal repository aziendale e lo rifà partire da `develop` (stesso nome, senza la storia
+vecchia). Sul PC i file su disco non cambiano.
+
+```powershell
+git fetch --quiet origin develop feature/cycle-validation-v2
+$branch = git branch --show-current; $avanti = git rev-list --count origin/feature/cycle-validation-v2..HEAD
+$sporchi = git status --porcelain --untracked-files=no
+git diff --quiet origin/develop origin/feature/cycle-validation-v2 -- . ../buildspec.yml; $uguali = $LASTEXITCODE -eq 0
+if ($branch -ne "feature/cycle-validation-v2") {
+  "FERMO: sei sul branch '$branch'. Niente cambiato."
+} elseif ($avanti -ne "0" -or $sporchi) {
+  "FERMO: ci sono commit non mandati o file non salvati: prima Salvare. Niente cambiato."
+} elseif (-not $uguali) {
+  "FERMO: la v2 su develop non è uguale a quella del ramo feature: prima 6.1. Niente cambiato."
+} else {
+  git push origin --delete feature/cycle-validation-v2
+  git checkout --quiet -B feature/cycle-validation-v2 origin/develop
+  git push -u origin feature/cycle-validation-v2; git log --oneline -1; git status -sb | Select-Object -First 1
+}
+```
+
+- **Deve uscire:** `[deleted] feature/cycle-validation-v2`, poi `[new branch]
+  feature/cycle-validation-v2`, l'ultimo commit uguale a quello di `develop` (`v2: aggiornamento
+  da feature/cycle-validation-v2`) e `## feature/cycle-validation-v2...origin/feature/cycle-validation-v2`
+  **senza** `[ahead ...]`.
+- **Se il server rifiuta la cancellazione** (ramo protetto): niente cambiato, foto a Claude.
 - **Mandami:** la foto della parte finale.
 
 **6.2 La pipeline.** Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
