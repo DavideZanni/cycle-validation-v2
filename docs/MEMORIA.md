@@ -186,6 +186,10 @@ Le regole sono in `CLAUDE.md`. In più:
   righe 75-1752). La v2 cerca il capitolo 70 prima nell'SPM, ma l'indice va corretto.
 - Pale stadio 6 (sezione 31): nella conoscenza c'è l'ispezione e il REPAIR 004, manca il
   REPAIR 001 (7-12).
+- Pale stadio 7 (sezione 32): nella conoscenza c'è anche il file dell'ispezione (…200-801,
+  figura 801 con i limiti 4/2/2), visto aperto il 7-12. L'SPM della raccordatura (…350-002) cita
+  l'attacco …110-033 e l'FPI spot …230-002: gli Error della v1 «il codice non esiste» su questi
+  due sono falsi.
 - Negli elenchi «Referenced Procedures» le righe `72-56-31 Repair 002` sembrano titoli: la v2
   le prende per il task (MG147). Il codice completo sta nel testo: «TASK …-300-802 (…, REPAIR 002)».
 
