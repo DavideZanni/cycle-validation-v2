@@ -135,7 +135,9 @@ Le regole sono in `CLAUDE.md`. In più:
 
 - DR: `Accept as is` e `Reject` = ERRATO e ciclo fermo (nel frontend Info azzurro senza «1
   error», più il riquadro in alto: MG137, deciso dall'utente il 4-12); serial e condition
-  facoltativi (`-`), il serial dalla stampa.
+  facoltativi (`-`), il serial dalla stampa. Nel campo S/N va il `serial_number` del pezzo
+  (in `dr_recommendations.json`, la riga con il numero del DR in `reference`), non il numero
+  del DR (sbagliato una volta il 7-12).
 - DR, condition: i casi (difetti) numerati del DR; per ogni serial il DR dà a ognuna una
   recommendation (`Repair`, `Accept as is`, `Reject`). La condition sceglie solo quale vale; se
   due condition hanno la stessa `Repair`, il ciclo si controlla uguale (visto il 4-12: 1 e 3).
