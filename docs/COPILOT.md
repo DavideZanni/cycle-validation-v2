@@ -386,6 +386,24 @@ $all | Where-Object { ($_.manual -replace '\s', '') -eq $man -and [int]$_.line_s
 - **Deve uscire:** `File: … · N righe`, poi una riga per task (righe, codice, inizio).
 - **Mandami:** la foto, per tutti e due i `$cerca`.
 
+**E. Quanti task falsi ci sono nell'indice.** Cerca in tutto `tasks.json` i task che non
+tornano: un codice del capitolo 70 (SPM) dentro un manuale motore, o un altro codice dentro un
+SPM (MG155). Ne scrive fino a 40, con le righe e il file.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents; $all = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json)
+$file = @{}; foreach ($d in $m) { $file[($d.key -replace '\s', '')] = Split-Path $d.file -Leaf }
+$sosp = @($all | Where-Object { $n = $file[($_.manual -replace '\s', '')]; ($n -like 'SPM*') -ne ($_.task -like '70-*') })
+"Task sospetti: " + $sosp.Count + " su " + $all.Count
+$sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3}" -f $_.task, $_.line_start, $_.line_end, $file[($_.manual -replace '\s', '')] }
+```
+
+- **Deve uscire:** `Task sospetti: N su M`, poi fino a 40 righe (codice, righe, file).
+- **Mandami:** la foto.
+
 **C. (Se c'è tempo) Gamma TiAl nei manuali.** Per capire se il passo di 0,05 mm «of a titanium
 part» vale anche per il gamma TiAl: dove i manuali nominano il gamma TiAl, fino a 3 righe per
 file.
@@ -650,7 +668,7 @@ Correttezza (la parte più importante). Cycle Validation v2 legge l'output così
 - Il tipo del documento lo decide la cartella (RDR, RN; EF si chiama RI).
 - Con oltre il 10% di documenti in meno rispetto alla versione precedente, la pubblicazione si ferma.
 - EJ200: knowledge/ej200/v/<versione>/ con catalog.json, uncertainty.json e i testi in <document_id>/<content_hash>.md.
-Cerca in particolare: righe spostate di 1 tra tasks.json e i .md; task che si sovrappongono o restano fuori; lo stesso task in due manuali; codici normalizzati in modi diversi (spazi, trattini, maiuscole); testo rovinato dall'OCR; eccezioni ingoiate; file scritti a metà e ripresa dopo un errore; liste S3 senza paginazione; encoding UTF-8, date e fusi orari.
+Cerca in particolare: un rimando andato a capo preso come inizio di un task (caso vero: nel manuale motore delle pale stadio 7 la riga «TASK 70-42-00-350-002 (BLENDING AND REMOVAL OF HIGH METAL» è il seguito di «Refer to» della riga prima, ed è diventata in tasks.json un task dalla riga 162 alla fine del file, tagliando l'ispezione alla riga 161 a metà frase: una riga «TASK <codice>» apre un task solo se è un titolo, non se continua una frase o ha il titolo tra parentesi; e un codice del capitolo 70 non è un task di un manuale motore); righe spostate di 1 tra tasks.json e i .md; task che si sovrappongono o restano fuori; lo stesso task in due manuali; codici normalizzati in modi diversi (spazi, trattini, maiuscole); testo rovinato dall'OCR; eccezioni ingoiate; file scritti a metà e ripresa dopo un errore; liste S3 senza paginazione; encoding UTF-8, date e fusi orari.
 In una copia parziale di questo codice erano stati trovati questi problemi: controlla se ci sono anche qui.
 - uncertainty.json non scritto, né civile né EJ200.
 - Titoli «72-00-01 REPAIR 001» e «CIR 72-00-01, REPAIR 002» non registrati come task; il task prima si allungava fin dentro la sezione dopo.

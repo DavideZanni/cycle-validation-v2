@@ -200,7 +200,12 @@ Le regole sono in `CLAUDE.md`. In più:
   intaccature è 0,003 inch «after the removal of high metal»; dopo il bollettino 0,005 inch
   «accepted through FPI after the removal of high metal». Il ciclo A3 (4e64d49a) non ha l'FPI:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
-  alla riga 161, a metà frase (MG155).
+  alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
+  visto il 7-12).
+- Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
+  titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
+  non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo
+  chiede lo stesso non sbaglia (fa di più).
 - Pale stadio 7 (sezione 32): nella conoscenza c'è anche il file dell'ispezione (…200-801,
   figura 801 con i limiti 4/2/2), visto aperto il 7-12. L'SPM della raccordatura (…350-002) cita
   l'attacco …110-033 e l'FPI spot …230-002: gli Error della v1 «il codice non esiste» su questi
