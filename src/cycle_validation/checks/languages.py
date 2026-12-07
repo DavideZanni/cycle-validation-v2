@@ -700,3 +700,36 @@ def point_mismatches(description: str) -> list[str]:
         ):
             found.append(f"punto {number}: «ammesso» da una parte e una negazione dall'altra")
     return found
+
+
+# --- MG150 (7-12): frase al contrario tra le lingue ------------------------------------------
+#
+# «le aree raccordate devono avere la rugosità delle aree circostanti differenti» contro
+# «should maintain … the roughness of the adjacent areas»: oggi la trova solo il modello. Coppie
+# fisse: «differenti/diverse da» contro «same/maintain/equivalent/similar/match», e il contrario.
+# Sulle 14 stampe scatta solo su un errore noto («parole cambiate»).
+_DIFFERENT = {
+    "it": re.compile(r"\bdifferent[ie]\b|\bdivers[aoie]\s+da\b", re.IGNORECASE),
+    "en": re.compile(r"\bdifferent\b|\bdiffer\w*", re.IGNORECASE),
+}
+_SAME = {
+    "it": re.compile(r"\buguali\b|\bstess[aoie]\b|\bsimili\b|\bequivalent[ie]\b", re.IGNORECASE),
+    "en": re.compile(
+        r"\bsame\b|\bmaintain\w*|\bequivalent\b|\bsimilar\b|\bmatch\w*", re.IGNORECASE
+    ),
+}
+
+
+def opposite_phrase(description: str) -> str | None:
+    """La frase dell'avviso se una lingua dice «diverso» e l'altra «uguale» (e non «diverso»)."""
+    parts = language_blocks(description)
+    if parts is None:
+        return None
+    italian, english = parts
+    it_different = _DIFFERENT["it"].search(italian)
+    en_different = _DIFFERENT["en"].search(english)
+    if it_different and not en_different and _SAME["en"].search(english):
+        return "l'italiano dice «diverso», l'inglese «uguale»"
+    if en_different and not it_different and _SAME["it"].search(italian):
+        return "l'italiano dice «uguale», l'inglese «diverso»"
+    return None

@@ -390,3 +390,37 @@ def test_points_that_agree_or_a_number_out_of_sequence_say_nothing() -> None:
     same = "1) RACCORDARE FINO A 0,5 MM 2) LUCIDARE / (1) BLEND UP TO 0.5 MM (2) POLISH"
     assert point_mismatches(same) == []
     assert list_points("SOLO (MAX 5) RIGHE") == {}  # «5)» senza 1) prima non è un punto
+
+
+def test_different_against_same_between_the_languages() -> None:
+    """MG150 (7-12, 030): «rugosità delle aree circostanti differenti» contro «maintain … the
+    roughness of the adjacent areas»."""
+    from cycle_validation.checks.languages import opposite_phrase
+
+    wrong = (
+        "LE AREE RACCORDATE DEVONO AVERE LA RUGOSITA' DELLE AREE CIRCOSTANTI DIFFERENTI / "
+        "BLENDED AREAS SHOULD MAINTAIN THE ROUGHNESS OF THE ADJACENT AREAS"
+    )
+    assert opposite_phrase(wrong) == "l'italiano dice «diverso», l'inglese «uguale»"
+    right = wrong.replace("DIFFERENTI", "UGUALI")
+    assert opposite_phrase(right) is None
+    assert opposite_phrase("STESSE AREE / SAME AREAS") is None
+
+
+def test_no_opposite_phrase_on_the_good_operations_of_the_fourteen_prints() -> None:
+    from pathlib import Path
+
+    from test_real_prints import _cycles
+
+    from cycle_validation.checks.languages import opposite_phrase
+    from cycle_validation.evaluation.trials import load_known_errors
+
+    known = load_known_errors(Path(__file__).parents[1] / "eval" / "errori-noti.yaml")
+    for fingerprint, cycle in _cycles().items():
+        entry = known.cycle(fingerprint)
+        errors = set(entry.errori) | set(entry.in_attesa) if entry else set()
+        for operation in cycle.operations:
+            if operation.operation_number in errors:
+                continue
+            found = opposite_phrase(operation.operation_description or "")
+            assert found is None, (fingerprint, operation.operation_number)

@@ -465,7 +465,10 @@ lo stesso numero dell'altra lingua. Valori (tolte le conversioni mm/pollici e °
 di una lingua sola, oppure «ammesso/consentito/allowed/permitted» senza negazione da una parte e
 una negazione dall'altra: WARNING «da guardare» `LINGUE_DA_GUARDARE`, che si unisce agli altri
 esiti come i rimandi. Sulle 14 stampe nessun avviso (test). Diventa ERRATO solo dopo una
-campagna senza falsi.
+campagna senza falsi. Con lo stesso avviso (MG150, `opposite_phrase`): una lingua dice
+«differenti/diverse da» e l'altra «same/maintain/equivalent/similar/match» (o «uguali/stesse/
+simili» contro «different»), senza la parola «diverso» anche lei; sulle 14 stampe scatta solo
+su un errore noto.
 
 **Testi di riferimento** (`resolve/civil.py`, `context_locations`), il primo che c'è:
 

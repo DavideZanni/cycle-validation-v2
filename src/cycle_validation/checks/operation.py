@@ -61,6 +61,7 @@ from cycle_validation.checks.languages import (
     limit_mismatches,
     material_mismatch,
     number_mismatches,
+    opposite_phrase,
     point_mismatches,
     strict_difference,
     without_precautions,
@@ -940,10 +941,14 @@ def _with_references(ctx: CheckContext, results: list[CheckResult]) -> list[Chec
 
 
 def _with_points(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
-    """MG149: lo stesso punto dell'elenco dice cose diverse in italiano e in inglese."""
+    """MG149: lo stesso punto dell'elenco dice cose diverse in italiano e in inglese; MG150:
+    una lingua dice «diverso» e l'altra «uguale»."""
 
     def note(operation: Operation) -> str | None:
-        found = point_mismatches(operation.operation_description or "")
+        description = operation.operation_description or ""
+        found = point_mismatches(description)
+        if (opposite := opposite_phrase(description)) is not None:
+            found.append(opposite)  # MG150
         if not found:
             return None
         return f"Italiano e inglese, {'; '.join(found)}: una delle due può essere sbagliata."
