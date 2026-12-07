@@ -723,6 +723,24 @@ Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: f
 - **Deve uscire:** l'elenco dei file controllati, test, lint e tipi verdi, «Pronto per QA».
 - **Mandami:** la foto della fine.
 
+### 7.3 bis Prompt C · Task falsi in `tasks.json` (dopo A e B, nella stessa chat)
+
+Il 7-12 la 4.2 E ha trovato 5 task falsi su 28: ogni volta una riga «TASK <codice> (TITOLO» che
+continua il «Refer to» della riga prima è stata presa come inizio di un task, e il task vero
+prima di lei è finito a metà frase.
+
+```text
+Ho trovato un errore vero in tasks.json, che la code review non ha visto. In 5 casi su 28 una riga che comincia con «TASK <codice> (TITOLO …» è stata presa come inizio di un task, ma è il seguito di un rimando della riga prima, che finisce con «Refer to» o «Refer to the»: il task vero prima di lei finisce a metà frase e quello falso va fino alla fine del file. Casi: tre volte un codice 70-42-00-350-002 in tre manuali motore (dalla riga 162, 75 e 164 fino alla fine del file) e due volte 70-23-00-100-001 in due file di riparazione (righe 95-277 e 103-202).
+1. Trova nel codice dove si decide l'inizio di un task e spiegami perché succede.
+2. Correggi: una riga «TASK <codice>» apre un task solo se è un titolo vero (la riga prima non finisce con «Refer to», «per», una virgola o una parola a metà frase; il codice non è seguito da un titolo tra parentesi; in un manuale motore il codice è del suo capitolo, non del capitolo 70). Non cambiare il formato di tasks.json.
+3. Aggiungi un test con questo caso (testo inventato, niente testi dei manuali) e uno che controlli che un titolo «TASK <codice>» vero apra ancora il task.
+4. Rilancia test, lint e tipi. Scrivi: file cambiati, perché succedeva, i test aggiunti e il risultato.
+```
+
+- **Deve uscire:** dove nasceva l'errore, la correzione, i due test nuovi, test, lint e tipi
+  verdi.
+- **Mandami:** la foto della spiegazione e della fine. Poi la 7.4 come sempre.
+
 ### 7.4 Dopo
 
 1. Guarda tu le modifiche file per file (Source Control, oppure confronto con la copia di
