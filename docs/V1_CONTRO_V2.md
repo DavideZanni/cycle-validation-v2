@@ -125,5 +125,22 @@ Stesso PDF nella v1 (in azienda) e nella v2 (in locale). Solo le differenze.
 | … · 050 | Error scheda; dice anche la scheda e la classe giuste | Error scheda; dal 4-12 anche il materiale (MG136) | ➖ la v1 suggerisce meglio la correzione |
 | … · 060 | Error limite, Warning scheda | Error limite, Error scheda (altro motore) | ✅ v2 |
 
+**A1 stadio 7 «con errori» (7-12).** È 04ecaabe con 8 errori messi dall'utente. Si trovano
+confrontando la stampa con il testo originale in `CONFRONTO_V1_14_CICLI.md`.
+
+| Errore messo | v1 | v2 |
+|---|---|---|
+| 010: limiti 8/10/7 in italiano, 4/2/2 in inglese | Warning «limiti non nei manuali» ❌ | Error ✅ |
+| 030: «30 volte» contro «10 times» | ❌ (legge solo l'inglese) | Error ✅ |
+| 030: «0,5 volte» contro «1.5X» | ❌ | Error ✅ (stessa riga) |
+| 030: «rugosità … differenti» contro «maintain … roughness» | ❌ | ❌ (la 030 è Error per i numeri, la frase non è detta; MG150) |
+| 030: SP.ORIG. …60-00-350-005 al posto di …42-00-350-002 | Error, con il codice giusto ✅ | Warning «non controllabile» (MG148) |
+| 040: etchant classe A in italiano, classe I in inglese | OK ❌ | Error, con la riga dell'SPM (classe A = leghe di magnesio) ✅ |
+| 050: «sono ammesse cricche» contro «indications less than 0.015 inch … need not be evaluated» | OK ❌ | OK ❌ (MG149) |
+| 050: targa diversa nella pagina dopo | OK ❌ | Error ✅ |
+| Falsi Error | 050 scheda: «il codice d'origine non esiste» (è lo stesso dell'originale) | nessuno |
+
+Conto: v1 1 su 8 e 1 falso; v2 5 su 8 detti come Error, 1 come Warning, 0 falsi.
+
 Da sapere dall'utente: se «op.10» (kaizen, A4) e le frasi solo in italiano (A3 st.6 050, A4 020
 e 160) sono errori veri.
