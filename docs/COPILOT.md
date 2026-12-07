@@ -34,8 +34,8 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-4, 4 bis (in parte), 4 ter; ora il
-   passo 4 quater. Fino a «portate» niente Aggiornare né Salvare.
+0. **Adesso: le modifiche del collega** (2.4): ✅ passi 1-4 quater; ora tocca a Claude (passo
+   5). Fino a «portate» niente Aggiornare né Salvare.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
    «Una volta sola», 6.2 e 6.3.
@@ -195,7 +195,8 @@ Per ognuno: **Ctrl+0**, poi **Ctrl+-** una volta, **Ctrl+Home**; una foto per sc
 **PagGiù** fino alla fine. Telefono fermo e dritto, tocca il testo sul telefono per mettere a
 fuoco. Si guarda e basta: niente scritto nei file (se per sbaglio sì: **Ctrl+Z**, non salvare).
 
-**Passo 4 quater · Il commit «Middleware configuration» e i test.** Scrive quali file ha
+**✅ Passo 4 quater · Il commit «Middleware configuration» e i test** (7-12: solo una riga di
+`app_backend.py`, foglio vuoto, test tutti con il punto fino al 100%). Scrive quali file ha
 cambiato quel commit, fa il foglio delle sue modifiche (senza `app_backend.py`, già fotografato
 intero) e lancia i test.
 
@@ -211,7 +212,7 @@ uv run pytest -q | Select-Object -Last 3
 - **Mandami:** la foto del terminale. Se le righe del foglio non sono 0: `code
   runs/pull/middleware.diff`, **Ctrl+Home**, una foto per schermata con **PagGiù** fino alla fine.
 
-**Passo 5 · Claude** porta le modifiche nel repository personale e dice «portate».
+**Passo 5 · Claude (in corso)** porta le modifiche nel repository personale e dice «portate».
 
 **Passo 6 · Aggiornare** (2.1).
 
