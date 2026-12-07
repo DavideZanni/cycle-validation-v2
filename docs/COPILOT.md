@@ -34,7 +34,7 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 **Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-3; ora il passo 4.
+0. **Adesso: le modifiche del collega** (2.4): fatti i passi 1-3; ora il passo 4 (foto del diff).
    Fino a «portate» niente Aggiornare né Salvare.
 1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito e le sue modifiche sono portate (2.4): 6.1,
@@ -173,29 +173,21 @@ if ((git branch --show-current) -ne "feature/cycle-validation-v2" -or $sporchi.C
   la riga dei test (`passed`, magari qualche `failed`), e si apre `collega.diff`.
 - **Mandami:** la foto del terminale. Del front-end basta l'elenco dei file.
 
-**Passo 4 · Il foglio corto e le foto.** Il collega ha cambiato 33 file (7-12). Questo blocco
-scrive i file cancellati (non servono foto), il resto del passo 3 (front-end e test) e un foglio
-più corto, `runs\pull\collega-corto.diff`: senza i file cancellati e senza `app_backend.py` e
-`tests/test_api.py`, che sono quasi tutti riscritti e si fotografano interi.
+**Passo 4 · Le foto di `collega.diff`** (in corso: fatte fino alla riga 1220, l'inizio di
+`api/auth.py`). Si continua fino alla fine con **PagGiù**, una foto per schermata. Si saltano
+(con la rotella, senza foto) i file cancellati dal collega, tutti righe rosse `-`:
+`api_utils/cloudwatch_metrics.py`, `api_utils/logger.py`, `tests/test_api_logger.py`,
+`tests/test_api_sdk_auth.py`; e `uv.lock`.
+
+**Passo 4 bis · Il resto del terminale del passo 3** (front-end, test) e i commit di prima su
+`app_backend.py`:
 
 ```powershell
-$prima = Get-Content runs/pull/prima.txt
-"== Cancellati dal collega"; git diff --name-only --diff-filter=D $prima HEAD
-"== Dockerfile cambiato: " + @(git diff --name-only $prima HEAD -- Dockerfile).Count
-"== Fuori dalla v2"; git -C .. diff --stat=110 $prima HEAD -- . ':!app_cycle_validation_v2'
-foreach ($f in "app_backend.py", "tests/test_api.py") { "Righe di ${f}: " + (Get-Content $f).Count }
-git diff -U2 --diff-filter=d --output=runs/pull/collega-corto.diff $prima HEAD -- . ':!Dockerfile' ':!app_backend.py' ':!tests/test_api.py'
-"Righe di collega-corto.diff: " + (Get-Content runs/pull/collega-corto.diff).Count
-uv run pytest -q | Select-Object -Last 3
+$prima = Get-Content runs/pull/prima.txt; git -C .. diff --stat=110 $prima HEAD -- . ':!app_cycle_validation_v2'
+git log --format='%h %ad %s' --date=format:'%d-%m %H:%M' -4 $prima -- app_backend.py; uv run pytest -q | Select-Object -Last 3
 ```
 
-- **Deve uscire:** i file cancellati, `Dockerfile cambiato: 0` o `1`, i file fuori dalla v2, le
-  righe dei due file e del foglio, la riga dei test.
-- **Mandami:** la foto del terminale. Poi le foto, in quest'ordine, di: `code
-  runs/pull/collega-corto.diff`, `code app_backend.py`, `code tests/test_api.py`. Per ognuno:
-  doppio clic sulla scheda per ingrandirla, **Ctrl+-** finché le righe si leggono ancora bene,
-  **Ctrl+Home**, poi una foto per schermata e **PagGiù** fino alla fine. Si legge e basta: non
-  scrivere niente nei file.
+- **Mandami:** la foto del terminale.
 
 **Passo 5 · Claude** porta le modifiche nel repository personale e dice «portate».
 
