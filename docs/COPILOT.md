@@ -32,34 +32,14 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ## 1. Cosa fare adesso
 
-**Dove siamo:** v2 pronta e provata sul PC. 👉 **Adesso:** ultime prove dal frontend, poi QA.
-⬜ Dopo: grande ingestion, EJ200, produzione (quando `V1_CONTRO_V2.md` è tutto ✅).
+**Una regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-**Piano per il responsabile (4-11 dicembre)**
-
-- **Venerdì 4:** chiudo il codice, con lo stesso standard degli altri servizi aziendali.
-- **Lunedì 7:** porto le due pipeline in QA e faccio le prime prove dal frontend.
-- **Martedì 8:** festa.
-- **Mercoledì 9:** verifico in QA su cicli MOS e DR veri, confrontando i risultati con la v1.
-- **Giovedì 10:** margine per verifiche e punti rimasti aperti.
-- **Venerdì 11:** integrazione finale e preparazione al rilascio.
-
-**Una regola:** se Claude dice di aver cambiato il codice, prima fai **Aggiornare** (2.1).
-
-**In ordine:**
-
-1. **Ultime prove dal frontend:** la **sezione 4** (il 7-12 dopo il cambio dell'accesso:
-   login, civile, EJ200 e chat a posto); per capire se un ciclo ha errori veri, la **4.1**.
-   I dubbi dei cicli del 7-12: la **4.2**.
+1. **Prove dal frontend** rimaste (sezione 4); per capire se un ciclo ha errori veri, la 4.1.
 2. **QA** (sezione 6), quando il collega ha finito: prima la pull delle sue modifiche sul ramo
-   feature (e dimmi cosa ha cambiato), poi merge squash su `develop` (6.1) e il blocco «Una
-   volta sola», pipeline, prova dal frontend QA. Il 7-12 i documenti vecchi erano solo nel
-   ramo feature (30 commit): basta il blocco «Una volta sola».
-3. **Ingestion** (sezione 7): code review e correzioni di `ingestion_v2`, perché vada in QA.
-
-**Dopo: la grande ingestion.** Ingestion di tutti i documenti civili (mancano M4, M5, M6; a M3
-un capitolo; a M1 3 task); poi sezione 5, poi 3.3, 3.1 e 3.2; dimmi quale conoscenza hai
-scelto; poi Salvare e QA.
+   feature (e dimmi cosa ha cambiato), poi 6.1, «Una volta sola», 6.2 e 6.3.
+3. **Ingestion** (sezione 7): prompt A, B e C nella chat di `ingestion_v2`, poi 7.5.
+4. **Dopo:** la grande ingestion (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task), poi la
+   sezione 5; dimmi quale conoscenza hai scelto; poi Salvare e QA.
 
 ---
 
@@ -223,16 +203,16 @@ Costa qualche centesimo per ciclo. Le righe rosse `ECONNREFUSED` del frontend no
 Vanno bene: un OK con «Da guardare a mano: …» e i Warning `[da guardare]` o
 `[non controllabile]`.
 
-1. **I tre cicli «con errori»** (MOS): gli Error devono essere quelli noti.
-2. **Il ciclo MOS più lungo:** risultato in meno di **10 minuti**.
-3. **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
-   **`-`**, o presi da `dr_recommendations.json`. Esito DR: OK = `Repair`; Error «nessuna corrispondenza» = serial
-   o condition senza recommendation; Info azzurro «Riparazione non prevista dal DR» = `Reject` o
-   `Accept as is` (con il riquadro in alto e senza «1 error»).
-4. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
-5. **Storico:** riapri una chat, rinominala, cancellala. **Download** del CSV.
-6. **EJ200:** militare, carica una stampa finta da `C:\stampe-ej200`. Nel terminale di «CV v2»
-   `upload ... 200 OK` (con `501`: MEMORIA, problemi).
+Fatte il 7-12: login, civile, EJ200, chat e i cicli «con errori». Restano (salta quelle già
+fatte):
+
+1. **Il ciclo MOS più lungo:** risultato in meno di **10 minuti**.
+2. **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
+   **`-`**, o presi da `dr_recommendations.json`. Esito DR: OK = `Repair`; Error «nessuna
+   corrispondenza» = serial o condition senza recommendation; Info azzurro «Riparazione non
+   prevista dal DR» = `Reject` o `Accept as is`.
+3. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
+4. **Storico:** riapri una chat, rinominala, cancellala. **Download** del CSV.
 
 **Mandami:** l'intestazione dei risultati di ogni prova e le righe `Validazione ... finita in X
 s` del terminale di «CV v2». Se qualcosa non va: foto del frontend e del log.
@@ -295,136 +275,19 @@ con il numero di riga). Alla riga **«Errore trovato»** scrivi tu.
    (`Accept as is`, `Reject`).
 9. **Contro il DR:** le misure della riparazione (profondità, aree) sono quelle del DR?
 
-**D. Confronta.** Per ogni operazione segna: errore vero sì/no; la v2 lo ha trovato
-(Error, o Warning `[da guardare]`)? la v1 lo ha trovato? Un Error della v2 dove non c'è
-errore è un **falso errore**: è la cosa più grave.
+**D. Confronta.** Per ogni operazione: errore vero sì/no; trovato dalla v2 (Error o Warning
+`[da guardare]`)? e dalla v1? Un Error dove non c'è errore è un **falso errore**: il più grave.
 
 - **Mandami:** una riga per operazione, con il **numero** e `errore` o `ok`; per gli errori il
   **tipo** in parole semplici (lingue, targa, task, scheda, rimando, manuale, DR), **senza
   codici**. Per esempio: `060 errore: lingue · v2 sì · v1 no`.
 
-### 4.2 I dubbi del 7-12 (stadio 5, A3 stadio 7, ispezione a 10X)
-
-**Costa:** 0 $ (niente modello, niente AWS). I testi escono solo a schermo. Copilot non serve.
-
-**A. Targhe e schede di un ciclo.** Prima fai la **4.1 A** con `$nome = "160-2 A1.pdf"` (lo
-stadio 5); poi questo blocco. Legge il foglio `runs/analisi/ciclo.md` e scrive, per ogni
-operazione, la targa con la sua funzione e la scheda con il suo trattamento; sotto, le targhe
-della conoscenza che sembrano di presa in carico.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$md = Get-Content runs/analisi/ciclo.md -Raw -Encoding UTF8
-foreach ($s in ($md -split '(?m)^## Operazione ') | Select-Object -Skip 1) {
-    $n = ($s -split '\s')[0]
-    $tg = [regex]::Match($s, '- Targa: (.*)').Groups[1].Value.Trim(); $fz = [regex]::Match($s, 'targa nella conoscenza: (.*)').Groups[1].Value.Trim()
-    $sc = [regex]::Match($s, '- Scheda: (.*)').Groups[1].Value.Trim(); $tr = [regex]::Match($s, 'scheda nella conoscenza: (.*)').Groups[1].Value.Trim()
-    "$n · targa $tg ($fz) · scheda $sc ($tr)"
-}
-$t = Get-Content "$v/machine_tags.json" -Raw | ConvertFrom-Json
-"Targhe di presa in carico nella conoscenza:"
-$t | Where-Object { $_.function -match 'presa|carico|ricev|accett|receiv|receipt|handling|incoming' } | ForEach-Object { "  " + $_.tag + " · " + $_.function }
-```
-
-- **Deve uscire:** una riga per operazione (`020 · targa … (sì · funzione: …) · scheda - ()`),
-  poi `Targhe di presa in carico nella conoscenza:` con qualche riga sotto (anche nessuna).
-- **Mandami:** la foto delle righe.
-
-**B. Cercare parole dentro un task del manuale.** Cambia solo le due righe in alto. Il blocco
-trova il task in `tasks.json`, scrive le righe del task che contengono le parole e apre il
-manuale in VS Code all'inizio del task.
-
-1. **A3 stadio 7, FPI dopo la rimozione del metallo in rilievo:**
-   `$cerca = "32-200-801"` e `$parole = "penetrant|FPI|fluoresc|high metal"`.
-2. **Ispezione a 10X della 060 (stadio 5):** `$cerca = "31-220-001"` e
-   `$parole = "10X|magnif|blend|limit|serviceable"`.
-
-```powershell
-$cerca = "32-200-801"
-$parole = "penetrant|FPI|fluoresc|high metal"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents
-$tk = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json | Where-Object { $_.task -like "*$cerca*" }); "Task trovati: " + $tk.Count
-foreach ($r in $tk) {
-    $d = $m | Where-Object { ($_.key -replace '\s', '') -eq ($r.manual -replace '\s', '') } | Select-Object -First 1
-    $f = Join-Path $v $d.file; $righe = Get-Content $f -Encoding UTF8
-    "== task " + $r.task + " · righe " + $r.line_start + "-" + $r.line_end + " · " + (Split-Path $f -Leaf)
-    for ($i = $r.line_start; $i -le $r.line_end; $i++) { if ($righe[$i - 1] -match $parole) { "  " + $i + ": " + $righe[$i - 1].Trim() } }
-    code -g ($f + ":" + $r.line_start)
-}
-```
-
-- **Deve uscire:** `Task trovati: 1` (o più), poi `== task …` con sotto le righe che hanno le
-  parole; si apre il manuale. Con `Task trovati: 0` il task non è nella conoscenza: dimmelo.
-- **Mandami:** la foto delle righe a schermo e della prima schermata del task aperto (con la
-  rotella fino alla fine del task, se è lungo).
-
-**D. Dove l'indice taglia i task di un manuale.** Per il task in `$cerca`, elenca i task
-dell'indice (`tasks.json`) dello stesso file vicini a lui: righe, codice e con cosa comincia la
-prima riga. Serve a vedere se un task finisce a metà frase perché la riga dopo comincia con un
-rimando «TASK …» (MG155). Prima con `$cerca = "32-200-801"`, poi con `$cerca = "31-220-001"`.
-
-```powershell
-$cerca = "32-200-801"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents; $all = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json)
-$r = @($all | Where-Object { $_.task -like "*$cerca*" })[0]; $man = $r.manual -replace '\s', ''
-$d = $m | Where-Object { ($_.key -replace '\s', '') -eq $man } | Select-Object -First 1; $righe = Get-Content (Join-Path $v $d.file) -Encoding UTF8
-"File: " + (Split-Path $d.file -Leaf) + " · " + $righe.Count + " righe"
-$all | Where-Object { ($_.manual -replace '\s', '') -eq $man -and [int]$_.line_start -ge ([int]$r.line_start - 20) -and [int]$_.line_start -le ([int]$r.line_end + 150) } | Sort-Object { [int]$_.line_start } | ForEach-Object {
-    $t = $righe[[int]$_.line_start - 1].Trim(); if ($t.Length -gt 60) { $t = $t.Substring(0, 60) }
-    "  {0}-{1} · {2} · comincia con: {3}" -f $_.line_start, $_.line_end, $_.task, $t
-}
-```
-
-- **Deve uscire:** `File: … · N righe`, poi una riga per task (righe, codice, inizio).
-- **Mandami:** la foto, per tutti e due i `$cerca`.
-
-**E. Quanti task falsi ci sono nell'indice.** Cerca in tutto `tasks.json` i task che non
-tornano: un codice del capitolo 70 (SPM) dentro un manuale motore, o un altro codice dentro un
-SPM (MG155). Ne scrive fino a 40, con le righe e il file.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents; $all = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json)
-$file = @{}; foreach ($d in $m) { $file[($d.key -replace '\s', '')] = Split-Path $d.file -Leaf }
-$sosp = @($all | Where-Object { $n = $file[($_.manual -replace '\s', '')]; ($n -like 'SPM*') -ne ($_.task -like '70-*') })
-"Task sospetti: " + $sosp.Count + " su " + $all.Count
-$sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3}" -f $_.task, $_.line_start, $_.line_end, $file[($_.manual -replace '\s', '')] }
-```
-
-- **Deve uscire:** `Task sospetti: N su M`, poi fino a 40 righe (codice, righe, file).
-- **Mandami:** la foto.
-
-**C. (Se c'è tempo) Gamma TiAl nei manuali.** Per capire se il passo di 0,05 mm «of a titanium
-part» vale anche per il gamma TiAl: dove i manuali nominano il gamma TiAl, fino a 3 righe per
-file.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-Select-String -Path (Join-Path $v "documents/*.md") -Pattern 'aluminide|gamma ti|\bTiAl\b' | Group-Object Filename | ForEach-Object { $_.Name + " · " + $_.Count + " righe"; $_.Group | Select-Object -First 3 | ForEach-Object { "  " + $_.LineNumber + ": " + $_.Line.Trim() } }
-```
-
-- **Deve uscire:** per ogni file un titolo con il numero di righe e fino a 3 righe sotto.
-- **Mandami:** la foto.
-
 ---
 
 ## 5. Dopo una nuova ingestion
 
-**Quando:** dopo aver caricato manuali nuovi nella conoscenza civile. **In ordine:** blocco A
-(fotografia), blocco B (lista dei manuali), archiviare le prove (3.3), cicli veri (3.1), una
-prova della base sul grande (3.2).
+**Quando:** dopo aver caricato manuali nuovi nella conoscenza civile. **In ordine:** blocchi A,
+B e C, archiviare le prove (3.3), cicli veri (3.1), una prova della base sul grande (3.2).
 
 **A. Fotografia della conoscenza** (scarica e controlla la conoscenza civile di prova)
 
@@ -453,6 +316,23 @@ uv run cycle-validation manuali (Resolve-Path "..\..").Path --conoscenza $v --er
 - **Mandami:** la foto dello **schermo**. Il file `runs\manuali-da-ingestionare.txt` ha i codici
   veri e i percorsi: serve a te per l'ingestion, **non fotografarlo**.
 
+**C. Task falsi nell'indice** (gratis): un codice del capitolo 70 dentro un manuale motore, o
+un altro codice dentro un SPM (MG155; il 7-12 erano 5 su 28).
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$m = (Get-Content "$v/manifest.json" -Raw | ConvertFrom-Json).documents; $all = @(Get-Content "$v/tasks.json" -Raw | ConvertFrom-Json)
+$file = @{}; foreach ($d in $m) { $file[($d.key -replace '\s', '')] = Split-Path $d.file -Leaf }
+$sosp = @($all | Where-Object { $n = $file[($_.manual -replace '\s', '')]; ($n -like 'SPM*') -ne ($_.task -like '70-*') })
+"Task sospetti: " + $sosp.Count + " su " + $all.Count
+$sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3}" -f $_.task, $_.line_start, $_.line_end, $file[($_.manual -replace '\s', '')] }
+```
+
+- **Deve uscire:** `Task sospetti: 0 su N`. Se no, fino a 40 righe (codice, righe, file).
+- **Mandami:** la foto.
+
 ---
 
 ## 6. QA
@@ -461,28 +341,21 @@ QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su 
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
 
-**6.0 Preparare la QA** (fatto il 7-12; da rilanciare solo se Claude dice che `qa` è
-cambiato, poi Salvare):
+**6.0 Preparare la QA** (fatto il 7-12): solo se Claude dice che `qa` è cambiato, poi Salvare.
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
 ```
 
-- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (se dice «diversa»:
-  fermati e foto a Claude), `buildspec: percorsi spostati sulla v2: N.` (0 se erano già
-  spostati), `Dockerfile scritto (valori aziendali coperti):` con una sola riga `pip install -r
-  requirements.txt "./vendor/…[auth]"`, `pip check`, `uvicorn_worker.UvicornWorker`; nessun
-  `Errore`.
+- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (se «diversa»:
+  fermati, foto a Claude), `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto
+  (valori aziendali coperti):`, nessun `Errore`.
 - **Mandami:** la foto.
 
-**6.1 Portare la v2 su `develop`** (la merge la fai tu dal PC). Dopo Salvare (2.2, push
-fatto). Il blocco controlla prima tutto e, se qualcosa non torna, scrive `FERMO` e non cambia
-niente: ramo giusto, niente commit da mandare, niente file modificati non salvati, e che la
-merge porti **solo** la cartella della v2 e il `buildspec.yml`. Poi fa la merge **squash** di
-`feature/cycle-validation-v2` in `develop`: su `develop` arriva **un solo commit** con la v2 com'è
-adesso, senza la storia del ramo feature (e quindi senza i documenti che c'erano prima). La
-manda (`push`), torna sul ramo feature e ci porta `develop` (così la merge dopo non dà
-conflitti). Se ci sono conflitti annulla la merge e torna indietro.
+**6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
+problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
+`develop` (un solo commit, senza la storia), push, e riporta `develop` nel ramo feature. Con
+conflitti annulla la merge.
 
 ```powershell
 git fetch --quiet origin develop feature/cycle-validation-v2
@@ -526,14 +399,11 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia.** Solo quando
-il collega che lavora sul ramo feature ha finito e lo sa: dopo, deve riscaricare il ramo
-(`git fetch` e `git reset --hard origin/feature/cycle-validation-v2`), se no un suo push
-riporta la storia vecchia. I commit
-vecchi del ramo feature contengono ancora COPILOT, MEMORIA e gli altri documenti. Il blocco
-controlla che la v2 su `develop` sia uguale a quella del ramo feature, poi cancella il ramo
-feature dal repository aziendale e lo rifà partire da `develop` (stesso nome, senza la storia
-vecchia). Sul PC i file su disco non cambiano.
+**Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia** (i commit
+vecchi del ramo feature hanno ancora COPILOT, MEMORIA e gli altri documenti). Solo quando il
+collega ha finito e lo sa: dopo deve riscaricare il ramo (`git fetch` e `git reset --hard
+origin/feature/cycle-validation-v2`). Il blocco controlla che la v2 su `develop` sia uguale a
+quella del ramo feature, poi rifà partire il ramo feature da `develop`. I file sul PC non cambiano.
 
 ```powershell
 git fetch --quiet origin develop feature/cycle-validation-v2
@@ -590,9 +460,7 @@ uv run cycle-validation qa --torna-alla-v1
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --ej200 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
 ```
 
-La conoscenza: nei blocchi c'è quella di prova; quando scegli la tua (dopo la grande ingestion)
-Claude cambia il puntatore qui. Se Claude dice che il comando `qa` è cambiato: rilancia lo
-stesso comando (senza `--ej200` finché i cicli militari sono spenti), poi Salvare.
+Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia il puntatore qui.
 
 ---
 
@@ -723,9 +591,9 @@ Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: f
 - **Deve uscire:** l'elenco dei file controllati, test, lint e tipi verdi, «Pronto per QA».
 - **Mandami:** la foto della fine.
 
-### 7.3 bis Prompt C · Task falsi in `tasks.json` (dopo A e B, nella stessa chat)
+### 7.4 Prompt C · Task falsi in `tasks.json` (dopo A e B, nella stessa chat)
 
-Il 7-12 la 4.2 E ha trovato 5 task falsi su 28: ogni volta una riga «TASK <codice> (TITOLO» che
+Il 7-12 il blocco 5 C ha trovato 5 task falsi su 28: ogni volta una riga «TASK <codice> (TITOLO» che
 continua il «Refer to» della riga prima è stata presa come inizio di un task, e il task vero
 prima di lei è finito a metà frase.
 
@@ -739,9 +607,9 @@ Ho trovato un errore vero in tasks.json, che la code review non ha visto. In 5 c
 
 - **Deve uscire:** dove nasceva l'errore, la correzione, i due test nuovi, test, lint e tipi
   verdi.
-- **Mandami:** la foto della spiegazione e della fine. Poi la 7.4 come sempre.
+- **Mandami:** la foto della spiegazione e della fine. Poi la 7.5.
 
-### 7.4 Dopo
+### 7.5 Dopo
 
 1. Guarda tu le modifiche file per file (Source Control, oppure confronto con la copia di
    sicurezza). Se una non ti convince, chiedi a Copilot di spiegarla o di annullarla.

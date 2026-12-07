@@ -202,7 +202,7 @@ Le regole sono in `CLAUDE.md`. In più:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
   alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
   visto il 7-12). In tutto l'indice i task falsi sono 5 su 28 (anche nei manuali motore stadio 6
-  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.3 bis).
+  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.4).
 - Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
   titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
   non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo
