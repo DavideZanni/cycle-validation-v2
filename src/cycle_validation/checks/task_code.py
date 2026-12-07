@@ -29,6 +29,8 @@ from cycle_validation.resolve.civil import (
     cited_documents,
     cited_section,
     manuals_for_operation,
+    missing_source_tasks,
+    partial_manual_note,
     resolve_operation,
     wrong_code_siblings,
 )
@@ -45,6 +47,15 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
         for code in refs.missing
         if (siblings := wrong_code_siblings(ctx.kb, manuals, code))
     }
+    partial = {
+        code: missing
+        for code in wrong
+        if (missing := missing_source_tasks(ctx.kb, ctx.cycle, operation, code))
+    }
+    if wrong and len(partial) == len(wrong):
+        notes = [f"Task code non trovati: {', '.join(wrong)}."]
+        notes += [partial_manual_note(partial[code], wrong[code]) for code in wrong][:1]
+        return make_result(CHECK, target, Reason.FONTE_ASSENTE, " ".join(notes))
     if wrong:
         detail = "; ".join(
             f"{code} (nel manuale ci sono {', '.join(siblings[:5])})"

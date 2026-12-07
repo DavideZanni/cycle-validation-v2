@@ -211,6 +211,36 @@ def wrong_code_siblings(kb: KnowledgeBase, manuals: Sequence[str], task: str) ->
     return sorted(siblings)
 
 
+def missing_source_tasks(
+    kb: KnowledgeBase, cycle: Cycle, operation: Operation, code: str
+) -> list[str]:
+    """MG142 (7-12): i task delle fonti dell'operazione (il REPAIR della testata) che la
+    conoscenza non ha. Se ce n'è uno, il manuale c'è solo in parte: i «fratelli» di un codice
+    mancante vengono da un altro file (l'ispezione) e il codice può stare proprio nel file che
+    manca. Il codice cercato non conta come prova (può essere lui quello sbagliato)."""
+    missing: list[str] = []
+    for source in linked_sources(cycle, operation):
+        task = source.task
+        if not task or normalize_code(task) == normalize_code(code):
+            continue
+        section = cited_section(task)
+        if section is not None:
+            if not section_locations(kb, source.manual, section):
+                missing.append(task)
+        elif locate_task(kb, [source.manual], task) is None:
+            missing.append(task)
+    return _unique(missing)
+
+
+def partial_manual_note(missing: Sequence[str], siblings: Sequence[str]) -> str:
+    """La frase del WARNING al posto di TASK_INESISTENTE quando il manuale c'è solo in parte."""
+    return (
+        f"Il manuale è nella conoscenza solo in parte: manca il task della fonte "
+        f"({', '.join(missing)}) e il codice può stare proprio lì (nella conoscenza ci sono "
+        f"{', '.join(siblings[:5])}). Da controllare sul manuale."
+    )
+
+
 def cited_section(task: str | None) -> str | None:
     """La sezione ATA, se la fonte cita solo quella (`CIR 72-00-01` → `72-00-01`)."""
     match = _SECTION_ONLY.match(normalize_code(task or ""))

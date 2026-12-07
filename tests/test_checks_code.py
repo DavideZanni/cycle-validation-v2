@@ -1023,3 +1023,49 @@ def test_a_missing_sheet_says_it_is_missing() -> None:
     [result] = check_process_sheets(_ctx(cycle))
     assert result.verdict is Verdict.WARNING
     assert result.rationale.startswith("Scheda mancante")
+
+
+def test_with_the_source_task_missing_a_wrong_looking_code_is_only_a_warning(
+    tmp_path: Path,
+) -> None:
+    """MG142 (7-12): il REPAIR della testata non è nella conoscenza, ci sono solo l'ispezione e
+    un'altra riparazione. Il codice dell'operazione può stare proprio nel file che manca: i
+    fratelli trovati non bastano per dire ERRATO."""
+    path = tmp_path / "ispezione.md"
+    path.write_text(
+        "CIR 11-22-33, INSPECTION 001\nTASK 11-22-33-200-801 ISPEZIONE\n1. a\n"
+        "CIR 11-22-33, REPAIR 004\nTASK 11-22-33-300-804 RIPARAZIONE\n1. b\n",
+        "utf-8",
+    )
+    document = DocumentInfo(key="MAN_X_a", path=path, code="MAN-X")
+    kb = IndexedKnowledgeBase("t", documents=[document], process_sheets=SHEETS)
+
+    def cycle(source_task: str, task: str) -> Cycle:
+        return Cycle.model_validate(
+            {
+                "engine_model": "GENX-1B",
+                "sources": [{"manual": "MAN-X", "task": source_task}],
+                "operations": [
+                    {
+                        "operation_number": "060",
+                        "operation_description": ETCH,
+                        "process_sheet": "ZZ100-AA",
+                        "task_codes": [task],
+                        "original_task": task,
+                    }
+                ],
+            }
+        )
+
+    partial = cycle("11-22-33 REPAIR 001", "11-22-33-300-801")
+    [code] = check_task_codes(_ctx(partial, kb=kb))
+    assert code.reason is Reason.FONTE_ASSENTE
+    assert "solo in parte" in code.rationale and "11-22-33 REPAIR 001" in code.rationale
+    [sheet] = check_process_sheets(_sheet_ctx(partial, kb))
+    assert sheet.reason is Reason.FONTE_ASSENTE and "solo in parte" in sheet.rationale
+    # con il REPAIR della testata nella conoscenza resta ERRATO
+    whole = cycle("11-22-33 REPAIR 004", "11-22-33-300-809")
+    [code] = check_task_codes(_ctx(whole, kb=kb))
+    assert code.reason is Reason.TASK_INESISTENTE
+    [sheet] = check_process_sheets(_sheet_ctx(whole, kb))
+    assert sheet.reason is Reason.TASK_INESISTENTE

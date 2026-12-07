@@ -23,7 +23,13 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.kb.port import ProcessSheetEntry, process_sheets
-from cycle_validation.resolve.civil import locate_task, manuals_for_operation, wrong_code_siblings
+from cycle_validation.resolve.civil import (
+    locate_task,
+    manuals_for_operation,
+    missing_source_tasks,
+    partial_manual_note,
+    wrong_code_siblings,
+)
 from cycle_validation.text import normalize_code, sheet_key
 
 CHECK = CheckName.PROCESS_SHEET
@@ -183,6 +189,8 @@ def _sheet_task(ctx: CheckContext, target: Target, operation: Operation) -> Chec
     siblings = wrong_code_siblings(ctx.kb, manuals, task)
     if not siblings:
         return None  # nessun fratello: lo dice `_sheet_task_missing` (MG126)
+    if missing_source_tasks(ctx.kb, ctx.cycle, operation, task):
+        return None  # MG142: manuale solo in parte, lo dice `_sheet_task_missing`
     return make_result(
         CHECK,
         target,
@@ -202,9 +210,14 @@ def _sheet_task_missing(ctx: CheckContext, operation: Operation) -> str | None:
         or ctx.profile.reference_mode == "document"
     ):
         return None
-    if locate_task(ctx.kb, manuals_for_operation(ctx.cycle, operation), task) is not None:
+    manuals = manuals_for_operation(ctx.cycle, operation)
+    if locate_task(ctx.kb, manuals, task) is not None:
         return None
-    return f"Il task scritto accanto alla scheda (SP.ORIG {task}) non è nella conoscenza."
+    missing = f"Il task scritto accanto alla scheda (SP.ORIG {task}) non è nella conoscenza."
+    siblings = wrong_code_siblings(ctx.kb, manuals, task)
+    if siblings and (sources := missing_source_tasks(ctx.kb, ctx.cycle, operation, task)):
+        missing += " " + partial_manual_note(sources, siblings)
+    return missing
 
 
 def _with_sheet_task(
