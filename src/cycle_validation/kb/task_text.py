@@ -67,13 +67,25 @@ def _opens(line: str, pattern: re.Pattern[str]) -> bool:
 _ANY_SECTION = re.compile(_PREFIX.pattern + r"\d{2}-\d{2}-\d{2}\s+[A-Za-z]", re.IGNORECASE)
 
 
+# MG155: in un manuale del motore una riga «TASK 70-…» è un rimando alle pratiche standard (il
+# seguito di «… Refer to»), non il titolo di un task: non apre e non chiude niente.
+_CHAPTER_70_HEADING = re.compile(_PREFIX.pattern + r"70-\d{2}-\d{2}", re.IGNORECASE)
+
+
 def _opens_other(
-    line: str, pattern: re.Pattern[str], sections: bool = False, section: str | None = None
+    line: str,
+    pattern: re.Pattern[str],
+    sections: bool = False,
+    section: str | None = None,
+    standard_practices: bool = True,
 ) -> bool:
     """La riga apre un altro task. Cercando una sezione intera (`section`), solo un titolo di
-    un'altra sezione la chiude: i task della stessa sezione ne fanno parte."""
+    un'altra sezione la chiude: i task della stessa sezione ne fanno parte. Fuori dai documenti
+    SPM (`standard_practices` falso) le righe del capitolo 70 sono rimandi."""
     heading = _ANY_TASK.match(line) or (sections and _ANY_SECTION.match(line))
     if not heading or _TOC.search(line) or _opens(line, pattern):
+        return False
+    if not standard_practices and _CHAPTER_70_HEADING.match(line):
         return False
     if section is not None:
         found = _SECTION_SHAPE.search(line)
@@ -102,13 +114,16 @@ def _part_of(line: str, wanted: str) -> bool:
 
 
 def find_task_in_text(
-    lines: Sequence[str], task: str, *, sections: bool = False
+    lines: Sequence[str], task: str, *, sections: bool = False, standard_practices: bool = True
 ) -> tuple[int, int] | None:
     """Righe (iniziale, finale), da 1 e incluse, del task citato; None se non c'è un titolo.
-    `sections`: vale anche la sola sezione (documenti SPM)."""
+    `sections`: vale anche la sola sezione (documenti SPM). `standard_practices` falso: il
+    documento non è un SPM, quindi un codice del capitolo 70 è solo un rimando (MG155)."""
     if not is_task_code(task, sections=sections):
         return None
     wanted = normalize_code(task)
+    if not standard_practices and wanted.startswith("70-"):
+        return None
     pattern = re.compile(_code_body(wanted))
     section = wanted if _SECTION_SHAPE.fullmatch(wanted) else None
     best: tuple[int, int] | None = None
@@ -120,7 +135,8 @@ def find_task_in_text(
         start = index
         end = index + 1
         while end < len(lines) and (
-            not _opens_other(lines[end], pattern, sections, section) or _part_of(lines[end], wanted)
+            not _opens_other(lines[end], pattern, sections, section, standard_practices)
+            or _part_of(lines[end], wanted)
         ):
             end += 1
         last = _last_line(lines, start, end)

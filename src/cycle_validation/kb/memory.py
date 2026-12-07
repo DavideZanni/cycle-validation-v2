@@ -17,6 +17,36 @@ from cycle_validation.text import normalize_code, sheet_key
 
 # Task con la sezione, il tipo e il numero, già normalizzato: `72-00-01REPAIR005`.
 _SECTION_TASK = re.compile(r"\d{2}-\d{2}-\d{2},?[A-Z]+\d{3}")
+STANDARD_PRACTICES_KIND = "SPM"
+
+
+def outside_standard_practices(document: DocumentInfo) -> bool:
+    """Il documento ha un tipo diverso da SPM (manuale del motore, procedura DR): i suoi codici
+    del capitolo 70 sono rimandi. Senza tipo (EJ200, conoscenze di prova) non si sa: valgono."""
+    kind = document.kind
+    return kind is not None and normalize_code(kind) != STANDARD_PRACTICES_KIND
+
+
+def without_false_chapter_70(tasks: Iterable[TaskLocation]) -> list[TaskLocation]:
+    """MG155 (7-12): nei manuali del motore l'indice può avere come task una riga
+    «TASK 70-42-00-350-002 (BLENDING…», che è il seguito di «… Refer to» e non un titolo. Quel
+    task falso si toglie, e il task vero che lo precede (tagliato a metà frase) si allunga fino
+    alla fine del falso, come lo darebbe l'ingestion corretta."""
+    kept = list(tasks)
+    false = [
+        t
+        for t in kept
+        if outside_standard_practices(t.document) and normalize_code(t.task).startswith("70-")
+    ]
+    if not false:
+        return kept
+    kept = [t for t in kept if t not in false]
+    for wrong in sorted(false, key=lambda t: t.line_start):
+        for index, task in enumerate(kept):
+            if task.document.key == wrong.document.key and task.line_end == wrong.line_start - 1:
+                kept[index] = task.model_copy(update={"line_end": wrong.line_end})
+                break
+    return kept
 
 
 class IndexedKnowledgeBase:
@@ -43,7 +73,8 @@ class IndexedKnowledgeBase:
             for name in {normalize_code(name) for name in names}:
                 self._by_name.setdefault(name, []).append(document)
         self._tasks = {
-            (location.document.key, normalize_code(location.task)): location for location in tasks
+            (location.document.key, normalize_code(location.task)): location
+            for location in without_false_chapter_70(tasks)
         }
         # Task trovati nel testo perché l'indice non li ha (anche i mancati: None).
         self._from_text: dict[tuple[str, str, bool], TaskLocation | None] = {}
@@ -112,7 +143,12 @@ class IndexedKnowledgeBase:
     ) -> TaskLocation | None:
         key = (document.key, wanted, sections)
         if key not in self._from_text:
-            found = find_task_in_text(read_lines(document.path), task, sections=sections)
+            found = find_task_in_text(
+                read_lines(document.path),
+                task,
+                sections=sections,
+                standard_practices=not outside_standard_practices(document),
+            )
             self._from_text[key] = (
                 None
                 if found is None

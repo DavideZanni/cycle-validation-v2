@@ -10,6 +10,7 @@ from cycle_validation.checks.uncertainty import describe, is_doubtful
 from cycle_validation.domain.check import SIMILAR_LEAD, Reason
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.kb.documents import full_task_codes, read_lines
+from cycle_validation.kb.memory import STANDARD_PRACTICES_KIND, outside_standard_practices
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase, TaskLocation
 from cycle_validation.kb.task_text import (
     find_task_in_text,
@@ -26,7 +27,6 @@ _SECTION_ONLY = re.compile(r"^(?:CIR)?(\d{2}-\d{2}-\d{2})$")
 # Il capitolo 70 dei manuali GE è quello delle pratiche standard: i suoi task stanno nel
 # manuale SPM anche quando il ciclo cita solo il manuale del motore ("TASK 70-11-00-350-002
 # ABC123456 TASK 72-11-31-..."). Il tipo è il `kind` dei documenti nel manifest.
-STANDARD_PRACTICES_KIND = "SPM"
 _STANDARD_PRACTICES_TASK = re.compile(r"70-")
 # Una procedura DR citata come nella stampa ("D.R. CASE #00000000", "DR CASE 00000000"):
 # nella conoscenza il suo codice è il solo numero.
@@ -149,13 +149,15 @@ def locate_task(kb: KnowledgeBase, manuals: Sequence[str], task: str) -> TaskLoc
     """Il task nei manuali indicati. Un task delle pratiche standard (capitolo 70) si cerca
     **prima** nei documenti SPM: il manuale del motore lo cita spesso su una riga a sé
     («TASK 70-42-00-350-002»), che la ricerca nel testo scambierebbe per il suo titolo."""
-    if _STANDARD_PRACTICES_TASK.match(normalize_code(task)):
+    chapter_70 = _STANDARD_PRACTICES_TASK.match(normalize_code(task)) is not None
+    if chapter_70:
         hit = kb.find_task_in_kind(STANDARD_PRACTICES_KIND, task)
         if hit is not None:
             return hit
     for manual in manuals:
         hit = kb.find_task(manual, task)
-        if hit is not None:
+        # MG155: un codice del capitolo 70 in un manuale del motore è un rimando, non il task
+        if hit is not None and not (chapter_70 and outside_standard_practices(hit.document)):
             return hit
     return None
 

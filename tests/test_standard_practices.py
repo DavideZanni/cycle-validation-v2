@@ -8,6 +8,7 @@ from kb_fixtures import DOC_72, _task
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.kb.memory import IndexedKnowledgeBase
 from cycle_validation.kb.port import DocumentInfo
+from cycle_validation.kb.task_text import find_task_in_text
 from cycle_validation.resolve.civil import context_locations, resolve_operation
 
 SPM_LINES = [
@@ -183,3 +184,51 @@ def test_the_spm_family_grows_only_while_the_operation_fits_the_message(tmp_path
     assert spans(4) == [(4, 7)]
     assert spans(None) == [(2, 7)]
     assert spans(1) == [(2, 7)]
+
+
+# --- MG155: «TASK 70-…» in un manuale del motore è un rimando --------------------------------
+
+ENGINE_LINES = [
+    "# Manuale motore di prova",  # 1
+    "TASK 72-11-31-200-801 ISPEZIONE DI PROVA",  # 2
+    "Controllare il pezzo. Per le ammaccature leggere, removal of high metal. Refer to",  # 3
+    "TASK 70-42-00-350-002 (BLENDING, SPM-DEMO).",  # 4: il seguito del rimando
+    "Limiti delle ammaccature: 0,10 mm al massimo.",  # 5
+    "",  # 6
+]
+
+
+def _engine(tmp_path: Path, *, index_the_false_task: bool) -> IndexedKnowledgeBase:
+    path = tmp_path / "motore.md"
+    path.write_text("\n".join(ENGINE_LINES) + "\n", "utf-8")
+    engine = DocumentInfo(key="MAN-MOTORE", path=path, code="MAN-MOTORE", kind="ENGINE")
+    tasks = [_task(engine, "72-11-31-200-801", 2, 3)]
+    if index_the_false_task:
+        tasks.append(_task(engine, "70-42-00-350-002", 4, 5))
+    return IndexedKnowledgeBase("v", documents=[engine], tasks=tasks)
+
+
+def _engine_cycle(*codes: str) -> tuple[Cycle, Operation]:
+    operation = Operation(operation_number="010", task_codes=list(codes))
+    return Cycle(sources=[Source(manual="MAN-MOTORE")], operations=[operation]), operation
+
+
+def test_a_false_chapter_70_task_of_the_index_is_dropped_and_the_cut_task_is_whole(
+    tmp_path: Path,
+) -> None:
+    kb = _engine(tmp_path, index_the_false_task=True)
+    cycle, operation = _engine_cycle("72-11-31-200-801", "70-42-00-350-002")
+    refs = resolve_operation(cycle, operation, kb)
+    assert [(hit.line_start, hit.line_end) for hit in refs.found] == [(2, 5)]
+    assert refs.missing == ("70-42-00-350-002",)  # non è nell'SPM: il manuale motore non vale
+
+
+def test_in_the_text_of_an_engine_manual_a_chapter_70_line_neither_opens_nor_closes(
+    tmp_path: Path,
+) -> None:
+    kb = _engine(tmp_path, index_the_false_task=False)
+    path = kb.find_manuals("MAN-MOTORE")[0].path
+    lines = path.read_text("utf-8").splitlines()
+    assert find_task_in_text(lines, "72-11-31-200-801", standard_practices=False) == (2, 5)
+    assert find_task_in_text(lines, "70-42-00-350-002", standard_practices=False) is None
+    assert find_task_in_text(lines, "72-11-31-200-801") == (2, 3)  # SPM o senza tipo: come prima

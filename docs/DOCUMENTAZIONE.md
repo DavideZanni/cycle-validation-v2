@@ -693,7 +693,7 @@ La prepara e pubblica **knowledge-index** su S3:
 |---|---|
 | quale documento per un nome | il pubblicato più recente; più pubblicazioni diverse = ambiguo |
 | dove cercare un task | manuali delle fonti con lo stesso repair code; se nessuna, tutte |
-| task del capitolo 70 | prima l'SPM |
+| task del capitolo 70 | prima l'SPM; in un documento con un tipo diverso da SPM (manuale del motore, DR) mai: lì «TASK 70-…» è un rimando (MG155). Se l'indice ha un task del capitolo 70 in un manuale del motore, si toglie e il task prima, che finiva proprio lì (tagliato a metà frase), si allunga fino alla fine di quello falso; nel testo quella riga non apre e non chiude un task |
 | testo di un task SPM per il modello | il task citato e i task della sua famiglia (stesse prime quattro parti: introduzione, procedura, controlli, maneggio) nello stesso documento: si aggiungono uno alla volta i vicini, prima quello che viene prima (la procedura), poi quello dopo, finché il testo resta entro 120 righe (`SPM_FAMILY_MAX_LINES`) e l'operazione resta nel messaggio (`inline_max_lines`, 150, con gli altri testi: MG118) (MG115, MG117). `leggi --testi` mostra le righe date e quelle della famiglia intera |
 | task che l'indice non ha | nel testo (`kb/task_text.py`) |
 | fonte con la sola sezione | tutti i task della sezione, in ogni documento del manuale |
