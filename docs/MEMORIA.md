@@ -209,7 +209,9 @@ Le regole sono in `CLAUDE.md`. In più:
   classe I; FPI spot …230-002 (o …230-001), classe D, limiti figura 905; ispezione finale «FPI non
   necessario»; L e W almeno 10 volte la profondità A (figura 903); notch R vietato.
 - **SPM, rimozione del metallo in rilievo (…350-029):** pietra abrasiva fine, emery cloth o
-  crocus cloth, senza grana; dopo la rimozione si guarda nel manuale motore se serve l'FPI.
+  crocus cloth; la grana sta nei materiali (…350-026): «only use 120 grit or finer», quindi la
+  grana 500 va bene. Le parti rotanti come dischi e blisk usano …350-038 (con FPI e pallinatura),
+  le pale no. Dopo la rimozione si guarda nel manuale motore se serve l'FPI (visto il 7-12).
 - **Cicli del 4-12 dal frontend** (dettagli in `V1_CONTRO_V2.md` sezione 4): la v1 ha dato 3
   Error falsi (A1 040, A3 stadio 6 025, combinata 030); la v2 ha trovato rimandi sbagliati e
   differenze tra le lingue che la v1 non vede; nessuna delle due vede frasi che mancano in una
