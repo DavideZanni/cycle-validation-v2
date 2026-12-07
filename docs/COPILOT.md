@@ -123,10 +123,8 @@ git commit -m "v2: aggiornamento dal repository personale"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo sotto le cartelle del `git add`, **niente** sotto
-  `data/` o `runs/`; sotto `docs/` solo `DOCUMENTAZIONE.md`. **La prima volta** anche 6 righe
-  `D` sotto `docs/` (`COPILOT.md`, `MEMORIA.md`, `MIGLIORIE.md`, `CONFRONTO_V1_14_CICLI.md`,
-  `V1_CONTRO_V2.md`, `GUIDA_STUDIO.pdf`): escono dal repository aziendale, **non** dal disco.
-  Poi il riepilogo del commit. `nothing to commit` va bene: lancia lo stesso il blocco 2.
+  `data/` o `runs/`; sotto `docs/` solo `DOCUMENTAZIONE.md`. Poi il riepilogo del commit.
+  `nothing to commit` va bene: lancia lo stesso il blocco 2.
 
 **Blocco 2: push** (controlla da solo ramo e file; se qualcosa non torna scrive `FERMO` e non
 manda niente; i file tolti non contano, conta quello che entra)
