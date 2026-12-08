@@ -36,21 +36,10 @@ In ordine, un punto alla volta: lancia, guarda **Deve uscire**, manda la foto di
 poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 **Regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
 
-- [x] ✅ Modifiche del collega portate nel repository personale (2.4, passi 1-5).
+- [x] ✅ **1-5. Modifiche del collega** (7-12 e 8-12): portate, poi sul PC la versione
+  «portate» e l'ultima (log e migliorie), salvate nel repository aziendale.
 
-**A. Le due versioni sul PC** (2.4)
-
-- [x] ✅ **1. Aggiornare alla versione «portate»** (2.4 passo 6): la riga `$versione`, poi il
-  blocco 2.1. *Deve uscire:* `versione: d95a919`, `passed`. *Mandami:* l'ultima riga.
-  Da qui al punto 4 `COPILOT.md` sul PC è quello vecchio: segui questa lista su GitHub.
-- [x] ✅ **2. Controllo** (2.4 passo 7): `tests/conftest.py`, `tests/test_copilot_blocks.py` e
-  una riga di commento in `src/cycle_validation/api/__init__.py`: va bene.
-- [x] ✅ **3. Salvare** (2.2): commit del porting mandato (8-12).
-- [ ] **4. Aggiornare all'ultima versione** (2.1, senza `$versione`; copia il blocco da GitHub). *Deve uscire:* `passed`.
-  *Mandami:* l'ultima riga.
-- [ ] **5. Salvare** (2.2). *Mandami:* la parte finale.
-
-**B. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
+**A. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
 
 - [ ] **6. MOS più lungo:** risultato in meno di 10 minuti.
 - [ ] **7. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
@@ -62,7 +51,7 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 - *Mandami (punti 6-10):* l'intestazione dei risultati e le righe `Ciclo …`. Per capire se un
   ciclo ha errori veri: 4.1.
 
-**C. QA** (sezione 6)
+**B. QA** (sezione 6)
 
 - [ ] **11. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
 - [ ] **12. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
@@ -73,7 +62,7 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 - [ ] **15. Una volta sola: togliere la storia vecchia** (6.1, blocco «Una volta sola»), solo
   se il collega lo sa. *Mandami:* la parte finale.
 
-**D. Ingestion** (sezione 7: Copilot su **Agent** solo nella finestra di `ingestion_v2`, niente
+**C. Ingestion** (sezione 7: Copilot su **Agent** solo nella finestra di `ingestion_v2`, niente
 «Allow all»)
 
 - [ ] **16. Prompt D** (7.1). *Mandami:* la fine.
@@ -82,7 +71,7 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 - [ ] **19. Dopo** (7.4): guarda le modifiche, Copilot su **Ask**, salva con i due blocchi.
   *Mandami:* la fine.
 
-**E. Dopo**
+**D. Dopo**
 
 - [ ] **20. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
 - [ ] **21. Sezione 5** (blocchi A, B, C), poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
@@ -181,40 +170,6 @@ if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $e
   a quella della v1.`, `Macchine attive: N (...)` con N circa 3269. Con `Tabella nel file: NO`:
   apri il file con `code data\pc.env`, il nome va subito dopo l'uguale, Ctrl+S.
 - **Mandami:** la foto delle ultime righe.
-
----
-
-### 2.4 Le modifiche del collega: due versioni
-
-✅ Passi 1-5 (7-12): la pull, le foto e «portate» nel repository personale.
-
-Dopo «portate» Claude ha aggiunto i log del caricamento e le migliorie (MG142-MG155). Prima si
-scarica e si controlla la versione «portate», poi l'ultima: così nel repository aziendale ci
-sono due commit, prima il porting e poi le migliorie.
-
-**✅ Passo 6 · Aggiornare alla versione «portate».** Prima questa riga, poi il blocco di 2.1:
-
-```powershell
-$versione = "d95a91975cd10160ba11b3e99587e86f9551decc"
-```
-
-- **Deve uscire:** `versione: d95a919`, poi `passed`, nessun `failed`.
-- **Attenzione:** dopo questo passo `docs\COPILOT.md` sul PC è quello vecchio: fino al passo 9
-  segui la checklist (sezione 1) su GitHub.
-
-**✅ Passo 7 · Il controllo** (8-12: anche una riga di commento in `api/__init__.py`, va bene).
-
-```powershell
-git diff --stat HEAD -- src tests prompts config examples app_backend.py requirements.txt pyproject.toml
-```
-
-- **Deve uscire:** **solo** `tests/conftest.py` (i test senza attese) e
-  `tests/test_copilot_blocks.py` (Aggiornare non copia `app_backend.py` e `uv.lock`); forse
-  anche `pyproject.toml` con poche righe.
-- **Mandami:** la foto. Con `pyproject.toml` anche la foto di `git diff pyproject.toml`. Con
-  qualche altro file: foto a Claude, niente Salvare.
-
-**Passi 8-10:** ✅ Salvare (2.2), Aggiornare (2.1) senza la riga `$versione`, Salvare (2.2).
 
 ---
 
