@@ -67,8 +67,9 @@ codice, prima **Aggiornare** (2.1).
 
 - [ ] **13. Ruolo AWS:** chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
   dell'ingestion (il giro non lo usa più).
-- [ ] **14. Ramo `pulizia-ingestion`:** decidi con il collega come portarlo in QA (merge e
-  deploy dell'ingestion).
+- [ ] **14. Portare `pulizia-ingestion` sul ramo dell'ingestion** (7.3): prima chiedi se ci
+  lavora qualcuno e se il push fa partire un deploy; poi blocco A (*Mandami:* la foto), poi
+  blocco B con il nome del ramo (*Mandami:* la parte finale).
 
 **E. Dopo**
 
@@ -550,3 +551,51 @@ if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliat
 - **Deve uscire:** la riga del push, l'ultimo commit e `## pulizia-ingestion...origin/pulizia-ingestion`
   senza `[ahead ...]`.
 - **Mandami:** la foto della fine.
+
+### 7.3 Portare `pulizia-ingestion` sul ramo dell'ingestion
+
+Nel terminale di `ingestion_v2`. **Prima chiedi** a chi lavora sul ramo dell'ingestion se ci sta
+lavorando adesso e se un push su quel ramo fa partire una pipeline o un deploy.
+
+**Blocco A** (guarda e basta: i rami con «ingestion» nel nome).
+
+```powershell
+git fetch --quiet origin
+foreach ($b in git branch -r --list "origin/*ingestion*" | ForEach-Object { $_.Trim() }) { "{0} · ultimo: {1} · nostri da portare: {2} · suoi che non abbiamo: {3}" -f $b, (git log -1 --format="%cd %s" --date=format:"%d-%m" $b), (git rev-list --count "$b..origin/pulizia-ingestion"), (git rev-list --count "origin/pulizia-ingestion..$b") }
+```
+
+- **Deve uscire:** una riga per ramo, con `origin/pulizia-ingestion` e il ramo dove vuoi portare
+  le modifiche.
+- **Mandami:** la foto.
+
+**Blocco B** (solo dopo che Claude ha visto il blocco A). Nella prima riga il nome del ramo
+**senza** `origin/`. Controlla tutto e con un problema scrive `FERMO` senza cambiare niente;
+poi merge di `pulizia-ingestion` nel ramo, push, e torna su `pulizia-ingestion`. Con conflitti
+annulla la merge.
+
+```powershell
+$destinazione = "NOME-DEL-RAMO"
+git fetch --quiet origin
+$sporchi = git status --porcelain --untracked-files=no; $avanti = git rev-list --count origin/pulizia-ingestion..pulizia-ingestion
+$esiste = git rev-parse --verify --quiet "origin/$destinazione"
+$fuori = if ($esiste) { git diff --name-only "origin/$destinazione...origin/pulizia-ingestion" | Where-Object { $_ -notmatch '^ingestion_v2/' } }
+if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: non sei su pulizia-ingestion. Niente cambiato." }
+elseif (-not $esiste) { "FERMO: il ramo $destinazione non c'è. Niente cambiato." }
+elseif ($sporchi -or $avanti -ne "0") { "FERMO: file non salvati o commit non mandati: prima 7.2. Niente cambiato." }
+elseif ($fuori) { "FERMO: la merge porterebbe file fuori da ingestion_v2. Niente cambiato:"; $fuori }
+else {
+  git checkout --quiet $destinazione; git merge --quiet --ff-only "origin/$destinazione"
+  if ($LASTEXITCODE -ne 0) { git checkout --quiet pulizia-ingestion; "FERMO: $destinazione sul PC ha commit che origin non ha. Niente cambiato." }
+  else {
+    git merge --no-edit origin/pulizia-ingestion
+    if ($LASTEXITCODE -ne 0) { git merge --abort; git checkout --quiet pulizia-ingestion; "FERMO: conflitti, merge annullata. Niente cambiato." }
+    else { git push origin $destinazione; git log --oneline -1; git status -sb | Select-Object -First 1; git checkout --quiet pulizia-ingestion }
+  }
+}
+```
+
+- **Deve uscire:** `Fast-forward` (o `Merge made by`), la riga del push, l'ultimo commit e
+  `## <ramo>...origin/<ramo>` senza `[ahead ...]`. Alla fine il terminale è di nuovo su
+  `pulizia-ingestion`.
+- **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
+- **Mandami:** la foto della parte finale.
