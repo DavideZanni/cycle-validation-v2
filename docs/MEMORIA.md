@@ -49,7 +49,11 @@ in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni
 `needs_review`); fuori solo senza testo o illeggibile. Da decidere più avanti: i record `blocked`
 si rifanno con il modello a ogni giro (costa). **8-12 sera:** un solo ramo fatto (`pulizia-ingestion` cancellato); la v2 con MG156 salvata nel
 ramo feature (Aggiornare verde, 7 file); il collega ha finito: il 9-12 ingestion e v2 vanno in
-`develop` (COPILOT 1). Prove dal frontend in locale fatte; si rifanno in QA (deciso dall'utente). Sull'ingestion v2 lavora solo l'utente: tutto su
+`develop` (COPILOT 1). Prove dal frontend in locale fatte; si rifanno in QA (deciso dall'utente).
+**Prompt G (8-12):** per `ingestion_v2` manca il buildspec, il Dockerfile va sistemato, su AWS
+e nel repository dell'infrastruttura non c'è niente; il deploy (pipeline, ECR, ruoli, task
+definition, primo giro con Run new task) lo fa l'utente a mano (COPILOT 7.6). Il buildspec della
+cycle validation non aggiorna il servizio ECS: dopo la pipeline serve «Force new deployment» (6.2). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (COPILOT 7.3), poi merge squash in `develop` (7.5).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`
 e una pipeline la mette su ECS. `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su

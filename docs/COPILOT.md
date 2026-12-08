@@ -72,21 +72,20 @@ sono fatte: si rifanno in QA (punto 7, deciso dall'utente).
 
 **A. Ingestion in `develop`** (cartella `ingestion_v2`)
 
-- [ ] **1. Prompt G** (7.4, Copilot su **Ask**, finestra normale): cosa serve perché dopo
-  `develop` una pipeline nuova porti `ingestion_v2` su ECS. *Deve uscire:* una tabella e 5 righe,
-  nessun file cambiato. *Mandami:* tutta la risposta.
-- [ ] **2. Sistemare buildspec e Dockerfile:** Claude scrive i prompt (Copilot su Agent nella
-  finestra di `ingestion_v2`), poi salvare (7.2). *Mandami:* la fine della 7.2.
-- [ ] **3. In `develop`** (7.5). *Deve uscire:* `## develop...origin/develop` senza `[ahead ...]`.
-  *Mandami:* la fine. Per l'ingestion non c'è ancora una pipeline: il push non fa partire niente.
-- [ ] **4. AWS** (non sul PC): a chi gestisce AWS chiedi quello che dice il Prompt G (pipeline,
-  ECR, task ECS, ruolo nuovo **senza** `s3:DeleteObject`). *Mandami:* dimmi quando è fatto.
+- [x] ✅ **1. Prompt G** (8-12): manca il buildspec, il Dockerfile va sistemato; su AWS non c'è
+  niente.
+- [ ] **2. Prompt H** (7.4, Copilot su **Agent** nella finestra di `ingestion_v2`): buildspec,
+  Dockerfile, policy, documentazione. *Mandami:* la fine della risposta.
+- [ ] **3. Salvare** (7.2). *Mandami:* la fine.
+- [ ] **4. In `develop`** (7.5). *Mandami:* la fine.
+- [ ] **4b. Deploy a mano su AWS** (7.6), quando vuoi. *Mandami:* una foto per passo.
 
 **B. Cycle Validation v2 in `develop`** (cartella `app_cycle_validation_v2`)
 
 - [ ] **5. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
   `[ahead ...]`. *Mandami:* la fine.
-- [ ] **6. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
+- [ ] **6. Pipeline** (6.2): tutti i passi verdi, poi **Force new deployment** del servizio QA.
+  *Mandami:* la pipeline e il servizio.
 - [ ] **7. Prove dal frontend QA** (6.3 e sezione 4): il MOS più lungo (meno di 10 minuti), un
   DR con serial e condition, un file sbagliato («Modulo sbagliato»), storico e CSV. *Mandami:* le
   intestazioni e le righe con Error o Warning.
@@ -510,7 +509,11 @@ passi siano verdi.
   requirements found.`
 - **Se un passo è rosso:** apri il log del passo e mandami la foto delle **ultime righe**
   (niente secret: se ne vedi uno, coprilo). Non rifare la merge.
-- **Mandami:** la foto della pipeline verde.
+- **Dopo la pipeline verde:** il buildspec non aggiorna il servizio ECS (Prompt G, 8-12): la
+  nuova immagine `latest` parte solo con un nuovo deploy. Nella console ECS: cluster → servizio
+  della cycle validation QA → **Update** → **Force new deployment**; aspetta che il task nuovo
+  sia *Running*.
+- **Mandami:** la foto della pipeline verde e del servizio con il task nuovo.
 
 **6.3 La prova dal frontend QA.** Un ciclo MOS e un DR (con serial e condition, come il 7-12).
 In QA le targhe si controllano davvero, dalla stessa tabella della v1.
@@ -619,35 +622,39 @@ git log --oneline -1; git status -sb | Select-Object -First 1
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.4 Prompt G · Cosa serve perché dopo `develop` l'ingestion v2 vada su ECS (Copilot su **Ask**)
+### 7.4 Prompt H · Buildspec e Dockerfile per il deploy (Copilot su **Agent**)
 
-**La situazione:** `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su SageMaker e
-non è mai andata su ECS. Per l'ingestion quindi pipeline, immagine ed ECS **non ci sono**: si
-fanno nuovi, copiando come è fatta la Cycle Validation (lei ha già pipeline su `develop` ed ECS).
-**L'obiettivo:** dopo la merge in `develop` la pipeline costruisce `ingestion_v2` e la mette su
-ECS. Lancialo nella **finestra normale** (tutto `ProgettoDocumenti`): così Copilot vede anche la
-Cycle Validation e il repository dell'infrastruttura. Copia il testo nella chat:
+✅ Prompt G (8-12, risposta di Copilot): la cycle validation ha il buildspec nella radice del suo
+repository (login a ECR, build, push con tag SHA e `latest`); la pipeline è creata su AWS; ECR, ECS,
+ruoli e log sono in Terraform nel repository dell'infrastruttura. Per `ingestion_v2`: **manca il
+buildspec**; il Dockerfile c'è ma va sistemato (versione di `uv`, immagini base, certificati);
+task definition e policy ci sono solo come allegati JSON (la policy ha ancora `s3:DeleteObject`,
+manca KMS); nel repository dell'infrastruttura non c'è niente. È un giro che parte e finisce:
+su ECS un **task** (Run new task, poi EventBridge Scheduler), non un servizio. Il deploy su AWS e
+nel repository dell'infrastruttura lo fa l'utente a mano (7.6).
+
+**Il prompt** (Copilot su **Agent** nella finestra con **solo** `ingestion_v2`, niente «Allow
+all»; dopo: 7.2 e di nuovo **Ask**):
 
 ```text
-Non cambiare niente: rispondi soltanto. Contesto: indexing è la vecchia ingestion, girava solo su SageMaker e non è mai stata deployata. ingestion_v2 è la nuova e non ha mai avuto un deploy. Obiettivo: dopo la merge di feature/ingestion-v2 in develop, una pipeline costruisce ingestion_v2 e la porta su ECS in AWS, come già succede per la cycle validation.
-1. Come è fatto il deploy della cycle validation: buildspec, Dockerfile, pipeline, ECR, cluster e servizio ECS, task definition, ruolo, log. Per ognuno: in quale repository e file è scritto (anche infrastruttura: Terraform, CDK, CloudFormation), oppure se non è nel codice (creato a mano nella console).
-2. Cosa c'è già per ingestion_v2: buildspec, Dockerfile, task definition, imagedefinitions.json, infrastruttura. Il Dockerfile costruisce con il pyproject.toml e l'uv.lock di adesso, copia tutto quello che serve a runtime (src, regole.json, prompt) e ha un comando di avvio che esiste nella CLI? Il buildspec costruisce l'immagine, la manda in ECR, lancia i test, scrive imagedefinitions.json?
-3. Che tipo di lavoro è ingestion_v2: un giro che parte e finisce (allora su ECS un task lanciato a mano o programmato con EventBridge, non un servizio sempre acceso) oppure un servizio con API che resta acceso? Come parte oggi un giro (comando, argomenti)?
-4. Variabili d'ambiente e secret che legge (anche INGESTION_MODEL_REGION), permessi che servono al ruolo del task (S3, Bedrock, log; s3:DeleteObject non serve più), regione EU.
-Scrivi una tabella con una riga per ogni pezzo del deploy: pezzo, cycle validation (dove è), ingestion_v2 (c'è / manca / da sistemare), cosa fare e in quale repository. Poi in 5 righe l'elenco in ordine di cosa fare perché dopo develop parta l'ingestion v2 su ECS, e cosa va chiesto a chi gestisce AWS. Nella risposta niente valori aziendali, account, nomi di bucket o secret.
+Lavora solo dentro ingestion_v2. Obiettivo: dopo la merge in develop una build CodeBuild costruisce l'immagine di ingestion_v2 e la manda in ECR. Pipeline, ECR, ruoli e task definition su AWS li faccio io a mano.
+1. Crea ingestion_v2/buildspec.yml sul modello del buildspec della cycle validation: installa uv, lancia i test (se uno fallisce la build si ferma), login a ECR, docker build con ingestion_v2/Dockerfile, push con tag SHA corto e latest. Account, regione e nome del repository ECR solo da variabili d'ambiente di CodeBuild: nessun valore scritto nel file. La build parte dalla radice del repository: i percorsi devono funzionare da lì.
+2. Dockerfile: versione di uv che legge l'uv.lock di adesso, la stessa usata in locale; immagini base da public.ecr.aws come la cycle validation; certificati aziendali copiati come fa la cycle validation. Se sul PC c'è Docker prova docker build, se no scrivilo.
+3. Allegati del deploy: nella policy del ruolo del task togli s3:DeleteObject e aggiungi kms:Decrypt e kms:GenerateDataKey (risorse come segnaposto, niente valori veri); log a 14 giorni come la cycle validation.
+4. Documentazione: aggiorna il paragrafo 10 di DOCUMENTAZIONE_TECNICA_INGESTION_V2.md e DEPLOY_QA.md con i passi del deploy a mano: pipeline da develop con buildspec ingestion_v2/buildspec.yml, ECR, ruoli, task definition, primo giro con Run new task sul cluster esistente, secondo giro che deve saltare tutti i file.
+5. Lancia test, lint e controllo dei tipi del progetto: tutto verde. Non fare commit.
+Alla fine scrivi: file cambiati, comandi lanciati con l'esito, e "Pronto per develop: sì/no". Niente valori aziendali, account o nomi di bucket.
 ```
 
-- **Deve uscire:** la tabella e le 5 righe, nessun file cambiato.
-- **Mandami:** la foto di tutta la risposta. Poi Claude scrive i prompt per fare quello che
-  manca (Agent nella finestra di `ingestion_v2`, poi 7.2) e cosa chiedere a chi gestisce AWS.
+- **Deve uscire:** l'elenco dei file cambiati, test verdi, `Pronto per develop: sì`.
+- **Mandami:** la foto della fine della risposta.
 
 ### 7.5 Portare `feature/ingestion-v2` in `develop`
 
-**Solo dopo** il Prompt G senza «da sistemare» (o con le correzioni fatte e salvate con la 7.2).
+**Solo dopo** il Prompt H salvato con la 7.2.
 Come la 6.1: controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in
 `develop` (un solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la
-merge. Quando la pipeline dell'ingestion esiste (Prompt G), il push su `develop` la fa partire:
-seguila come nella 6.2.
+merge. Finché la pipeline dell'ingestion non esiste (7.6), il push su `develop` non fa partire niente.
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
@@ -687,3 +694,20 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") {
   terminale è di nuovo su `feature/ingestion-v2`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
+
+### 7.6 Il deploy a mano su AWS (lo fai tu)
+
+Dopo la 7.5. Nella console AWS (`eu-south-1`) e nel repository dell'infrastruttura. Ogni passo:
+foto a Claude quando è fatto (copri account e nomi).
+
+1. **ECR:** il repository dell'immagine dell'ingestion (controlla se c'è già).
+2. **Pipeline:** CodePipeline + CodeBuild dal ramo `develop`, buildspec `ingestion_v2/buildspec.yml`,
+   variabili d'ambiente per account, regione e repository ECR (come la cycle validation).
+3. **Ruoli e log:** ruolo del task con la policy dell'allegato (**senza** `s3:DeleteObject`, con
+   KMS), ruolo di esecuzione, log group a 14 giorni.
+4. **Task definition:** dall'allegato JSON, con le variabili obbligatorie (anche
+   `INGESTION_MODEL_REGION`, che deve iniziare con `eu-`).
+5. **Primo giro:** «Run new task» sul cluster già esistente (quello della cycle validation),
+   seguendo `DEPLOY_QA.md`. Poi un **secondo giro**: deve saltare tutti i file.
+6. **Solo dopo l'approvazione:** EventBridge Scheduler e immagine di produzione da `main`.
+
