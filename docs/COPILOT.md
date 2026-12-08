@@ -70,13 +70,14 @@ Un punto alla volta, in ordine. Il numero tra parentesi è il paragrafo con il b
   (oppure `Già fatto`), alla fine `## feature/ingestion-v2...origin/feature/ingestion-v2` senza
   `[ahead ...]`. *Mandami:* la fine.
 - [ ] **2. Prompt G** (7.4, Copilot su **Ask**, finestra normale): cosa serve perché dopo
-  `develop` una pipeline nuova porti `ingestion_v2` su ECS. *Deve uscire:* una tabella, nessun
-  file cambiato.
-  *Mandami:* tutta la risposta.
-- [ ] **3. In `develop`** (7.5), solo quando buildspec e Dockerfile puntano a `ingestion_v2`. *Deve uscire:*
-  `## develop...origin/develop` senza `[ahead ...]`. *Mandami:* la fine.
-- [ ] **4. Ruolo AWS** (non sul PC): chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
-  dell'ingestion. *Mandami:* dimmi quando è fatto.
+  `develop` una pipeline nuova porti `ingestion_v2` su ECS. *Deve uscire:* una tabella e 5 righe,
+  nessun file cambiato. *Mandami:* tutta la risposta.
+- [ ] **3. Fare quello che manca:** Claude scrive i prompt (Agent nella finestra di
+  `ingestion_v2`) e cosa chiedere a chi gestisce AWS (il ruolo nuovo **senza** `s3:DeleteObject`);
+  poi salvare (7.2). *Mandami:* la fine della 7.2.
+- [ ] **4. In `develop`** (7.5), solo dopo il punto 3. *Deve uscire:* `## develop...origin/develop`
+  senza `[ahead ...]`; poi la pipeline dell'ingestion verde (come 6.2). *Mandami:* la fine e la
+  pipeline.
 
 **B. v2: codice nuovo sul PC** (cartella `app_cycle_validation_v2`)
 
