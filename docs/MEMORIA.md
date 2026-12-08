@@ -69,8 +69,9 @@ decisioni D-140…D-143, tolti `CHECKLIST_DEPLOY_QA.md`, `DEPLOY_QA.md`, `Guida_
 Soluzione (COPILOT 7.2b): merge di `develop` nel ramo, `DEPLOY_QA.md` resta, gli altri due via,
 Prompt J unisce `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md` e `stato.yaml`; poi 7.2. Nel loro
 `stato.yaml` la decisione D-138 (18-11) dice che l'infrastruttura AWS la crea un altro team e
-la D-139 che il push su `develop` avvia la pipeline dell'immagine: da verificare con il blocco
-7.4 (l'utente l'8-12 dice che fa il deploy a mano). Il login AWS dell'utente usa `--profile`. COPILOT ripulito l'8-12 (tolti
+la D-139 che il push su `develop` avvia la pipeline dell'immagine: confermato dall'utente
+l'8-12 sera: l'infrastruttura c'è già (altro team); lui dopo `develop` controlla l'immagine in ECR e
+fa «Force new deployment» su ECS (COPILOT 7.5). Non crea risorse. Il login AWS dell'utente usa `--profile`. COPILOT ripulito l'8-12 (tolti
 macchine attive, analisi a mano, `qa`: in git). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (fatto l'8-12), poi merge squash in `develop` (COPILOT 7.2).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`

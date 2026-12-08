@@ -72,11 +72,10 @@ entra nella cartella giusta (0.1).
   In `develop` ci sono 4 commit tuoi del 19-24 novembre che il ramo non ha. *Mandami:* la fine di
   ogni passo.
 - [ ] **1b. In `develop`** (7.2), dopo il punto 1: ora senza conflitti. *Mandami:* la fine.
-- [ ] **2. Prompt I** (7.3, Copilot su **Ask**, finestra normale): bucket, cartelle, come parte,
-  come si attiva. *Mandami:* tutta la risposta.
-- [ ] **3. Cosa gira su AWS** (7.4, blocco di sola lettura). *Mandami:* tutto.
-- [ ] **4. Deploy su AWS a mano** (7.5), dopo che Claude ha visto i punti 2 e 3. *Mandami:* una
-  foto per passo.
+- [ ] **2. Pipeline verde, immagine nuova in ECR, Force new deployment su ECS** (7.5).
+  L'infrastruttura c'è già (altro team). *Mandami:* una foto per passo.
+- [ ] **3. Quando vuoi:** Prompt I (7.3: bucket, cartelle, avvio automatico) e blocco 7.4 (cosa
+  gira su AWS). *Mandami:* le risposte.
 
 **B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
 
@@ -439,8 +438,8 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 `ingestion_v2`, niente «Allow all»; poi 7.1 e di nuovo **Ask**.
 
 L'ingestion è un **giro che parte e finisce**: su ECS è un **task** (lanciato a mano o a orari
-fissi), **non** un servizio sempre acceso. Su AWS non c'è ancora niente: lo crei tu (7.5). I
-dettagli sono anche in `ingestion_v2/docs/DEPLOY_QA.md`.
+fissi). L'infrastruttura su AWS l'ha creata **un altro team**: tu controlli l'immagine in ECR e
+fai partire il deploy su ECS (7.5). I dettagli sono anche in `ingestion_v2/docs/DEPLOY_QA.md`.
 
 ### 7.1 Salvare le correzioni
 
@@ -584,47 +583,26 @@ foreach ($c in $cl) { $sv = @((aws ecs list-services --cluster $c --region $r --
   le altre righe servono lo stesso.
 - **Mandami:** la foto di tutto (i nomi li vedo io e non li ripeto).
 
-### 7.5 Deploy su AWS (a mano, nella console)
+### 7.5 Dopo `develop`: immagine e nuovo deploy
 
-**Solo dopo** che Claude ha visto il Prompt I (7.3) e il blocco 7.4: i passi possono cambiare.
-Console AWS con SSO, regione **`eu-south-1`**. Dove puoi, **copia le impostazioni della cycle
-validation QA** (stessa console, stesso cluster, stessa rete). Nelle foto copri account e nomi
-di bucket.
+L'infrastruttura (pipeline, ECR, ECS, ruoli, log) **l'ha già creata un altro team** (confermato
+dall'utente l'8-12). Tu **non crei niente**: controlli l'immagine e fai partire il deploy.
+Console AWS con SSO, regione **`eu-south-1`**. Nelle foto copri account e nomi di bucket.
 
-1. **ECR** → *Create repository* (privato) per l'immagine dell'ingestion. Se c'è già, usa quello.
-   Segna il nome: serve al passo 2.
-2. **CodeBuild** → *Create project*:
-   - sorgente: il repository dell'ingestion, ramo **`develop`**;
-   - buildspec: **`ingestion_v2/buildspec.yml`**;
-   - ambiente: immagine standard Linux, **Privileged** acceso (se no `docker build` non parte);
-   - variabili: **`AWS_ACCOUNT_ID`**, **`AWS_REGION`** = `eu-south-1`, **`ECR_REPO_NAME`** = il
-     nome del passo 1;
-   - ruolo: deve poter fare push nel repository ECR del passo 1.
-3. **CodePipeline** → *Create pipeline* (o *Clone* di quella della cycle validation QA):
-   sorgente = repository dell'ingestion, ramo `develop`; build = il progetto del passo 2; **niente
-   passo di deploy** (è un task, non un servizio).
-4. **Primo build:** nella pipeline *Release change*. Deve diventare verde e in ECR devono
-   comparire due tag: il commit corto e `latest`. Se è rosso: foto delle ultime righe del log.
-5. **CloudWatch** → *Log groups* → *Create*: un gruppo per l'ingestion, conservazione **14
-   giorni**.
-6. **IAM** → ruolo del task (*trusted entity*: ECS task) con la policy di
-   `ingestion_v2/docs/allegati_deploy_qa/civil/3_policy-ruolo-task-run.json` (al posto dei
-   segnaposto i valori veri; **senza** `s3:DeleteObject`). Ruolo di esecuzione: lo stesso della
-   cycle validation.
-7. **ECS** → *Task definitions* → *Create new with JSON*: incolla
-   `ingestion_v2/docs/allegati_deploy_qa/civil/4_task-definition.json` e metti al posto dei
-   segnaposto: immagine (`<repository ECR>:latest`), i due ruoli del passo 6, il log group del
-   passo 5, le variabili (`INGESTION_MODEL_REGION` deve iniziare con `eu-`).
-8. **Primo giro:** ECS → cluster della cycle validation → *Tasks* → **Run new task**: Fargate, la
-   task definition del passo 7, **stessa rete** (subnet e security group) del servizio della
-   cycle validation. Aspetta *Stopped*: codice di uscita **0** = riuscito (1 = incompleto, 2 =
-   configurazione, 3 = errore). I log sono nel gruppo del passo 5.
-9. **Secondo giro:** rifai il passo 8: deve **saltare tutti i file** (niente da rifare).
+1. **Pipeline:** il push su `develop` (7.2) fa partire la pipeline dell'ingestion. In
+   **CodePipeline** aprila e aspetta che sia **tutta verde**. Se è rossa: foto delle ultime righe
+   del log del build. Se non parte: foto a Claude (forse legge un altro ramo o un altro
+   buildspec; quello nuovo è `ingestion_v2/buildspec.yml`).
+2. **ECR:** apri il repository dell'immagine dell'ingestion. In cima ci deve essere
+   un'**immagine nuova di adesso**, con il tag `latest` (e il tag del commit corto, se il
+   buildspec lo mette).
+3. **ECS:** cluster → servizio dell'ingestion → **Update** → **Force new deployment** →
+   **Update**. Aspetta che il task nuovo parta (*Running*, o *Stopped* con codice di uscita
+   **0** se il giro finisce da solo). I log sono in **CloudWatch**: le ultime righe devono essere
+   senza errori.
 
-Dopo l'approvazione: orari fissi con **EventBridge Scheduler** e immagine di produzione da `main`.
-
-- **Mandami:** una foto per passo (copri account e bucket); per i passi 8 e 9 il codice di uscita
-  e le ultime righe del log.
+- **Mandami:** una foto per passo: pipeline verde, immagine in ECR, task nuovo (e ultime righe del
+  log).
 
 ### 7.6 Dopo la prossima ingestion
 
