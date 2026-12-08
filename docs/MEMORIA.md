@@ -63,7 +63,14 @@ AWS dell'ingestion: il Prompt I (COPILOT 7.3) chiede bucket e cartelle (con nomi
 avvio, partenza automatica e attivazione; il blocco 7.4 (sola lettura) mostra cosa gira su AWS.
 In `develop` non dovrebbero esserci servizi ECS dell'ingestion. La 7.2 (8-12) si è fermata: «conflitti con develop»
 (in `develop` tolti tre documenti del deploy, cambiati `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md` e
-`metodo/stato.yaml`); merge annullata; il blocco 7.2b guarda chi e cosa. COPILOT ripulito l'8-12 (tolti
+`metodo/stato.yaml`); merge annullata. Il blocco di sola lettura (8-12) ha mostrato: base comune 18-11; in `develop`
+4 commit dell'utente su `ingestion_v2` (19-24 novembre: Python 3.13, RM/manuali nel batch, policy,
+decisioni D-140…D-143, tolti `CHECKLIST_DEPLOY_QA.md`, `DEPLOY_QA.md`, `Guida_avvio_test_ingestion.md`).
+Soluzione (COPILOT 7.2b): merge di `develop` nel ramo, `DEPLOY_QA.md` resta, gli altri due via,
+Prompt J unisce `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md` e `stato.yaml`; poi 7.2. Nel loro
+`stato.yaml` la decisione D-138 (18-11) dice che l'infrastruttura AWS la crea un altro team e
+la D-139 che il push su `develop` avvia la pipeline dell'immagine: da verificare con il blocco
+7.4 (l'utente l'8-12 dice che fa il deploy a mano). Il login AWS dell'utente usa `--profile`. COPILOT ripulito l'8-12 (tolti
 macchine attive, analisi a mano, `qa`: in git). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (fatto l'8-12), poi merge squash in `develop` (COPILOT 7.2).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`

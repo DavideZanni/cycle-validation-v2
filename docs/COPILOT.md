@@ -68,8 +68,10 @@ entra nella cartella giusta (0.1).
 **A. Ingestion** (cartella `ingestion_v2`)
 
 - [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
-- [ ] **1. In `develop`** (7.2). L'8-12: «conflitti con develop», merge annullata, niente
-  cambiato. Prima il blocco **7.2b** (sola lettura). *Mandami:* la foto di tutto.
+- [ ] **1. Unire `develop` nel ramo** (7.2b): blocco 1, poi Prompt J (Agent), poi 7.1 (salvare).
+  In `develop` ci sono 4 commit tuoi del 19-24 novembre che il ramo non ha. *Mandami:* la fine di
+  ogni passo.
+- [ ] **1b. In `develop`** (7.2), dopo il punto 1: ora senza conflitti. *Mandami:* la fine.
 - [ ] **2. Prompt I** (7.3, Copilot su **Ask**, finestra normale): bucket, cartelle, come parte,
   come si attiva. *Mandami:* tutta la risposta.
 - [ ] **3. Cosa gira su AWS** (7.4, blocco di sola lettura). *Mandami:* tutto.
@@ -505,27 +507,39 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.2b Se la 7.2 dice «conflitti con develop» (sola lettura)
+### 7.2b Unire `develop` nel ramo (prima della 7.2)
 
-Successo l'8-12: in `develop` qualcuno ha già cambiato `ingestion_v2` (tolti `CHECKLIST_DEPLOY_QA.md`,
-`DEPLOY_QA.md`, `Guida_avvio_test_ingestion.md`; cambiati `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md`
-e `metodo/stato.yaml`). La 7.2 ha annullato la merge. Questo blocco **guarda e basta**: dice se è
-tutto pulito e cosa ha cambiato `develop`, così Claude decide come unire.
+✅ Guardato l'8-12 (blocco di sola lettura): il ramo è pulito. In `develop` ci sono **4 commit tuoi**
+su `ingestion_v2` (19-24 novembre) che il ramo non ha: Python 3.13, RM/manuali nel batch
+(`batch.py` e test), policy, decisioni D-140…D-143 in `metodo/stato.yaml`, e tolti tre documenti
+(`CHECKLIST_DEPLOY_QA.md`, `DEPLOY_QA.md`, `Guida_avvio_test_ingestion.md`). **Non vanno persi.**
+Quindi prima si porta `develop` dentro il ramo, poi la 7.2 diventa pulita.
+
+**Scelta sui tre documenti:** `DEPLOY_QA.md` **resta** (riscritto dal Prompt H, è la guida del
+deploy); `CHECKLIST_DEPLOY_QA.md` e `Guida_avvio_test_ingestion.md` si **tolgono** (come in
+`develop`).
+
+**Blocco 1** (unisce sul PC, **non manda niente**; si può annullare con `git merge --abort`):
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
-"Ramo: " + (git branch --show-current) + " · merge in corso: " + $(if (git rev-parse -q --verify MERGE_HEAD) { "SÌ" } else { "no" }) + " · file in conflitto: " + @(git diff --name-only --diff-filter=U).Count
-git status -sb | Select-Object -First 1
-$base = git merge-base origin/develop origin/feature/ingestion-v2; "Base comune: " + (git log -1 --format="%h %ad" --date=short $base)
-"Commit di develop su ingestion_v2 dopo la base:"; git log --format="  %h %ad %s" --date=short "$base..origin/develop" -- .
-"File di ingestion_v2 cambiati da develop:"; git diff --stat "$base" origin/develop -- . | Select-Object -Last 30
-"stato.yaml, cosa ha cambiato develop:"; git diff "$base" origin/develop -- metodo/stato.yaml | Select-Object -First 40
+if ((git branch --show-current) -ne "feature/ingestion-v2" -or (git status --porcelain --untracked-files=no) -or (git rev-list --count origin/feature/ingestion-v2..HEAD) -ne "0") { "FERMO: ramo sbagliato, file non salvati o commit non mandati. Niente cambiato." } else { git merge --no-ff --no-commit origin/develop; git rm -q --ignore-unmatch docs/CHECKLIST_DEPLOY_QA.md docs/Guida_avvio_test_ingestion.md; git add docs/DEPLOY_QA.md; "File fuori da ingestion_v2: " + @(git diff --cached --name-only HEAD | Where-Object { $_ -notmatch '^ingestion_v2/' }).Count; "Da unire con Copilot:"; git diff --name-only --diff-filter=U }
 ```
 
-- **Deve uscire:** `Ramo: feature/ingestion-v2 · merge in corso: no · file in conflitto: 0`, poi
-  `## feature/ingestion-v2...origin/feature/ingestion-v2` senza `[ahead ...]`, poi i commit e i
-  file di `develop`.
-- **Mandami:** la foto di tutto. Niente merge finché Claude non risponde.
+- **Deve uscire:** righe `CONFLICT`, poi `File fuori da ingestion_v2: 0` e sotto «Da unire con
+  Copilot» due file: `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md` e `metodo/stato.yaml`.
+- **Mandami:** la foto della fine.
+
+**Blocco 2 · Prompt J** (Copilot su **Agent** nella finestra con solo `ingestion_v2`, niente «Allow
+all»):
+
+```text
+C'è una merge in corso: origin/develop dentro feature/ingestion-v2. Risolvi i conflitti rimasti in ingestion_v2/docs/DOCUMENTAZIONE_TECNICA_INGESTION_V2.md e ingestion_v2/metodo/stato.yaml tenendo TUTTE E DUE le parti: da develop le modifiche del 19-24 novembre (Python 3.13, RM/manuali nel batch, policy, decisioni D-140...D-143); dal ramo le correzioni recenti (uncertainty.json, task falsi, documenti incompleti pubblicati, buildspec e deploy a mano del paragrafo 10). In stato.yaml nessuna decisione va persa e gli id non si ripetono. CHECKLIST_DEPLOY_QA.md e Guida_avvio_test_ingestion.md sono tolti: togli i riferimenti a loro; DEPLOY_QA.md resta. Controlla anche i file uniti da soli (batch.py, test_run_batch.py, pyproject.toml, uv.lock, le policy): coerenti con il Dockerfile e il buildspec (Python 3.12)? Lancia test, lint, mypy e uv lock --check: tutto verde. Non fare commit e non chiudere la merge. Alla fine scrivi: file risolti, cosa hai tenuto da ognuna delle due parti, esito dei comandi, "Pronto per il commit: sì/no". Niente valori aziendali.
+```
+
+- **Deve uscire:** i due file risolti, comandi verdi, `Pronto per il commit: sì`.
+- **Mandami:** la foto della fine della risposta. Poi: **7.1** (blocchi 1 e 2: il commit chiude la
+  merge), Copilot di nuovo su **Ask**, e la **7.2**.
 
 ### 7.3 Prompt I · Come è fatta l'ingestion e cosa c'è su AWS (Copilot su **Ask**)
 
@@ -548,7 +562,9 @@ Rispondi con una tabella per punto, poi 5 righe: cosa devo fare per attivare l'i
 
 ### 7.4 Cosa gira adesso su AWS (blocco di sola lettura)
 
-Nel terminale (qualsiasi cartella), dopo `aws sso login`. **Guarda e basta, non cambia niente.**
+Nel terminale (qualsiasi cartella), dopo `aws sso login`. Se il login lo fai con `--profile`, prima
+scrivi `$env:AWS_PROFILE = "<il profilo del login>"` (lo stesso nome). **Guarda e basta, non cambia
+niente.**
 Elenca nella regione `eu-south-1`: cluster ECS con servizi e task accesi, repository ECR, progetti
 CodeBuild, pipeline e orari fissi (EventBridge Scheduler). Dell'account mostra solo le ultime 4
 cifre. In `develop` non dovrebbero esserci servizi ECS dell'ingestion.
