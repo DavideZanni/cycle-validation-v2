@@ -69,9 +69,10 @@ Un punto alla volta, in ordine. Il numero tra parentesi è il paragrafo con il b
 - [ ] **1. Un solo ramo** (7.3). *Deve uscire:* `Fast-forward` e `[deleted] pulizia-ingestion`
   (oppure `Già fatto`), alla fine `## feature/ingestion-v2...origin/feature/ingestion-v2` senza
   `[ahead ...]`. *Mandami:* la fine.
-- [ ] **2. Prompt G** (7.4, Copilot su **Ask**): il deploy su ECS va ancora? *Deve uscire:* una
-  tabella, nessun file cambiato. *Mandami:* tutta la tabella.
-- [ ] **3. In `develop`** (7.5), solo se il Prompt G è a posto. *Deve uscire:*
+- [ ] **2. Prompt G** (7.4, Copilot su **Ask**, finestra normale): dopo `develop` la pipeline
+  costruisce `ingestion_v2` e la mette su ECS? *Deve uscire:* una tabella, nessun file cambiato.
+  *Mandami:* tutta la risposta.
+- [ ] **3. In `develop`** (7.5), solo quando buildspec e Dockerfile puntano a `ingestion_v2`. *Deve uscire:*
   `## develop...origin/develop` senza `[ahead ...]`. *Mandami:* la fine.
 - [ ] **4. Ruolo AWS** (non sul PC): chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
   dell'ingestion. *Mandami:* dimmi quando è fatto.
@@ -628,24 +629,27 @@ git log --oneline -1; git status -sb | Select-Object -First 1
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.4 Prompt G · Il deploy su ECS va? (Copilot su **Ask**)
+### 7.4 Prompt G · Dopo `develop` parte l'ingestion v2 su ECS? (Copilot su **Ask**)
 
-`ingestion_v2` ha già buildspec e Dockerfile per il deploy su ECS. Dopo le correzioni
-(dipendenze, la variabile nuova `INGESTION_MODEL_REGION`, permessi) va controllato che il deploy
-funzioni ancora, **prima** di `develop`. Copia il testo nella chat di Copilot:
+**L'obiettivo:** dopo la merge in `develop` la pipeline costruisce **`ingestion_v2`** (non la
+versione vecchia in `indexing`) e la mette su ECS. Prima di `develop` va capito cosa c'è già e
+cosa manca. Lancialo nella finestra normale (tutto `ProgettoDocumenti`): così Copilot vede anche
+il repository dell'infrastruttura, se ECS e la pipeline sono scritti lì. Copia il testo nella chat:
 
 ```text
-Non cambiare niente: rispondi soltanto. Controlla che il buildspec e il Dockerfile di ingestion_v2 facciano ancora un deploy corretto su ECS con il codice di adesso, dopo tutte le correzioni:
-1. Dockerfile: costruisce con il pyproject.toml e l'uv.lock di adesso? Copia tutto quello che serve al giro (src, regole.json, prompt e gli altri file letti a runtime)? Il comando di avvio esiste ancora nella CLI?
-2. buildspec: i percorsi sono giusti? Quale ramo fa partire la pipeline (develop?), dove va l'immagine, lancia i test?
-3. Variabili d'ambiente e secret che il container legge adesso (anche INGESTION_MODEL_REGION e quelle aggiunte o tolte in queste correzioni): dove si impostano (task definition, buildspec, Dockerfile) e quali mancherebbero.
-4. Permessi del ruolo del task: cosa serve adesso e cosa avanza (per esempio s3:DeleteObject).
-5. Regione: modello, S3 ed ECS restano in EU?
-Scrivi una tabella: cosa, file e riga, ok oppure da sistemare, cosa fare. Nella risposta niente valori aziendali, account, nomi di bucket o secret.
+Non cambiare niente: rispondi soltanto. Obiettivo: dopo la merge di feature/ingestion-v2 in develop, la pipeline deve costruire ingestion_v2 (non indexing) e fare il deploy su ECS in AWS.
+1. Elenca tutti i buildspec, Dockerfile, task definition, imagedefinitions.json, appspec e file di infrastruttura (Terraform, CDK, CloudFormation) che riguardano l'ingestion, in questo repository e negli altri della workspace. Per ognuno: quale cartella costruisce o usa (indexing o ingestion_v2).
+2. Il buildspec che la pipeline legge dopo un push su develop: quale file è, punta a ingestion_v2? Costruisce l'immagine con il Dockerfile di ingestion_v2, la manda in ECR, scrive imagedefinitions.json per il deploy su ECS, lancia i test?
+3. Il Dockerfile di ingestion_v2: costruisce con il pyproject.toml e l'uv.lock di adesso? Copia tutto quello che serve a runtime (src, regole.json, prompt)? Il comando di avvio esiste nella CLI?
+4. ECS: esistono già cluster, servizio o task definition per l'ingestion v2, e dove sono definiti? L'ingestion è un lavoro che finisce (allora serve un task lanciato o programmato, non un servizio sempre acceso) o un servizio che resta acceso?
+5. Variabili d'ambiente e secret che il container legge adesso (anche INGESTION_MODEL_REGION): dove si impostano e quali mancano.
+6. Permessi del ruolo del task: cosa serve e cosa avanza (per esempio s3:DeleteObject). Regione: modello, S3 ed ECS restano in EU?
+Scrivi una tabella: cosa, file e riga, ok oppure da sistemare, cosa fare. Poi in 3 righe: cosa manca perché dopo develop parta l'ingestion v2 su ECS. Nella risposta niente valori aziendali, account, nomi di bucket o secret.
 ```
 
-- **Deve uscire:** la tabella, nessun file cambiato.
-- **Mandami:** la foto di tutta la tabella.
+- **Deve uscire:** la tabella e le 3 righe, nessun file cambiato.
+- **Mandami:** la foto di tutta la risposta. Poi Claude scrive i prompt per sistemare quello che
+  manca (Agent nella finestra di `ingestion_v2`, poi 7.2).
 
 ### 7.5 Portare `feature/ingestion-v2` in `develop`
 
