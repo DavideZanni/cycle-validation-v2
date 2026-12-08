@@ -71,8 +71,11 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Prompt I (7.3) e Prompt J (7.2b) fatti l'8-12 sera.
 - [x] ✅ Unione salvata nel ramo (7.2b, `d6edede`) e ingestion in `develop` (7.2, `a5e00b7`),
   8-12 sera.
-- [ ] **3. Cosa c'è su AWS** (7.4, sola lettura). *Mandami:* la foto di tutto.
-- [ ] **4. Pipeline, immagine in ECR, primo giro su ECS** (7.5). *Mandami:* una foto per passo.
+- [x] ✅ Cosa c'è su AWS (7.4, 8-12 sera): vedi 7.3.
+- [ ] **3. Le cartelle dell'ingestion** (7.3, Prompt K su **Ask**). *Mandami:* la foto di tutta
+  la risposta. Poi scegliamo insieme le cartelle.
+- [ ] **4. Pipeline, immagine in ECR, primo giro su ECS** (7.5), dopo il punto 3. *Mandami:* una
+  foto per passo.
 
 **B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
 
@@ -520,6 +523,31 @@ correzioni del ramo; `DEPLOY_QA.md` resta, tolti `CHECKLIST_DEPLOY_QA.md` e
   (`drop_blocked`). Da dire all'altro team prima di accendere gli orari.
 - La v2 QA legge il `current.json` civile dell'output QA ogni 5 minuti. Il primo giro su ECS
   salta quello che SageMaker ha già fatto.
+- **7.4 (8-12 sera), account QA:** c'è il **repository ECR** dell'ingestion e un **cluster
+  dedicato** all'ingestion (nome con `cycle-validation-ingestion`), vuoto: 0 servizi, 0 task.
+  Nessun servizio dell'ingestion, nessun orario fisso dell'ingestion. Nel cluster comune c'è il
+  servizio della cycle validation. **Pipeline e CodeBuild non sono nell'account QA**: stanno
+  nell'account CI/CD (come per la cycle validation), quindi per vederle serve il login con
+  quel profilo.
+
+**Le cartelle (deciso dall'utente l'8-12):** in QA (immagine da `develop`) l'ingestion legge
+il **campione di test QA** e scrive nell'**output di test QA**; in PROD si cambiano le cartelle
+(si scelgono insieme). Le cartelle stanno nelle variabili della task definition, non nel codice.
+
+**Prompt K** (Copilot su **Ask**, finestra normale):
+
+```text
+Non cambiare niente: rispondi soltanto. Leggi ingestion_v2 (codice, docs/, allegati_deploy_qa, avvio_sagemaker.ipynb) e il repository della cycle validation v2. Voglio le cartelle precise dell'ingestion. Il bucket chiamalo S; niente account, ARN, host, chiavi.
+1. QA (immagine da develop): per civil ed ej200 i prefissi esatti da mettere in INGESTION_SOURCE_PREFIXES (campione di test QA) e il valore di INGESTION_STORE_PREFIX (output di test QA). Dove sono scritti oggi (task definition degli allegati, notebook, codice, documenti) e se coincidono tra loro.
+2. La regola del codice che obbliga l'output di test quando si legge il campione: file, funzione, e cosa succede se sbaglio (codice di uscita).
+3. La cycle validation v2 in QA legge il current.json civile proprio sotto quell'INGESTION_STORE_PREFIX? Dove è scritto (Dockerfile, task definition, variabile)?
+4. PROD (immagine da main, più avanti): quali cartelle degli originali civil ed ej200 leggerebbe e quale output proponi. Cosa va cambiato: solo le variabili della task definition o anche il codice (la regola del punto 2, il prefisso predefinito cv3/)? Non decidere: dammi le possibilità con pro e contro.
+5. Per ogni prefisso del punto 1 un comando aws s3 ls di sola lettura, con il bucket preso dalla variabile $b, per vedere se la cartella esiste e quanti file ha.
+Rispondi con una tabella per punto. Niente valori veri oltre ai prefissi.
+```
+
+- **Deve uscire:** cinque tabelle, nessun file cambiato.
+- **Mandami:** la foto di tutta la risposta.
 
 ### 7.4 Cosa gira adesso su AWS (blocco di sola lettura)
 
@@ -550,15 +578,17 @@ foreach ($c in $cl) { $sv = @((aws ecs list-services --cluster $c --region $r --
 Console AWS con SSO, regione **`eu-south-1`**. Tu **non crei niente**: se manca un pezzo, foto a
 Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
 
-1. **Pipeline:** il push su `develop` (7.2) la fa partire (per la cycle validation sta
-   nell'account PROD). In **CodePipeline** aspetta che sia **tutta verde**. Rossa: foto delle
+1. **Pipeline:** il push su `develop` (7.2) la fa partire. Sta nell'account **CI/CD** (non in
+   QA): entra con quel profilo. In **CodePipeline** aspetta che sia **tutta verde**. Rossa: foto delle
    ultime righe del log del build. Non parte o non c'è: foto a Claude.
-2. **ECR:** repository dell'ingestion (`ingestion-v2` o `cycle-validation-ingestion`). In cima
+2. **ECR** (account QA): repository con `cycle-validation-ingestion` nel nome. In cima
    un'**immagine di adesso** con il tag `latest`.
-3. **ECS:** guarda il cluster QA.
+3. **ECS:** cluster dedicato all'ingestion (`cycle-validation-ingestion` nel nome).
    - **Se c'è un servizio dell'ingestion:** **non** fare Force new deployment. Foto a Claude.
+   - Prima controlla che le variabili delle cartelle siano quelle scelte (punto 3 della
+     checklist). Se la task definition non c'è: foto a Claude.
    - **Altrimenti:** *Task definitions* → quella dell'ingestion **civile** → **Deploy** → **Run
-     task** sul cluster QA (Fargate, subnet e security group dei job QA, niente IP pubblico). La
+     task** sul cluster dell'ingestion (Fargate, subnet e security group dei job QA, niente IP pubblico). La
      task definition usa `:latest`, quindi prende l'immagine nuova.
    - Aspetta *Stopped* con **exit code 0** (1 = qualche file fallito; 2 = configurazione). Mai
      **Stop** a mano.

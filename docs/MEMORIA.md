@@ -83,7 +83,11 @@ dal ruolo AWS.
 **Prompt I e J (8-12 sera):** J ha risolto i due conflitti (D-140 di `develop` resta; il D-140 del
 ramo, campione RDR, diventa D-144; un D-99 doppio diventa D-145), 2103 test verdi, pronto per il
 commit. Salvato l'8-12 sera (`d6edede`, fuori da `ingestion_v2` solo il `.gitignore`
-di `develop`), poi ingestion in `develop` (7.2, `a5e00b7`, 83 file). Prossimo: 7.4, poi 7.5. I (sola lettura): un solo bucket per ambiente, lo stesso della cycle
+di `develop`), poi ingestion in `develop` (7.2, `a5e00b7`, 83 file). 7.4 (account QA): c'è il repository ECR
+dell'ingestion e un cluster dedicato vuoto; nessun servizio né orario fisso dell'ingestion;
+pipeline e CodeBuild sono nell'account CI/CD. **Cartelle (deciso dall'utente, 8-12):** in QA il
+campione di test e l'output di test; in PROD altre cartelle, da scegliere insieme (variabili
+della task definition). Prompt K (COPILOT 7.3) le trova, poi 7.5. I (sola lettura): un solo bucket per ambiente, lo stesso della cycle
 validation; l'output QA ha un prefisso fisso (il codice lo obbliga col campione), PROD non ancora
 deciso; la v2 QA legge il `current.json` civile di quell'output ogni 5 minuti; EJ200 spento.
 Nei repository **non c'è infrastruttura dell'ingestion**: solo allegati, `DEPLOY_QA.md` e un
