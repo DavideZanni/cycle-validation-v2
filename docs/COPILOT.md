@@ -32,55 +32,50 @@ $env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Pa
 
 ## 1. Checklist: cosa fare adesso
 
-In ordine, un punto alla volta: lancia, guarda **Deve uscire**, manda la foto di **Mandami**,
-poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
-**Regola:** se Claude dice di aver cambiato il codice, prima **Aggiornare** (2.1).
+Un punto alla volta, in ordine: lancia, guarda **Deve uscire**, manda la foto di **Mandami**.
+I dettagli sono nel paragrafo tra parentesi. **Regola:** se Claude dice di aver cambiato il
+codice, prima **Aggiornare** (2.1).
 
-- [x] ✅ **1-5. Modifiche del collega** (7-12 e 8-12): portate, poi sul PC la versione
-  «portate» e l'ultima (log e migliorie), salvate nel repository aziendale.
+**A. Codice nuovo sul PC** (terminale nella cartella `app_cycle_validation_v2`)
 
-**A. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
+- [ ] **1. Aggiornare** (2.1). *Deve uscire:* `passed`, nessun `failed`. *Mandami:* l'ultima riga.
+- [ ] **2. Salvare** (2.2, blocchi 1 e 2). *Deve uscire:* righe solo sotto `src`, `tests` e
+  `docs/DOCUMENTAZIONE.md`; alla fine niente `[ahead ...]`. *Mandami:* la parte finale.
 
-- [ ] **5 bis. Aggiornare (2.1) e Salvare (2.2)** una volta sola, prima delle prove (porta
-  MG156 e le frasi dei motivi del prompt E: pronto, 8-12). Per leggere COPILOT basta GitHub dal web.
-  *Deve uscire:* `passed`; nel Salvare solo `src`, `tests` e `docs/DOCUMENTAZIONE.md`.
-  *Mandami:* la fine di tutti e due.
+**B. Prove dal frontend** (sezione 4: Run and Debug → «CV v2», poi `http://localhost:3000`)
 
-- [ ] **6. MOS più lungo:** risultato in meno di 10 minuti.
-- [ ] **7. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
-- [ ] **8. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
+- [ ] **3. MOS più lungo:** risultato in meno di 10 minuti.
+- [ ] **4. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
+- [ ] **5. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
   `FALLITA … WrongModuleError`.
-- [ ] **9. Storico** (riapri, rinomina, cancella) e **Download** del CSV.
-- [ ] **10. Log:** per ogni prova, nel terminale di «CV v2», le righe `Ciclo …` da `0/4` a
-  `4/4`.
-- *Mandami (punti 6-10):* l'intestazione dei risultati e le righe `Ciclo …`. Per capire se un
-  ciclo ha errori veri: 4.1.
+- [ ] **6. Storico** (riapri, rinomina, cancella una chat) e **Download** del CSV.
+- [ ] **7. Log:** per ogni prova, nel terminale di «CV v2», le righe `Ciclo …` da `0/4` a `4/4`.
+- *Mandami (punti 3-7):* l'intestazione dei risultati e le righe `Ciclo …`.
 
-**B. QA** (sezione 6)
+**C. QA** (sezione 6)
 
-- [ ] **11. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
-- [ ] **12. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
+- [ ] **8. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
+- [ ] **9. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
   `[ahead ...]`. *Mandami:* la parte finale.
-- [ ] **13. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
-- [ ] **14. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le
+- [ ] **10. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
+- [ ] **11. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le
   righe con Error o Warning.
-- [ ] **15. Una volta sola: togliere la storia vecchia** (6.1, blocco «Una volta sola»), solo
-  se il collega lo sa. *Mandami:* la parte finale.
+- [ ] **12. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»), solo se il
+  collega lo sa. *Mandami:* la parte finale.
 
-**C. Ingestion** (sezione 7: Copilot su **Agent** solo nella finestra di `ingestion_v2`, niente
-«Allow all»)
+**D. Ingestion: cosa resta** (sezione 7)
 
-- [x] ✅ **16-18. Prompt D, C e B** (8-12): «Pronto per QA: sì».
-- [x] ✅ **19. Prompt E:** la tabella dei motivi; Claude ha messo le frasi nella v2 (8-12).
-- [x] ✅ **20. Prompt F**: un documento incompleto si pubblica (8-12).
-- [x] ✅ **20 bis. Dopo:** correzioni salvate sul ramo `pulizia-ingestion` (8-12).
+- [ ] **13. Ruolo AWS:** chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
+  dell'ingestion (il giro non lo usa più).
+- [ ] **14. Ramo `pulizia-ingestion`:** decidi con il collega come portarlo in QA (merge e
+  deploy dell'ingestion).
 
-**D. Dopo**
+**E. Dopo**
 
-- [ ] **21. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.1 punto 2), poi 3.3, 3.1 e 3.2.
-  Dimmi quale conoscenza hai scelto.
-- [ ] **23. Salvare** (2.2) e **QA** (punti 12-14).
+- [ ] **15. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
+- [ ] **16. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
+  conoscenza hai scelto.
+- [ ] **17. Salvare** (2.2) e **QA** (punti 9-11).
 
 ---
 
@@ -519,18 +514,12 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 
 ## 7. Correzioni dell'ingestion (`ingestion_v2`, Copilot su Agent)
 
-✅ **Fatti (7-12 e 8-12):** prompt A (code review), D (`uncertainty.json` con lo schema della v2,
-il resto in `ingestion_report.json`), C (una riga «TASK …» che continua un rimando non apre più
-un task), B (rilettura: 9 errori corretti, «Pronto per QA: sì»), E (tabella dei motivi: nella v2
-ora hanno una frase in italiano) e F (un documento incompleto si pubblica, con `partial: true`;
-fuori solo i file senza testo o illeggibili). Test, lint e tipi verdi; salvati (7.2). Per altre
-correzioni: Copilot su **Agent** nella stessa chat, finestra con **solo** `ingestion_v2`, **niente
-«Allow all»**; poi 7.2 e di nuovo **Ask**.
+✅ Fatti (7-12 e 8-12): code review, `uncertainty.json` con lo schema della v2, task falsi,
+documenti incompleti pubblicati; salvati sul ramo `pulizia-ingestion`. Per altre correzioni:
+Copilot su **Agent** nella finestra con **solo** `ingestion_v2`, **niente «Allow all»**; poi 7.2 e
+di nuovo **Ask**.
 
 ### 7.1 Cosa resta
-
-✅ Correzioni guardate, Copilot su **Ask**, salvate sul ramo `pulizia-ingestion` (8-12, commit
-`41e0cd2`). Restano:
 
 1. **Fuori dal codice** (lo fa chi gestisce il ruolo AWS dell'ingestion, non Copilot): togliere
    `s3:DeleteObject` dal ruolo del task; il giro non lo usa più.
