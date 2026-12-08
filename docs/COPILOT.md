@@ -552,23 +552,29 @@ if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliat
   senza `[ahead ...]`.
 - **Mandami:** la foto della fine.
 
-### 7.3 Portare `pulizia-ingestion` sul ramo dell'ingestion
+### 7.3 Portare `pulizia-ingestion` sul ramo dell'ingestion (poi in `develop`)
 
-Nel terminale di `ingestion_v2`. **Prima chiedi** a chi lavora sul ramo dell'ingestion se ci sta
-lavorando adesso e se un push su quel ramo fa partire una pipeline o un deploy.
+**Obiettivo:** un ramo dell'ingestion v2 con tutte le correzioni, che poi va in `develop` con una
+merge, come la v2 nella 6.1. Nel terminale di `ingestion_v2`. **Prima chiedi** a chi lavora
+sull'ingestion se usa quel ramo adesso e se un push su quel ramo o su `develop` fa partire una
+pipeline o un deploy dell'ingestion.
 
-**Blocco A** (guarda e basta: i rami con «ingestion» nel nome).
+**Blocco A** (guarda e basta: i rami con «ingestion» nel nome, e cosa porterebbe una merge in
+`develop`).
 
 ```powershell
 git fetch --quiet origin
 foreach ($b in git branch -r --list "origin/*ingestion*" | ForEach-Object { $_.Trim() }) { "{0} · ultimo: {1} · nostri da portare: {2} · suoi che non abbiamo: {3}" -f $b, (git log -1 --format="%cd %s" --date=format:"%d-%m" $b), (git rev-list --count "$b..origin/pulizia-ingestion"), (git rev-list --count "origin/pulizia-ingestion..$b") }
+$fuori = @(git diff --name-only origin/develop...origin/pulizia-ingestion | Where-Object { $_ -notmatch '^ingestion_v2/' })
+"develop · file che una merge porterebbe: " + @(git diff --name-only origin/develop...origin/pulizia-ingestion).Count + " · fuori da ingestion_v2: " + $fuori.Count; $fuori | Select-Object -First 15
 ```
 
-- **Deve uscire:** una riga per ramo, con `origin/pulizia-ingestion` e il ramo dove vuoi portare
-  le modifiche.
+- **Deve uscire:** una riga per ramo (con `origin/pulizia-ingestion`), poi la riga di `develop`
+  con quanti file porterebbe la merge e quanti fuori da `ingestion_v2` (devono essere 0).
 - **Mandami:** la foto.
 
-**Blocco B** (solo dopo che Claude ha visto il blocco A). Nella prima riga il nome del ramo
+**Blocco B** (solo dopo che Claude ha visto il blocco A, e solo se il ramo dell'ingestion v2
+c'è già; se non c'è, Claude scrive il blocco per crearlo). Nella prima riga il nome del ramo
 **senza** `origin/`. Controlla tutto e con un problema scrive `FERMO` senza cambiare niente;
 poi merge di `pulizia-ingestion` nel ramo, push, e torna su `pulizia-ingestion`. Con conflitti
 annulla la merge.
@@ -599,3 +605,6 @@ else {
   `pulizia-ingestion`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
+
+**Poi `develop`:** quando il ramo dell'ingestion v2 è pronto, Claude scrive il blocco della merge
+in `develop` (come la 6.1: controlli, un solo commit, solo file sotto `ingestion_v2/`).
