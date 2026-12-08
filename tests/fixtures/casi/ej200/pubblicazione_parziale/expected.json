@@ -12,8 +12,8 @@
       "check": "source",
       "kind": "source",
       "index": 1,
-      "verdict": "WARNING",
-      "reason": "PUBBLICAZIONE_PARZIALE"
+      "verdict": "CORRETTO",
+      "reason": "VERIFICATO"
     }
   ]
 }

@@ -3,7 +3,7 @@
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
-from cycle_validation.checks.uncertainty import describe
+from cycle_validation.checks.uncertainty import document_note
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Source
 from cycle_validation.kb.port import DocumentInfo
@@ -40,7 +40,8 @@ def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult
             CHECK,
             target,
             Reason.VERIFICATO,
-            f"Il documento {document.key} è disponibile.{describe(document.uncertain)}",
+            f"Il documento {document.key} è disponibile."
+            + document_note(document.partial, document.uncertain),
             evidence=[evidence],
         )
     assert source.task is not None
@@ -71,7 +72,7 @@ def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult
         # Il documento del task, non quello scelto come più recente: un manuale diviso in
         # capitoli ha lo stesso codice in più documenti.
         f"Il task {source.task} è presente nel manuale {location.document.key}."
-        + describe(location.document.uncertain),
+        + document_note(location.document.partial, location.document.uncertain),
         evidence=[evidence_at(location.document, location.line_start)],
     )
 

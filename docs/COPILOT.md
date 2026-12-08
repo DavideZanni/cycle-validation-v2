@@ -41,6 +41,10 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 
 **A. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
 
+- [ ] **5 bis. Aggiornare (2.1) e Salvare (2.2)** (8-12: un documento «incompleto» non dà più
+  Warning, solo una nota). *Deve uscire:* `passed`; nel Salvare solo `src`, `tests` e
+  `docs/DOCUMENTAZIONE.md`. *Mandami:* la fine di tutti e due.
+
 - [ ] **6. MOS più lungo:** risultato in meno di 10 minuti.
 - [ ] **7. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
 - [ ] **8. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
@@ -68,13 +72,15 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 - [x] ✅ **16-18. Prompt D, C e B** (8-12): «Pronto per QA: sì».
 - [ ] **19. Prompt E** (7.1): solo una domanda sui motivi di `uncertainty.json`. *Mandami:*
   la foto di tutta la tabella.
-- [ ] **20. Dopo** (7.2): guarda le modifiche, **Keep**, Copilot su **Ask**, salva con i due
+- [ ] **20. Prompt F** (7.2): un documento «incompleto» non blocca. *Mandami:* la tabella e la
+  fine.
+- [ ] **20 bis. Dopo** (7.3): guarda le modifiche, **Keep**, Copilot su **Ask**, salva con i due
   blocchi. *Mandami:* la fine.
 
 **D. Dopo**
 
 - [ ] **21. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.2 punto 5), poi 3.3, 3.1 e 3.2.
+- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.3 punto 5), poi 3.3, 3.1 e 3.2.
   Dimmi quale conoscenza hai scelto.
 - [ ] **23. Salvare** (2.2) e **QA** (punti 12-14).
 
@@ -534,7 +540,26 @@ Non cambiare niente: rispondi soltanto. Elenca tutti i codici che il programma p
 - **Deve uscire:** una tabella; nessun file cambiato.
 - **Mandami:** la foto di tutta la tabella.
 
-### 7.2 Dopo
+### 7.2 Prompt F · Un documento «incompleto» non blocca (nella stessa chat, dopo la 7.1)
+
+**Perché:** molti documenti escono segnati come incompleti per problemi di lettura
+(intestazione o altro) anche quando vanno bene. La lettura si sistema più avanti; intanto
+l'etichetta non deve bloccare niente. Nella v2 è già così (8-12): un documento incompleto si usa
+come gli altri, con una nota.
+
+```text
+Molti documenti vengono segnati come incompleti (lettura parziale dell'intestazione o di altre parti) anche quando il contenuto va bene. La lettura la sistemiamo più avanti: per ora essere incompleto non deve bloccare niente.
+1. Trova dove il programma decide che un documento o un record è incompleto (needs_review, blocked, partial, completezza, stati simili) e scrivi cosa succede dopo: non pubblicato, escluso dall'indice, partial in manifest.json, motivo in uncertainty.json, altro. Una tabella: stato, dove si decide, conseguenza.
+2. Correggi: un documento o record incompleto si pubblica come gli altri, con i suoi task, targhe, schede e recommendation nell'indice. L'incompletezza resta solo come informazione (in ingestion_report.json, come partial in manifest.json e come motivo in uncertainty.json). Restano fuori solo i casi veri: file che non si apre o senza testo, e i doppioni (si tiene una copia sola, come oggi).
+3. Non cambiare il formato dei file di output. Il tetto di costo per giro resta.
+4. Test con dati inventati: un documento incompleto viene pubblicato e i suoi task sono in tasks.json; un file senza testo resta fuori.
+5. Rilancia test, lint e tipi. Scrivi: la tabella del punto 1, cosa hai cambiato, i test aggiunti e il risultato.
+```
+
+- **Deve uscire:** la tabella, la correzione, i test nuovi; test, lint e tipi verdi.
+- **Mandami:** la foto della tabella e della fine.
+
+### 7.3 Dopo
 
 1. Guarda tu le modifiche file per file (Source Control). Se una non ti convince, chiedi a
    Copilot di spiegarla o di annullarla. Nel riquadro «files changed»: **Keep**.

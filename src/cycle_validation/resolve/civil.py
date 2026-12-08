@@ -90,13 +90,9 @@ def resolve_document(name: str, kb: KnowledgeBase, issue: str | None = None) -> 
         return DocumentResolution(
             None, Reason.FONTE_ASSENTE, f"Il documento {name} risulta non pubblicato."
         )
+    # Un documento segnato come incompleto si usa come gli altri (deciso dall'utente l'8-12:
+    # l'etichetta esce anche su documenti buoni): conta solo dove manca davvero qualcosa.
     chosen = max(published, key=version_key)
-    if chosen.partial:
-        return DocumentResolution(
-            chosen,
-            Reason.PUBBLICAZIONE_PARZIALE,
-            f"La pubblicazione {chosen.key} è disponibile solo in parte.",
-        )
     if issue is not None:
         if chosen.version is None:
             return DocumentResolution(

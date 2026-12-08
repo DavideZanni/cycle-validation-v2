@@ -421,7 +421,7 @@ def _source_cycle(manual: str, issue: str | None = None) -> Cycle:
         ("RN-1", "003", Reason.VERIFICATO),
         ("RN-1", "002", Reason.VERSIONE_DIVERSA),
         ("RN-2", "001", Reason.VERSIONE_DIVERSA),
-        ("EF-7", None, Reason.PUBBLICAZIONE_PARZIALE),
+        ("EF-7", None, Reason.VERIFICATO),
         ("RDR-5", None, Reason.FONTE_ASSENTE),
         ("RDR-9", None, Reason.RIFERIMENTO_AMBIGUO),
         ("XX-0", None, Reason.FONTE_ASSENTE),
@@ -435,6 +435,13 @@ def test_publication_states(tmp_path: Path, manual: str, issue: str | None, reas
     assert result.reason is reason
     if reason is Reason.VERIFICATO and manual == "RN-1":
         assert result.evidence[0].document_key == "RN-1_i3"
+
+
+def test_an_incomplete_publication_is_used_with_a_note(tmp_path: Path) -> None:
+    ctx = _ctx(_source_cycle("EF-7"), kb=_publications(tmp_path), profile_name="ej200")
+    result = check_sources(ctx)[0]
+    assert result.verdict is Verdict.CORRETTO
+    assert "segnato come incompleto" in result.rationale
 
 
 def test_doubts_on_a_publication_are_written_in_the_rationale(tmp_path: Path) -> None:
@@ -793,11 +800,10 @@ def _doubtful(
     )
 
 
-def test_tag_from_a_partial_record_is_a_warning() -> None:
+def test_tag_from_a_partial_record_is_verified_with_a_note() -> None:
     kb = _doubtful(tags={"TM-1001": ("da_record_parziale",)})
     result = check_machine_tags(_ctx(kb=kb))[0]
-    assert result.reason is Reason.DATO_INCERTO
-    assert result.verdict is Verdict.WARNING
+    assert result.reason is Reason.VERIFICATO
     assert "letto solo in parte" in result.rationale
 
 
@@ -832,6 +838,13 @@ def test_unknown_doubt_is_treated_as_a_warning() -> None:
 def test_inapplicable_sheet_stays_inapplicable_even_if_doubtful() -> None:
     kb = _doubtful(sheets={"SP-0202": ("da_record_parziale",)})
     assert check_process_sheets(_ctx(kb=kb))[3].reason is Reason.EVIDENZA_NON_TROVATA
+
+
+def test_a_sheet_from_a_partial_record_is_verified_with_a_note() -> None:
+    kb = _doubtful(sheets={"SP-0101": ("da_record_parziale",)})
+    result = check_process_sheets(_ctx(kb=kb))[0]
+    assert result.reason is Reason.VERIFICATO
+    assert "letto solo in parte" in result.rationale
 
 
 def test_doubtful_dr_does_not_block_the_cycle_but_says_so() -> None:

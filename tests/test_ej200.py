@@ -284,7 +284,6 @@ def test_long_documents_are_searched_not_truncated(tmp_path: Path) -> None:
         (Source(manual="RN-100", issue="1"), Reason.VERSIONE_DIVERSA),
         (Source(manual="RN-999"), Reason.FONTE_ASSENTE),
         (Source(manual="RN-400"), Reason.FONTE_ASSENTE),
-        (Source(manual="EF-500"), Reason.PUBBLICAZIONE_PARZIALE),
         (Source(manual="RDR-9"), Reason.RIFERIMENTO_AMBIGUO),
     ],
 )
@@ -294,6 +293,15 @@ def test_publication_states_are_warnings(tmp_path: Path, source: Source, reason:
     report = run_ej(tmp_path, deps, cycle)
     first = rows(report, CheckName.SOURCE)[0]
     assert (first.verdict, first.reason) == (Verdict.WARNING, reason)
+
+
+def test_an_incomplete_publication_is_not_a_warning(tmp_path: Path) -> None:
+    cycle = ej_cycle(sources=[Source(manual="EF-500"), Source(manual="RN-100", issue="2")])
+    deps, _ = ej_deps(tmp_path, judge, cycle)
+    report = run_ej(tmp_path, deps, cycle)
+    first = rows(report, CheckName.SOURCE)[0]
+    assert (first.verdict, first.reason) == (Verdict.CORRETTO, Reason.VERIFICATO)
+    assert "segnato come incompleto" in first.rationale
 
 
 def test_without_any_available_source_operations_are_not_validated(tmp_path: Path) -> None:

@@ -12,7 +12,7 @@ import re
 
 from cycle_validation.checks.base import CheckContext, make_result, per_operation
 from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
-from cycle_validation.checks.uncertainty import describe, is_doubtful
+from cycle_validation.checks.uncertainty import describe, is_doubtful, trusted_for_errors
 from cycle_validation.domain.check import (
     CheckName,
     CheckResult,
@@ -362,15 +362,16 @@ def _check_sheet(ctx: CheckContext, target: Target, operation: Operation) -> Che
     family = engine_family(ctx.cycle.engine_model, ctx.profile.engine_families)
     allowed = {normalize_code(item) for item in entry.engine_families}
     doubtful = is_doubtful(entry.uncertain)
+    trusted = trusted_for_errors(entry.uncertain)
     if family is not None and allowed and normalize_code(family) not in allowed:
         return make_result(
             CHECK,
             target,
-            Reason.EVIDENZA_NON_TROVATA if doubtful else Reason.SCHEDA_ALTRO_MOTORE,
+            Reason.SCHEDA_ALTRO_MOTORE if trusted else Reason.EVIDENZA_NON_TROVATA,
             f"La scheda {entry.code} non risulta applicabile alla famiglia {family} "
             f"(famiglie previste: {', '.join(entry.engine_families)}).",
         )
-    if not doubtful:
+    if trusted:
         stated, written = material_mismatch(
             operation.operation_description, treatment_for_family(entry.treatment, family)
         )

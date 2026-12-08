@@ -43,8 +43,11 @@ tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo sc
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è
 sbagliato); i 5 task falsi corretti in `text.py` (riga dopo «Refer to», codice seguito da «(»,
 capitolo 70 in un manuale motore; `capitoli_rimando` in `regole.json`), da ricontrollare alla
-prossima ingestion (COPILOT 7.2). Aperto: i motivi nuovi (`needs_review`, `blocked`, doppioni)
+prossima ingestion (COPILOT 7.3). Aperto: i motivi nuovi (`needs_review`, `blocked`, doppioni)
 che la v2 non conosce (COPILOT 7.1, prompt E); togliere `s3:DeleteObject` dal ruolo AWS.
+**Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per
+problemi di lettura anche se vanno bene; si sistema più avanti, intanto non deve bloccare. v2:
+CORRETTO con una nota (MG156); ingestion: pubblicarli comunque (COPILOT 7.2, prompt F).
 Lasciati per dopo: comandi `review`/`rollback`/`publish`,
 `CONVERTER_VERSION` (parole spezzate nei documenti vecchi: alla grande ingestion).
 
@@ -219,7 +222,7 @@ Le regole sono in `CLAUDE.md`. In più:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
   alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
   visto il 7-12). In tutto l'indice i task falsi sono 5 su 28 (anche nei manuali motore stadio 6
-  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.2).
+  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.3, punto 5).
 - Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
   titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
   non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo
