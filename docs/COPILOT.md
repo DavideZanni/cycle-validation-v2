@@ -68,7 +68,7 @@ entra nella cartella giusta (0.1).
 **A. Ingestion** (cartella `ingestion_v2`)
 
 - [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
-- [ ] **1. Unire `develop` nel ramo** (7.2b): blocco 1, poi Prompt J (Agent), poi 7.1 (salvare).
+- [ ] **1. Unire `develop` nel ramo** (7.2b): ✅ blocco 1; ora Prompt J (Agent), poi blocco 3.
   In `develop` ci sono 4 commit tuoi del 19-24 novembre che il ramo non ha. *Mandami:* la fine di
   ogni passo.
 - [ ] **1b. In `develop`** (7.2), dopo il punto 1: ora senza conflitti. *Mandami:* la fine.
@@ -525,9 +525,8 @@ git fetch --quiet origin develop feature/ingestion-v2
 if ((git branch --show-current) -ne "feature/ingestion-v2" -or (git status --porcelain --untracked-files=no) -or (git rev-list --count origin/feature/ingestion-v2..HEAD) -ne "0") { "FERMO: ramo sbagliato, file non salvati o commit non mandati. Niente cambiato." } else { git merge --no-ff --no-commit origin/develop; git rm -q --ignore-unmatch docs/CHECKLIST_DEPLOY_QA.md docs/Guida_avvio_test_ingestion.md; git add docs/DEPLOY_QA.md; "File fuori da ingestion_v2: " + @(git diff --cached --name-only HEAD | Where-Object { $_ -notmatch '^ingestion_v2/' }).Count; "Da unire con Copilot:"; git diff --name-only --diff-filter=U }
 ```
 
-- **Deve uscire:** righe `CONFLICT`, poi `File fuori da ingestion_v2: 0` e sotto «Da unire con
-  Copilot» due file: `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md` e `metodo/stato.yaml`.
-- **Mandami:** la foto della fine.
+- ✅ Fatto l'8-12 sera: i due file da unire sono quelli giusti. `File fuori da ingestion_v2: 1` va
+  bene: è un file che arriva da `develop` così com'è (il blocco 3 lo controlla).
 
 **Blocco 2 · Prompt J** (Copilot su **Agent** nella finestra con solo `ingestion_v2`, niente «Allow
 all»):
@@ -537,8 +536,25 @@ C'è una merge in corso: origin/develop dentro feature/ingestion-v2. Risolvi i c
 ```
 
 - **Deve uscire:** i due file risolti, comandi verdi, `Pronto per il commit: sì`.
-- **Mandami:** la foto della fine della risposta. Poi: **7.1** (blocchi 1 e 2: il commit chiude la
-  merge), Copilot di nuovo su **Ask**, e la **7.2**.
+- **Mandami:** la foto della fine della risposta.
+
+**Blocco 3** (salva l'unione: commit e push; al posto della 7.1, che fermerebbe il file di
+`develop` fuori da `ingestion_v2`). Accetta un file fuori da `ingestion_v2` solo se è **identico**
+a quello di `develop`.
+
+```powershell
+git add -A -- .
+$u = @(git diff --name-only --diff-filter=U); $tutti = @(git diff --cached --name-only HEAD)
+$fuori = @($tutti | Where-Object { $_ -notmatch '^ingestion_v2/' } | Where-Object { git diff --cached --quiet origin/develop -- ":/$_"; $LASTEXITCODE -ne 0 })
+$vietati = @($tutti | Where-Object { $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$|ca-certificates\.crt$' })
+"File nel commit: " + $tutti.Count + " · fuori da ingestion_v2 (da develop): " + (@($tutti | Where-Object { $_ -notmatch '^ingestion_v2/' }) -join ", ")
+if (-not (git rev-parse -q --verify MERGE_HEAD)) { "FERMO: nessuna unione in corso. Niente salvato." } elseif ($u.Count) { "FERMO: file ancora da unire:"; $u } elseif ($fuori.Count) { "FERMO: file fuori da ingestion_v2 diversi da develop:"; $fuori } elseif ($vietati.Count) { "FERMO: file da non salvare:"; $vietati } else { git commit -q -m "ingestion_v2: unito develop nel ramo"; git push origin feature/ingestion-v2; git log --oneline -1; git status -sb | Select-Object -First 1 }
+```
+
+- **Deve uscire:** `File nel commit: N · fuori da ingestion_v2 (da develop): <un file>`, la riga
+  del push, `ingestion_v2: unito develop nel ramo` e `## feature/ingestion-v2...origin/feature/ingestion-v2`
+  senza `[ahead ...]`.
+- **Mandami:** la foto della fine. Poi Copilot di nuovo su **Ask** e la **7.2**.
 
 ### 7.3 Prompt I · Come è fatta l'ingestion e cosa c'è su AWS (Copilot su **Ask**)
 
