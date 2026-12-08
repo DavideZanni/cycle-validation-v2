@@ -50,7 +50,9 @@ in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni
 si rifanno con il modello a ogni giro (costa). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (COPILOT 7.3), poi merge squash in `develop` (7.5).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`
-(non `indexing`, la versione vecchia) e la pipeline la mette su ECS; prima di `develop` il prompt G
+e una pipeline la mette su ECS. `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su
+SageMaker, mai su ECS, quindi pipeline, ECR ed ECS dell'ingestion sono da fare nuovi, copiando la
+Cycle Validation; l'ingestion è un giro che finisce (task ECS lanciato o programmato, non servizio); prima di `develop` il prompt G
 (COPILOT 7.4) dice cosa c'è già e cosa manca (anche nel repository dell'infrastruttura). Aperto: togliere `s3:DeleteObject`
 dal ruolo AWS.
 **Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per

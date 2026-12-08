@@ -69,8 +69,9 @@ Un punto alla volta, in ordine. Il numero tra parentesi è il paragrafo con il b
 - [ ] **1. Un solo ramo** (7.3). *Deve uscire:* `Fast-forward` e `[deleted] pulizia-ingestion`
   (oppure `Già fatto`), alla fine `## feature/ingestion-v2...origin/feature/ingestion-v2` senza
   `[ahead ...]`. *Mandami:* la fine.
-- [ ] **2. Prompt G** (7.4, Copilot su **Ask**, finestra normale): dopo `develop` la pipeline
-  costruisce `ingestion_v2` e la mette su ECS? *Deve uscire:* una tabella, nessun file cambiato.
+- [ ] **2. Prompt G** (7.4, Copilot su **Ask**, finestra normale): cosa serve perché dopo
+  `develop` una pipeline nuova porti `ingestion_v2` su ECS. *Deve uscire:* una tabella, nessun
+  file cambiato.
   *Mandami:* tutta la risposta.
 - [ ] **3. In `develop`** (7.5), solo quando buildspec e Dockerfile puntano a `ingestion_v2`. *Deve uscire:*
   `## develop...origin/develop` senza `[ahead ...]`. *Mandami:* la fine.
@@ -629,35 +630,35 @@ git log --oneline -1; git status -sb | Select-Object -First 1
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.4 Prompt G · Dopo `develop` parte l'ingestion v2 su ECS? (Copilot su **Ask**)
+### 7.4 Prompt G · Cosa serve perché dopo `develop` l'ingestion v2 vada su ECS (Copilot su **Ask**)
 
-**L'obiettivo:** dopo la merge in `develop` la pipeline costruisce **`ingestion_v2`** (non la
-versione vecchia in `indexing`) e la mette su ECS. Prima di `develop` va capito cosa c'è già e
-cosa manca. Lancialo nella finestra normale (tutto `ProgettoDocumenti`): così Copilot vede anche
-il repository dell'infrastruttura, se ECS e la pipeline sono scritti lì. Copia il testo nella chat:
+**La situazione:** `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su SageMaker e
+non è mai andata su ECS. Per l'ingestion quindi pipeline, immagine ed ECS **non ci sono**: si
+fanno nuovi, copiando come è fatta la Cycle Validation (lei ha già pipeline su `develop` ed ECS).
+**L'obiettivo:** dopo la merge in `develop` la pipeline costruisce `ingestion_v2` e la mette su
+ECS. Lancialo nella **finestra normale** (tutto `ProgettoDocumenti`): così Copilot vede anche la
+Cycle Validation e il repository dell'infrastruttura. Copia il testo nella chat:
 
 ```text
-Non cambiare niente: rispondi soltanto. Obiettivo: dopo la merge di feature/ingestion-v2 in develop, la pipeline deve costruire ingestion_v2 (non indexing) e fare il deploy su ECS in AWS.
-1. Elenca tutti i buildspec, Dockerfile, task definition, imagedefinitions.json, appspec e file di infrastruttura (Terraform, CDK, CloudFormation) che riguardano l'ingestion, in questo repository e negli altri della workspace. Per ognuno: quale cartella costruisce o usa (indexing o ingestion_v2).
-2. Il buildspec che la pipeline legge dopo un push su develop: quale file è, punta a ingestion_v2? Costruisce l'immagine con il Dockerfile di ingestion_v2, la manda in ECR, scrive imagedefinitions.json per il deploy su ECS, lancia i test?
-3. Il Dockerfile di ingestion_v2: costruisce con il pyproject.toml e l'uv.lock di adesso? Copia tutto quello che serve a runtime (src, regole.json, prompt)? Il comando di avvio esiste nella CLI?
-4. ECS: esistono già cluster, servizio o task definition per l'ingestion v2, e dove sono definiti? L'ingestion è un lavoro che finisce (allora serve un task lanciato o programmato, non un servizio sempre acceso) o un servizio che resta acceso?
-5. Variabili d'ambiente e secret che il container legge adesso (anche INGESTION_MODEL_REGION): dove si impostano e quali mancano.
-6. Permessi del ruolo del task: cosa serve e cosa avanza (per esempio s3:DeleteObject). Regione: modello, S3 ed ECS restano in EU?
-Scrivi una tabella: cosa, file e riga, ok oppure da sistemare, cosa fare. Poi in 3 righe: cosa manca perché dopo develop parta l'ingestion v2 su ECS. Nella risposta niente valori aziendali, account, nomi di bucket o secret.
+Non cambiare niente: rispondi soltanto. Contesto: indexing è la vecchia ingestion, girava solo su SageMaker e non è mai stata deployata. ingestion_v2 è la nuova e non ha mai avuto un deploy. Obiettivo: dopo la merge di feature/ingestion-v2 in develop, una pipeline costruisce ingestion_v2 e la porta su ECS in AWS, come già succede per la cycle validation.
+1. Come è fatto il deploy della cycle validation: buildspec, Dockerfile, pipeline, ECR, cluster e servizio ECS, task definition, ruolo, log. Per ognuno: in quale repository e file è scritto (anche infrastruttura: Terraform, CDK, CloudFormation), oppure se non è nel codice (creato a mano nella console).
+2. Cosa c'è già per ingestion_v2: buildspec, Dockerfile, task definition, imagedefinitions.json, infrastruttura. Il Dockerfile costruisce con il pyproject.toml e l'uv.lock di adesso, copia tutto quello che serve a runtime (src, regole.json, prompt) e ha un comando di avvio che esiste nella CLI? Il buildspec costruisce l'immagine, la manda in ECR, lancia i test, scrive imagedefinitions.json?
+3. Che tipo di lavoro è ingestion_v2: un giro che parte e finisce (allora su ECS un task lanciato a mano o programmato con EventBridge, non un servizio sempre acceso) oppure un servizio con API che resta acceso? Come parte oggi un giro (comando, argomenti)?
+4. Variabili d'ambiente e secret che legge (anche INGESTION_MODEL_REGION), permessi che servono al ruolo del task (S3, Bedrock, log; s3:DeleteObject non serve più), regione EU.
+Scrivi una tabella con una riga per ogni pezzo del deploy: pezzo, cycle validation (dove è), ingestion_v2 (c'è / manca / da sistemare), cosa fare e in quale repository. Poi in 5 righe l'elenco in ordine di cosa fare perché dopo develop parta l'ingestion v2 su ECS, e cosa va chiesto a chi gestisce AWS. Nella risposta niente valori aziendali, account, nomi di bucket o secret.
 ```
 
-- **Deve uscire:** la tabella e le 3 righe, nessun file cambiato.
-- **Mandami:** la foto di tutta la risposta. Poi Claude scrive i prompt per sistemare quello che
-  manca (Agent nella finestra di `ingestion_v2`, poi 7.2).
+- **Deve uscire:** la tabella e le 5 righe, nessun file cambiato.
+- **Mandami:** la foto di tutta la risposta. Poi Claude scrive i prompt per fare quello che
+  manca (Agent nella finestra di `ingestion_v2`, poi 7.2) e cosa chiedere a chi gestisce AWS.
 
 ### 7.5 Portare `feature/ingestion-v2` in `develop`
 
 **Solo dopo** il Prompt G senza «da sistemare» (o con le correzioni fatte e salvate con la 7.2).
 Come la 6.1: controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in
 `develop` (un solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la
-merge. Se il push su `develop` fa partire il deploy (Prompt G, punto 2), segui la pipeline come
-nella 6.2.
+merge. Quando la pipeline dell'ingestion esiste (Prompt G), il push su `develop` la fa partire:
+seguila come nella 6.2.
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
