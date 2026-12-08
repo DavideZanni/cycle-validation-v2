@@ -47,7 +47,9 @@ prossima ingestion (COPILOT 7.1). Prompt E (8-12): i 13 motivi dell'ingestion ha
 in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni). Prompt F
 (8-12): un documento o record incompleto si pubblica (`partial: true`, righe con
 `needs_review`); fuori solo senza testo o illeggibile. Da decidere più avanti: i record `blocked`
-si rifanno con il modello a ogni giro (costa). Sull'ingestion v2 lavora solo l'utente: tutto su
+si rifanno con il modello a ogni giro (costa). **8-12 sera:** un solo ramo fatto (`pulizia-ingestion` cancellato); la v2 con MG156 salvata nel
+ramo feature (Aggiornare verde, 7 file); il collega ha finito: il 9-12 ingestion e v2 vanno in
+`develop` (COPILOT 1). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (COPILOT 7.3), poi merge squash in `develop` (7.5).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`
 e una pipeline la mette su ECS. `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su

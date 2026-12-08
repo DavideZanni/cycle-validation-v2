@@ -62,56 +62,46 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 
 ## 1. Checklist: cosa fare adesso
 
-Un punto alla volta, in ordine. Il numero tra parentesi è il paragrafo con il blocco.
+**Obiettivo (9-12):** ingestion v2 e Cycle Validation v2 in `develop`. Un punto alla volta, in
+ordine; il numero tra parentesi è il paragrafo con il blocco. Prima di ogni blocco entra nella
+cartella giusta (0.1).
 
-**A. Ingestion** (cartella `ingestion_v2`)
+✅ Fatti l'8-12: un solo ramo `feature/ingestion-v2` (7.3); v2 aggiornata e salvata (2.1, 2.2);
+il collega ha finito sul ramo `feature/cycle-validation-v2`.
 
-- [ ] **1. Un solo ramo** (7.3). *Deve uscire:* `Fast-forward` e `[deleted] pulizia-ingestion`
-  (oppure `Già fatto`), alla fine `## feature/ingestion-v2...origin/feature/ingestion-v2` senza
-  `[ahead ...]`. *Mandami:* la fine.
-- [ ] **2. Prompt G** (7.4, Copilot su **Ask**, finestra normale): cosa serve perché dopo
+**A. Ingestion in `develop`** (cartella `ingestion_v2`)
+
+- [ ] **1. Prompt G** (7.4, Copilot su **Ask**, finestra normale): cosa serve perché dopo
   `develop` una pipeline nuova porti `ingestion_v2` su ECS. *Deve uscire:* una tabella e 5 righe,
   nessun file cambiato. *Mandami:* tutta la risposta.
-- [ ] **3. Fare quello che manca:** Claude scrive i prompt (Agent nella finestra di
-  `ingestion_v2`) e cosa chiedere a chi gestisce AWS (il ruolo nuovo **senza** `s3:DeleteObject`);
-  poi salvare (7.2). *Mandami:* la fine della 7.2.
-- [ ] **4. In `develop`** (7.5), solo dopo il punto 3. *Deve uscire:* `## develop...origin/develop`
-  senza `[ahead ...]`; poi la pipeline dell'ingestion verde (come 6.2). *Mandami:* la fine e la
-  pipeline.
+- [ ] **2. Sistemare buildspec e Dockerfile:** Claude scrive i prompt (Copilot su Agent nella
+  finestra di `ingestion_v2`), poi salvare (7.2). *Mandami:* la fine della 7.2.
+- [ ] **3. In `develop`** (7.5). *Deve uscire:* `## develop...origin/develop` senza `[ahead ...]`.
+  *Mandami:* la fine. Per l'ingestion non c'è ancora una pipeline: il push non fa partire niente.
+- [ ] **4. AWS** (non sul PC): a chi gestisce AWS chiedi quello che dice il Prompt G (pipeline,
+  ECR, task ECS, ruolo nuovo **senza** `s3:DeleteObject`). *Mandami:* dimmi quando è fatto.
 
-**B. v2: codice nuovo sul PC** (cartella `app_cycle_validation_v2`)
+**B. Cycle Validation v2 in `develop`** (cartella `app_cycle_validation_v2`)
 
-- [ ] **5. Aggiornare** (2.1). *Deve uscire:* `passed`, nessun `failed`. *Mandami:* l'ultima riga.
-- [ ] **6. Salvare** (2.2, blocchi 1 e 2). *Deve uscire:* righe solo sotto `src`, `tests` e
-  `docs/DOCUMENTAZIONE.md`; alla fine niente `[ahead ...]`. *Mandami:* la fine.
-
-**C. Prove dal frontend** (sezione 4: Run and Debug → «CV v2», poi `http://localhost:3000`)
-
-- [ ] **7. MOS più lungo:** risultato in meno di 10 minuti.
-- [ ] **8. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
-- [ ] **9. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
-  `FALLITA … WrongModuleError`.
-- [ ] **10. Storico** (riapri, rinomina, cancella una chat) e **Download** del CSV.
-- [ ] **11. Log:** per ogni prova, nel terminale di «CV v2», le righe `Ciclo …` da `0/4` a `4/4`.
-- *Mandami (punti 7-11):* l'intestazione dei risultati e le righe `Ciclo …`.
-
-**D. QA** (cartella `app_cycle_validation_v2`, sezione 6)
-
-- [ ] **12. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
-- [ ] **13. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
+- [ ] **5. Prove dal frontend** (sezione 4: Run and Debug → «CV v2», poi
+  `http://localhost:3000`): il MOS più lungo (meno di 10 minuti), un DR con serial e condition, un
+  file sbagliato («Modulo sbagliato»), storico e CSV. *Deve uscire:* nel terminale di «CV v2»
+  le righe `Ciclo …` da `0/4` a `4/4` (per il file sbagliato `FALLITA … WrongModuleError`).
+  *Mandami:* le intestazioni dei risultati e le righe `Ciclo …`.
+- [ ] **6. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
   `[ahead ...]`. *Mandami:* la fine.
-- [ ] **14. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
-- [ ] **15. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le
-  righe con Error o Warning.
-- [ ] **16. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»), solo se il
-  collega lo sa. *Mandami:* la fine.
+- [ ] **7. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
+- [ ] **8. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le righe
+  con Error o Warning.
+- [ ] **9. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»). Prima dillo al
+  collega: dopo deve riscaricare il ramo. *Mandami:* la fine.
 
-**E. Dopo**
+**C. Dopo**
 
-- [ ] **17. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **18. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
+- [ ] **10. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
+- [ ] **11. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
   conoscenza hai scelto.
-- [ ] **19. Salvare** (2.2) e **QA** (punti 13-15).
+- [ ] **12. Salvare** (2.2) e **QA** (punti 6-8).
 
 ---
 
@@ -552,7 +542,8 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 ## 7. Ingestion (`ingestion_v2`)
 
 **Cartella:** `ingestion_v2` (0.1). **Ramo:** `feature/ingestion-v2`; ci lavori solo tu, poi va
-in `develop` (7.5). ✅ Fatte (7-12 e 8-12): code review e correzioni (prompt A-F).
+in `develop` (7.5). ✅ Fatte (7-12 e 8-12): code review e correzioni (prompt A-F); un solo ramo
+(7.3, 8-12: `pulizia-ingestion` cancellato).
 
 **Copilot:** su **Ask**. Solo per una correzione: **Agent**, in una finestra nuova con **solo**
 `ingestion_v2` (File → Open Folder), **niente «Allow all»**; poi salvare (7.2) e di nuovo **Ask**.
