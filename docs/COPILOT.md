@@ -62,45 +62,31 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 
 ## 1. Checklist: cosa fare adesso
 
-**Obiettivo (9-12):** ingestion v2 e Cycle Validation v2 in `develop`. Un punto alla volta, in
-ordine; il numero tra parentesi è il paragrafo con il blocco. Prima di ogni blocco entra nella
-cartella giusta (0.1).
+Un punto alla volta. Il numero tra parentesi è il paragrafo con i passi. Prima di ogni blocco
+entra nella cartella giusta (0.1).
 
-✅ Fatti l'8-12: un solo ramo `feature/ingestion-v2` (7.3); v2 aggiornata e salvata (2.1, 2.2);
-il collega ha finito sul ramo `feature/cycle-validation-v2`. Le prove dal frontend in locale
-sono fatte: si rifanno in QA (punto 7, deciso dall'utente).
+**A. Ingestion** (cartella `ingestion_v2`)
 
-**A. Ingestion in `develop`** (cartella `ingestion_v2`)
+- [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
+- [ ] **1. In `develop`** (7.2). *Mandami:* la fine.
+- [ ] **2. Prompt I** (7.3, Copilot su **Ask**, finestra normale): bucket, cartelle, come parte,
+  come si attiva. *Mandami:* tutta la risposta.
+- [ ] **3. Cosa gira su AWS** (7.4, blocco di sola lettura). *Mandami:* tutto.
+- [ ] **4. Deploy su AWS a mano** (7.5), dopo che Claude ha visto i punti 2 e 3. *Mandami:* una
+  foto per passo.
 
-- [x] ✅ **1. Prompt G** (8-12): manca il buildspec, il Dockerfile va sistemato; su AWS non c'è
-  niente.
-- [x] ✅ **2. Prompt H** (8-12): buildspec nuovo, Dockerfile, policy senza `s3:DeleteObject`,
-  documentazione; 2099 test verdi, ruff e mypy verdi; `docker build` non provato (sul PC non c'è
-  Docker): la prima build vera è quella di CodeBuild.
-- [ ] **3. Salvare** (7.2, blocchi 1 e 2). *Deve uscire:* nel blocco 1 righe solo sotto
-  `ingestion_v2/` (`buildspec.yml`, `Dockerfile`, `.gitignore`, gli allegati delle policy, i
-  documenti del deploy), **niente** `ca-certificates.crt`; nel blocco 2 la riga del push e niente
-  `[ahead ...]`. *Mandami:* le due fini.
-- [ ] **4. In `develop`** (7.5). *Mandami:* la fine.
-- [ ] **4b. Deploy a mano su AWS** (7.6), quando vuoi. *Mandami:* una foto per passo.
+**B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
 
-**B. Cycle Validation v2 in `develop`** (cartella `app_cycle_validation_v2`)
-
-- [ ] **5. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
-  `[ahead ...]`. *Mandami:* la fine.
-- [ ] **6. Pipeline** (6.2): tutti i passi verdi, poi **Force new deployment** del servizio QA.
-  *Mandami:* la pipeline e il servizio.
-- [ ] **7. Prove dal frontend QA** (6.3 e sezione 4): il MOS più lungo (meno di 10 minuti), un
-  DR con serial e condition, un file sbagliato («Modulo sbagliato»), storico e CSV. *Mandami:* le
-  intestazioni e le righe con Error o Warning.
-- [ ] **8. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»). Prima dillo al
-  collega: dopo deve riscaricare il ramo. *Mandami:* la fine.
+- [ ] **5. In `develop`** (6.1). *Mandami:* la fine.
+- [ ] **6. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
+- [ ] **7. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
+  Warning.
+- [ ] **8. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
 
 **C. Dopo**
 
-- [ ] **9. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **10. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
-  conoscenza hai scelto.
+- [ ] **9. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
+- [ ] **10. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
 - [ ] **11. Salvare** (2.2) e **QA** (punti 5-7).
 
 ---
@@ -183,22 +169,6 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ---
 
-### 2.3 Rileggere le macchine attive
-
-**Quando:** per avere l'elenco aggiornato. **Prima:** `aws sso login`. Il nome della tabella è
-in `data\pc.env` (`REDSHIFT_TABLE=`; mai foto). Dopo, riavvia «CV v2».
-
-```powershell
-foreach ($r in Get-Content data\pc.env) { if ($r -match '^\s*([A-Z_]+)\s*=\s*(.+?)\s*$') { Set-Item "env:$($Matches[1])" $Matches[2] } }; "Tabella nel file: " + $(if ($env:REDSHIFT_TABLE) { "sì" } else { "NO" })
-foreach ($file in Get-ChildItem "$env:APPDATA\DBeaverData" -Recurse -Filter "data-sources*.json" -ErrorAction SilentlyContinue) { $j = Get-Content $file.FullName -Raw | ConvertFrom-Json; foreach ($p in $j.connections.PSObject.Properties) { $k = $p.Value.configuration; if ("$($p.Value.driver) $($k.url)" -match "(?i)redshift") { $h = $k.host; if (-not $h -and $k.url -match "//([^:/;?]+)") { $h = $Matches[1] }; $porta = if ($k.port) { $k.port } else { "5439" }; $db = $k.database; "DBeaver: database " + $(if ($db) { "trovato" } else { "NON trovato" }) } } }
-if (-not $h) { "FERMO: collegamento Redshift di DBeaver non trovato" } else { $extra = @(); if ($db) { $extra += "--database", $db }; uv run --with redshift_connector cycle-validation macchine --v1 ../app_cycle_validation --host $h --porta $porta @extra --out data/macchine_attive.json }
-```
-
-- **Deve uscire:** `Tabella nel file: sì`, `DBeaver: database trovato`, `Tabella data: uguale
-  a quella della v1.`, `Macchine attive: N (...)` con N circa 3269. Con `Tabella nel file: NO`:
-  apri il file con `code data\pc.env`, il nome va subito dopo l'uguale, Ctrl+S.
-- **Mandami:** la foto delle ultime righe.
-
 ---
 
 ## 3. Prove sui cicli civili
@@ -267,95 +237,22 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 
 ## 4. Prove dal frontend
 
-**Come si avvia:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
-Costa qualche centesimo per ciclo. Le righe rosse `ECONNREFUSED` del frontend non contano.
-Vanno bene: un OK con «Da guardare a mano: …» e i Warning `[da guardare]` o
-`[non controllabile]`.
-
-✅ Fatte il 7-12: login, civile, EJ200, chat e i cicli «con errori». Restano:
+**In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
+**In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Vanno bene: un OK con «Da
+guardare a mano: …» e i Warning `[da guardare]` o `[non controllabile]`.
 
 1. **Il ciclo MOS più lungo:** risultato in meno di **10 minuti**.
 2. **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
-   **`-`**, o presi da `dr_recommendations.json`. Esito DR: OK = `Repair`; Error «nessuna
-   corrispondenza» = serial o condition senza recommendation; Info azzurro «Riparazione non
-   prevista dal DR» = `Reject` o `Accept as is`.
+   **`-`**, o presi da `dr_recommendations.json`. OK = `Repair`; Error «nessuna corrispondenza»
+   = serial o condition senza recommendation; Info azzurro = `Reject` o `Accept as is`.
 3. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
-4. **Storico:** riapri una chat, rinominala, cancellala. **Download** del CSV.
-5. **Log del caricamento** (nuovi, 7-12): a ogni caricamento, nel terminale di «CV v2» (pannello
-   in basso, **DEBUG CONSOLE** o **TERMINAL**), righe `Ciclo <8 caratteri>: 0/4 caricamento
-   ricevuto`, `1/4 letto: pagine …`, `2/4 estratte N operazioni`, `3/4 controlli finiti: …`,
-   `4/4 fine: run …, stato …, esiti …, costo …`. Se qualcosa va storto: `FALLITA dopo N s:
-   <motivo>`, e la riga prima dice a che passo. Fai anche la prova 3 (file sbagliato): deve
-   uscire `FALLITA … WrongModuleError`. Le 8 lettere sono l'impronta del file, non il nome.
+4. **Storico:** riapri, rinomina, cancella una chat. **Download** del CSV.
+5. **Log** (in locale, terminale di «CV v2»; in QA, i log del servizio): righe `Ciclo <8
+   caratteri>: 0/4 …` fino a `4/4 fine: …`, oppure `FALLITA dopo N s: <motivo>` (per il file
+   sbagliato `FALLITA … WrongModuleError`).
 
-**Mandami:** l'intestazione dei risultati di ogni prova e le righe `Ciclo …` del terminale di
-«CV v2» (dall'`0/4` al `4/4` o al `FALLITA`). Nelle righe c'è anche il tuo `[sso: …]`: va bene
-in foto, io non lo ripeto. Se qualcosa non va: foto del frontend e del log.
-
-### 4.1 Analizzare un ciclo a mano (MOS e DR)
-
-**Cosa fa:** trovi tu gli errori veri di un ciclo, operazione per operazione, e poi guardi se
-la v2 (e la v1) li hanno trovati. **Costa:** 0 $ (niente modello). Si fa così per ogni ciclo,
-MOS o DR.
-
-**A. Prepara il foglio.** In `$nome` scrivi un pezzo del nome del PDF (per esempio `A6`), o
-la fine del nome con `.pdf` (per esempio `rip.A6.pdf`) quando ci sono più copie dello stesso
-ciclo: allora prende solo i nomi che finiscono così. Il blocco cerca il PDF, prende l'ultima
-fotografia della conoscenza (sezione 5, blocco A) e scrive il foglio `runs/analisi/ciclo.md`,
-poi lo apre in VS Code.
-
-```powershell
-$nome = "rip.A6.pdf"
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$filtro = if ($nome -like "*.pdf") { "*$nome" } else { "*$nome*.pdf" }
-$pdfs = @(Get-ChildItem (Resolve-Path "..\..").Path, "$HOME\Downloads", "$HOME\Desktop" -Recurse -Filter $filtro -ErrorAction SilentlyContinue)
-$nomi = @($pdfs | ForEach-Object Name | Sort-Object -Unique); "PDF trovati: " + $nomi.Count; $nomi | ForEach-Object { "  " + $_ }
-if ($nomi.Count -ne 1) { 'FERMO: serve un solo nome. Scrivi in $nome la fine del nome giusto, con .pdf.' }
-if ($nomi.Count -eq 1) { uv run cycle-validation leggi $pdfs[0].FullName --testi $v --analisi runs/analisi/ciclo.md; code runs/analisi/ciclo.md }
-```
-
-- **Deve uscire:** `PDF trovati: 1` con sotto il nome che vuoi, poi `N operazioni · foglio
-  scritto in runs\analisi\ciclo.md`, e si apre il foglio. Con `FERMO` il foglio non si fa:
-  con `0` scrivi in `$nome` un pezzo diverso del nome (o copia il PDF in `Downloads`); con più
-  nomi (per esempio la stampa e le copie «SENZA sn» e «CON sn») scrivi in `$nome` la fine del
-  nome giusto con `.pdf` e rilancia tutto il blocco.
-- **Mandami:** niente (il foglio ha i codici veri: resta sul PC).
-
-**B. Il foglio.** In alto le **Fonti** (i manuali, M1, M2…). Poi, per ogni operazione:
-descrizione in italiano e inglese, targa, task, scheda e SP.ORIG con **«nella conoscenza:
-sì/no»**, i **task NON trovati**, cosa fa la v2 e i **testi da aprire** (Ctrl+clic sul testo
-tra `[ ]` apre il manuale alla riga giusta; se non va: Ctrl+P con il nome del file, poi Ctrl+G
-con il numero di riga). Alla riga **«Errore trovato»** scrivi tu.
-
-**C. Le domande, per ogni operazione.** Tieni aperti il PDF e il foglio.
-
-1. **Italiano e inglese** dicono la stessa cosa? Numeri, misure, «sopra/sotto», «ammesso/non
-   ammesso», codici e rimandi: devono esserci in tutte e due le lingue.
-2. **Targa:** «nella conoscenza: sì»? Fa il lavoro dell'operazione? Se l'operazione continua
-   alla pagina dopo, è la stessa?
-3. **Task:** completo (non solo la sezione)? Della sezione giusta per lo stadio? Niente «task
-   NON trovati»?
-4. **Scheda:** «nella conoscenza: sì»? Trattamento e motore giusti? SP.ORIG completo?
-5. **Rimandi** («indicati in op.010»): l'operazione citata esiste e fa davvero quella cosa?
-6. **Contro il manuale:** apri i testi e confronta misure, limiti, aree e divieti.
-
-**Solo per i DR, in più:**
-
-7. **Il numero del DR** è lo stesso in tutte le operazioni che lo citano?
-8. **Serial e condition:** la stampa dice il serial («APPLY ON S/N»)? Se no, rifai la prova dal
-   frontend con il serial e la condition presi da `dr_recommendations.json` (la riga con lo
-   stesso numero di DR del ciclo): la riga DR deve diventare OK (`Repair`) o Info azzurro
-   (`Accept as is`, `Reject`).
-9. **Contro il DR:** le misure della riparazione (profondità, aree) sono quelle del DR?
-
-**D. Confronta.** Per ogni operazione: errore vero sì/no; trovato dalla v2 (Error o Warning
-`[da guardare]`)? e dalla v1? Un Error dove non c'è errore è un **falso errore**: il più grave.
-
-- **Mandami:** una riga per operazione, con il **numero** e `errore` o `ok`; per gli errori il
-  **tipo** in parole semplici (lingue, targa, task, scheda, rimando, manuale, DR), **senza
-  codici**. Per esempio: `060 errore: lingue · v2 sì · v1 no`.
+**Mandami:** l'intestazione dei risultati e le righe `Ciclo …`. Il tuo `[sso: …]` nelle righe va
+bene in foto, io non lo ripeto.
 
 ---
 
@@ -416,17 +313,6 @@ QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su 
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
 
-**6.0 Preparare la QA** (fatto il 7-12): solo se Claude dice che `qa` è cambiato, poi Salvare.
-
-```powershell
-uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json"
-```
-
-- **Deve uscire:** `Tabella del PC (data/pc.env): uguale a quella della v1.` (se «diversa»:
-  fermati, foto a Claude), `buildspec: percorsi spostati sulla v2: N.`, `Dockerfile scritto
-  (valori aziendali coperti):`, nessun `Errore`.
-- **Mandami:** la foto.
-
 **6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
 `develop` (un solo commit, senza la storia), push, e riporta `develop` nel ramo feature. Con
@@ -474,7 +360,28 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia** (i commit
+**6.2 La pipeline.** Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
+console AWS (SSO, `eu-south-1`) apri la pipeline della cycle validation e aspetta che tutti i
+passi siano verdi.
+
+- **Deve uscire:** tutti i passi verdi. Nel log del build, dopo `pip check`: `No broken
+  requirements found.`
+- **Se un passo è rosso:** apri il log del passo e mandami la foto delle **ultime righe**
+  (niente secret: se ne vedi uno, coprilo). Non rifare la merge.
+- **Dopo la pipeline verde:** il buildspec non aggiorna il servizio ECS (visto l'8-12): la
+  nuova immagine `latest` parte solo con un nuovo deploy. Nella console ECS: cluster → servizio
+  della cycle validation QA → **Update** → **Force new deployment**; aspetta che il task nuovo
+  sia *Running*.
+- **Mandami:** la foto della pipeline verde e del servizio con il task nuovo.
+
+**6.3 Le prove dal frontend QA.** Le prove della sezione 4 sul frontend di QA. In QA le targhe si
+controllano davvero, dalla stessa tabella della v1.
+
+- **Deve uscire:** risultati come in locale (A6 con condition 1: 1 Error sulla 060), targhe
+  attive OK.
+- **Mandami:** la foto dell'intestazione dei risultati e delle righe con Error o Warning.
+
+**6.4 Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia** (i commit
 vecchi del ramo feature hanno ancora COPILOT, MEMORIA e gli altri documenti). Solo quando il
 collega ha finito e lo sa: dopo deve riscaricare il ramo (`git fetch` e `git reset --hard
 origin/feature/cycle-validation-v2`). Il blocco controlla che la v2 su `develop` sia uguale a
@@ -505,35 +412,14 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Se il server rifiuta la cancellazione** (ramo protetto): niente cambiato, foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**6.2 La pipeline.** Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
-console AWS (SSO, `eu-south-1`) apri la pipeline della cycle validation e aspetta che tutti i
-passi siano verdi.
-
-- **Deve uscire:** tutti i passi verdi. Nel log del build, dopo `pip check`: `No broken
-  requirements found.`
-- **Se un passo è rosso:** apri il log del passo e mandami la foto delle **ultime righe**
-  (niente secret: se ne vedi uno, coprilo). Non rifare la merge.
-- **Dopo la pipeline verde:** il buildspec non aggiorna il servizio ECS (Prompt G, 8-12): la
-  nuova immagine `latest` parte solo con un nuovo deploy. Nella console ECS: cluster → servizio
-  della cycle validation QA → **Update** → **Force new deployment**; aspetta che il task nuovo
-  sia *Running*.
-- **Mandami:** la foto della pipeline verde e del servizio con il task nuovo.
-
-**6.3 La prova dal frontend QA.** Un ciclo MOS e un DR (con serial e condition, come il 7-12).
-In QA le targhe si controllano davvero, dalla stessa tabella della v1.
-
-- **Deve uscire:** risultati come in locale (A6 con condition 1: 1 Error sulla 060), targhe
-  attive OK.
-- **Mandami:** la foto dell'intestazione dei risultati e delle righe con Error o Warning.
-
-**6.4 Se la v2 in QA non parte o dà errori su tutti i cicli:** si torna alla v1, poi Salvare
+**6.5 Se la v2 in QA non parte o dà errori su tutti i cicli:** si torna alla v1, poi Salvare
 (2.2) e di nuovo la merge su `develop` (6.1).
 
 ```powershell
 uv run cycle-validation qa --torna-alla-v1
 ```
 
-**6.5 Cicli militari** (solo dopo una prova QA riuscita), poi Salvare (2.2) e la merge su `develop` (6.1):
+**6.6 Cicli militari** (solo dopo una prova QA riuscita), poi Salvare (2.2) e la merge su `develop` (6.1):
 
 ```powershell
 uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --ej200 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
@@ -545,31 +431,24 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 
 ## 7. Ingestion (`ingestion_v2`)
 
-**Cartella:** `ingestion_v2` (0.1). **Ramo:** `feature/ingestion-v2`; ci lavori solo tu, poi va
-in `develop` (7.5). ✅ Fatte (7-12 e 8-12): code review e correzioni (prompt A-F); un solo ramo
-(7.3, 8-12: `pulizia-ingestion` cancellato).
+**Cartella:** `ingestion_v2` (0.1). **Ramo:** `feature/ingestion-v2` (ci lavori solo tu).
+**Copilot:** su **Ask**; solo per una correzione **Agent**, in una finestra con **solo**
+`ingestion_v2`, niente «Allow all»; poi 7.1 e di nuovo **Ask**.
 
-**Copilot:** su **Ask**. Solo per una correzione: **Agent**, in una finestra nuova con **solo**
-`ingestion_v2` (File → Open Folder), **niente «Allow all»**; poi salvare (7.2) e di nuovo **Ask**.
+L'ingestion è un **giro che parte e finisce**: su ECS è un **task** (lanciato a mano o a orari
+fissi), **non** un servizio sempre acceso. Su AWS non c'è ancora niente: lo crei tu (7.5). I
+dettagli sono anche in `ingestion_v2/docs/DEPLOY_QA.md`.
 
-### 7.1 Dopo la prossima ingestion
+### 7.1 Salvare le correzioni
 
-Sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B «task che mancano» **non deve
-salire** (se sale, la correzione ha tolto anche task veri: foto a Claude). Il primo giro pubblica
-una versione nuova anche se i dati non cambiano (due file nuovi): è normale.
-
-### 7.2 Salvare le correzioni
-
-Ogni volta che Copilot cambia qualcosa. Due blocchi.
-
-**Blocco 1** (prepara, non salva):
+Ogni volta che Copilot cambia qualcosa. **Blocco 1** (prepara, non salva):
 
 ```powershell
 if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` di codice, test e documenti; **niente** `.env`, `data/`,
-  output, PDF, `.zip`, `.venv`. Se ne vedi: `git reset -q`, poi foto a Claude.
+  output, PDF, `.zip`, `.venv`, `ca-certificates.crt`. Se ne vedi: `git reset -q`, foto a Claude.
 
 **Blocco 2** (controlla, poi commit e push):
 
@@ -578,87 +457,14 @@ $fuori = git diff --cached --name-only | Where-Object { $_ -notmatch '^ingestion
 if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: correzioni"; git push -u origin feature/ingestion-v2; git log --oneline -1; git status -sb | Select-Object -First 1 }
 ```
 
-- **Deve uscire:** la riga del push, l'ultimo commit e
-  `## feature/ingestion-v2...origin/feature/ingestion-v2` senza `[ahead ...]`.
-- **Mandami:** la foto della fine.
+- **Deve uscire:** la riga del push e `## feature/ingestion-v2...origin/feature/ingestion-v2`
+  senza `[ahead ...]`. **Mandami:** la fine.
 
-### 7.3 Un solo ramo: `feature/ingestion-v2`
+### 7.2 Portare l'ingestion in `develop`
 
-Porta `feature/ingestion-v2` avanti fino a `pulizia-ingestion` (solo in avanti, senza merge), lo
-manda, resta su `feature/ingestion-v2` e cancella `pulizia-ingestion` (sul PC e su GitHub). Va
-bene da tutti e due i rami. Se è già fatto scrive `Già fatto`. Con un problema scrive `FERMO`
-e non cambia niente.
-
-```powershell
-git fetch --quiet --prune origin
-$ramo = git branch --show-current; $sporchi = git status --porcelain --untracked-files=no
-$p = git rev-parse --quiet --verify refs/remotes/origin/pulizia-ingestion; $loc = git rev-parse --quiet --verify refs/heads/pulizia-ingestion
-if (-not $p) {
-  "Già fatto: pulizia-ingestion non c'è più su GitHub."
-} elseif ($ramo -notin "pulizia-ingestion", "feature/ingestion-v2") {
-  "FERMO: sei sul ramo '$ramo'. Niente cambiato."
-} elseif ($sporchi) {
-  "FERMO: file modificati non salvati: prima 7.2. Niente cambiato."
-} elseif ($loc -and $loc -ne $p) {
-  "FERMO: pulizia-ingestion sul PC è diverso da GitHub: foto a Claude. Niente cambiato."
-} elseif ((git rev-list --count origin/pulizia-ingestion..origin/feature/ingestion-v2) -ne "0") {
-  "FERMO: feature/ingestion-v2 ha commit che pulizia-ingestion non ha: foto a Claude. Niente cambiato."
-} else {
-  git checkout --quiet feature/ingestion-v2
-  if ((git rev-list --count origin/feature/ingestion-v2..HEAD) -ne "0") {
-    "FERMO: feature/ingestion-v2 sul PC ha commit non mandati: foto a Claude. Niente mandato."
-  } else {
-    git merge --quiet --ff-only origin/feature/ingestion-v2; git merge --ff-only origin/pulizia-ingestion
-    if ($LASTEXITCODE -ne 0) {
-      "FERMO: non si sposta in avanti: foto a Claude. Niente mandato."
-    } else {
-      git push origin feature/ingestion-v2
-      if ($LASTEXITCODE -eq 0) { if ($loc) { git branch -d pulizia-ingestion }; git push origin --delete pulizia-ingestion }
-    }
-  }
-}
-git log --oneline -1; git status -sb | Select-Object -First 1
-```
-
-- **Deve uscire:** `Fast-forward`, la riga del push, `Deleted branch pulizia-ingestion`,
-  `[deleted] pulizia-ingestion` (oppure solo `Già fatto`), poi l'ultimo commit e
-  `## feature/ingestion-v2...origin/feature/ingestion-v2` senza `[ahead ...]`.
-- **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
-- **Mandami:** la foto della fine.
-
-### 7.4 Prompt H · Buildspec e Dockerfile per il deploy (Copilot su **Agent**)
-
-✅ Prompt G (8-12, risposta di Copilot): la cycle validation ha il buildspec nella radice del suo
-repository (login a ECR, build, push con tag SHA e `latest`); la pipeline è creata su AWS; ECR, ECS,
-ruoli e log sono in Terraform nel repository dell'infrastruttura. Per `ingestion_v2`: **manca il
-buildspec**; il Dockerfile c'è ma va sistemato (versione di `uv`, immagini base, certificati);
-task definition e policy ci sono solo come allegati JSON (la policy ha ancora `s3:DeleteObject`,
-manca KMS); nel repository dell'infrastruttura non c'è niente. È un giro che parte e finisce:
-su ECS un **task** (Run new task, poi EventBridge Scheduler), non un servizio. Il deploy su AWS e
-nel repository dell'infrastruttura lo fa l'utente a mano (7.6).
-
-**Il prompt** (Copilot su **Agent** nella finestra con **solo** `ingestion_v2`, niente «Allow
-all»; dopo: 7.2 e di nuovo **Ask**):
-
-```text
-Lavora solo dentro ingestion_v2. Obiettivo: dopo la merge in develop una build CodeBuild costruisce l'immagine di ingestion_v2 e la manda in ECR. Pipeline, ECR, ruoli e task definition su AWS li faccio io a mano.
-1. Crea ingestion_v2/buildspec.yml sul modello del buildspec della cycle validation: installa uv, lancia i test (se uno fallisce la build si ferma), login a ECR, docker build con ingestion_v2/Dockerfile, push con tag SHA corto e latest. Account, regione e nome del repository ECR solo da variabili d'ambiente di CodeBuild: nessun valore scritto nel file. La build parte dalla radice del repository: i percorsi devono funzionare da lì.
-2. Dockerfile: versione di uv che legge l'uv.lock di adesso, la stessa usata in locale; immagini base da public.ecr.aws come la cycle validation; certificati aziendali copiati come fa la cycle validation. Se sul PC c'è Docker prova docker build, se no scrivilo.
-3. Allegati del deploy: nella policy del ruolo del task togli s3:DeleteObject e aggiungi kms:Decrypt e kms:GenerateDataKey (risorse come segnaposto, niente valori veri); log a 14 giorni come la cycle validation.
-4. Documentazione: aggiorna il paragrafo 10 di DOCUMENTAZIONE_TECNICA_INGESTION_V2.md e DEPLOY_QA.md con i passi del deploy a mano: pipeline da develop con buildspec ingestion_v2/buildspec.yml, ECR, ruoli, task definition, primo giro con Run new task sul cluster esistente, secondo giro che deve saltare tutti i file.
-5. Lancia test, lint e controllo dei tipi del progetto: tutto verde. Non fare commit.
-Alla fine scrivi: file cambiati, comandi lanciati con l'esito, e "Pronto per develop: sì/no". Niente valori aziendali, account o nomi di bucket.
-```
-
-- **Deve uscire:** l'elenco dei file cambiati, test verdi, `Pronto per develop: sì`.
-- **Mandami:** la foto della fine della risposta.
-
-### 7.5 Portare `feature/ingestion-v2` in `develop`
-
-**Solo dopo** il Prompt H salvato con la 7.2.
-Come la 6.1: controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in
-`develop` (un solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la
-merge. Finché la pipeline dell'ingestion non esiste (7.6), il push su `develop` non fa partire niente.
+Controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in `develop` (un
+solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la merge. Finché la
+pipeline (7.3) non c'è, il push non fa partire niente.
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
@@ -667,7 +473,7 @@ $fuori = git diff --name-only origin/develop...origin/feature/ingestion-v2 | Whe
 if ((git branch --show-current) -ne "feature/ingestion-v2") {
   "FERMO: non sei su feature/ingestion-v2. Niente cambiato."
 } elseif ($avanti -ne "0" -or $sporchi) {
-  "FERMO: commit non mandati o file non salvati: prima 7.2. Niente cambiato."
+  "FERMO: commit non mandati o file non salvati: prima 7.1. Niente cambiato."
 } elseif ($fuori) {
   "FERMO: la merge porterebbe file fuori da ingestion_v2. Niente cambiato:"; $fuori
 } else {
@@ -694,26 +500,95 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") {
 
 - **Deve uscire:** `Squash commit -- not updating HEAD` (o `Automatic merge went well`), la riga
   del push verso `develop`, l'ultimo commit (`ingestion_v2: aggiornamento da
-  feature/ingestion-v2`) e `## develop...origin/develop` senza `[ahead ...]`. Alla fine il
-  terminale è di nuovo su `feature/ingestion-v2`.
+  feature/ingestion-v2`) e `## develop...origin/develop` senza `[ahead ...]`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.6 Il deploy a mano su AWS (lo fai tu)
+### 7.3 Prompt I · Come è fatta l'ingestion e cosa c'è su AWS (Copilot su **Ask**)
 
-Dopo la 7.5. Nella console AWS (`eu-south-1`) e nel repository dell'infrastruttura. Ogni passo:
-foto a Claude quando è fatto (copri account e nomi).
+Per sapere bucket, cartelle, avvio e attivazione prima del deploy. Copilot su **Ask**, nella
+**finestra normale** (tutto `ProgettoDocumenti`, così vede anche gli altri repository).
 
-1. **ECR:** il repository dell'immagine dell'ingestion (controlla se c'è già).
-2. **Pipeline:** CodePipeline + CodeBuild dal ramo `develop`, buildspec `ingestion_v2/buildspec.yml`,
-   variabili d'ambiente `AWS_ACCOUNT_ID`, `AWS_REGION`, `ECR_REPO_NAME` (se ne manca una la build si
-   ferma) e modalità **Privileged** attiva (se no `docker build` non parte). Il primo build è la
-   prima prova vera dell'immagine: se è rosso, foto delle ultime righe del log.
-3. **Ruoli e log:** ruolo del task con la policy dell'allegato (**senza** `s3:DeleteObject`, con
-   KMS), ruolo di esecuzione, log group a 14 giorni.
-4. **Task definition:** dall'allegato JSON, con le variabili obbligatorie (anche
-   `INGESTION_MODEL_REGION`, che deve iniziare con `eu-`).
-5. **Primo giro:** «Run new task» sul cluster già esistente (quello della cycle validation),
-   seguendo `DEPLOY_QA.md`. Poi un **secondo giro**: deve saltare tutti i file.
-6. **Solo dopo l'approvazione:** EventBridge Scheduler e immagine di produzione da `main`.
+```text
+Non cambiare niente: rispondi soltanto. Leggi il codice e i documenti di ingestion_v2 (anche docs/, allegati_deploy_qa, avvio_sagemaker.ipynb) e degli altri repository della workspace (infrastruttura, cycle validation). Nella risposta NON scrivere valori veri: niente nomi di bucket, account, ARN, host, chiavi. Al loro posto usa nomi descrittivi (per esempio "bucket A: originali", "bucket B: conoscenza") e di' se sono gli stessi della cycle validation.
+1. Bucket e cartelle: quali bucket e prefissi l'ingestion legge (originali civile ed EJ200, campione QA) e scrive (conoscenza civil ed ej200, current.json, versioni v/..., report, lucchetto, store). Per ognuno: variabile d'ambiente che lo imposta, file in cui compare, e se la cycle validation v2 legge proprio quella cartella.
+2. Come parte un giro: comando, argomenti, variabili obbligatorie. Come sceglie i file (solo nuovi o cambiati? come lo sa?). Cosa succede al secondo giro. Tetto di spesa, lucchetto di 24 ore, codici di uscita.
+3. Oggi: come si lancia da SageMaker (il notebook) e cosa cambia su ECS.
+4. Partenza automatica: le possibilità (EventBridge Scheduler che lancia il task ECS a orari fissi, evento S3 quando arriva un file nuovo, Step Functions), cosa dicono i documenti (Guida_job_settimanali_ECS_PROD.md e le tre schedule), quale consigli e cosa serve (ruolo dello scheduler, permessi ecs:RunTask e iam:PassRole).
+5. Attivare l'ingestion la prima volta in QA: i passi in ordine, dal primo build al primo giro riuscito, e come capire che è andato bene (codice di uscita, log, file scritti in S3).
+6. Risorse AWS scritte nei repository (Terraform, template, documenti) per cycle validation e ingestion: cluster e servizi ECS, ECR, CodeBuild, CodePipeline, schedule, SNS, KMS, log. Per ognuna: ambiente (develop/QA o PROD), account (QA o PROD, senza numero) e repository o file.
+Rispondi con una tabella per punto, poi 5 righe: cosa devo fare per attivare l'ingestion in QA. Niente valori veri.
+```
 
+- **Deve uscire:** sei tabelle e le 5 righe, nessun file cambiato, nessun valore vero.
+- **Mandami:** la foto di tutta la risposta.
+
+### 7.4 Cosa gira adesso su AWS (blocco di sola lettura)
+
+Nel terminale (qualsiasi cartella), dopo `aws sso login`. **Guarda e basta, non cambia niente.**
+Elenca nella regione `eu-south-1`: cluster ECS con servizi e task accesi, repository ECR, progetti
+CodeBuild, pipeline e orari fissi (EventBridge Scheduler). Dell'account mostra solo le ultime 4
+cifre. In `develop` non dovrebbero esserci servizi ECS dell'ingestion.
+
+```powershell
+$r = "eu-south-1"; $acc = aws sts get-caller-identity --query Account --output text; if (-not $acc) { "FERMO: prima aws sso login." } else { "Account: ...." + $acc.Substring($acc.Length - 4) }
+$cl = @((aws ecs list-clusters --region $r --query "clusterArns" --output text) -split "\s+" | Where-Object { $_ }); "Cluster ECS: " + $cl.Count
+foreach ($c in $cl) { $sv = @((aws ecs list-services --cluster $c --region $r --query "serviceArns" --output text) -split "\s+" | Where-Object { $_ }); $tk = @((aws ecs list-tasks --cluster $c --region $r --query "taskArns" --output text) -split "\s+" | Where-Object { $_ }); "- cluster " + $c.Split('/')[-1] + ": servizi " + $sv.Count + ", task accesi " + $tk.Count; foreach ($s in $sv) { $d = aws ecs describe-services --cluster $c --services $s --region $r --query "services[0].[serviceName,status,desiredCount,runningCount,taskDefinition]" --output text; $p = $d -split "\s+"; "    servizio " + $p[0] + ": " + $p[1] + ", voluti " + $p[2] + ", accesi " + $p[3] + ", " + $p[4].Split('/')[-1] } }
+"Repository ECR:"; aws ecr describe-repositories --region $r --query "repositories[].repositoryName" --output text
+"Progetti CodeBuild:"; aws codebuild list-projects --region $r --query "projects" --output text
+"Pipeline:"; aws codepipeline list-pipelines --region $r --query "pipelines[].name" --output text
+"Orari fissi (EventBridge Scheduler):"; aws scheduler list-schedules --region $r --query "Schedules[].[Name,State]" --output text
+```
+
+- **Deve uscire:** `Account: ....` con 4 cifre, il numero di cluster, per ogni cluster i servizi
+  (voluti e accesi) e i task accesi, poi gli elenchi. Con `AccessDenied` su una riga: va bene,
+  le altre righe servono lo stesso.
+- **Mandami:** la foto di tutto (i nomi li vedo io e non li ripeto).
+
+### 7.5 Deploy su AWS (a mano, nella console)
+
+**Solo dopo** che Claude ha visto il Prompt I (7.3) e il blocco 7.4: i passi possono cambiare.
+Console AWS con SSO, regione **`eu-south-1`**. Dove puoi, **copia le impostazioni della cycle
+validation QA** (stessa console, stesso cluster, stessa rete). Nelle foto copri account e nomi
+di bucket.
+
+1. **ECR** → *Create repository* (privato) per l'immagine dell'ingestion. Se c'è già, usa quello.
+   Segna il nome: serve al passo 2.
+2. **CodeBuild** → *Create project*:
+   - sorgente: il repository dell'ingestion, ramo **`develop`**;
+   - buildspec: **`ingestion_v2/buildspec.yml`**;
+   - ambiente: immagine standard Linux, **Privileged** acceso (se no `docker build` non parte);
+   - variabili: **`AWS_ACCOUNT_ID`**, **`AWS_REGION`** = `eu-south-1`, **`ECR_REPO_NAME`** = il
+     nome del passo 1;
+   - ruolo: deve poter fare push nel repository ECR del passo 1.
+3. **CodePipeline** → *Create pipeline* (o *Clone* di quella della cycle validation QA):
+   sorgente = repository dell'ingestion, ramo `develop`; build = il progetto del passo 2; **niente
+   passo di deploy** (è un task, non un servizio).
+4. **Primo build:** nella pipeline *Release change*. Deve diventare verde e in ECR devono
+   comparire due tag: il commit corto e `latest`. Se è rosso: foto delle ultime righe del log.
+5. **CloudWatch** → *Log groups* → *Create*: un gruppo per l'ingestion, conservazione **14
+   giorni**.
+6. **IAM** → ruolo del task (*trusted entity*: ECS task) con la policy di
+   `ingestion_v2/docs/allegati_deploy_qa/civil/3_policy-ruolo-task-run.json` (al posto dei
+   segnaposto i valori veri; **senza** `s3:DeleteObject`). Ruolo di esecuzione: lo stesso della
+   cycle validation.
+7. **ECS** → *Task definitions* → *Create new with JSON*: incolla
+   `ingestion_v2/docs/allegati_deploy_qa/civil/4_task-definition.json` e metti al posto dei
+   segnaposto: immagine (`<repository ECR>:latest`), i due ruoli del passo 6, il log group del
+   passo 5, le variabili (`INGESTION_MODEL_REGION` deve iniziare con `eu-`).
+8. **Primo giro:** ECS → cluster della cycle validation → *Tasks* → **Run new task**: Fargate, la
+   task definition del passo 7, **stessa rete** (subnet e security group) del servizio della
+   cycle validation. Aspetta *Stopped*: codice di uscita **0** = riuscito (1 = incompleto, 2 =
+   configurazione, 3 = errore). I log sono nel gruppo del passo 5.
+9. **Secondo giro:** rifai il passo 8: deve **saltare tutti i file** (niente da rifare).
+
+Dopo l'approvazione: orari fissi con **EventBridge Scheduler** e immagine di produzione da `main`.
+
+- **Mandami:** una foto per passo (copri account e bucket); per i passi 8 e 9 il codice di uscita
+  e le ultime righe del log.
+
+### 7.6 Dopo la prossima ingestion
+
+Sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B «task che mancano» **non deve
+salire** (se sale: foto a Claude). Il primo giro pubblica una versione nuova anche se i dati non
+cambiano: è normale.

@@ -43,7 +43,7 @@ tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo sc
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è
 sbagliato); i 5 task falsi corretti in `text.py` (riga dopo «Refer to», codice seguito da «(»,
 capitolo 70 in un manuale motore; `capitoli_rimando` in `regole.json`), da ricontrollare alla
-prossima ingestion (COPILOT 7.1). Prompt E (8-12): i 13 motivi dell'ingestion hanno ora una frase
+prossima ingestion (COPILOT 7.6). Prompt E (8-12): i 13 motivi dell'ingestion hanno ora una frase
 in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni). Prompt F
 (8-12): un documento o record incompleto si pubblica (`partial: true`, righe con
 `needs_review`); fuori solo senza testo o illeggibile. Da decidere più avanti: i record `blocked`
@@ -52,18 +52,23 @@ ramo feature (Aggiornare verde, 7 file); il collega ha finito: il 9-12 ingestion
 `develop` (COPILOT 1). Prove dal frontend in locale fatte; si rifanno in QA (deciso dall'utente).
 **Prompt G (8-12):** per `ingestion_v2` manca il buildspec, il Dockerfile va sistemato, su AWS
 e nel repository dell'infrastruttura non c'è niente; il deploy (pipeline, ECR, ruoli, task
-definition, primo giro con Run new task) lo fa l'utente a mano (COPILOT 7.6). Il buildspec della
+definition, primo giro con Run new task) lo fa l'utente a mano (COPILOT 7.5). Il buildspec della
 cycle validation non aggiorna il servizio ECS: dopo la pipeline serve «Force new deployment» (6.2).
 **Prompt H (8-12):** `ingestion_v2/buildspec.yml` nuovo (uv 0.13.1, test con `--all-groups`, push
 SHA e `latest`; variabili `AWS_ACCOUNT_ID`, `AWS_REGION`, `ECR_REPO_NAME`; CodeBuild Privileged),
 Dockerfile su `public.ecr.aws` con i certificati, policy senza `s3:DeleteObject` e con KMS; 2099
-test verdi; `docker build` mai provato (sul PC niente Docker). Sull'ingestion v2 lavora solo l'utente: tutto su
-`feature/ingestion-v2` (COPILOT 7.3), poi merge squash in `develop` (7.5).
+test verdi; `docker build` mai provato (sul PC niente Docker). Salvato (`ac34df4`).
+**Prima del deploy (8-12, chiesto dall'utente):** Claude non conosce bucket, repository e risorse
+AWS dell'ingestion: il Prompt I (COPILOT 7.3) chiede bucket e cartelle (con nomi descrittivi),
+avvio, partenza automatica e attivazione; il blocco 7.4 (sola lettura) mostra cosa gira su AWS.
+In `develop` non dovrebbero esserci servizi ECS dell'ingestion. COPILOT ripulito l'8-12 (tolti
+macchine attive, analisi a mano, `qa`: in git). Sull'ingestion v2 lavora solo l'utente: tutto su
+`feature/ingestion-v2` (fatto l'8-12), poi merge squash in `develop` (COPILOT 7.2).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`
 e una pipeline la mette su ECS. `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su
 SageMaker, mai su ECS, quindi pipeline, ECR ed ECS dell'ingestion sono da fare nuovi, copiando la
 Cycle Validation; l'ingestion è un giro che finisce (task ECS lanciato o programmato, non servizio); prima di `develop` il prompt G
-(COPILOT 7.4) dice cosa c'è già e cosa manca (anche nel repository dell'infrastruttura). Aperto: togliere `s3:DeleteObject`
+(fatto l'8-12) dice cosa c'è già e cosa manca (anche nel repository dell'infrastruttura). Aperto: togliere `s3:DeleteObject`
 dal ruolo AWS.
 **Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per
 problemi di lettura anche se vanno bene; si sistema più avanti, intanto non deve bloccare. v2:
@@ -113,7 +118,7 @@ Le regole sono in `CLAUDE.md`. In più:
   `retrieval_output/` quella della v1.
 - **Redshift** (macchine attive): in servizio come la v1 (`MACHINES_SOURCE=diretta`). Dal PC
   host, porta e database di DBeaver (`data/pc.env`), 3269 macchine in `data/macchine_attive.json`
-  (COPILOT 2.3). **MG108 (4-12):** la v1 legge una targa alla volta da una tabella scritta
+  (comando `macchine`; il blocco era COPILOT 2.3, in git). **MG108 (4-12):** la v1 legge una targa alla volta da una tabella scritta
   fissa nella query (risposta di Copilot); il programma prendeva un nome sbagliato (una riga
   `from ... import`). Corretto: il 4-12 `macchine` e `qa` dicono «uguale» (3269 macchine). Se Redshift dà errore la v1
   salta il controllo in silenzio (e la cache lo ricorda).
@@ -181,7 +186,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `ensure-opensearch-tunnels.ps1 … non esiste` | voce «CV v2» senza il task «Centralizer prerequisites» |
 | `libreria pronta: False` | `chatbot_ai_sdk` 0.4.0rc2 `[auth]` |
 | `127.0.0.1:8003` risponde 401 | giusto: si prova da `localhost:3000` |
-| Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (COPILOT 2.3) |
+| Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (comando `macchine`) |
 | `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108; così dal 4-12) |
 | Upload EJ200 `501` | in «CV v2» `EJ200_VALIDATION_ENABLED` `true` ed `EJ200_KNOWLEDGE_POINTER` |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
@@ -247,7 +252,7 @@ Le regole sono in `CLAUDE.md`. In più:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
   alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
   visto il 7-12). In tutto l'indice i task falsi sono 5 su 28 (anche nei manuali motore stadio 6
-  1B e 2B e in due file di riparazione): corretti nell'ingestion, da ricontrollare alla prossima (COPILOT 7.1).
+  1B e 2B e in due file di riparazione): corretti nell'ingestion, da ricontrollare alla prossima (COPILOT 7.6).
 - Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
   titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
   non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo
