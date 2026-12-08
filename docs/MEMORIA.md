@@ -47,8 +47,8 @@ prossima ingestion (COPILOT 7.1). Prompt E (8-12): i 13 motivi dell'ingestion ha
 in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni). Prompt F
 (8-12): un documento o record incompleto si pubblica (`partial: true`, righe con
 `needs_review`); fuori solo senza testo o illeggibile. Da decidere più avanti: i record `blocked`
-si rifanno con il modello a ogni giro (costa). Salvato sul ramo `pulizia-ingestion` (8-12); come
-portarlo in QA (merge e deploy dell'ingestion) è da decidere. Aperto: togliere `s3:DeleteObject`
+si rifanno con il modello a ogni giro (costa). Salvato sul ramo `pulizia-ingestion` (8-12). Sull'ingestion
+v2 lavora solo l'utente: vuole tutto su un solo ramo, poi merge in `develop` (COPILOT 7.3). Aperto: togliere `s3:DeleteObject`
 dal ruolo AWS.
 **Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per
 problemi di lettura anche se vanno bene; si sistema più avanti, intanto non deve bloccare. v2:

@@ -67,9 +67,8 @@ codice, prima **Aggiornare** (2.1).
 
 - [ ] **13. Ruolo AWS:** chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
   dell'ingestion (il giro non lo usa più).
-- [ ] **14. Portare `pulizia-ingestion` sul ramo dell'ingestion** (7.3): prima chiedi se ci
-  lavora qualcuno e se il push fa partire un deploy; poi blocco A (*Mandami:* la foto), poi
-  blocco B con il nome del ramo (*Mandami:* la parte finale).
+- [ ] **14. Tutta l'ingestion v2 su un solo ramo, poi `develop`** (7.3): blocco A (*Mandami:*
+  la foto), poi il blocco che Claude scrive dopo la foto.
 
 **E. Dopo**
 
@@ -555,9 +554,8 @@ if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliat
 ### 7.3 Portare `pulizia-ingestion` sul ramo dell'ingestion (poi in `develop`)
 
 **Obiettivo:** un ramo dell'ingestion v2 con tutte le correzioni, che poi va in `develop` con una
-merge, come la v2 nella 6.1. Nel terminale di `ingestion_v2`. **Prima chiedi** a chi lavora
-sull'ingestion se usa quel ramo adesso e se un push su quel ramo o su `develop` fa partire una
-pipeline o un deploy dell'ingestion.
+merge, come la v2 nella 6.1. Sull'ingestion v2 lavori solo tu (8-12): un solo ramo, poi
+`develop`. Nel terminale di `ingestion_v2`.
 
 **Blocco A** (guarda e basta: i rami con «ingestion» nel nome, e cosa porterebbe una merge in
 `develop`).
