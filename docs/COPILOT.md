@@ -67,7 +67,8 @@ ordine; il numero tra parentesi è il paragrafo con il blocco. Prima di ogni blo
 cartella giusta (0.1).
 
 ✅ Fatti l'8-12: un solo ramo `feature/ingestion-v2` (7.3); v2 aggiornata e salvata (2.1, 2.2);
-il collega ha finito sul ramo `feature/cycle-validation-v2`.
+il collega ha finito sul ramo `feature/cycle-validation-v2`. Le prove dal frontend in locale
+sono fatte: si rifanno in QA (punto 8, deciso dall'utente).
 
 **A. Ingestion in `develop`** (cartella `ingestion_v2`)
 
@@ -83,16 +84,12 @@ il collega ha finito sul ramo `feature/cycle-validation-v2`.
 
 **B. Cycle Validation v2 in `develop`** (cartella `app_cycle_validation_v2`)
 
-- [ ] **5. Prove dal frontend** (sezione 4: Run and Debug → «CV v2», poi
-  `http://localhost:3000`): il MOS più lungo (meno di 10 minuti), un DR con serial e condition, un
-  file sbagliato («Modulo sbagliato»), storico e CSV. *Deve uscire:* nel terminale di «CV v2»
-  le righe `Ciclo …` da `0/4` a `4/4` (per il file sbagliato `FALLITA … WrongModuleError`).
-  *Mandami:* le intestazioni dei risultati e le righe `Ciclo …`.
 - [ ] **6. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
   `[ahead ...]`. *Mandami:* la fine.
 - [ ] **7. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
-- [ ] **8. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le righe
-  con Error o Warning.
+- [ ] **8. Prove dal frontend QA** (6.3 e sezione 4): il MOS più lungo (meno di 10 minuti), un
+  DR con serial e condition, un file sbagliato («Modulo sbagliato»), storico e CSV. *Mandami:* le
+  intestazioni e le righe con Error o Warning.
 - [ ] **9. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»). Prima dillo al
   collega: dopo deve riscaricare il ramo. *Mandami:* la fine.
 
