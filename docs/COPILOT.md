@@ -68,7 +68,7 @@ cartella giusta (0.1).
 
 ✅ Fatti l'8-12: un solo ramo `feature/ingestion-v2` (7.3); v2 aggiornata e salvata (2.1, 2.2);
 il collega ha finito sul ramo `feature/cycle-validation-v2`. Le prove dal frontend in locale
-sono fatte: si rifanno in QA (punto 8, deciso dall'utente).
+sono fatte: si rifanno in QA (punto 7, deciso dall'utente).
 
 **A. Ingestion in `develop`** (cartella `ingestion_v2`)
 
@@ -84,21 +84,21 @@ sono fatte: si rifanno in QA (punto 8, deciso dall'utente).
 
 **B. Cycle Validation v2 in `develop`** (cartella `app_cycle_validation_v2`)
 
-- [ ] **6. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
+- [ ] **5. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
   `[ahead ...]`. *Mandami:* la fine.
-- [ ] **7. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
-- [ ] **8. Prove dal frontend QA** (6.3 e sezione 4): il MOS più lungo (meno di 10 minuti), un
+- [ ] **6. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
+- [ ] **7. Prove dal frontend QA** (6.3 e sezione 4): il MOS più lungo (meno di 10 minuti), un
   DR con serial e condition, un file sbagliato («Modulo sbagliato»), storico e CSV. *Mandami:* le
   intestazioni e le righe con Error o Warning.
-- [ ] **9. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»). Prima dillo al
+- [ ] **8. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»). Prima dillo al
   collega: dopo deve riscaricare il ramo. *Mandami:* la fine.
 
 **C. Dopo**
 
-- [ ] **10. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **11. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
+- [ ] **9. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
+- [ ] **10. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
   conoscenza hai scelto.
-- [ ] **12. Salvare** (2.2) e **QA** (punti 6-8).
+- [ ] **11. Salvare** (2.2) e **QA** (punti 5-7).
 
 ---
 
