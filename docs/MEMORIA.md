@@ -80,6 +80,22 @@ SageMaker, mai su ECS, quindi pipeline, ECR ed ECS dell'ingestion sono da fare n
 Cycle Validation; l'ingestion è un giro che finisce (task ECS lanciato o programmato, non servizio); prima di `develop` il prompt G
 (fatto l'8-12) dice cosa c'è già e cosa manca (anche nel repository dell'infrastruttura). Aperto: togliere `s3:DeleteObject`
 dal ruolo AWS.
+**Prompt I e J (8-12 sera):** J ha risolto i due conflitti (D-140 di `develop` resta; il D-140 del
+ramo, campione RDR, diventa D-144; un D-99 doppio diventa D-145), 2103 test verdi, pronto per il
+commit (blocco 3 di 7.2b). I (sola lettura): un solo bucket per ambiente, lo stesso della cycle
+validation; l'output QA ha un prefisso fisso (il codice lo obbliga col campione), PROD non ancora
+deciso; la v2 QA legge il `current.json` civile di quell'output ogni 5 minuti; EJ200 spento.
+Nei repository **non c'è infrastruttura dell'ingestion**: solo allegati, `DEPLOY_QA.md` e un
+ticket all'altro team (ECR `cycle-validation-ingestion`, negli allegati `ingestion-v2`; tre
+configurazioni; schedule PROD spente). Pipeline della cycle validation nell'account PROD (CI/CD,
+`develop` → ECR QA). Quindi cosa esiste davvero lo dice la 7.4. L'ingestion è un **task**, non un
+servizio: si lancia con **Run task** (un servizio la riaccenderebbe a ogni fine giro: giri
+continui e spesa). **Mai Stop a mano:** SIGTERM non è gestito, il lucchetto resta 24 ore. I task
+falliti sul cluster QA non mandano email di allarme. Il primo giro ECS salta quello che SageMaker
+ha già fatto (stesso output). **Problema:** il ticket prevede tre schedule (civile, RN+RI, RDR
+giornaliero), ma un giro con solo RDR (o solo RN+RI) fa calare l'indice oltre il 10%
+(`drop_blocked`): servono due schedule (civile, ej200 completo). Documenti da allineare: log 14
+o 30 giorni, `run.lock` «assente» contro `released: true`, RM escluso o incluso, nome ECR.
 **Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per
 problemi di lettura anche se vanno bene; si sistema più avanti, intanto non deve bloccare. v2:
 CORRETTO con una nota (MG156); ingestion: pubblicati comunque (prompt F fatto, 8-12).

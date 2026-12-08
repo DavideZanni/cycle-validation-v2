@@ -34,7 +34,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " 
 ```
 
 - **Deve uscire:** `Sei nella v2, ramo feature/cycle-validation-v2` oppure `Sei in
-  ingestion_v2, ramo feature/ingestion-v2` (prima della 7.3 può essere `pulizia-ingestion`).
+  ingestion_v2, ramo feature/ingestion-v2`.
 
 ### 0.2 Come si lancia un blocco
 
@@ -68,14 +68,12 @@ entra nella cartella giusta (0.1).
 **A. Ingestion** (cartella `ingestion_v2`)
 
 - [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
-- [ ] **1. Unire `develop` nel ramo** (7.2b): ✅ blocco 1; ora Prompt J (Agent), poi blocco 3.
-  In `develop` ci sono 4 commit tuoi del 19-24 novembre che il ramo non ha. *Mandami:* la fine di
-  ogni passo.
-- [ ] **1b. In `develop`** (7.2), dopo il punto 1: ora senza conflitti. *Mandami:* la fine.
-- [ ] **2. Pipeline verde, immagine nuova in ECR, Force new deployment su ECS** (7.5).
-  L'infrastruttura c'è già (altro team). *Mandami:* una foto per passo.
-- [ ] **3. Quando vuoi:** Prompt I (7.3: bucket, cartelle, avvio automatico) e blocco 7.4 (cosa
-  gira su AWS). *Mandami:* le risposte.
+- [x] ✅ Prompt I (7.3) e Prompt J (7.2b) fatti l'8-12 sera.
+- [ ] **1. Salvare l'unione** (7.2b, blocco 3): prima **Keep** nella chat di Copilot e Copilot su
+  **Ask**. *Mandami:* la fine.
+- [ ] **2. In `develop`** (7.2). *Mandami:* la fine.
+- [ ] **3. Cosa c'è su AWS** (7.4, sola lettura). *Mandami:* la foto di tutto.
+- [ ] **4. Pipeline, immagine in ECR, primo giro su ECS** (7.5). *Mandami:* una foto per passo.
 
 **B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
 
@@ -465,8 +463,8 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagl
 ### 7.2 Portare l'ingestion in `develop`
 
 Controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in `develop` (un
-solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la merge. Finché la
-pipeline (7.3) non c'è, il push non fa partire niente.
+solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la merge. Se la
+pipeline dell'ingestion c'è, il push la fa partire (7.5).
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
@@ -535,10 +533,11 @@ all»):
 C'è una merge in corso: origin/develop dentro feature/ingestion-v2. Risolvi i conflitti rimasti in ingestion_v2/docs/DOCUMENTAZIONE_TECNICA_INGESTION_V2.md e ingestion_v2/metodo/stato.yaml tenendo TUTTE E DUE le parti: da develop le modifiche del 19-24 novembre (Python 3.13, RM/manuali nel batch, policy, decisioni D-140...D-143); dal ramo le correzioni recenti (uncertainty.json, task falsi, documenti incompleti pubblicati, buildspec e deploy a mano del paragrafo 10). In stato.yaml nessuna decisione va persa e gli id non si ripetono. CHECKLIST_DEPLOY_QA.md e Guida_avvio_test_ingestion.md sono tolti: togli i riferimenti a loro; DEPLOY_QA.md resta. Controlla anche i file uniti da soli (batch.py, test_run_batch.py, pyproject.toml, uv.lock, le policy): coerenti con il Dockerfile e il buildspec (Python 3.12)? Lancia test, lint, mypy e uv lock --check: tutto verde. Non fare commit e non chiudere la merge. Alla fine scrivi: file risolti, cosa hai tenuto da ognuna delle due parti, esito dei comandi, "Pronto per il commit: sì/no". Niente valori aziendali.
 ```
 
-- **Deve uscire:** i due file risolti, comandi verdi, `Pronto per il commit: sì`.
-- **Mandami:** la foto della fine della risposta.
+- ✅ Fatto l'8-12 sera: due file risolti, 2103 test verdi, `Pronto per il commit: sì`. Le due
+  decisioni rinumerate (D-144, D-145) vanno bene.
 
-**Blocco 3** (salva l'unione: commit e push; al posto della 7.1, che fermerebbe il file di
+**Blocco 3** (prima premi **Keep** sotto la risposta di Copilot e rimetti Copilot su **Ask**;
+salva l'unione: commit e push; al posto della 7.1, che fermerebbe il file di
 `develop` fuori da `ingestion_v2`). Accetta un file fuori da `ingestion_v2` solo se è **identico**
 a quello di `develop`.
 
@@ -554,26 +553,21 @@ if (-not (git rev-parse -q --verify MERGE_HEAD)) { "FERMO: nessuna unione in cor
 - **Deve uscire:** `File nel commit: N · fuori da ingestion_v2 (da develop): <un file>`, la riga
   del push, `ingestion_v2: unito develop nel ramo` e `## feature/ingestion-v2...origin/feature/ingestion-v2`
   senza `[ahead ...]`.
-- **Mandami:** la foto della fine. Poi Copilot di nuovo su **Ask** e la **7.2**.
+- **Con `FERMO: file fuori da ingestion_v2 diversi da develop`** (per esempio un `README.md`
+  fuori dalla cartella cambiato da Copilot): niente salvato, foto a Claude.
+- **Mandami:** la foto della fine. Poi la **7.2**.
 
-### 7.3 Prompt I · Come è fatta l'ingestion e cosa c'è su AWS (Copilot su **Ask**)
+### 7.3 Cosa sappiamo (Prompt I, 8-12)
 
-Per sapere bucket, cartelle, avvio e attivazione prima del deploy. Copilot su **Ask**, nella
-**finestra normale** (tutto `ProgettoDocumenti`, così vede anche gli altri repository).
-
-```text
-Non cambiare niente: rispondi soltanto. Leggi il codice e i documenti di ingestion_v2 (anche docs/, allegati_deploy_qa, avvio_sagemaker.ipynb) e degli altri repository della workspace (infrastruttura, cycle validation). Nella risposta NON scrivere valori veri: niente nomi di bucket, account, ARN, host, chiavi. Al loro posto usa nomi descrittivi (per esempio "bucket A: originali", "bucket B: conoscenza") e di' se sono gli stessi della cycle validation.
-1. Bucket e cartelle: quali bucket e prefissi l'ingestion legge (originali civile ed EJ200, campione QA) e scrive (conoscenza civil ed ej200, current.json, versioni v/..., report, lucchetto, store). Per ognuno: variabile d'ambiente che lo imposta, file in cui compare, e se la cycle validation v2 legge proprio quella cartella.
-2. Come parte un giro: comando, argomenti, variabili obbligatorie. Come sceglie i file (solo nuovi o cambiati? come lo sa?). Cosa succede al secondo giro. Tetto di spesa, lucchetto di 24 ore, codici di uscita.
-3. Oggi: come si lancia da SageMaker (il notebook) e cosa cambia su ECS.
-4. Partenza automatica: le possibilità (EventBridge Scheduler che lancia il task ECS a orari fissi, evento S3 quando arriva un file nuovo, Step Functions), cosa dicono i documenti (Guida_job_settimanali_ECS_PROD.md e le tre schedule), quale consigli e cosa serve (ruolo dello scheduler, permessi ecs:RunTask e iam:PassRole).
-5. Attivare l'ingestion la prima volta in QA: i passi in ordine, dal primo build al primo giro riuscito, e come capire che è andato bene (codice di uscita, log, file scritti in S3).
-6. Risorse AWS scritte nei repository (Terraform, template, documenti) per cycle validation e ingestion: cluster e servizi ECS, ECR, CodeBuild, CodePipeline, schedule, SNS, KMS, log. Per ognuna: ambiente (develop/QA o PROD), account (QA o PROD, senza numero) e repository o file.
-Rispondi con una tabella per punto, poi 5 righe: cosa devo fare per attivare l'ingestion in QA. Niente valori veri.
-```
-
-- **Deve uscire:** sei tabelle e le 5 righe, nessun file cambiato, nessun valore vero.
-- **Mandami:** la foto di tutta la risposta.
+- **Nei repository non c'è infrastruttura dell'ingestion:** solo gli allegati di
+  `ingestion_v2/docs/` e un ticket all'altro team. Cosa esiste davvero su AWS lo dice la 7.4.
+- **L'ingestion è un task, non un servizio:** si lancia con **Run task** (o a orari fissi). Un
+  servizio la riaccenderebbe a ogni fine giro: giri continui e spesa.
+- **Mai Stop a mano** su un giro acceso: il lucchetto resta preso 24 ore.
+- **Orari fissi:** due (civile, ej200 completo), non tre: un giro con solo RDR si ferma
+  (`drop_blocked`). Da dire all'altro team prima di accendere gli orari.
+- La v2 QA legge il `current.json` civile dell'output QA ogni 5 minuti. Il primo giro su ECS
+  salta quello che SageMaker ha già fatto.
 
 ### 7.4 Cosa gira adesso su AWS (blocco di sola lettura)
 
@@ -599,26 +593,27 @@ foreach ($c in $cl) { $sv = @((aws ecs list-services --cluster $c --region $r --
   le altre righe servono lo stesso.
 - **Mandami:** la foto di tutto (i nomi li vedo io e non li ripeto).
 
-### 7.5 Dopo `develop`: immagine e nuovo deploy
+### 7.5 Dopo `develop`: immagine e primo giro
 
-L'infrastruttura (pipeline, ECR, ECS, ruoli, log) **l'ha già creata un altro team** (confermato
-dall'utente l'8-12). Tu **non crei niente**: controlli l'immagine e fai partire il deploy.
-Console AWS con SSO, regione **`eu-south-1`**. Nelle foto copri account e nomi di bucket.
+Console AWS con SSO, regione **`eu-south-1`**. Tu **non crei niente**: se manca un pezzo, foto a
+Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
 
-1. **Pipeline:** il push su `develop` (7.2) fa partire la pipeline dell'ingestion. In
-   **CodePipeline** aprila e aspetta che sia **tutta verde**. Se è rossa: foto delle ultime righe
-   del log del build. Se non parte: foto a Claude (forse legge un altro ramo o un altro
-   buildspec; quello nuovo è `ingestion_v2/buildspec.yml`).
-2. **ECR:** apri il repository dell'immagine dell'ingestion. In cima ci deve essere
-   un'**immagine nuova di adesso**, con il tag `latest` (e il tag del commit corto, se il
-   buildspec lo mette).
-3. **ECS:** cluster → servizio dell'ingestion → **Update** → **Force new deployment** →
-   **Update**. Aspetta che il task nuovo parta (*Running*, o *Stopped* con codice di uscita
-   **0** se il giro finisce da solo). I log sono in **CloudWatch**: le ultime righe devono essere
-   senza errori.
+1. **Pipeline:** il push su `develop` (7.2) la fa partire (per la cycle validation sta
+   nell'account PROD). In **CodePipeline** aspetta che sia **tutta verde**. Rossa: foto delle
+   ultime righe del log del build. Non parte o non c'è: foto a Claude.
+2. **ECR:** repository dell'ingestion (`ingestion-v2` o `cycle-validation-ingestion`). In cima
+   un'**immagine di adesso** con il tag `latest`.
+3. **ECS:** guarda il cluster QA.
+   - **Se c'è un servizio dell'ingestion:** **non** fare Force new deployment. Foto a Claude.
+   - **Altrimenti:** *Task definitions* → quella dell'ingestion **civile** → **Deploy** → **Run
+     task** sul cluster QA (Fargate, subnet e security group dei job QA, niente IP pubblico). La
+     task definition usa `:latest`, quindi prende l'immagine nuova.
+   - Aspetta *Stopped* con **exit code 0** (1 = qualche file fallito; 2 = configurazione). Mai
+     **Stop** a mano.
+4. **Log (CloudWatch):** l'ultima riga ha `run_id`, i conteggi e la conoscenza `published` o
+   `unchanged`; niente `AccessDenied`, `cost_cap` o errori KMS.
 
-- **Mandami:** una foto per passo: pipeline verde, immagine in ECR, task nuovo (e ultime righe del
-  log).
+- **Mandami:** una foto per passo.
 
 ### 7.6 Dopo la prossima ingestion
 
