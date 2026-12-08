@@ -14,6 +14,7 @@ from cycle_validation.checks.process_sheet import (
 )
 from cycle_validation.checks.source import check_sources
 from cycle_validation.checks.task_code import check_task_codes
+from cycle_validation.checks.uncertainty import describe
 from cycle_validation.domain.check import (
     CheckResult,
     Reason,
@@ -1184,3 +1185,50 @@ def test_a_chapter_70_code_whose_section_the_spm_lacks_is_errato(tmp_path: Path)
     assert other.reason is Reason.FONTE_ASSENTE
     [no_header] = check_task_codes(_ctx(cycle("70-60-00-350-005", "72-11-31-300-801"), kb=kb))
     assert no_header.reason is Reason.FONTE_ASSENTE
+
+
+# Motivi dell'ingestion attuale (tabella del prompt E, 8-12).
+
+
+@pytest.mark.parametrize(
+    "reason", ["needs_review", "blocked", "pages_failed", "independent_proof_missing"]
+)
+def test_an_incomplete_tag_is_verified_with_an_italian_note(reason: str) -> None:
+    kb = _doubtful(tags={"TM-1001": (reason,)})
+    result = check_machine_tags(_ctx(kb=kb))[0]
+    assert result.reason is Reason.VERIFICATO
+    assert "Nota dell'indice" in result.rationale
+    assert reason not in result.rationale
+
+
+def test_a_value_not_found_in_the_source_is_a_warning_in_italian() -> None:
+    kb = _doubtful(tags={"TM-1001": ("fidelity_check_failed",)})
+    result = check_machine_tags(_ctx(kb=kb))[0]
+    assert result.reason is Reason.DATO_INCERTO
+    assert "non si ritrova nel testo della fonte" in result.rationale
+
+
+@pytest.mark.parametrize("reason", ["needs_review", "sp_duplicate_differs"])
+def test_no_error_from_an_incomplete_or_duplicated_sheet(reason: str) -> None:
+    kb = _doubtful(sheets={"SP-0202": (reason,)})
+    assert check_process_sheets(_ctx(kb=kb))[3].reason is Reason.EVIDENZA_NON_TROVATA
+
+
+def test_every_reason_of_the_ingestion_has_an_italian_label() -> None:
+    codes = [
+        "fidelity_check_failed",
+        "independent_proof_missing",
+        "edition_mismatch",
+        "decision_missing",
+        "decision_blocks_inconsistent",
+        "no_decision_section",
+        "anchors_not_found",
+        "pages_failed",
+        "needs_review",
+        "blocked",
+        "tm_duplicate_function_differs",
+        "sp_duplicate_differs",
+        "catalog_duplicate_differs",
+    ]
+    for code in codes:
+        assert code not in describe([code])

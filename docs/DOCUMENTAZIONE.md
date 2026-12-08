@@ -703,7 +703,7 @@ La prepara e pubblica **knowledge-index** su S3:
 | `machine_tags.json` | targhe con la funzione |
 | `process_sheets.json` | schede con edizione, trattamento, famiglie di motore |
 | `dr_recommendations.json` | serial, condition, procedura, riferimento, task |
-| `uncertainty.json` | voci incerte con il motivo (alcuni danno `DATO_INCERTO`, altri solo una nota; `da_record_parziale`, record letto solo in parte, è una nota, ma da quel record non nasce un ERRATO della scheda: altro motore o materiale diventano WARNING); se incoerente `kb-check` fallisce, il servizio lo ignora |
+| `uncertainty.json` | voci incerte con il motivo, ognuno con una frase in italiano (`checks/uncertainty.py`). **Dubbio vero** (WARNING `DATO_INCERTO`): `fidelity_check_failed`, `edition_mismatch`, `decision_missing`, `decision_blocks_inconsistent`, `no_decision_section`, `anchors_not_found`, `catalog_duplicate_differs`, `copie_diverse_per_contenuto`, `edizione_precedente_per_blocco` e ogni codice sconosciuto. **Incompleto** (`needs_review`, `blocked`, `pages_failed`, `independent_proof_missing`, `da_record_parziale`) e **doppioni con valori diversi** (`tm_duplicate_function_differs`, `sp_duplicate_differs`): solo una nota («Nota dell'indice: …»), ma da quel dato non nasce un ERRATO (scheda di altro motore o materiale diventa WARNING). Le altre particolarità: solo una nota. Se il file è incoerente `kb-check` fallisce, il servizio lo ignora |
 | `catalog.json` (EJ200) | una voce per issue; il testo in `<document_id>/<content_hash>.md` |
 
 `needs_review` è un promemoria per l'indice: il programma lo ignora.

@@ -42,7 +42,7 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 **A. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
 
 - [ ] **5 bis. Aggiornare (2.1) e Salvare (2.2)** una volta sola, prima delle prove (porta
-  MG156 e le frasi dei motivi del prompt E). Per leggere COPILOT basta GitHub dal web.
+  MG156 e le frasi dei motivi del prompt E: pronto, 8-12). Per leggere COPILOT basta GitHub dal web.
   *Deve uscire:* `passed`; nel Salvare solo `src`, `tests` e `docs/DOCUMENTAZIONE.md`.
   *Mandami:* la fine di tutti e due.
 
@@ -71,17 +71,15 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 «Allow all»)
 
 - [x] ✅ **16-18. Prompt D, C e B** (8-12): «Pronto per QA: sì».
-- [ ] **19. Prompt E** (7.1): solo una domanda sui motivi di `uncertainty.json`. *Mandami:*
-  la foto di tutta la tabella.
-- [ ] **20. Prompt F** (7.2): un documento «incompleto» non blocca. *Mandami:* la tabella e la
-  fine.
-- [ ] **20 bis. Dopo** (7.3): guarda le modifiche, **Keep**, Copilot su **Ask**, salva con i due
+- [x] ✅ **19. Prompt E:** la tabella dei motivi; Claude ha messo le frasi nella v2 (8-12).
+- [x] ✅ **20. Prompt F**: un documento incompleto si pubblica (8-12).
+- [ ] **20 bis. Dopo** (7.1): guarda le modifiche, **Keep**, Copilot su **Ask**, salva con i due
   blocchi. *Mandami:* la fine.
 
 **D. Dopo**
 
 - [ ] **21. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.3 punto 5), poi 3.3, 3.1 e 3.2.
+- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.1 punto 5), poi 3.3, 3.1 e 3.2.
   Dimmi quale conoscenza hai scelto.
 - [ ] **23. Salvare** (2.2) e **QA** (punti 12-14).
 
@@ -524,43 +522,13 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 
 ✅ **Fatti (7-12 e 8-12):** prompt A (code review), D (`uncertainty.json` con lo schema della v2,
 il resto in `ingestion_report.json`), C (una riga «TASK …» che continua un rimando non apre più
-un task) e B (rilettura: 9 errori corretti, «Pronto per QA: sì»). Test, lint e tipi verdi,
+un task), B (rilettura: 9 errori corretti, «Pronto per QA: sì»), E (tabella dei motivi: nella v2
+ora hanno una frase in italiano) e F (un documento incompleto si pubblica, con `partial: true`;
+fuori solo i file senza testo o illeggibili). Test, lint e tipi verdi,
 niente commit. Si continua **nella stessa chat**, nella finestra con **solo** `ingestion_v2`,
 **niente «Allow all»**.
 
-### 7.1 Prompt E · I motivi di `uncertainty.json` (solo una domanda)
-
-**Perché:** un motivo che la v2 non conosce diventa un Warning «Dato incerto» e nel frontend
-esce così com'è, in inglese (per esempio `needs_review`). Con la tabella Claude aggiunge alla v2
-la frase in italiano e decide se è un Warning o solo una nota.
-
-```text
-Non cambiare niente: rispondi soltanto. Elenca tutti i codici che il programma può scrivere nelle liste "reasons" di uncertainty.json, civile ed EJ200, anche quelli che arrivano dai record. Per ogni codice: il codice esatto, dove nasce (file e funzione), cosa vuol dire in una frase, e se mette in dubbio il valore del dato (sì) o è solo una nota (no). Cycle Validation v2 conosce già questi codici: valori_alternativi, da_record_parziale, edizione_precedente_per_blocco, manuale_parziale, manuale_indicato_contraddetto, manuale_indicato_non_pubblicato, manuale_indicato_assente, task_non_nel_manuale_indicato, copie_diverse_per_contenuto, copie_diverse_per_tipo, copie_diverse_per_pubblicazione, copie_diverse_per_completezza. Per ognuno dei tuoi codici dimmi se è uguale a uno di questi. Scrivi tutto in una tabella.
-```
-
-- **Deve uscire:** una tabella; nessun file cambiato.
-- **Mandami:** la foto di tutta la tabella.
-
-### 7.2 Prompt F · Un documento «incompleto» non blocca (nella stessa chat, dopo la 7.1)
-
-**Perché:** molti documenti escono segnati come incompleti per problemi di lettura
-(intestazione o altro) anche quando vanno bene. La lettura si sistema più avanti; intanto
-l'etichetta non deve bloccare niente. Nella v2 è già così (8-12): un documento incompleto si usa
-come gli altri, con una nota.
-
-```text
-Molti documenti vengono segnati come incompleti (lettura parziale dell'intestazione o di altre parti) anche quando il contenuto va bene. La lettura la sistemiamo più avanti: per ora essere incompleto non deve bloccare niente.
-1. Trova dove il programma decide che un documento o un record è incompleto (needs_review, blocked, partial, completezza, stati simili) e scrivi cosa succede dopo: non pubblicato, escluso dall'indice, partial in manifest.json, motivo in uncertainty.json, altro. Una tabella: stato, dove si decide, conseguenza.
-2. Correggi: un documento o record incompleto si pubblica come gli altri, con i suoi task, targhe, schede e recommendation nell'indice. L'incompletezza resta solo come informazione (in ingestion_report.json, come partial in manifest.json e come motivo in uncertainty.json). Restano fuori solo i casi veri: file che non si apre o senza testo, e i doppioni (si tiene una copia sola, come oggi).
-3. Non cambiare il formato dei file di output. Il tetto di costo per giro resta.
-4. Test con dati inventati: un documento incompleto viene pubblicato e i suoi task sono in tasks.json; un file senza testo resta fuori.
-5. Rilancia test, lint e tipi. Scrivi: la tabella del punto 1, cosa hai cambiato, i test aggiunti e il risultato.
-```
-
-- **Deve uscire:** la tabella, la correzione, i test nuovi; test, lint e tipi verdi.
-- **Mandami:** la foto della tabella e della fine.
-
-### 7.3 Dopo
+### 7.1 Dopo
 
 1. Guarda tu le modifiche file per file (Source Control). Se una non ti convince, chiedi a
    Copilot di spiegarla o di annullarla. Nel riquadro «files changed»: **Keep**.

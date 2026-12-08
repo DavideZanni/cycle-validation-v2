@@ -1,23 +1,43 @@
 """Voci che l'indice della conoscenza segnala come incerte (`uncertainty.json`).
 
-Due tipi di motivo:
+Tre tipi di motivo:
 
-- il dato stesso può essere sbagliato (record letto solo in parte, edizione precedente
-  perché la più recente è bloccata): il controllo che lo usa diventa un warning;
-- il dato c'è ed è affidabile per ciò che il controllo verifica, ma ha una particolarità
-  (valori alternativi, manuale collegato in dubbio): l'esito resta, con una nota.
+- **dubbio vero** sul valore (un valore letto che non si ritrova nel testo della fonte,
+  decisione DR mancante, copie con testo diverso): il controllo che lo usa diventa un
+  WARNING `DATO_INCERTO`;
+- **incompleto** (record letto solo in parte, pagine non lette, «da rivedere» senza motivo,
+  valore senza una seconda prova): solo una nota. L'etichetta esce anche su documenti buoni
+  (deciso dall'utente l'8-12), quindi non pesa sull'esito; ma da quel dato non nasce un
+  ERRATO che potrebbe essere falso;
+- **particolarità** (valori alternativi, doppioni con valori diversi, manuale collegato in
+  dubbio): solo una nota; i doppioni con valori diversi non danno nemmeno un ERRATO.
 
-Un documento o un record «incompleto» (letto solo in parte) è solo una nota: l'etichetta esce
-anche su documenti buoni (8-12), quindi non pesa sull'esito; dove manca davvero un task o un
-dato, lo dicono gli altri controlli.
-
-Un motivo che questo codice non conosce vale come il primo tipo: meglio un warning in più
-che un esito pieno su un dato di cui non sappiamo dire nulla.
+I codici dell'ingestion attuale (tabella di Copilot dell'8-12, prompt E) sono in inglese; quelli
+in italiano sono dell'indice di prima e restano validi. Un motivo che questo codice non conosce
+vale come dubbio vero: meglio un warning in più che un esito pieno su un dato di cui non sappiamo
+dire nulla.
 """
 
 from collections.abc import Sequence
 
 _LABELS = {
+    # Ingestion attuale.
+    "fidelity_check_failed": "un valore letto non si ritrova nel testo della fonte",
+    "edition_mismatch": "edizione scritta nel documento diversa da quella del nome del file",
+    "decision_missing": "decisione della riga DR mancante o letta solo dal modello",
+    "decision_blocks_inconsistent": "pagine «Decision» non contigue o conteggi che non tornano",
+    "no_decision_section": "sezione «Decision» non trovata",
+    "anchors_not_found": "testo della decisione non ritagliato dalla pagina",
+    "catalog_duplicate_differs": "stesso codice e issue in due documenti con testo diverso "
+    "(tenuto il primo)",
+    "independent_proof_missing": "valore letto dal modello senza una seconda prova",
+    "pages_failed": "alcune pagine non lette",
+    "needs_review": "record da rivedere (motivo non indicato)",
+    "blocked": "record segnato come bloccato",
+    "tm_duplicate_function_differs": "targa presente due volte con funzioni diverse "
+    "(tenuta la prima)",
+    "sp_duplicate_differs": "scheda presente due volte con dati diversi (tenuta la prima)",
+    # Indice di prima.
     "valori_alternativi": "valori alternativi tra più righe con lo stesso codice",
     "da_record_parziale": "dato da un record letto solo in parte",
     "edizione_precedente_per_blocco": "edizione precedente (la più recente è bloccata)",
@@ -32,20 +52,37 @@ _LABELS = {
     "copie_diverse_per_completezza": "copie con completezza diversa (tenuta quella completa)",
 }
 
-# Motivi che non mettono in dubbio presenza e valore del dato verificato.
-NOTE_ONLY = frozenset(
+# Incompleto: solo una nota, ma niente ERRATO da quel dato.
+INCOMPLETE = frozenset(
     {
-        "valori_alternativi",
         "da_record_parziale",
-        "manuale_parziale",
-        "manuale_indicato_contraddetto",
-        "manuale_indicato_non_pubblicato",
-        "manuale_indicato_assente",
-        "task_non_nel_manuale_indicato",
-        "copie_diverse_per_tipo",
-        "copie_diverse_per_pubblicazione",
-        "copie_diverse_per_completezza",
+        "independent_proof_missing",
+        "pages_failed",
+        "needs_review",
+        "blocked",
     }
+)
+
+# Doppioni con valori diversi: solo una nota, ma niente ERRATO da quel dato.
+DUPLICATES = frozenset({"tm_duplicate_function_differs", "sp_duplicate_differs"})
+
+# Motivi che non mettono in dubbio presenza e valore del dato verificato.
+NOTE_ONLY = (
+    frozenset(
+        {
+            "valori_alternativi",
+            "manuale_parziale",
+            "manuale_indicato_contraddetto",
+            "manuale_indicato_non_pubblicato",
+            "manuale_indicato_assente",
+            "task_non_nel_manuale_indicato",
+            "copie_diverse_per_tipo",
+            "copie_diverse_per_pubblicazione",
+            "copie_diverse_per_completezza",
+        }
+    )
+    | INCOMPLETE
+    | DUPLICATES
 )
 
 
@@ -55,9 +92,12 @@ def is_doubtful(reasons: Sequence[str]) -> bool:
 
 
 def trusted_for_errors(reasons: Sequence[str]) -> bool:
-    """Vero se il dato basta per dare un Error: non in dubbio e non da un record letto solo in
-    parte (un record incompleto non dà Warning, ma nemmeno un Error che potrebbe essere falso)."""
-    return not is_doubtful(reasons) and "da_record_parziale" not in reasons
+    """Vero se il dato basta per dare un Error: non in dubbio, non incompleto e non da un
+    doppione con valori diversi (non dà Warning, ma nemmeno un Error che potrebbe essere
+    falso)."""
+    return not is_doubtful(reasons) and not any(
+        reason in INCOMPLETE or reason in DUPLICATES for reason in reasons
+    )
 
 
 def describe(reasons: Sequence[str]) -> str:
@@ -65,7 +105,8 @@ def describe(reasons: Sequence[str]) -> str:
     if not reasons:
         return ""
     labels = ", ".join(_LABELS.get(reason, reason) for reason in reasons)
-    return f" Dato incerto nell'indice: {labels}."
+    lead = "Dato incerto nell'indice" if is_doubtful(reasons) else "Nota dell'indice"
+    return f" {lead}: {labels}."
 
 
 PARTIAL_NOTE = " Nell'indice il documento è segnato come incompleto: non pesa sull'esito."
