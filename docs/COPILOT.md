@@ -73,13 +73,12 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 - [x] ✅ **16-18. Prompt D, C e B** (8-12): «Pronto per QA: sì».
 - [x] ✅ **19. Prompt E:** la tabella dei motivi; Claude ha messo le frasi nella v2 (8-12).
 - [x] ✅ **20. Prompt F**: un documento incompleto si pubblica (8-12).
-- [ ] **20 bis. Dopo** (7.1): guarda le modifiche, **Keep**, Copilot su **Ask**, salva con i due
-  blocchi. *Mandami:* la fine.
+- [x] ✅ **20 bis. Dopo:** correzioni salvate sul ramo `pulizia-ingestion` (8-12).
 
 **D. Dopo**
 
 - [ ] **21. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.1 punto 5), poi 3.3, 3.1 e 3.2.
+- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.1 punto 2), poi 3.3, 3.1 e 3.2.
   Dimmi quale conoscenza hai scelto.
 - [ ] **23. Salvare** (2.2) e **QA** (punti 12-14).
 
@@ -524,38 +523,41 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 il resto in `ingestion_report.json`), C (una riga «TASK …» che continua un rimando non apre più
 un task), B (rilettura: 9 errori corretti, «Pronto per QA: sì»), E (tabella dei motivi: nella v2
 ora hanno una frase in italiano) e F (un documento incompleto si pubblica, con `partial: true`;
-fuori solo i file senza testo o illeggibili). Test, lint e tipi verdi,
-niente commit. Si continua **nella stessa chat**, nella finestra con **solo** `ingestion_v2`,
-**niente «Allow all»**.
+fuori solo i file senza testo o illeggibili). Test, lint e tipi verdi; salvati (7.2). Per altre
+correzioni: Copilot su **Agent** nella stessa chat, finestra con **solo** `ingestion_v2`, **niente
+«Allow all»**; poi 7.2 e di nuovo **Ask**.
 
-### 7.1 Dopo
+### 7.1 Cosa resta
 
-1. Guarda tu le modifiche file per file (Source Control). Se una non ti convince, chiedi a
-   Copilot di spiegarla o di annullarla. Nel riquadro «files changed»: **Keep**.
-2. Rimetti Copilot su **Ask**.
-3. **Salvare le correzioni** (ramo `pulizia-ingestion`). Nel terminale di `ingestion_v2`, due
-   blocchi. **Blocco 1** (prepara, non salva):
+✅ Correzioni guardate, Copilot su **Ask**, salvate sul ramo `pulizia-ingestion` (8-12, commit
+`41e0cd2`). Restano:
 
-   ```powershell
-   if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
-   ```
-
-   - **Deve uscire:** righe `M`/`A`/`D` di codice, test e documenti; **niente** `.env`, `data/`,
-     output, PDF, `.zip`, `.venv`. Se ne vedi: `git reset -q`, poi foto a Claude.
-
-   **Blocco 2** (controlla da solo, poi commit e push sul ramo `pulizia-ingestion`):
-
-   ```powershell
-   $fuori = git diff --cached --name-only | Where-Object { $_ -notmatch '^ingestion_v2/' -or $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$' }
-   if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: code review e correzioni"; git push -u origin pulizia-ingestion; git log --oneline -1; git status -sb | Select-Object -First 1 }
-   ```
-
-   - **Deve uscire:** la riga del push, l'ultimo commit e `## pulizia-ingestion...origin/pulizia-ingestion`
-     senza `[ahead ...]`.
-   - **Mandami:** la foto della fine.
-4. **Fuori dal codice** (lo fa chi gestisce il ruolo AWS dell'ingestion, non Copilot): togliere
+1. **Fuori dal codice** (lo fa chi gestisce il ruolo AWS dell'ingestion, non Copilot): togliere
    `s3:DeleteObject` dal ruolo del task; il giro non lo usa più.
-5. **Dopo la prossima ingestion,** sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B
+2. **Dopo la prossima ingestion,** sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B
    «task che mancano» **non deve salire** (se sale, la correzione ha tolto anche task veri: foto
    a Claude). Il primo giro pubblica una versione nuova anche se i dati non cambiano (due file
    nuovi): è normale.
+
+### 7.2 Salvare le correzioni dell'ingestion
+
+Ogni volta che Copilot cambia qualcosa in `ingestion_v2` (ramo `pulizia-ingestion`). Nel
+terminale di `ingestion_v2`, due blocchi. **Blocco 1** (prepara, non salva):
+
+```powershell
+if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
+```
+
+- **Deve uscire:** righe `M`/`A`/`D` di codice, test e documenti; **niente** `.env`, `data/`,
+  output, PDF, `.zip`, `.venv`. Se ne vedi: `git reset -q`, poi foto a Claude.
+
+**Blocco 2** (controlla da solo, poi commit e push sul ramo `pulizia-ingestion`):
+
+```powershell
+$fuori = git diff --cached --name-only | Where-Object { $_ -notmatch '^ingestion_v2/' -or $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$' }
+if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: code review e correzioni"; git push -u origin pulizia-ingestion; git log --oneline -1; git status -sb | Select-Object -First 1 }
+```
+
+- **Deve uscire:** la riga del push, l'ultimo commit e `## pulizia-ingestion...origin/pulizia-ingestion`
+  senza `[ahead ...]`.
+- **Mandami:** la foto della fine.

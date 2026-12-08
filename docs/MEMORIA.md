@@ -47,7 +47,9 @@ prossima ingestion (COPILOT 7.1). Prompt E (8-12): i 13 motivi dell'ingestion ha
 in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni). Prompt F
 (8-12): un documento o record incompleto si pubblica (`partial: true`, righe con
 `needs_review`); fuori solo senza testo o illeggibile. Da decidere più avanti: i record `blocked`
-si rifanno con il modello a ogni giro (costa). Aperto: togliere `s3:DeleteObject` dal ruolo AWS.
+si rifanno con il modello a ogni giro (costa). Salvato sul ramo `pulizia-ingestion` (8-12); come
+portarlo in QA (merge e deploy dell'ingestion) è da decidere. Aperto: togliere `s3:DeleteObject`
+dal ruolo AWS.
 **Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per
 problemi di lettura anche se vanno bene; si sistema più avanti, intanto non deve bloccare. v2:
 CORRETTO con una nota (MG156); ingestion: pubblicati comunque (prompt F fatto, 8-12).
@@ -225,7 +227,7 @@ Le regole sono in `CLAUDE.md`. In più:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
   alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
   visto il 7-12). In tutto l'indice i task falsi sono 5 su 28 (anche nei manuali motore stadio 6
-  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.1, punto 5).
+  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.1, punto 2).
 - Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
   titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
   non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo
