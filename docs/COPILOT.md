@@ -67,15 +67,18 @@ codice, prima **Aggiornare** (2.1).
 
 - [ ] **13. Ruolo AWS:** chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
   dell'ingestion (il giro non lo usa più).
-- [ ] **14. Tutta l'ingestion v2 su un solo ramo, poi `develop`** (7.3): blocco A (*Mandami:*
-  la foto), poi il blocco che Claude scrive dopo la foto.
+- [ ] **14. Un solo ramo** (7.3): `feature/ingestion-v2` con tutte le correzioni. *Mandami:* la
+  parte finale.
+- [ ] **15. Prompt G** (7.4, Copilot su **Ask**): il deploy su ECS va ancora? *Mandami:* la
+  tabella.
+- [ ] **16. In `develop`** (7.5), solo dopo il Prompt G a posto. *Mandami:* la parte finale.
 
 **E. Dopo**
 
-- [ ] **15. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **16. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
+- [ ] **17. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
+- [ ] **18. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
   conoscenza hai scelto.
-- [ ] **17. Salvare** (2.2) e **QA** (punti 9-11).
+- [ ] **19. Salvare** (2.2) e **QA** (punti 9-11).
 
 ---
 
@@ -515,7 +518,7 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 ## 7. Correzioni dell'ingestion (`ingestion_v2`, Copilot su Agent)
 
 ✅ Fatti (7-12 e 8-12): code review, `uncertainty.json` con lo schema della v2, task falsi,
-documenti incompleti pubblicati; salvati sul ramo `pulizia-ingestion`. Per altre correzioni:
+documenti incompleti pubblicati; salvati (7.2), poi un solo ramo (7.3). Per altre correzioni:
 Copilot su **Agent** nella finestra con **solo** `ingestion_v2`, **niente «Allow all»**; poi 7.2 e
 di nuovo **Ask**.
 
@@ -530,79 +533,124 @@ di nuovo **Ask**.
 
 ### 7.2 Salvare le correzioni dell'ingestion
 
-Ogni volta che Copilot cambia qualcosa in `ingestion_v2` (ramo `pulizia-ingestion`). Nel
+Ogni volta che Copilot cambia qualcosa in `ingestion_v2` (ramo `feature/ingestion-v2`; prima della 7.3 era `pulizia-ingestion`). Nel
 terminale di `ingestion_v2`, due blocchi. **Blocco 1** (prepara, non salva):
 
 ```powershell
-if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
+if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` di codice, test e documenti; **niente** `.env`, `data/`,
   output, PDF, `.zip`, `.venv`. Se ne vedi: `git reset -q`, poi foto a Claude.
 
-**Blocco 2** (controlla da solo, poi commit e push sul ramo `pulizia-ingestion`):
+**Blocco 2** (controlla da solo, poi commit e push sul ramo `feature/ingestion-v2`):
 
 ```powershell
 $fuori = git diff --cached --name-only | Where-Object { $_ -notmatch '^ingestion_v2/' -or $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$' }
-if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: code review e correzioni"; git push -u origin pulizia-ingestion; git log --oneline -1; git status -sb | Select-Object -First 1 }
+if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: code review e correzioni"; git push -u origin feature/ingestion-v2; git log --oneline -1; git status -sb | Select-Object -First 1 }
 ```
 
-- **Deve uscire:** la riga del push, l'ultimo commit e `## pulizia-ingestion...origin/pulizia-ingestion`
+- **Deve uscire:** la riga del push, l'ultimo commit e `## feature/ingestion-v2...origin/feature/ingestion-v2`
   senza `[ahead ...]`.
 - **Mandami:** la foto della fine.
 
-### 7.3 Portare `pulizia-ingestion` sul ramo dell'ingestion (poi in `develop`)
+### 7.3 Un solo ramo: `feature/ingestion-v2`
 
-**Obiettivo:** un ramo dell'ingestion v2 con tutte le correzioni, che poi va in `develop` con una
-merge, come la v2 nella 6.1. Sull'ingestion v2 lavori solo tu (8-12): un solo ramo, poi
-`develop`. Nel terminale di `ingestion_v2`.
+Sull'ingestion v2 lavori solo tu (8-12): tutto va su `feature/ingestion-v2`, poi in `develop`
+(7.5). ✅ Guardato l'8-12: `feature/ingestion-v2` (ultimo commit 30-11) non ha niente che
+`pulizia-ingestion` non abbia, e `pulizia-ingestion` ha 6 commit in più: basta spostare il ramo
+avanti. Una merge in `develop` porterebbe 80 file, tutti sotto `ingestion_v2/`.
 
-**Blocco A** (guarda e basta: i rami con «ingestion» nel nome, e cosa porterebbe una merge in
-`develop`).
-
-```powershell
-git fetch --quiet origin
-foreach ($b in git branch -r --list "origin/*ingestion*" | ForEach-Object { $_.Trim() }) { "{0} · ultimo: {1} · nostri da portare: {2} · suoi che non abbiamo: {3}" -f $b, (git log -1 --format="%cd %s" --date=format:"%d-%m" $b), (git rev-list --count "$b..origin/pulizia-ingestion"), (git rev-list --count "origin/pulizia-ingestion..$b") }
-$fuori = @(git diff --name-only origin/develop...origin/pulizia-ingestion | Where-Object { $_ -notmatch '^ingestion_v2/' })
-"develop · file che una merge porterebbe: " + @(git diff --name-only origin/develop...origin/pulizia-ingestion).Count + " · fuori da ingestion_v2: " + $fuori.Count; $fuori | Select-Object -First 15
-```
-
-- **Deve uscire:** una riga per ramo (con `origin/pulizia-ingestion`), poi la riga di `develop`
-  con quanti file porterebbe la merge e quanti fuori da `ingestion_v2` (devono essere 0).
-- **Mandami:** la foto.
-
-**Blocco B** (solo dopo che Claude ha visto il blocco A, e solo se il ramo dell'ingestion v2
-c'è già; se non c'è, Claude scrive il blocco per crearlo). Nella prima riga il nome del ramo
-**senza** `origin/`. Controlla tutto e con un problema scrive `FERMO` senza cambiare niente;
-poi merge di `pulizia-ingestion` nel ramo, push, e torna su `pulizia-ingestion`. Con conflitti
-annulla la merge.
+**Il blocco** (nel terminale di `ingestion_v2`): controlla, porta `feature/ingestion-v2` a
+`pulizia-ingestion` (solo in avanti, senza merge), lo manda, resta su `feature/ingestion-v2` e
+cancella `pulizia-ingestion` (sul PC e su GitHub). Con un problema scrive `FERMO` e non cambia
+niente.
 
 ```powershell
-$destinazione = "NOME-DEL-RAMO"
 git fetch --quiet origin
 $sporchi = git status --porcelain --untracked-files=no; $avanti = git rev-list --count origin/pulizia-ingestion..pulizia-ingestion
-$esiste = git rev-parse --verify --quiet "origin/$destinazione"
-$fuori = if ($esiste) { git diff --name-only "origin/$destinazione...origin/pulizia-ingestion" | Where-Object { $_ -notmatch '^ingestion_v2/' } }
+$suoi = git rev-list --count origin/pulizia-ingestion..origin/feature/ingestion-v2
 if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: non sei su pulizia-ingestion. Niente cambiato." }
-elseif (-not $esiste) { "FERMO: il ramo $destinazione non c'è. Niente cambiato." }
 elseif ($sporchi -or $avanti -ne "0") { "FERMO: file non salvati o commit non mandati: prima 7.2. Niente cambiato." }
-elseif ($fuori) { "FERMO: la merge porterebbe file fuori da ingestion_v2. Niente cambiato:"; $fuori }
+elseif ($suoi -ne "0") { "FERMO: feature/ingestion-v2 ha commit nuovi: foto a Claude. Niente cambiato." }
 else {
-  git checkout --quiet $destinazione; git merge --quiet --ff-only "origin/$destinazione"
-  if ($LASTEXITCODE -ne 0) { git checkout --quiet pulizia-ingestion; "FERMO: $destinazione sul PC ha commit che origin non ha. Niente cambiato." }
+  git checkout --quiet feature/ingestion-v2; $locali = git rev-list --count origin/feature/ingestion-v2..HEAD
+  if ($locali -ne "0") { git checkout --quiet pulizia-ingestion; "FERMO: feature/ingestion-v2 sul PC ha commit non mandati. Niente cambiato." }
   else {
-    git merge --no-edit origin/pulizia-ingestion
-    if ($LASTEXITCODE -ne 0) { git merge --abort; git checkout --quiet pulizia-ingestion; "FERMO: conflitti, merge annullata. Niente cambiato." }
-    else { git push origin $destinazione; git log --oneline -1; git status -sb | Select-Object -First 1; git checkout --quiet pulizia-ingestion }
+    git merge --quiet --ff-only origin/feature/ingestion-v2; git merge --ff-only pulizia-ingestion
+    if ($LASTEXITCODE -ne 0) { git checkout --quiet pulizia-ingestion; "FERMO: non si sposta in avanti. Niente mandato." }
+    else {
+      git push origin feature/ingestion-v2
+      if ($LASTEXITCODE -eq 0) { git branch -d pulizia-ingestion; git push origin --delete pulizia-ingestion }
+      git log --oneline -1; git status -sb | Select-Object -First 1
+    }
   }
 }
 ```
 
-- **Deve uscire:** `Fast-forward` (o `Merge made by`), la riga del push, l'ultimo commit e
-  `## <ramo>...origin/<ramo>` senza `[ahead ...]`. Alla fine il terminale è di nuovo su
-  `pulizia-ingestion`.
+- **Deve uscire:** `Fast-forward`, la riga del push (`…  feature/ingestion-v2 -> feature/ingestion-v2`),
+  `Deleted branch pulizia-ingestion`, `[deleted] pulizia-ingestion`, l'ultimo commit
+  (`ingestion_v2: code review e correzioni`) e `## feature/ingestion-v2...origin/feature/ingestion-v2`
+  senza `[ahead ...]`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**Poi `develop`:** quando il ramo dell'ingestion v2 è pronto, Claude scrive il blocco della merge
-in `develop` (come la 6.1: controlli, un solo commit, solo file sotto `ingestion_v2/`).
+### 7.4 Prompt G · Il deploy su ECS va? (Copilot su **Ask**: solo domande)
+
+`ingestion_v2` ha già il suo buildspec e il suo Dockerfile per il deploy su ECS. Dopo le
+correzioni (dipendenze, variabili nuove come `INGESTION_MODEL_REGION`, permessi) va controllato
+che il deploy funzioni ancora, **prima** della merge in `develop`.
+
+```text
+Non cambiare niente: rispondi soltanto. Controlla che il buildspec e il Dockerfile di ingestion_v2 facciano ancora un deploy corretto su ECS con il codice di adesso, dopo tutte le correzioni:
+1. Dockerfile: costruisce con il pyproject.toml e l'uv.lock di adesso? Copia tutto quello che serve al giro (src, regole.json, prompt e gli altri file letti a runtime)? Il comando di avvio esiste ancora nella CLI?
+2. buildspec: i percorsi sono giusti? Quale ramo fa partire la pipeline (develop?), dove va l'immagine, lancia i test?
+3. Variabili d'ambiente e secret che il container legge adesso (anche INGESTION_MODEL_REGION e quelle aggiunte o tolte in queste correzioni): dove si impostano (task definition, buildspec, Dockerfile) e quali mancherebbero.
+4. Permessi del ruolo del task: cosa serve adesso e cosa avanza (per esempio s3:DeleteObject).
+5. Regione: modello, S3 ed ECS restano in EU?
+Scrivi una tabella: cosa, file e riga, ok oppure da sistemare, cosa fare. Nella risposta niente valori aziendali, account, nomi di bucket o secret.
+```
+
+- **Deve uscire:** la tabella, nessun file cambiato.
+- **Mandami:** la foto di tutta la tabella.
+
+### 7.5 Portare `feature/ingestion-v2` in `develop`
+
+**Solo dopo** il Prompt G senza «da sistemare» (o con le correzioni fatte e salvate con la 7.2).
+Come la 6.1: controlla tutto e con un problema scrive `FERMO` senza cambiare niente; poi merge
+**squash** in `develop` (un solo commit), push, e riporta `develop` nel ramo. Con conflitti
+annulla la merge. Se il push su `develop` fa partire il deploy dell'ingestion (Prompt G, punto
+2), segui la pipeline come nella 6.2.
+
+```powershell
+git fetch --quiet origin develop feature/ingestion-v2
+$avanti = git rev-list --count origin/feature/ingestion-v2..HEAD; $sporchi = git status --porcelain --untracked-files=no
+$fuori = git diff --name-only origin/develop...origin/feature/ingestion-v2 | Where-Object { $_ -notmatch '^ingestion_v2/' }
+if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: non sei su feature/ingestion-v2. Niente cambiato." }
+elseif ($avanti -ne "0" -or $sporchi) { "FERMO: commit non mandati o file non salvati: prima 7.2. Niente cambiato." }
+elseif ($fuori) { "FERMO: la merge porterebbe file fuori da ingestion_v2. Niente cambiato:"; $fuori }
+else {
+  git checkout --quiet develop; git merge --quiet --ff-only origin/develop
+  if ($LASTEXITCODE -ne 0) { git checkout --quiet feature/ingestion-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato." }
+  else {
+    git merge --squash origin/feature/ingestion-v2
+    if ($LASTEXITCODE -ne 0) { git reset --quiet --merge; git checkout --quiet feature/ingestion-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato." }
+    else {
+      git diff --cached --quiet
+      if ($LASTEXITCODE -eq 0) { git checkout --quiet feature/ingestion-v2; "Niente da portare: develop ha già questa ingestion." }
+      else {
+        git commit --quiet -m "ingestion_v2: aggiornamento da feature/ingestion-v2"
+        git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
+        git checkout --quiet feature/ingestion-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/ingestion-v2
+      }
+    }
+  }
+}
+```
+
+- **Deve uscire:** `Squash commit -- not updating HEAD` (o `Automatic merge went well`), la riga
+  del push verso `develop`, l'ultimo commit (`ingestion_v2: aggiornamento da
+  feature/ingestion-v2`) e `## develop...origin/develop` senza `[ahead ...]`. Alla fine il
+  terminale è di nuovo su `feature/ingestion-v2`.
+- **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
+- **Mandami:** la foto della parte finale.

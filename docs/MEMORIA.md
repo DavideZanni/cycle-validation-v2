@@ -27,7 +27,7 @@ ingestion per ultima; EJ200 dal frontend in locale sì (1-12); nel frontend test
 
 **Quando c'è tempo:** guida agli unit test chiesta in azienda. Ingestion e indice: repository
 cartella `ingestion_v2` sul PC, il codice completo (COPILOT 7), in git sul ramo
-`pulizia-ingestion`; la copia nel repository privato non si usa più (7-12).
+`feature/ingestion-v2` (prima `pulizia-ingestion`, 8-12); la copia nel repository privato non si usa più (7-12).
 **Modifiche del collega alla v2 (7-12):** l'utente fa la pull sul PC e le manda in foto
 (COPILOT 2.4); Claude le porta su `main` e dice «portate» (fatto il 7-12 per il commit «new
 routes»). Il collega ha chiesto test più veloci: nei test i nuovi tentativi non aspettano più
@@ -47,8 +47,9 @@ prossima ingestion (COPILOT 7.1). Prompt E (8-12): i 13 motivi dell'ingestion ha
 in italiano nella v2 (`checks/uncertainty.py`: dubbio vero, incompleto, doppioni). Prompt F
 (8-12): un documento o record incompleto si pubblica (`partial: true`, righe con
 `needs_review`); fuori solo senza testo o illeggibile. Da decidere più avanti: i record `blocked`
-si rifanno con il modello a ogni giro (costa). Salvato sul ramo `pulizia-ingestion` (8-12). Sull'ingestion
-v2 lavora solo l'utente: vuole tutto su un solo ramo, poi merge in `develop` (COPILOT 7.3). Aperto: togliere `s3:DeleteObject`
+si rifanno con il modello a ogni giro (costa). Sull'ingestion v2 lavora solo l'utente: tutto su
+`feature/ingestion-v2` (COPILOT 7.3), controllo del deploy ECS con buildspec e Dockerfile
+dell'ingestion (7.4, prompt G), poi merge squash in `develop` (7.5). Aperto: togliere `s3:DeleteObject`
 dal ruolo AWS.
 **Documenti «incompleti» (8-12, deciso dall'utente):** molti escono segnati come incompleti per
 problemi di lettura anche se vanno bene; si sistema più avanti, intanto non deve bloccare. v2:
