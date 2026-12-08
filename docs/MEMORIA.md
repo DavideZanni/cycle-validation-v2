@@ -78,6 +78,11 @@ Le regole sono in `CLAUDE.md`. In più:
 - **Copilot** in **Ask** (se nelle foto è su Agent, ricordarlo); non legge `data/`. Eccezione
   (decisa dall'utente il 7-12): su **Agent** nella cartella `ingestion_v2`, aperta da sola, per
   la code review e le correzioni (COPILOT 7), senza «Allow all»; poi di nuovo su Ask.
+- **Cartelle (8-12, foto dell'utente):** VS Code aperto su `ProgettoDocumenti` (Desktop), il
+  terminale parte da lì. La v2 (`app_cycle_validation_v2`, accanto alla v1 e a `buildspec.yml`) e
+  l'ingestion (`ingestion_v2`, accanto a `indexing`) sono in due repository diversi: i due blocchi
+  di COPILOT 0.1 entrano nella cartella giusta senza scriverne il nome. Nei blocchi niente
+  `elseif`/`else` a capo dopo una `}` chiusa: incollando, la riga partirebbe da sola.
 - Stampe civili in `ProgettoDocumenti`, stampe EJ200 in `C:\stampe-ej200`, fotografie della
   conoscenza in `eval/casi/aziendali/conoscenza/foto-*`.
 - **Cercare nella conoscenza:** **Ctrl+Shift+F** nella cartella `documents/` (Ctrl+F cerca solo
@@ -228,7 +233,7 @@ Le regole sono in `CLAUDE.md`. In più:
   se sia un errore lo sa solo chi conosce il ciclo (dove si fa l'FPI). Nell'indice il task finisce
   alla riga 161, a metà frase, e dalla 162 alla fine del file c'è un falso task …350-002 (MG155,
   visto il 7-12). In tutto l'indice i task falsi sono 5 su 28 (anche nei manuali motore stadio 6
-  1B e 2B e in due file di riparazione): si correggono nell'ingestion (COPILOT 7.1, punto 2).
+  1B e 2B e in due file di riparazione): corretti nell'ingestion, da ricontrollare alla prossima (COPILOT 7.1).
 - Gamma TiAl (7-12): l'SPM dell'attacco tratta le leghe di alluminuro di titanio a parte («all
   titanium alloys except titanium aluminide»). Quindi il passo di 0,05 mm «of a titanium part»
   non vale per forza per il gamma TiAl: la nota «da guardare» della v2 è giusta; il ciclo che lo

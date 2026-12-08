@@ -1,21 +1,51 @@
 # Lavorare sul PC aziendale
 
 Cosa fare sul PC, un passo alla volta. Come funziona il programma: `DOCUMENTAZIONE.md`.
-**Tu** lanci i blocchi e mandi la foto; **Claude** scrive il codice e dice il passo dopo (come
-cercare nei manuali lo scrive in chat); **Copilot** in **Ask** (su **Agent** solo per la
-code review dell'ingestion, sezione 7).
+**Tu** lanci i blocchi e mandi la foto; **Claude** scrive il codice e dice il passo dopo;
+**Copilot** sempre in **Ask** (su **Agent** solo per correggere l'ingestion, sezione 7).
 
 ## 0. Prima di iniziare
 
-**Come si lancia un blocco:** VS Code → **Terminal → New Terminal**; la riga deve finire con
-`app_cycle_validation_v2>` (se no `cd` + il percorso); copia il blocco, **Ctrl+V**, **Invio**;
-aspetta, guarda **Deve uscire**, manda la foto di **Mandami**.
+### 0.1 Le cartelle
 
-**Regole:** Copilot mai su Agent, tranne la sezione 7 (solo nella cartella `ingestion_v2`). Mai foto di `runs\mutazioni\errori.yaml`,
-`data\errori-nascosti.yaml`, `data\nascosti\`, `report.md`, `prestazioni.md` interi,
-`transcripts`, `runs\manuali-da-ingestionare.txt`, `data\pc.env`. Nei messaggi niente codici veri
-(impronte, numeri di operazione, M1, M2…). Mai `--force`. I blocchi non si cambiano, tranne i
-valori indicati.
+VS Code è aperto su `ProgettoDocumenti` (sul Desktop) e il terminale parte da lì. Dentro ci
+sono i repository aziendali. Ne servono due, in due repository diversi:
+
+| Cartella | Ramo | Sezioni |
+|---|---|---|
+| `app_cycle_validation_v2` (accanto a `app_cycle_validation` e `buildspec.yml`) | `feature/cycle-validation-v2` | 2-6 |
+| `ingestion_v2` (accanto a `indexing`) | `feature/ingestion-v2` | 7 |
+
+**Prima di ogni blocco entra nella cartella giusta** con uno di questi due blocchi (la trovano
+da soli; con `FERMO` niente è cambiato: foto a Claude).
+
+**Entrare nella v2:**
+
+```powershell
+$c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filter app_cycle_validation_v2)
+if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
+```
+
+**Entrare nell'ingestion:**
+
+```powershell
+$c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filter ingestion_v2 | Where-Object { git -C $_.FullName rev-parse --quiet --verify refs/remotes/origin/feature/ingestion-v2 2>$null })
+if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 con il ramo feature/ingestion-v2 trovate: " + $c.Count }
+```
+
+- **Deve uscire:** `Sei nella v2, ramo feature/cycle-validation-v2` oppure `Sei in
+  ingestion_v2, ramo feature/ingestion-v2` (prima della 7.3 può essere `pulizia-ingestion`).
+
+### 0.2 Come si lancia un blocco
+
+VS Code → **Terminal → New Terminal** → entra nella cartella (0.1) → copia il blocco,
+**Ctrl+V**, **Invio** → aspetta → guarda **Deve uscire** → manda la foto di **Mandami**.
+
+**Regole:** Copilot su **Ask** (Agent solo nella sezione 7). Mai foto di
+`runs\mutazioni\errori.yaml`, `data\errori-nascosti.yaml`, `data\nascosti\`, `report.md`,
+`prestazioni.md` interi, `transcripts`, `runs\manuali-da-ingestionare.txt`, `data\pc.env`. Nei
+messaggi niente codici veri (impronte, numeri di operazione, M1, M2…). Mai `--force`. I
+blocchi non si cambiano, tranne i valori indicati.
 
 | Cosa vedi | Cosa fare |
 |---|---|
@@ -25,64 +55,66 @@ valori indicati.
 | `failed` nei test, `Errore` in rosso, terminale fermo da minuti | fermati (**Ctrl+C**) e foto a Claude |
 
 ```powershell
-$env:NODE_EXTRA_CA_CERTS = (Resolve-Path ..\app_cycle_validation\zscaler.pem).Path; $env:AWS_CA_BUNDLE = $env:NODE_EXTRA_CA_CERTS
+$env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Depth 2 -Filter zscaler.pem | Select-Object -First 1).FullName; $env:AWS_CA_BUNDLE = $env:NODE_EXTRA_CA_CERTS
 ```
 
 ---
 
 ## 1. Checklist: cosa fare adesso
 
-Un punto alla volta, in ordine: lancia, guarda **Deve uscire**, manda la foto di **Mandami**.
-I dettagli sono nel paragrafo tra parentesi. **Regola:** se Claude dice di aver cambiato il
-codice, prima **Aggiornare** (2.1).
+Un punto alla volta, in ordine. Il numero tra parentesi è il paragrafo con il blocco.
 
-**A. Codice nuovo sul PC** (terminale nella cartella `app_cycle_validation_v2`)
+**A. Ingestion** (cartella `ingestion_v2`)
 
-- [ ] **1. Aggiornare** (2.1). *Deve uscire:* `passed`, nessun `failed`. *Mandami:* l'ultima riga.
-- [ ] **2. Salvare** (2.2, blocchi 1 e 2). *Deve uscire:* righe solo sotto `src`, `tests` e
-  `docs/DOCUMENTAZIONE.md`; alla fine niente `[ahead ...]`. *Mandami:* la parte finale.
+- [ ] **1. Un solo ramo** (7.3). *Deve uscire:* `Fast-forward` e `[deleted] pulizia-ingestion`
+  (oppure `Già fatto`), alla fine `## feature/ingestion-v2...origin/feature/ingestion-v2` senza
+  `[ahead ...]`. *Mandami:* la fine.
+- [ ] **2. Prompt G** (7.4, Copilot su **Ask**): il deploy su ECS va ancora? *Deve uscire:* una
+  tabella, nessun file cambiato. *Mandami:* tutta la tabella.
+- [ ] **3. In `develop`** (7.5), solo se il Prompt G è a posto. *Deve uscire:*
+  `## develop...origin/develop` senza `[ahead ...]`. *Mandami:* la fine.
+- [ ] **4. Ruolo AWS** (non sul PC): chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
+  dell'ingestion. *Mandami:* dimmi quando è fatto.
 
-**B. Prove dal frontend** (sezione 4: Run and Debug → «CV v2», poi `http://localhost:3000`)
+**B. v2: codice nuovo sul PC** (cartella `app_cycle_validation_v2`)
 
-- [ ] **3. MOS più lungo:** risultato in meno di 10 minuti.
-- [ ] **4. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
-- [ ] **5. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
+- [ ] **5. Aggiornare** (2.1). *Deve uscire:* `passed`, nessun `failed`. *Mandami:* l'ultima riga.
+- [ ] **6. Salvare** (2.2, blocchi 1 e 2). *Deve uscire:* righe solo sotto `src`, `tests` e
+  `docs/DOCUMENTAZIONE.md`; alla fine niente `[ahead ...]`. *Mandami:* la fine.
+
+**C. Prove dal frontend** (sezione 4: Run and Debug → «CV v2», poi `http://localhost:3000`)
+
+- [ ] **7. MOS più lungo:** risultato in meno di 10 minuti.
+- [ ] **8. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
+- [ ] **9. File sbagliato** (un DR scegliendo MOS): «Modulo sbagliato»; nel terminale
   `FALLITA … WrongModuleError`.
-- [ ] **6. Storico** (riapri, rinomina, cancella una chat) e **Download** del CSV.
-- [ ] **7. Log:** per ogni prova, nel terminale di «CV v2», le righe `Ciclo …` da `0/4` a `4/4`.
-- *Mandami (punti 3-7):* l'intestazione dei risultati e le righe `Ciclo …`.
+- [ ] **10. Storico** (riapri, rinomina, cancella una chat) e **Download** del CSV.
+- [ ] **11. Log:** per ogni prova, nel terminale di «CV v2», le righe `Ciclo …` da `0/4` a `4/4`.
+- *Mandami (punti 7-11):* l'intestazione dei risultati e le righe `Ciclo …`.
 
-**C. QA** (sezione 6)
+**D. QA** (cartella `app_cycle_validation_v2`, sezione 6)
 
-- [ ] **8. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
-- [ ] **9. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
-  `[ahead ...]`. *Mandami:* la parte finale.
-- [ ] **10. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
-- [ ] **11. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le
+- [ ] **12. Prima:** chiedi al collega se ha finito sul ramo `feature/cycle-validation-v2`.
+- [ ] **13. Portare su `develop`** (6.1). *Deve uscire:* `## develop...origin/develop` senza
+  `[ahead ...]`. *Mandami:* la fine.
+- [ ] **14. Pipeline** (6.2): tutti i passi verdi. *Mandami:* la pipeline.
+- [ ] **15. Prova dal frontend QA** (6.3): un MOS e un DR. *Mandami:* le intestazioni e le
   righe con Error o Warning.
-- [ ] **12. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»), solo se il
-  collega lo sa. *Mandami:* la parte finale.
-
-**D. Ingestion: cosa resta** (sezione 7)
-
-- [ ] **13. Ruolo AWS:** chi lo gestisce toglie `s3:DeleteObject` dal ruolo del task
-  dell'ingestion (il giro non lo usa più).
-- [ ] **14. Un solo ramo** (7.3): `feature/ingestion-v2` con tutte le correzioni. *Mandami:* la
-  parte finale.
-- [ ] **15. Prompt G** (7.4, Copilot su **Ask**): il deploy su ECS va ancora? *Mandami:* la
-  tabella.
-- [ ] **16. In `develop`** (7.5), solo dopo il Prompt G a posto. *Mandami:* la parte finale.
+- [ ] **16. Una volta sola: togliere la storia vecchia** (6.1, «Una volta sola»), solo se il
+  collega lo sa. *Mandami:* la fine.
 
 **E. Dopo**
 
 - [ ] **17. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
 - [ ] **18. Sezione 5** (blocchi A, B, C e i controlli di 7.1), poi 3.3, 3.1 e 3.2. Dimmi quale
   conoscenza hai scelto.
-- [ ] **19. Salvare** (2.2) e **QA** (punti 9-11).
+- [ ] **19. Salvare** (2.2) e **QA** (punti 13-15).
 
 ---
 
 ## 2. Aggiornare e salvare
+
+**Cartella:** `app_cycle_validation_v2` (0.1), come nelle sezioni 3-6.
 
 ### 2.1 Aggiornare il codice sul PC
 
@@ -247,8 +279,7 @@ Costa qualche centesimo per ciclo. Le righe rosse `ECONNREFUSED` del frontend no
 Vanno bene: un OK con «Da guardare a mano: …» e i Warning `[da guardare]` o
 `[non controllabile]`.
 
-Fatte il 7-12: login, civile, EJ200, chat e i cicli «con errori». Restano (salta quelle già
-fatte):
+✅ Fatte il 7-12: login, civile, EJ200, chat e i cicli «con errori». Restano:
 
 1. **Il ciclo MOS più lungo:** risultato in meno di **10 minuti**.
 2. **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
@@ -515,26 +546,25 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 
 ---
 
-## 7. Correzioni dell'ingestion (`ingestion_v2`, Copilot su Agent)
+## 7. Ingestion (`ingestion_v2`)
 
-✅ Fatti (7-12 e 8-12): code review, `uncertainty.json` con lo schema della v2, task falsi,
-documenti incompleti pubblicati; salvati (7.2), poi un solo ramo (7.3). Per altre correzioni:
-Copilot su **Agent** nella finestra con **solo** `ingestion_v2`, **niente «Allow all»**; poi 7.2 e
-di nuovo **Ask**.
+**Cartella:** `ingestion_v2` (0.1). **Ramo:** `feature/ingestion-v2`; ci lavori solo tu, poi va
+in `develop` (7.5). ✅ Fatte (7-12 e 8-12): code review e correzioni (prompt A-F).
 
-### 7.1 Cosa resta
+**Copilot:** su **Ask**. Solo per una correzione: **Agent**, in una finestra nuova con **solo**
+`ingestion_v2` (File → Open Folder), **niente «Allow all»**; poi salvare (7.2) e di nuovo **Ask**.
 
-1. **Fuori dal codice** (lo fa chi gestisce il ruolo AWS dell'ingestion, non Copilot): togliere
-   `s3:DeleteObject` dal ruolo del task; il giro non lo usa più.
-2. **Dopo la prossima ingestion,** sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B
-   «task che mancano» **non deve salire** (se sale, la correzione ha tolto anche task veri: foto
-   a Claude). Il primo giro pubblica una versione nuova anche se i dati non cambiano (due file
-   nuovi): è normale.
+### 7.1 Dopo la prossima ingestion
 
-### 7.2 Salvare le correzioni dell'ingestion
+Sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B «task che mancano» **non deve
+salire** (se sale, la correzione ha tolto anche task veri: foto a Claude). Il primo giro pubblica
+una versione nuova anche se i dati non cambiano (due file nuovi): è normale.
 
-Ogni volta che Copilot cambia qualcosa in `ingestion_v2` (ramo `feature/ingestion-v2`; prima della 7.3 era `pulizia-ingestion`). Nel
-terminale di `ingestion_v2`, due blocchi. **Blocco 1** (prepara, non salva):
+### 7.2 Salvare le correzioni
+
+Ogni volta che Copilot cambia qualcosa. Due blocchi.
+
+**Blocco 1** (prepara, non salva):
 
 ```powershell
 if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
@@ -543,63 +573,66 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagl
 - **Deve uscire:** righe `M`/`A`/`D` di codice, test e documenti; **niente** `.env`, `data/`,
   output, PDF, `.zip`, `.venv`. Se ne vedi: `git reset -q`, poi foto a Claude.
 
-**Blocco 2** (controlla da solo, poi commit e push sul ramo `feature/ingestion-v2`):
+**Blocco 2** (controlla, poi commit e push):
 
 ```powershell
 $fuori = git diff --cached --name-only | Where-Object { $_ -notmatch '^ingestion_v2/' -or $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$' }
-if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: code review e correzioni"; git push -u origin feature/ingestion-v2; git log --oneline -1; git status -sb | Select-Object -First 1 }
+if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagliato. Niente salvato." } elseif ($fuori) { "FERMO: file da non salvare. Niente salvato:"; $fuori } else { git commit -q -m "ingestion_v2: correzioni"; git push -u origin feature/ingestion-v2; git log --oneline -1; git status -sb | Select-Object -First 1 }
 ```
 
-- **Deve uscire:** la riga del push, l'ultimo commit e `## feature/ingestion-v2...origin/feature/ingestion-v2`
-  senza `[ahead ...]`.
+- **Deve uscire:** la riga del push, l'ultimo commit e
+  `## feature/ingestion-v2...origin/feature/ingestion-v2` senza `[ahead ...]`.
 - **Mandami:** la foto della fine.
 
 ### 7.3 Un solo ramo: `feature/ingestion-v2`
 
-Sull'ingestion v2 lavori solo tu (8-12): tutto va su `feature/ingestion-v2`, poi in `develop`
-(7.5). ✅ Guardato l'8-12: `feature/ingestion-v2` (ultimo commit 30-11) non ha niente che
-`pulizia-ingestion` non abbia, e `pulizia-ingestion` ha 6 commit in più: basta spostare il ramo
-avanti. Una merge in `develop` porterebbe 80 file, tutti sotto `ingestion_v2/`.
-
-**Il blocco** (nel terminale di `ingestion_v2`): controlla, porta `feature/ingestion-v2` a
-`pulizia-ingestion` (solo in avanti, senza merge), lo manda, resta su `feature/ingestion-v2` e
-cancella `pulizia-ingestion` (sul PC e su GitHub). Con un problema scrive `FERMO` e non cambia
-niente.
+Porta `feature/ingestion-v2` avanti fino a `pulizia-ingestion` (solo in avanti, senza merge), lo
+manda, resta su `feature/ingestion-v2` e cancella `pulizia-ingestion` (sul PC e su GitHub). Va
+bene da tutti e due i rami. Se è già fatto scrive `Già fatto`. Con un problema scrive `FERMO`
+e non cambia niente.
 
 ```powershell
-git fetch --quiet origin
-$sporchi = git status --porcelain --untracked-files=no; $avanti = git rev-list --count origin/pulizia-ingestion..pulizia-ingestion
-$suoi = git rev-list --count origin/pulizia-ingestion..origin/feature/ingestion-v2
-if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: non sei su pulizia-ingestion. Niente cambiato." }
-elseif ($sporchi -or $avanti -ne "0") { "FERMO: file non salvati o commit non mandati: prima 7.2. Niente cambiato." }
-elseif ($suoi -ne "0") { "FERMO: feature/ingestion-v2 ha commit nuovi: foto a Claude. Niente cambiato." }
-else {
-  git checkout --quiet feature/ingestion-v2; $locali = git rev-list --count origin/feature/ingestion-v2..HEAD
-  if ($locali -ne "0") { git checkout --quiet pulizia-ingestion; "FERMO: feature/ingestion-v2 sul PC ha commit non mandati. Niente cambiato." }
-  else {
-    git merge --quiet --ff-only origin/feature/ingestion-v2; git merge --ff-only pulizia-ingestion
-    if ($LASTEXITCODE -ne 0) { git checkout --quiet pulizia-ingestion; "FERMO: non si sposta in avanti. Niente mandato." }
-    else {
+git fetch --quiet --prune origin
+$ramo = git branch --show-current; $sporchi = git status --porcelain --untracked-files=no
+$p = git rev-parse --quiet --verify refs/remotes/origin/pulizia-ingestion; $loc = git rev-parse --quiet --verify refs/heads/pulizia-ingestion
+if (-not $p) {
+  "Già fatto: pulizia-ingestion non c'è più su GitHub."
+} elseif ($ramo -notin "pulizia-ingestion", "feature/ingestion-v2") {
+  "FERMO: sei sul ramo '$ramo'. Niente cambiato."
+} elseif ($sporchi) {
+  "FERMO: file modificati non salvati: prima 7.2. Niente cambiato."
+} elseif ($loc -and $loc -ne $p) {
+  "FERMO: pulizia-ingestion sul PC è diverso da GitHub: foto a Claude. Niente cambiato."
+} elseif ((git rev-list --count origin/pulizia-ingestion..origin/feature/ingestion-v2) -ne "0") {
+  "FERMO: feature/ingestion-v2 ha commit che pulizia-ingestion non ha: foto a Claude. Niente cambiato."
+} else {
+  git checkout --quiet feature/ingestion-v2
+  if ((git rev-list --count origin/feature/ingestion-v2..HEAD) -ne "0") {
+    "FERMO: feature/ingestion-v2 sul PC ha commit non mandati: foto a Claude. Niente mandato."
+  } else {
+    git merge --quiet --ff-only origin/feature/ingestion-v2; git merge --ff-only origin/pulizia-ingestion
+    if ($LASTEXITCODE -ne 0) {
+      "FERMO: non si sposta in avanti: foto a Claude. Niente mandato."
+    } else {
       git push origin feature/ingestion-v2
-      if ($LASTEXITCODE -eq 0) { git branch -d pulizia-ingestion; git push origin --delete pulizia-ingestion }
-      git log --oneline -1; git status -sb | Select-Object -First 1
+      if ($LASTEXITCODE -eq 0) { if ($loc) { git branch -d pulizia-ingestion }; git push origin --delete pulizia-ingestion }
     }
   }
 }
+git log --oneline -1; git status -sb | Select-Object -First 1
 ```
 
-- **Deve uscire:** `Fast-forward`, la riga del push (`…  feature/ingestion-v2 -> feature/ingestion-v2`),
-  `Deleted branch pulizia-ingestion`, `[deleted] pulizia-ingestion`, l'ultimo commit
-  (`ingestion_v2: code review e correzioni`) e `## feature/ingestion-v2...origin/feature/ingestion-v2`
-  senza `[ahead ...]`.
+- **Deve uscire:** `Fast-forward`, la riga del push, `Deleted branch pulizia-ingestion`,
+  `[deleted] pulizia-ingestion` (oppure solo `Già fatto`), poi l'ultimo commit e
+  `## feature/ingestion-v2...origin/feature/ingestion-v2` senza `[ahead ...]`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
-- **Mandami:** la foto della parte finale.
+- **Mandami:** la foto della fine.
 
-### 7.4 Prompt G · Il deploy su ECS va? (Copilot su **Ask**: solo domande)
+### 7.4 Prompt G · Il deploy su ECS va? (Copilot su **Ask**)
 
-`ingestion_v2` ha già il suo buildspec e il suo Dockerfile per il deploy su ECS. Dopo le
-correzioni (dipendenze, variabili nuove come `INGESTION_MODEL_REGION`, permessi) va controllato
-che il deploy funzioni ancora, **prima** della merge in `develop`.
+`ingestion_v2` ha già buildspec e Dockerfile per il deploy su ECS. Dopo le correzioni
+(dipendenze, la variabile nuova `INGESTION_MODEL_REGION`, permessi) va controllato che il deploy
+funzioni ancora, **prima** di `develop`. Copia il testo nella chat di Copilot:
 
 ```text
 Non cambiare niente: rispondi soltanto. Controlla che il buildspec e il Dockerfile di ingestion_v2 facciano ancora un deploy corretto su ECS con il codice di adesso, dopo tutte le correzioni:
@@ -617,28 +650,34 @@ Scrivi una tabella: cosa, file e riga, ok oppure da sistemare, cosa fare. Nella 
 ### 7.5 Portare `feature/ingestion-v2` in `develop`
 
 **Solo dopo** il Prompt G senza «da sistemare» (o con le correzioni fatte e salvate con la 7.2).
-Come la 6.1: controlla tutto e con un problema scrive `FERMO` senza cambiare niente; poi merge
-**squash** in `develop` (un solo commit), push, e riporta `develop` nel ramo. Con conflitti
-annulla la merge. Se il push su `develop` fa partire il deploy dell'ingestion (Prompt G, punto
-2), segui la pipeline come nella 6.2.
+Come la 6.1: controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in
+`develop` (un solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la
+merge. Se il push su `develop` fa partire il deploy (Prompt G, punto 2), segui la pipeline come
+nella 6.2.
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
 $avanti = git rev-list --count origin/feature/ingestion-v2..HEAD; $sporchi = git status --porcelain --untracked-files=no
 $fuori = git diff --name-only origin/develop...origin/feature/ingestion-v2 | Where-Object { $_ -notmatch '^ingestion_v2/' }
-if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: non sei su feature/ingestion-v2. Niente cambiato." }
-elseif ($avanti -ne "0" -or $sporchi) { "FERMO: commit non mandati o file non salvati: prima 7.2. Niente cambiato." }
-elseif ($fuori) { "FERMO: la merge porterebbe file fuori da ingestion_v2. Niente cambiato:"; $fuori }
-else {
+if ((git branch --show-current) -ne "feature/ingestion-v2") {
+  "FERMO: non sei su feature/ingestion-v2. Niente cambiato."
+} elseif ($avanti -ne "0" -or $sporchi) {
+  "FERMO: commit non mandati o file non salvati: prima 7.2. Niente cambiato."
+} elseif ($fuori) {
+  "FERMO: la merge porterebbe file fuori da ingestion_v2. Niente cambiato:"; $fuori
+} else {
   git checkout --quiet develop; git merge --quiet --ff-only origin/develop
-  if ($LASTEXITCODE -ne 0) { git checkout --quiet feature/ingestion-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato." }
-  else {
+  if ($LASTEXITCODE -ne 0) {
+    git checkout --quiet feature/ingestion-v2; "FERMO: develop sul PC ha commit che GitHub non ha. Niente cambiato."
+  } else {
     git merge --squash origin/feature/ingestion-v2
-    if ($LASTEXITCODE -ne 0) { git reset --quiet --merge; git checkout --quiet feature/ingestion-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato." }
-    else {
+    if ($LASTEXITCODE -ne 0) {
+      git reset --quiet --merge; git checkout --quiet feature/ingestion-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato."
+    } else {
       git diff --cached --quiet
-      if ($LASTEXITCODE -eq 0) { git checkout --quiet feature/ingestion-v2; "Niente da portare: develop ha già questa ingestion." }
-      else {
+      if ($LASTEXITCODE -eq 0) {
+        git checkout --quiet feature/ingestion-v2; "Niente da portare: develop ha già questa ingestion."
+      } else {
         git commit --quiet -m "ingestion_v2: aggiornamento da feature/ingestion-v2"
         git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
         git checkout --quiet feature/ingestion-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/ingestion-v2
@@ -653,4 +692,4 @@ else {
   feature/ingestion-v2`) e `## develop...origin/develop` senza `[ahead ...]`. Alla fine il
   terminale è di nuovo su `feature/ingestion-v2`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
-- **Mandami:** la foto della parte finale.
+- **Mandami:** la foto della fine.
