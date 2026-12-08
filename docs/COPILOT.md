@@ -41,9 +41,10 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 
 **A. Prove dal frontend** (sezione 4: avvia «CV v2», apri `http://localhost:3000`)
 
-- [ ] **5 bis. Aggiornare (2.1) e Salvare (2.2)** (8-12: un documento «incompleto» non dà più
-  Warning, solo una nota). *Deve uscire:* `passed`; nel Salvare solo `src`, `tests` e
-  `docs/DOCUMENTAZIONE.md`. *Mandami:* la fine di tutti e due.
+- [ ] **5 bis. Aggiornare (2.1) e Salvare (2.2)** una volta sola, prima delle prove (porta
+  MG156 e le frasi dei motivi del prompt E). Per leggere COPILOT basta GitHub dal web.
+  *Deve uscire:* `passed`; nel Salvare solo `src`, `tests` e `docs/DOCUMENTAZIONE.md`.
+  *Mandami:* la fine di tutti e due.
 
 - [ ] **6. MOS più lungo:** risultato in meno di 10 minuti.
 - [ ] **7. DR** con serial e condition: OK `Repair`, oppure Info azzurro.
