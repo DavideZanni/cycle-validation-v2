@@ -69,9 +69,8 @@ entra nella cartella giusta (0.1).
 
 - [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
 - [x] ✅ Prompt I (7.3) e Prompt J (7.2b) fatti l'8-12 sera.
-- [ ] **1. Salvare l'unione** (7.2b, blocco 3): prima **Keep** nella chat di Copilot e Copilot su
-  **Ask**. *Mandami:* la fine.
-- [ ] **2. In `develop`** (7.2). *Mandami:* la fine.
+- [x] ✅ Unione salvata nel ramo (7.2b, `d6edede`) e ingestion in `develop` (7.2, `a5e00b7`),
+  8-12 sera.
 - [ ] **3. Cosa c'è su AWS** (7.4, sola lettura). *Mandami:* la foto di tutto.
 - [ ] **4. Pipeline, immagine in ECR, primo giro su ECS** (7.5). *Mandami:* una foto per passo.
 
@@ -504,58 +503,11 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.2b Unire `develop` nel ramo (prima della 7.2)
+### 7.2b Unire `develop` nel ramo
 
-✅ Guardato l'8-12 (blocco di sola lettura): il ramo è pulito. In `develop` ci sono **4 commit tuoi**
-su `ingestion_v2` (19-24 novembre) che il ramo non ha: Python 3.13, RM/manuali nel batch
-(`batch.py` e test), policy, decisioni D-140…D-143 in `metodo/stato.yaml`, e tolti tre documenti
-(`CHECKLIST_DEPLOY_QA.md`, `DEPLOY_QA.md`, `Guida_avvio_test_ingestion.md`). **Non vanno persi.**
-Quindi prima si porta `develop` dentro il ramo, poi la 7.2 diventa pulita.
-
-**Scelta sui tre documenti:** `DEPLOY_QA.md` **resta** (riscritto dal Prompt H, è la guida del
-deploy); `CHECKLIST_DEPLOY_QA.md` e `Guida_avvio_test_ingestion.md` si **tolgono** (come in
-`develop`).
-
-**Blocco 1** (unisce sul PC, **non manda niente**; si può annullare con `git merge --abort`):
-
-```powershell
-git fetch --quiet origin develop feature/ingestion-v2
-if ((git branch --show-current) -ne "feature/ingestion-v2" -or (git status --porcelain --untracked-files=no) -or (git rev-list --count origin/feature/ingestion-v2..HEAD) -ne "0") { "FERMO: ramo sbagliato, file non salvati o commit non mandati. Niente cambiato." } else { git merge --no-ff --no-commit origin/develop; git rm -q --ignore-unmatch docs/CHECKLIST_DEPLOY_QA.md docs/Guida_avvio_test_ingestion.md; git add docs/DEPLOY_QA.md; "File fuori da ingestion_v2: " + @(git diff --cached --name-only HEAD | Where-Object { $_ -notmatch '^ingestion_v2/' }).Count; "Da unire con Copilot:"; git diff --name-only --diff-filter=U }
-```
-
-- ✅ Fatto l'8-12 sera: i due file da unire sono quelli giusti. `File fuori da ingestion_v2: 1` va
-  bene: è un file che arriva da `develop` così com'è (il blocco 3 lo controlla).
-
-**Blocco 2 · Prompt J** (Copilot su **Agent** nella finestra con solo `ingestion_v2`, niente «Allow
-all»):
-
-```text
-C'è una merge in corso: origin/develop dentro feature/ingestion-v2. Risolvi i conflitti rimasti in ingestion_v2/docs/DOCUMENTAZIONE_TECNICA_INGESTION_V2.md e ingestion_v2/metodo/stato.yaml tenendo TUTTE E DUE le parti: da develop le modifiche del 19-24 novembre (Python 3.13, RM/manuali nel batch, policy, decisioni D-140...D-143); dal ramo le correzioni recenti (uncertainty.json, task falsi, documenti incompleti pubblicati, buildspec e deploy a mano del paragrafo 10). In stato.yaml nessuna decisione va persa e gli id non si ripetono. CHECKLIST_DEPLOY_QA.md e Guida_avvio_test_ingestion.md sono tolti: togli i riferimenti a loro; DEPLOY_QA.md resta. Controlla anche i file uniti da soli (batch.py, test_run_batch.py, pyproject.toml, uv.lock, le policy): coerenti con il Dockerfile e il buildspec (Python 3.12)? Lancia test, lint, mypy e uv lock --check: tutto verde. Non fare commit e non chiudere la merge. Alla fine scrivi: file risolti, cosa hai tenuto da ognuna delle due parti, esito dei comandi, "Pronto per il commit: sì/no". Niente valori aziendali.
-```
-
-- ✅ Fatto l'8-12 sera: due file risolti, 2103 test verdi, `Pronto per il commit: sì`. Le due
-  decisioni rinumerate (D-144, D-145) vanno bene.
-
-**Blocco 3** (prima premi **Keep** sotto la risposta di Copilot e rimetti Copilot su **Ask**;
-salva l'unione: commit e push; al posto della 7.1, che fermerebbe il file di
-`develop` fuori da `ingestion_v2`). Accetta un file fuori da `ingestion_v2` solo se è **identico**
-a quello di `develop`.
-
-```powershell
-git add -A -- .
-$u = @(git diff --name-only --diff-filter=U); $tutti = @(git diff --cached --name-only HEAD)
-$fuori = @($tutti | Where-Object { $_ -notmatch '^ingestion_v2/' } | Where-Object { git diff --cached --quiet origin/develop -- ":/$_"; $LASTEXITCODE -ne 0 })
-$vietati = @($tutti | Where-Object { $_ -match '(^|/)(data|output|outputs|runs|\.venv)/|\.env$|\.zip$|\.pdf$|ca-certificates\.crt$' })
-"File nel commit: " + $tutti.Count + " · fuori da ingestion_v2 (da develop): " + (@($tutti | Where-Object { $_ -notmatch '^ingestion_v2/' }) -join ", ")
-if (-not (git rev-parse -q --verify MERGE_HEAD)) { "FERMO: nessuna unione in corso. Niente salvato." } elseif ($u.Count) { "FERMO: file ancora da unire:"; $u } elseif ($fuori.Count) { "FERMO: file fuori da ingestion_v2 diversi da develop:"; $fuori } elseif ($vietati.Count) { "FERMO: file da non salvare:"; $vietati } else { git commit -q -m "ingestion_v2: unito develop nel ramo"; git push origin feature/ingestion-v2; git log --oneline -1; git status -sb | Select-Object -First 1 }
-```
-
-- **Deve uscire:** `File nel commit: N · fuori da ingestion_v2 (da develop): <un file>`, la riga
-  del push, `ingestion_v2: unito develop nel ramo` e `## feature/ingestion-v2...origin/feature/ingestion-v2`
-  senza `[ahead ...]`.
-- **Con `FERMO: file fuori da ingestion_v2 diversi da develop`** (per esempio un `README.md`
-  fuori dalla cartella cambiato da Copilot): niente salvato, foto a Claude.
-- **Mandami:** la foto della fine. Poi la **7.2**.
+✅ Fatto l'8-12 sera (`d6edede`): tenuti i 4 commit di `develop` del 19-24 novembre e le
+correzioni del ramo; `DEPLOY_QA.md` resta, tolti `CHECKLIST_DEPLOY_QA.md` e
+`Guida_avvio_test_ingestion.md`. Poi 7.2 senza conflitti (`a5e00b7`).
 
 ### 7.3 Cosa sappiamo (Prompt I, 8-12)
 
