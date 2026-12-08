@@ -61,7 +61,9 @@ test verdi; `docker build` mai provato (sul PC niente Docker). Salvato (`ac34df4
 **Prima del deploy (8-12, chiesto dall'utente):** Claude non conosce bucket, repository e risorse
 AWS dell'ingestion: il Prompt I (COPILOT 7.3) chiede bucket e cartelle (con nomi descrittivi),
 avvio, partenza automatica e attivazione; il blocco 7.4 (sola lettura) mostra cosa gira su AWS.
-In `develop` non dovrebbero esserci servizi ECS dell'ingestion. COPILOT ripulito l'8-12 (tolti
+In `develop` non dovrebbero esserci servizi ECS dell'ingestion. La 7.2 (8-12) si è fermata: «conflitti con develop»
+(in `develop` tolti tre documenti del deploy, cambiati `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md` e
+`metodo/stato.yaml`); merge annullata; il blocco 7.2b guarda chi e cosa. COPILOT ripulito l'8-12 (tolti
 macchine attive, analisi a mano, `qa`: in git). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (fatto l'8-12), poi merge squash in `develop` (COPILOT 7.2).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`

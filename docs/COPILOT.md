@@ -68,7 +68,8 @@ entra nella cartella giusta (0.1).
 **A. Ingestion** (cartella `ingestion_v2`)
 
 - [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
-- [ ] **1. In `develop`** (7.2). *Mandami:* la fine.
+- [ ] **1. In `develop`** (7.2). L'8-12: «conflitti con develop», merge annullata, niente
+  cambiato. Prima il blocco **7.2b** (sola lettura). *Mandami:* la foto di tutto.
 - [ ] **2. Prompt I** (7.3, Copilot su **Ask**, finestra normale): bucket, cartelle, come parte,
   come si attiva. *Mandami:* tutta la risposta.
 - [ ] **3. Cosa gira su AWS** (7.4, blocco di sola lettura). *Mandami:* tutto.
@@ -503,6 +504,28 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") {
   feature/ingestion-v2`) e `## develop...origin/develop` senza `[ahead ...]`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
+
+### 7.2b Se la 7.2 dice «conflitti con develop» (sola lettura)
+
+Successo l'8-12: in `develop` qualcuno ha già cambiato `ingestion_v2` (tolti `CHECKLIST_DEPLOY_QA.md`,
+`DEPLOY_QA.md`, `Guida_avvio_test_ingestion.md`; cambiati `DOCUMENTAZIONE_TECNICA_INGESTION_V2.md`
+e `metodo/stato.yaml`). La 7.2 ha annullato la merge. Questo blocco **guarda e basta**: dice se è
+tutto pulito e cosa ha cambiato `develop`, così Claude decide come unire.
+
+```powershell
+git fetch --quiet origin develop feature/ingestion-v2
+"Ramo: " + (git branch --show-current) + " · merge in corso: " + $(if (git rev-parse -q --verify MERGE_HEAD) { "SÌ" } else { "no" }) + " · file in conflitto: " + @(git diff --name-only --diff-filter=U).Count
+git status -sb | Select-Object -First 1
+$base = git merge-base origin/develop origin/feature/ingestion-v2; "Base comune: " + (git log -1 --format="%h %ad" --date=short $base)
+"Commit di develop su ingestion_v2 dopo la base:"; git log --format="  %h %ad %s" --date=short "$base..origin/develop" -- .
+"File di ingestion_v2 cambiati da develop:"; git diff --stat "$base" origin/develop -- . | Select-Object -Last 30
+"stato.yaml, cosa ha cambiato develop:"; git diff "$base" origin/develop -- metodo/stato.yaml | Select-Object -First 40
+```
+
+- **Deve uscire:** `Ramo: feature/ingestion-v2 · merge in corso: no · file in conflitto: 0`, poi
+  `## feature/ingestion-v2...origin/feature/ingestion-v2` senza `[ahead ...]`, poi i commit e i
+  file di `develop`.
+- **Mandami:** la foto di tutto. Niente merge finché Claude non risponde.
 
 ### 7.3 Prompt I · Come è fatta l'ingestion e cosa c'è su AWS (Copilot su **Ask**)
 
