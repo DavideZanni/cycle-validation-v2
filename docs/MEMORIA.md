@@ -38,11 +38,14 @@ guardare»: MG149, MG150, MG152). Sul PC (8-12): salvate nel repository aziendal
 prima la versione «portate» (Aggiornare con `$versione`), poi l'ultima; ora prove dal frontend
 con i log, poi QA. La procedura per portare una pull del collega era COPILOT 2.4 (in git).
 `app_backend.py` è del collega: si tiene identico al suo e Claude non lo tocca (deciso dall'utente).
-**Code review dell'ingestion (7-12):** prompt A fatto da Copilot (34 file, test, lint e tipi
-verdi, niente commit). Da correggere: `uncertainty.json` con uno schema che la v2 non legge
-(campi in più, liste al posto dei dizionari: la v2 ignora tutto il file; COPILOT 7.1); i 5 task
-falsi non li ha visti (COPILOT 7.2). Giusti: i testi EJ200 in `<versione>/text/<id>/<hash>.md` e i
-task «72-00-01 REPAIR 001». Lasciati per dopo: comandi `review`/`rollback`/`publish`,
+**Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
+tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
+resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è
+sbagliato); i 5 task falsi corretti in `text.py` (riga dopo «Refer to», codice seguito da «(»,
+capitolo 70 in un manuale motore; `capitoli_rimando` in `regole.json`), da ricontrollare alla
+prossima ingestion (COPILOT 7.2). Aperto: i motivi nuovi (`needs_review`, `blocked`, doppioni)
+che la v2 non conosce (COPILOT 7.1, prompt E); togliere `s3:DeleteObject` dal ruolo AWS.
+Lasciati per dopo: comandi `review`/`rollback`/`publish`,
 `CONVERTER_VERSION` (parole spezzate nei documenti vecchi: alla grande ingestion).
 
 ## 2. Come lavoriamo

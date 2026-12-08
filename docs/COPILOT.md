@@ -65,17 +65,18 @@ poi il punto dopo. Il dettaglio di ogni punto è nel paragrafo tra parentesi.
 **C. Ingestion** (sezione 7: Copilot su **Agent** solo nella finestra di `ingestion_v2`, niente
 «Allow all»)
 
-- [ ] **16. Prompt D** (7.1). *Mandami:* la fine.
-- [ ] **17. Prompt C** (7.2). *Mandami:* la spiegazione e la fine.
-- [ ] **18. Prompt B** (7.3). *Mandami:* la fine.
-- [ ] **19. Dopo** (7.4): guarda le modifiche, Copilot su **Ask**, salva con i due blocchi.
-  *Mandami:* la fine.
+- [x] ✅ **16-18. Prompt D, C e B** (8-12): «Pronto per QA: sì».
+- [ ] **19. Prompt E** (7.1): solo una domanda sui motivi di `uncertainty.json`. *Mandami:*
+  la foto di tutta la tabella.
+- [ ] **20. Dopo** (7.2): guarda le modifiche, **Keep**, Copilot su **Ask**, salva con i due
+  blocchi. *Mandami:* la fine.
 
 **D. Dopo**
 
-- [ ] **20. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
-- [ ] **21. Sezione 5** (blocchi A, B, C), poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
-- [ ] **22. Salvare** (2.2) e **QA** (punti 12-14).
+- [ ] **21. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task.
+- [ ] **22. Sezione 5** (blocchi A, B, C; vedi anche 7.2 punto 5), poi 3.3, 3.1 e 3.2.
+  Dimmi quale conoscenza hai scelto.
+- [ ] **23. Salvare** (2.2) e **QA** (punti 12-14).
 
 ---
 
@@ -514,74 +515,32 @@ Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia 
 
 ## 7. Correzioni dell'ingestion (`ingestion_v2`, Copilot su Agent)
 
-**Fatto il 7-12:** prompt A (ricognizione, code review, correzioni: 34 file, test, lint e tipi
-verdi, niente commit). Si continua **nella stessa chat**, nella finestra con **solo**
-`ingestion_v2`. **Niente «Allow all»:** approva i comandi uno alla volta; rifiuta `aws`,
-`git commit`, `git push`, `git reset` e le letture di `data\`, `eval\`, `runs\`. Se c'è il
-riquadro «files changed» con **Keep/Undo**: **Keep** (le modifiche le guardi nella 7.4).
+✅ **Fatti (7-12 e 8-12):** prompt A (code review), D (`uncertainty.json` con lo schema della v2,
+il resto in `ingestion_report.json`), C (una riga «TASK …» che continua un rimando non apre più
+un task) e B (rilettura: 9 errori corretti, «Pronto per QA: sì»). Test, lint e tipi verdi,
+niente commit. Si continua **nella stessa chat**, nella finestra con **solo** `ingestion_v2`,
+**niente «Allow all»**.
 
-### 7.1 Prompt D · Risposte alle domande e `uncertainty.json`
+### 7.1 Prompt E · I motivi di `uncertainty.json` (solo una domanda)
 
-```text
-Risposte alle tue domande. Applica e correggi, una cosa alla volta, con test.
-1. uncertainty.json: lo schema non va bene. Cycle Validation v2 lo legge con uno schema rigido (un campo in più o un tipo diverso: tutto il file viene ignorato). Deve essere esattamente così, senza altri campi:
-   - civile: {"format": 1, "machine_tags": {"<targa>": ["motivo", ...]}, "process_sheets": {"<scheda>": ["motivo", ...]}, "dr_recommendations": [{"serial_number": "...", "conditions": [1, 2], "procedure": "...", "reasons": ["motivo", ...]}]}. machine_tags e process_sheets sono dizionari codice → lista di motivi (non liste); ogni lista di motivi ha almeno un motivo; i codici devono essere quelli scritti in machine_tags.json e process_sheets.json.
-   - EJ200: {"format": 1, "catalog": [{"code": "...", "issue": "..." oppure null, "document_id": "...", "reasons": ["motivo", ...]}]}.
-   - "documents", "dropped" e "not_read" non vanno in uncertainty.json: mettili in un file a parte nella stessa versione, per esempio ingestion_report.json (v2 non lo legge).
-   Aggiungi un test che controlla che il file scritto abbia solo questi campi e questi tipi.
-2. Codice delle riparazioni: «72-00-01 REPAIR 001» va bene (v2 toglie spazi e maiuscole; senza CIR e senza virgola), anche quando il titolo è nella forma CIR.
-3. Testi EJ200: v2 li legge in <versione>/text/<document_id>/<content_hash>.md. Il codice è giusto: la mia descrizione era sbagliata. Non cambiarlo.
-4. review, rollback e publish/: non toglierli adesso. Se ne riparla dopo la QA.
-5. CONVERTER_VERSION: non cambiarla adesso. Si cambia alla prossima grande ingestion: dimmi solo quanti documenti verrebbero rielaborati e quante chiamate al modello servirebbero, più o meno.
-Alla fine: file cambiati, test aggiunti, test, lint e tipi.
-```
-
-- **Deve uscire:** `uncertainty.json` con lo schema giusto e il file a parte, un test nuovo,
-  la stima del punto 5, test, lint e tipi verdi.
-- **Mandami:** la foto della fine.
-
-### 7.2 Prompt C · Task falsi in `tasks.json` (nella stessa chat, dopo la 7.1)
-
-Il 7-12 il blocco 5 C ha trovato 5 task falsi su 28: ogni volta una riga «TASK <codice> (TITOLO» che
-continua il «Refer to» della riga prima è stata presa come inizio di un task, e il task vero
-prima di lei è finito a metà frase.
+**Perché:** un motivo che la v2 non conosce diventa un Warning «Dato incerto» e nel frontend
+esce così com'è, in inglese (per esempio `needs_review`). Con la tabella Claude aggiunge alla v2
+la frase in italiano e decide se è un Warning o solo una nota.
 
 ```text
-Ho trovato un errore vero in tasks.json, che la code review non ha visto. In 5 casi su 28 una riga che comincia con «TASK <codice> (TITOLO …» è stata presa come inizio di un task, ma è il seguito di un rimando della riga prima, che finisce con «Refer to» o «Refer to the»: il task vero prima di lei finisce a metà frase e quello falso va fino alla fine del file. Casi: tre volte un codice 70-42-00-350-002 in tre manuali motore (dalla riga 162, 75 e 164 fino alla fine del file) e due volte 70-23-00-100-001 in due file di riparazione (righe 95-277 e 103-202).
-1. Trova nel codice dove si decide l'inizio di un task e spiegami perché succede.
-2. Correggi: una riga «TASK <codice>» apre un task solo se è un titolo vero (la riga prima non finisce con «Refer to», «per», una virgola o una parola a metà frase; il codice non è seguito da un titolo tra parentesi; in un manuale motore il codice è del suo capitolo, non del capitolo 70). Non cambiare il formato di tasks.json.
-3. Aggiungi un test con questo caso (testo inventato, niente testi dei manuali) e uno che controlli che un titolo «TASK <codice>» vero apra ancora il task.
-4. Rilancia test, lint e tipi. Scrivi: file cambiati, perché succedeva, i test aggiunti e il risultato.
+Non cambiare niente: rispondi soltanto. Elenca tutti i codici che il programma può scrivere nelle liste "reasons" di uncertainty.json, civile ed EJ200, anche quelli che arrivano dai record. Per ogni codice: il codice esatto, dove nasce (file e funzione), cosa vuol dire in una frase, e se mette in dubbio il valore del dato (sì) o è solo una nota (no). Cycle Validation v2 conosce già questi codici: valori_alternativi, da_record_parziale, edizione_precedente_per_blocco, manuale_parziale, manuale_indicato_contraddetto, manuale_indicato_non_pubblicato, manuale_indicato_assente, task_non_nel_manuale_indicato, copie_diverse_per_contenuto, copie_diverse_per_tipo, copie_diverse_per_pubblicazione, copie_diverse_per_completezza. Per ognuno dei tuoi codici dimmi se è uguale a uno di questi. Scrivi tutto in una tabella.
 ```
 
-- **Deve uscire:** dove nasceva l'errore, la correzione, i due test nuovi, test, lint e tipi
-  verdi.
-- **Mandami:** la foto della spiegazione e della fine.
+- **Deve uscire:** una tabella; nessun file cambiato.
+- **Mandami:** la foto di tutta la tabella.
 
-### 7.3 Prompt B · Controllo delle modifiche
+### 7.2 Dopo
 
-Nella stessa chat, dopo il prompt C.
-
-```text
-Rileggi tutte le modifiche che hai fatto (senza commit). Per ogni file cambiato controlla:
-- la modifica fa quello che il rapporto diceva, e niente di più;
-- il formato dell'output (current.json, manifest.json, documents/*.md, tasks.json, machine_tags.json, process_sheets.json, dr_recommendations.json, uncertainty.json, catalog.json) è uguale a prima;
-- nessun codice tolto è usato da qualche parte (cerca i riferimenti, anche come stringa e nel notebook);
-- commenti e docstring sono veri;
-- non ci sono valori aziendali, secret o testi dei manuali.
-Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: file controllati, errori trovati e corretti, risultato di test, lint e tipi, e «Pronto per QA: sì/no».
-```
-
-- **Deve uscire:** l'elenco dei file controllati, test, lint e tipi verdi, «Pronto per QA».
-- **Mandami:** la foto della fine.
-
-### 7.4 Dopo
-
-1. Guarda tu le modifiche file per file (Source Control, oppure confronto con la copia di
-   sicurezza). Se una non ti convince, chiedi a Copilot di spiegarla o di annullarla.
+1. Guarda tu le modifiche file per file (Source Control). Se una non ti convince, chiedi a
+   Copilot di spiegarla o di annullarla. Nel riquadro «files changed»: **Keep**.
 2. Rimetti Copilot su **Ask**.
-3. **Salvare le correzioni** (`ingestion_v2` è in git, ramo `pulizia-ingestion`, 7-12). Nel
-   terminale di `ingestion_v2`, due blocchi. **Blocco 1** (prepara, non salva):
+3. **Salvare le correzioni** (ramo `pulizia-ingestion`). Nel terminale di `ingestion_v2`, due
+   blocchi. **Blocco 1** (prepara, non salva):
 
    ```powershell
    if ((git branch --show-current) -ne "pulizia-ingestion") { "FERMO: ramo sbagliato. Niente preparato." } else { git add -A -- .; git status --short -- .; git diff --cached --stat | Select-Object -Last 1 }
@@ -600,7 +559,9 @@ Se trovi un errore, correggilo e rilancia test, lint e tipi. Alla fine scrivi: f
    - **Deve uscire:** la riga del push, l'ultimo commit e `## pulizia-ingestion...origin/pulizia-ingestion`
      senza `[ahead ...]`.
    - **Mandami:** la foto della fine.
-4. Le risposte alle domande del rapporto finale, poi i bloccanti rimasti; poi la nuova
-   ingestion e qui la sezione 5 (blocchi A e B). **Deve uscire:** una `versione pubblicata`
-   nuova, `kb-check` senza righe `Errore:`, nella lista dei manuali «mancano» e «task che
-   mancano» più bassi.
+4. **Fuori dal codice** (lo fa chi gestisce il ruolo AWS dell'ingestion, non Copilot): togliere
+   `s3:DeleteObject` dal ruolo del task; il giro non lo usa più.
+5. **Dopo la prossima ingestion,** sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B
+   «task che mancano» **non deve salire** (se sale, la correzione ha tolto anche task veri: foto
+   a Claude). Il primo giro pubblica una versione nuova anche se i dati non cambiano (due file
+   nuovi): è normale.
