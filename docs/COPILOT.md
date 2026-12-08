@@ -74,9 +74,13 @@ sono fatte: si rifanno in QA (punto 7, deciso dall'utente).
 
 - [x] ✅ **1. Prompt G** (8-12): manca il buildspec, il Dockerfile va sistemato; su AWS non c'è
   niente.
-- [ ] **2. Prompt H** (7.4, Copilot su **Agent** nella finestra di `ingestion_v2`): buildspec,
-  Dockerfile, policy, documentazione. *Mandami:* la fine della risposta.
-- [ ] **3. Salvare** (7.2). *Mandami:* la fine.
+- [x] ✅ **2. Prompt H** (8-12): buildspec nuovo, Dockerfile, policy senza `s3:DeleteObject`,
+  documentazione; 2099 test verdi, ruff e mypy verdi; `docker build` non provato (sul PC non c'è
+  Docker): la prima build vera è quella di CodeBuild.
+- [ ] **3. Salvare** (7.2, blocchi 1 e 2). *Deve uscire:* nel blocco 1 righe solo sotto
+  `ingestion_v2/` (`buildspec.yml`, `Dockerfile`, `.gitignore`, gli allegati delle policy, i
+  documenti del deploy), **niente** `ca-certificates.crt`; nel blocco 2 la riga del push e niente
+  `[ahead ...]`. *Mandami:* le due fini.
 - [ ] **4. In `develop`** (7.5). *Mandami:* la fine.
 - [ ] **4b. Deploy a mano su AWS** (7.6), quando vuoi. *Mandami:* una foto per passo.
 
@@ -702,7 +706,9 @@ foto a Claude quando è fatto (copri account e nomi).
 
 1. **ECR:** il repository dell'immagine dell'ingestion (controlla se c'è già).
 2. **Pipeline:** CodePipeline + CodeBuild dal ramo `develop`, buildspec `ingestion_v2/buildspec.yml`,
-   variabili d'ambiente per account, regione e repository ECR (come la cycle validation).
+   variabili d'ambiente `AWS_ACCOUNT_ID`, `AWS_REGION`, `ECR_REPO_NAME` (se ne manca una la build si
+   ferma) e modalità **Privileged** attiva (se no `docker build` non parte). Il primo build è la
+   prima prova vera dell'immagine: se è rosso, foto delle ultime righe del log.
 3. **Ruoli e log:** ruolo del task con la policy dell'allegato (**senza** `s3:DeleteObject`, con
    KMS), ruolo di esecuzione, log group a 14 giorni.
 4. **Task definition:** dall'allegato JSON, con le variabili obbligatorie (anche

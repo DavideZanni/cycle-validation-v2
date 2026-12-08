@@ -53,7 +53,11 @@ ramo feature (Aggiornare verde, 7 file); il collega ha finito: il 9-12 ingestion
 **Prompt G (8-12):** per `ingestion_v2` manca il buildspec, il Dockerfile va sistemato, su AWS
 e nel repository dell'infrastruttura non c'è niente; il deploy (pipeline, ECR, ruoli, task
 definition, primo giro con Run new task) lo fa l'utente a mano (COPILOT 7.6). Il buildspec della
-cycle validation non aggiorna il servizio ECS: dopo la pipeline serve «Force new deployment» (6.2). Sull'ingestion v2 lavora solo l'utente: tutto su
+cycle validation non aggiorna il servizio ECS: dopo la pipeline serve «Force new deployment» (6.2).
+**Prompt H (8-12):** `ingestion_v2/buildspec.yml` nuovo (uv 0.13.1, test con `--all-groups`, push
+SHA e `latest`; variabili `AWS_ACCOUNT_ID`, `AWS_REGION`, `ECR_REPO_NAME`; CodeBuild Privileged),
+Dockerfile su `public.ecr.aws` con i certificati, policy senza `s3:DeleteObject` e con KMS; 2099
+test verdi; `docker build` mai provato (sul PC niente Docker). Sull'ingestion v2 lavora solo l'utente: tutto su
 `feature/ingestion-v2` (COPILOT 7.3), poi merge squash in `develop` (7.5).
 **Obiettivo dell'utente (8-12):** dopo `develop` buildspec e Dockerfile costruiscono `ingestion_v2`
 e una pipeline la mette su ECS. `indexing` è l'ingestion vecchia (nome sbagliato): girava solo su
