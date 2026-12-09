@@ -888,7 +888,12 @@ lucchetto e pubblicazione in ogni fermata, quanti test e l'esito, e l'ultima rig
   client dell'app, ognuno nel registro di spesa (D-40, D-41). Fermata del guardiano: lucchetto
   liberato, niente pubblicazione, `FERMATO`; ripresa dai documenti non finiti.
 
-**G. Prompt P a Copilot (in Ask, solo lettura), prima del giro di giorno:**
+**G. ✅ Prompt P (10-12 notte): i limiti del giro EJ200.** Il giro fa tutti i 400 PDF: nessun
+limite di documenti, pagine o tempo. Limiti: costo 300 $ a giro (stima prenotata prima di ogni
+chiamata; oltre, le chiamate sono rifiutate, i documenti restano `blocked` e si rifanno al giro
+dopo), `INGESTION_RUN_WORKERS = 4` già nella task definition; nel codice 3 tentativi a
+chiamata, 900 s di attesa massima, 20 pagine Decision di un RDR a chiamata, lucchetto 24 ore,
+calo massimo 10%. Stima: circa 75 $ (150-170 $ con molti RN scansionati). Il testo del prompt:
 
 ```text
 In docs/allegati_deploy_qa/ej200/4_task-definition.json e nel codice che la legge: quali
