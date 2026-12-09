@@ -88,11 +88,12 @@ entra nella cartella giusta (0.1).
   *Mandami:* l'ultima riga.
 - [x] ✅ Aggiornare (2.1) fatto il 9-12 pomeriggio: test passati.
 - [ ] **5. `qa`** (6.0, passo 2): il 9-12 si è fermato (`No such file ...
-  app_cycle_validation\Dockerfile`). Prima il **controllo della cartella della v1** (6.0,
-  passo 2b). *Mandami:* la foto.
-- [ ] **6. Prova in locale:** prima il controllo del frontend (4.0: ✅ primo blocco, il frontend
-  è su `develop` di 5 settimane fa e i due conteggi sono 0; ora il **secondo blocco**,
-  *Mandami:* la foto), poi 6.0 passo 4. *Mandami:* la riga `Macchine attive` del log e la
+  app_cycle_validation\Dockerfile`). ✅ Passo 2b: la cartella della v1 **non c'è più**; il
+  commit `3d33f42` («... remove deprecated files», 9-12, fatto da Copilot su Agent) ha toccato
+  il suo Dockerfile. Ora il **passo 2c** (sola lettura). *Mandami:* la foto. **Niente push e
+  niente Salvare** finché Claude non risponde.
+- [ ] **6. Prova in locale:** prima il controllo del frontend (4.0: ✅ primo e secondo blocco;
+  ora il **terzo blocco**, *Mandami:* la foto), poi 6.0 passo 4. *Mandami:* la riga `Macchine attive` del log e la
   risposta del frontend.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
 - [ ] **8. In `develop`** (6.1). *Mandami:* la fine.
@@ -284,6 +285,23 @@ git branch -r --sort=-committerdate --format="%(refname:short)  %(committerdate:
   `cycle_validation`, gli 8 rami del server cambiati più di recente, con la data, e gli ultimi
   cambi di ramo (`checkout: moving from ... to ...`, con quanto tempo fa).
 - **Mandami:** la foto. Claude dice quale frontend usare.
+- ✅ Fatto il 9-12: 53 file; `cycle_validation` in 3 file (sotto `app_frontend_react`), `flow`
+  in 29, `conversation` in 10, `/validation` in 0, `scope` in 5. Sul server nessun ramo
+  recente oltre a `develop` (5 settimane fa). È il frontend delle rotte vecchie.
+
+*Terzo blocco* (sola lettura), sempre nella cartella del frontend: file cambiati e non salvati,
+modifiche messe da parte, ultimi cambi di ramo, e quale cartella avvia Run and Debug.
+
+```powershell
+"--- file cambiati:"; git status --short | Select-Object -First 20; "--- messi da parte:"; git stash list
+"--- ultimi cambi di ramo:"; git reflog -8 --date=relative --format="%h %gd %gs"
+"--- cartelle di Run and Debug:"; Get-ChildItem .., ..\.. -Filter launch.json -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-String '"cwd"' | ForEach-Object { $_.Line.Trim() }
+```
+
+- **Deve uscire:** le quattro parti (anche vuote). Due giorni fa il frontend chiamava
+  `validation`: qui si vede se quelle modifiche sono sparite (file non più cambiati, un cambio
+  di ramo di oggi) o se Run and Debug avvia un'altra cartella.
+- **Mandami:** la foto.
 
 **In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
 **In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Vanno bene: un OK con «Da
@@ -406,6 +424,22 @@ git branch --show-current; "--- ultimi cambi di ramo qui:"; git reflog -8 --date
   v2, i file della v1, gli ultimi commit su quel Dockerfile, il ramo
   `feature/cycle-validation-v2`.
 - **Mandami:** la foto. Claude dice come rifare `qa`; intanto niente Salvare.
+- ✅ Fatto il 9-12: cartella e Dockerfile della v1 `False`; accanto alla v2 c'è solo `.github`;
+  ultimo commit sul Dockerfile della v1: `3d33f42`, di oggi.
+
+*Passo 2c* (sola lettura, nella cartella `app_cycle_validation_v2`): cosa ha fatto il commit
+`3d33f42` e se è già sul server.
+
+```powershell
+git status -sb | Select-Object -First 1; "--- ultimi commit qui:"; git log --oneline -5 --format="%h %cr %s"
+"--- ultimi commit sul server:"; git fetch --quiet origin feature/cycle-validation-v2; git log origin/feature/cycle-validation-v2 --oneline -3 --format="%h %cr %s"
+"--- cosa ha cambiato 3d33f42:"; git show --stat=120 --format="%h %cr %s" 3d33f42 | Select-Object -Last 40
+```
+
+- **Deve uscire:** il ramo (con o senza `[ahead N]`), gli ultimi 5 commit, gli ultimi 3 sul
+  server e l'elenco dei file di `3d33f42` con `+`/`-` (alla fine il totale).
+- **Mandami:** la foto. Poi Claude dà il blocco che rimette la cartella della v1 (dal commit
+  prima di `3d33f42`), senza toccare la storia.
 
 *Passo 4, prova in locale* (Run and Debug, voce «CV v2», `DOCUMENTAZIONE.md` 13.7). Il secret
 ora ha `MACHINES_SOURCE=diretta` e `REDSHIFT_DATABASE`: nel `launch.json` (voce «CV v2 (porta
