@@ -105,18 +105,22 @@ def test_permissions_that_cannot_be_read_are_503(env: Env) -> None:
 
 
 def test_civil_validation_matches_the_recorded_shape_and_sends_metrics(env: Env) -> None:
-    response = validate(env)
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert not same_shape(body, recorded("upload_success_civil.json"))
-    assert body["state"] == "succeeded" and body["result"]["file_name"] == "ciclo.pdf"
-    assert body["job_id"] and body["finished_at"].endswith("+00:00")
-    payload = body["result"]["payload"]
-    assert payload["cycle_errors_count"] == 3 and 0 <= payload["cycle_errors_count_perc"] <= 1
-    cost = env.cloudwatch.sent("llmInvokationCost")
-    assert len(cost) == 1 and cost[0] > 0
-    assert env.cloudwatch.sent("ConversationRequestCount") == [1]
-    assert len(env.cloudwatch.sent("RequestDuration")) == 1
+    # Il client resta aperto fino ai controlli: `RequestDuration` parte dopo la risposta, e con
+    # un client chiuso il suo invio può essere annullato prima di arrivare (succedeva su Windows).
+    with env.client:
+        response = validate(env)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert not same_shape(body, recorded("upload_success_civil.json"))
+        assert body["state"] == "succeeded" and body["result"]["file_name"] == "ciclo.pdf"
+        assert body["job_id"] and body["finished_at"].endswith("+00:00")
+        payload = body["result"]["payload"]
+        assert payload["cycle_errors_count"] == 3
+        assert 0 <= payload["cycle_errors_count_perc"] <= 1
+        cost = env.cloudwatch.sent("llmInvokationCost")
+        assert len(cost) == 1 and cost[0] > 0
+        assert env.cloudwatch.sent("ConversationRequestCount") == [1]
+        assert len(env.cloudwatch.sent("RequestDuration")) == 1
 
 
 def test_file_rejections_keep_their_codes(env: Env) -> None:
