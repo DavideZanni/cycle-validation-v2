@@ -83,16 +83,16 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Aggiornare (2.1) fatto il 9-12 (`requirements.txt` senza le condizioni inutili).
 - [x] ✅ Copilot ha spostato le variabili nel secret (9-12); il repository personale ora fa lo
   stesso.
-- [x] ✅ Secret QA aggiornato (9-12, 6.0 passo 3), con le chiavi del modello `CV_*`.
+- [x] ✅ Secret QA aggiornato (9-12), con le chiavi del modello `CV_*`.
 - [x] ✅ Aggiornare (2.1) fatto il 9-12 pomeriggio: test passati.
 - [x] ✅ La v1 tolta dall'utente per pulizia (9-12, `3d33f42`, già sul server): la v2 fa senza.
 - [x] ✅ Frontend del PC controllato (9-12): è quello delle rotte vecchie (`flow/start`,
   `conversation`, `upload`). Decisione dell'utente: in `app_backend.py` tornano le rotte vecchie
   (il `POST /validation` del collega resta in più).
-- [x] ✅ Aggiornare (2.1) e `qa` (6.0, passo 2) fatti il 9-12 sera: `app_backend.py` con le
+- [x] ✅ Aggiornare (2.1) e `qa` fatti il 9-12 sera: `app_backend.py` con le
   rotte vecchie copiato, `qa` «Senza la v1», Dockerfile con la sola `ENV CV_ENV_SECRET`.
-- [ ] **6. Prova in locale con il frontend** (6.0, passo 4). *Mandami:* la riga `Macchine
-  attive` e la foto del frontend.
+- [x] ✅ Prova in locale con il frontend (9-12 sera): funziona con le rotte vecchie. Per
+  avviare «CV v2» con il secret nuovo: `DOCUMENTAZIONE.md` 13.7.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
 - [ ] **8. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
   vecchie, quelle del frontend di oggi. *Mandami:* la fine.
@@ -330,41 +330,6 @@ $sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3
 QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su `develop`, la
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
-
-**6.0 Le variabili nel secret.** Nel `Dockerfile` resta solo `CV_ENV_SECRET`; tutto il resto
-(macchine, puntatori, modello e regioni) sta nel secret di ambiente della v1.
-
-- ✅ *Passo 1* (9-12): la v1 usa già `BEDROCK_MODEL_ID` (per gli embedding) e `MODEL_ID`: le
-  chiavi del modello della v2 si chiamano `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`,
-  `CV_TRANSCRIBE_MODEL_ID`.
-- ✅ *Passo 3* (9-12): chiavi della v2 aggiunte al secret QA, senza `EJ200_VALIDATION_ENABLED`.
-  **Le foto del secret: sempre con i valori coperti.**
-
-- ✅ *Passo 2* (9-12 sera): `qa` senza la v1, Dockerfile con la sola `ENV CV_ENV_SECRET`.
-
-✅ 9-12: la cartella della v1 l'ha tolta l'utente per pulizia (commit `3d33f42`). Da allora
-`qa` prende base, certificati, libreria e nome del secret dal `Dockerfile` della v2 già scritto
-(il risultato è lo stesso); database e query delle macchine restano quelli già nel secret.
-
-*Passo 4, prova in locale* (Run and Debug, voce «CV v2», `DOCUMENTAZIONE.md` 13.7). Il secret
-ora ha `MACHINES_SOURCE=diretta` e `REDSHIFT_DATABASE`: nel `launch.json` (voce «CV v2 (porta
-8003)») una delle due:
-
-- **Redshift dal PC** (la scelta del 9-12): `"MACHINES_SOURCE": "diretta"`, `REDSHIFT_HOST`,
-  `REDSHIFT_PORT` e `REDSHIFT_DATABASE` di DBeaver, `"REDSHIFT_SSL": "no"`, niente
-  `MACHINES_FILE`. L'host del secret dal PC non si raggiunge: senza `REDSHIFT_HOST` le
-  macchine non si leggono.
-- **File** (come prima): `"MACHINES_SOURCE": "file"`, `MACHINES_FILE` e `"REDSHIFT_DATABASE": ""`
-  (copre quella del secret; senza, l'avvio si ferma con `una sola sorgente delle macchine`).
-
-I puntatori e `EJ200_VALIDATION_ENABLED` nel `launch.json` non servono più: arrivano dal secret
-(EJ200 sempre acceso). Poi dal frontend (porta 3000) valida un ciclo civile (MOS) e uno EJ200.
-
-- **Deve uscire:** nel terminale della v2, alla prima validazione, `Macchine attive: N lette in
-  X s` (non `non lette`); nessun 404, 405 o 422 su `flow/start`, `conversation`, `upload`,
-  `sessions`; nel frontend l'esito dei due cicli e le chat nello storico.
-- **Mandami:** la riga `Macchine attive` e la foto del frontend. Le righe con host e porta
-  **non** mandarle.
 
 **6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in

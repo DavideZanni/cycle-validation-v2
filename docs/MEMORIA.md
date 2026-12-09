@@ -234,7 +234,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | Upload EJ200 `501` | `EJ200_VALIDATION_ENABLED` non `false` (nel secret non c'è: EJ200 sempre acceso) |
 | Frontend `Not Found`; nel log 404 su `flow/start` e `conversation`, 405 o 422 su `ej200/sessions` | il frontend usa le rotte vecchie, tolte dal collega il 7-12 sera: dal 9-12 sono di nuovo in `app_backend.py` (Aggiornare lo copia) |
 | `qa`: `No such file ... app_cycle_validation\Dockerfile` | codice vecchio: la v1 l'ha tolta l'utente per pulizia (9-12, `3d33f42`); dal 9-12 `qa` fa senza (Aggiornare) |
-| Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`; frontend `Not Found` | il secret ha `REDSHIFT_DATABASE`: in «CV v2» `"REDSHIFT_DATABASE": ""`, oppure `diretta` con host di DBeaver (COPILOT 6.0, passo 4) |
+| Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`; frontend `Not Found` | il secret ha `REDSHIFT_DATABASE`: in «CV v2» `"REDSHIFT_DATABASE": ""`, oppure `diretta` con host di DBeaver (DOCUMENTAZIONE 13.7) |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
 | Stessa descrizione a volte ERRATO, a volte OK; «il manuale non basta» che va e viene | il modello non risponde sempre uguale: rifare 3 volte prima di correggere (MG130) |
 | Test con `WinError 1314` | nei test solo copie, niente collegamenti |
