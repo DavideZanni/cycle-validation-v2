@@ -73,6 +73,8 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
   log (`Knowledge loaded in N s`).
 - [ ] **5. Prove dal frontend QA** (6.3). *Mandami:* intestazioni e righe con Error o Warning.
 - [ ] **6. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
+- [ ] **6b. Togliere la v1 da `develop`** (6.6), solo dopo le prove QA riuscite e dopo averlo
+  detto al collega. *Mandami:* la fine.
 
 **B. Ingestion** (`ingestion_v2`)
 
@@ -420,11 +422,49 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ### 6.5 Se la v2 in QA non parte
 
-Se non parte o dà errori su tutti i cicli: la cartella della v1 non c'è più
-nel ramo della v2 (tolta il 9-12), quindi `qa --torna-alla-v1` si ferma. Si torna alla v1
-annullando su `develop` il commit della v2 (`git revert`, un commit nuovo: rimette la v1 e il
-buildspec come prima). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi della v2
-nel secret possono restare.
+Se non parte o dà errori su tutti i cicli: si torna alla v1 annullando su `develop` il commit
+della v2 (`git revert`, un commit nuovo: rimette il buildspec della v1; la v1 è ancora in
+`develop` finché non fai 6.6). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
+della v2 nel secret possono restare.
+
+### 6.6 Togliere la v1 da `develop`
+
+**Solo dopo** le prove QA riuscite (6.3) e dopo averlo detto al collega: dopo, tornare alla v1
+vuol dire annullare due commit. Toglie da `develop` la cartella della v1 e due documenti della
+radice (`EJ200_INTEGRATION_PLAN.md`, `REFACTORING_GUIDELINES.md`); il `README.md` della radice
+resta. Si ferma se qualcosa fuori dalla v1 nomina ancora la sua cartella. Il push rifà partire
+la pipeline (stessa v2: niente Force new deployment).
+
+```powershell
+git fetch --quiet origin develop feature/cycle-validation-v2
+$branch = git branch --show-current; $sporchi = git status --porcelain --untracked-files=no
+$usi = @(git grep -l -F "app_cycle_validation/" origin/develop -- ":/" ":(top,exclude)app_cycle_validation" ":(top,exclude)app_cycle_validation_v2" ":(top,exclude,literal)EJ200_INTEGRATION_PLAN.md" ":(top,exclude,literal)REFACTORING_GUIDELINES.md")
+if ($branch -ne "feature/cycle-validation-v2") {
+  "FERMO: sei sul branch '$branch'. Niente cambiato."
+} elseif ($sporchi) {
+  "FERMO: file modificati e non salvati. Niente cambiato:"; $sporchi
+} elseif ($usi) {
+  "FERMO: questi file nominano ancora la cartella della v1. Niente cambiato:"; $usi
+} else {
+  git checkout --quiet develop; git merge --quiet --ff-only origin/develop
+  if ($LASTEXITCODE -ne 0) {
+    git checkout --quiet feature/cycle-validation-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato."
+  } else {
+    git rm -r -q --ignore-unmatch -- ":(top)app_cycle_validation" ":(top,literal)EJ200_INTEGRATION_PLAN.md" ":(top,literal)REFACTORING_GUIDELINES.md"
+    git diff --cached --stat | Select-Object -Last 1
+    git commit --quiet -m "Tolta la v1: in QA gira la v2"
+    git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
+    git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/cycle-validation-v2
+    "Ora sei su: " + (git branch --show-current)
+  }
+}
+```
+
+- **Deve uscire:** `N files changed, … deletions(-)`, la riga del push verso `develop`, il commit
+  `Tolta la v1: in QA gira la v2`, `## develop...origin/develop` senza `[ahead ...]` e
+  `Ora sei su: feature/cycle-validation-v2`.
+- **Con `FERMO`:** niente cambiato, foto a Claude.
+- **Mandami:** la foto della parte finale.
 
 Civile ed EJ200 sono sempre accesi. Dopo una grande ingestion: nuovi puntatori nel secret e
 **Force new deployment** (6.2), senza Salvare.
