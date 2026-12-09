@@ -188,8 +188,26 @@ nproc; free -g | head -2; df -h ~ | tail -1; git status --short
 git checkout develop && git pull && git log --oneline -1
 ```
 
-   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12). Se chiede
-   utente o password: fermati, foto a Claude.
+   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12).
+
+   **Se la pull non va** (chiede utente o password, o dà errore), il codice si porta a mano, ma
+   con uno zip fatto da git: dentro c'è solo il codice salvato, niente `data/`, output o `.venv`.
+   Sul PC, terminale nella cartella `ingestion_v2`:
+
+```powershell
+git fetch --quiet origin develop; git -C (git rev-parse --show-toplevel) archive --format=zip -o "$HOME\Desktop\ingestion_v2.zip" origin/develop ingestion_v2; git log --oneline -1 origin/develop
+```
+
+   Poi in JupyterLab: barra a sinistra → **Upload** (freccia in su) → lo zip dal Desktop. Nel
+   Terminal, nella cartella del repository:
+
+```bash
+cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q ~/ingestion_v2.zip && ls ingestion_v2/avvio_sagemaker.ipynb && rm ~/ingestion_v2.zip
+```
+
+   *Deve uscire:* il percorso del notebook. La copia di prima resta in `~/ingestion_v2_prima`
+   (i file solo di SageMaker, come le impostazioni locali, restano dove sono). Sul PC cancella
+   lo zip dal Desktop.
 4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
    una alla volta. La cella 4 deve dire `Lucchetto: assente, si può lanciare.`
 5. **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
