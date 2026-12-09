@@ -37,7 +37,9 @@ non in `app_backend.py`) e le migliorie MG142-MG155 (quelle incerte come Warning
 guardare»: MG149, MG150, MG152). Sul PC (8-12): salvate nel repository aziendale in due commit,
 prima la versione «portate» (Aggiornare con `$versione`), poi l'ultima; ora prove dal frontend
 con i log, poi QA. La procedura per portare una pull del collega era COPILOT 2.4 (in git).
-`app_backend.py` è del collega: si tiene identico al suo e Claude non lo tocca (deciso dall'utente).
+`app_backend.py`: dal 7-12 era del collega e Claude non lo toccava; il 9-12 l'utente ha deciso di
+tornare alle rotte che funzionano col frontend, quindi Claude lo cura di nuovo e Aggiornare lo
+copia (accesso, log e metriche del collega restano).
 **Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
 tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è
@@ -168,17 +170,17 @@ Le regole sono in `CLAUDE.md`. In più:
   con i campi vuoti:** si scrive `-` (MG132).
 - **Accesso e rotte (dal collega, 7-12):** i 3 middleware della libreria (`chatbot_ai_sdk`
   0.4.0rc2 `[auth]`); un solo router sotto `/cycle_validation` e `/cycle_validation/ej200`
-  (`POST /validation`, sessioni, feedback); sotto `/ej200` solo chi ha `cv_ej200`. Le vecchie
-  rotte (`flow/start`, `conversation`, `upload`) non ci sono più. **9-12:** il frontend sul PC
-  (fermo da 5 settimane su `develop`, nessun ramo più nuovo sul server) usa ancora le rotte
-  vecchie: con l'`app_backend.py` del collega non funziona (Copilot ha contato 10
-  incompatibilità: `flow/start`, `conversation`, `upload` invece di `validation`, `is_dr`
-  invece di `civil_type`, sessioni EJ200 senza `username`, `session` contro `sessions`).
-  L'`app_backend.py` di prima (`d95a919^`) le aveva. Serve una decisione: frontend nuovo del
-  collega oppure rotte vecchie rimesse in `app_backend.py` (file del collega).
+  (`POST /validation`, sessioni, feedback); sotto `/ej200` solo chi ha `cv_ej200`. **9-12:** il
+  frontend sul PC (fermo da 5 settimane su `develop`, nessun ramo più nuovo sul server) usa le
+  rotte vecchie e con quelle del collega non funzionava (Copilot: 10 incompatibilità, `flow/start`,
+  `conversation`, `upload` con `is_dr`, sessioni EJ200 senza `username`). **Decisione
+  dell'utente (9-12): tornare alle rotte che funzionano.** `app_backend.py` ha di nuovo le rotte
+  di `d95a919^` (errori `{"ok": false, "error"}`, `state: failed` sul caricamento civile), con
+  accesso, log e metriche del collega; il suo `POST /validation` resta in più.
 - **Libreria finta per i test qui:** `sdk_finto/` (stessi nomi della vera), il `.whl` si fa con
   `uv build sdk_finto --wheel -o vendor` (`vendor/` è in `.git/info/exclude`). Il `uv.lock` del
-  repository ha l'impronta della finta: Aggiornare non lo copia, né `app_backend.py` (7-12).
+  repository ha l'impronta della finta: Aggiornare non lo copia (7-12). `app_backend.py` sì
+  (di nuovo dal 9-12).
 - **Bollini:** `N/A` grigio, `error…` rosso, `warning…` giallo, `no error…` verde, il resto
   «Info». «Completed with Errors» con un ERRATO o con il riquadro «Pipeline issues»,
   altrimenti «Validation Passed».
@@ -230,7 +232,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (comando `macchine`) |
 | `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108; così dal 4-12) |
 | Upload EJ200 `501` | `EJ200_VALIDATION_ENABLED` non `false` (nel secret non c'è: EJ200 sempre acceso) |
-| Frontend `Not Found`; nel log 404 su `flow/start` e `conversation`, 405 o 422 su `ej200/sessions` | il frontend in locale (fermo da 5 settimane, nessun ramo più nuovo sul server) usa le rotte vecchie, tolte dal collega il 7-12 sera: serve il suo frontend che chiama `validation` (COPILOT 4.0); visto il 9-12 |
+| Frontend `Not Found`; nel log 404 su `flow/start` e `conversation`, 405 o 422 su `ej200/sessions` | il frontend usa le rotte vecchie, tolte dal collega il 7-12 sera: dal 9-12 sono di nuovo in `app_backend.py` (Aggiornare lo copia) |
 | `qa`: `No such file ... app_cycle_validation\Dockerfile` | codice vecchio: la v1 l'ha tolta l'utente per pulizia (9-12, `3d33f42`); dal 9-12 `qa` fa senza (Aggiornare) |
 | Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`; frontend `Not Found` | il secret ha `REDSHIFT_DATABASE`: in «CV v2» `"REDSHIFT_DATABASE": ""`, oppure `diretta` con host di DBeaver (COPILOT 6.0, passo 4) |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |

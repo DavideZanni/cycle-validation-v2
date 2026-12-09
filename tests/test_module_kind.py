@@ -237,6 +237,9 @@ def env(tmp_path: Path) -> Env:
         ("validation", {"civil_type": "mos"}, page("EJ200 RICAMBI")),
         ("ej200/validation", {}, page("GENX-1B")),
         ("validation", {"civil_type": "mos"}, page("GENX-1B", DR_NOTE)),
+        ("upload", {"is_dr": "false"}, page("EJ200 RICAMBI")),
+        ("ej200/upload", {}, page("GENX-1B")),
+        ("upload", {"is_dr": "false"}, page("GENX-1B", DR_NOTE)),
     ],
 )
 def test_the_validation_route_answers_422_wrong_module(
@@ -244,4 +247,4 @@ def test_the_validation_route_answers_422_wrong_module(
 ) -> None:
     response = post(env, route, text, **data)
     assert response.status_code == 422, response.text
-    assert response.json()["detail"].startswith("Modulo sbagliato")
+    assert response.json()["error"]["message"].startswith("Modulo sbagliato")

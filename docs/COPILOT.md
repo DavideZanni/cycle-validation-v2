@@ -86,16 +86,17 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Secret QA aggiornato (9-12, 6.0 passo 3), con le chiavi del modello `CV_*`.
 - [x] ✅ Aggiornare (2.1) fatto il 9-12 pomeriggio: test passati.
 - [x] ✅ La v1 tolta dall'utente per pulizia (9-12, `3d33f42`, già sul server): la v2 fa senza.
-- [ ] **4. Aggiornare** (2.1): porta `qa` che funziona senza la v1. *Mandami:* l'ultima riga.
+- [x] ✅ Frontend del PC controllato (9-12): è quello delle rotte vecchie (`flow/start`,
+  `conversation`, `upload`). Decisione dell'utente: in `app_backend.py` tornano le rotte vecchie
+  (il `POST /validation` del collega resta in più).
+- [ ] **4. Aggiornare** (2.1): porta `qa` senza la v1 e `app_backend.py` con le rotte vecchie
+  (Aggiornare lo copia di nuovo). *Mandami:* l'ultima riga.
 - [ ] **5. `qa`** (6.0, passo 2). *Mandami:* la foto.
-- [ ] **6. Frontend:** quello sul PC è fermo da 5 settimane e usa le rotte vecchie
-  (`flow/start`, `conversation`), che la v2 non ha più dalle modifiche del collega (7-12 sera).
-  Serve il frontend del collega che chiama `validation` (4.0). **Da decidere dall'utente:**
-  chiedere al collega dov'è. Poi 6.0 passo 4. *Mandami:* la riga `Macchine attive` e la
-  risposta del frontend.
+- [ ] **6. Prova in locale con il frontend** (6.0, passo 4). *Mandami:* la riga `Macchine
+  attive` e la foto del frontend.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
-- [ ] **8. In `develop`** (6.1), solo dopo il 6: se il frontend di QA usa ancora le rotte
-  vecchie, con la v2 in QA non funziona niente (come in locale). *Mandami:* la fine.
+- [ ] **8. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
+  vecchie, quelle del frontend di oggi. *Mandami:* la fine.
 - [ ] **9. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
 - [ ] **10. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
   Warning.
@@ -117,8 +118,8 @@ entra nella cartella giusta (0.1).
 
 **Quando:** ogni volta che Claude cambia qualcosa. Scarica il repository personale, toglie i
 file che non ci sono più (`tolto: ...`), copia codice, test e documenti, lancia i test. **Non
-tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/`, `app_backend.py` (del
-collega) e `uv.lock` (lo rifà `uv` sul PC con la libreria vera di `vendor/`).
+tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/` e `uv.lock` (lo rifà
+`uv` sul PC con la libreria vera di `vendor/`).
 
 ```powershell
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -128,7 +129,7 @@ $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\v
 $ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
-if ($ok) { Copy-Item "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
+if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; Remove-Variable versione -ErrorAction SilentlyContinue
@@ -255,53 +256,6 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 
 ## 4. Prove dal frontend
 
-**4.0 Quale frontend gira in locale** (sola lettura). La v2 ha solo `validation`, sessioni e
-feedback; le rotte vecchie della v1 (`flow/start`, `conversation`) non ci sono. Se nel log
-di «CV v2» escono 404 su `flow/start` o `conversation`, il frontend è quello vecchio. Nel
-terminale entra nella cartella del frontend (quella di `app_frontend` in Run and Debug), poi:
-
-```powershell
-git branch --show-current; git log -1 --format="%h %cr"; git status -sb | Select-Object -First 1
-"rotte vecchie (flow/start): " + @(Get-ChildItem src -Recurse -File | Select-String "flow/start" -List).Count + " file"
-"rotta nuova (/validation): " + @(Get-ChildItem src -Recurse -File | Select-String "/validation" -List).Count + " file"
-```
-
-- ✅ Fatto il 9-12: ramo `develop`, ultimo commit di 5 settimane fa, tutti e due i conteggi 0
-  (gli indirizzi sono scritti in un altro modo, o il codice non è in `src`).
-
-*Secondo blocco* (sola lettura), sempre nella cartella del frontend: cerca le parole in tutti i
-file di codice (non in `node_modules`) e mostra i rami del server più recenti.
-
-```powershell
-$f = Get-ChildItem . -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|build|\.git)\\' }
-"file letti: " + $f.Count; foreach ($p in "cycle_validation", "flow", "conversation", "/validation", "scope") { $p + ": " + @($f | Select-String $p -SimpleMatch -List).Count + " file" }
-@($f | Select-String "cycle_validation" -SimpleMatch -List) | ForEach-Object { $_.Path.Substring((Get-Location).Path.Length + 1) } | Select-Object -First 10
-git branch -r --sort=-committerdate --format="%(refname:short)  %(committerdate:relative)" | Select-Object -First 8
-"--- ultimi cambi di ramo qui:"; git reflog -8 --date=relative --format="%h %gd %gs"
-```
-
-- **Deve uscire:** quanti file ha letto, un conteggio per parola, fino a 10 file con
-  `cycle_validation`, gli 8 rami del server cambiati più di recente, con la data, e gli ultimi
-  cambi di ramo (`checkout: moving from ... to ...`, con quanto tempo fa).
-- **Mandami:** la foto. Claude dice quale frontend usare.
-- ✅ Fatto il 9-12: 53 file; `cycle_validation` in 3 file (sotto `app_frontend_react`), `flow`
-  in 29, `conversation` in 10, `/validation` in 0, `scope` in 5. Sul server nessun ramo
-  recente oltre a `develop` (5 settimane fa). È il frontend delle rotte vecchie.
-
-*Terzo blocco* (sola lettura), sempre nella cartella del frontend: file cambiati e non salvati,
-modifiche messe da parte, ultimi cambi di ramo, e quale cartella avvia Run and Debug.
-
-```powershell
-"--- file cambiati:"; git status --short | Select-Object -First 20; "--- messi da parte:"; git stash list
-"--- ultimi cambi di ramo:"; git reflog -8 --date=relative --format="%h %gd %gs"
-"--- cartelle di Run and Debug:"; Get-ChildItem .., ..\.. -Filter launch.json -Recurse -Depth 2 -ErrorAction SilentlyContinue | Select-String '"cwd"' | ForEach-Object { $_.Line.Trim() }
-```
-
-- **Deve uscire:** le quattro parti (anche vuote). Due giorni fa il frontend chiamava
-  `validation`: qui si vede se quelle modifiche sono sparite (file non più cambiati, un cambio
-  di ramo di oggi) o se Run and Debug avvia un'altra cartella.
-- **Mandami:** la foto.
-
 **In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
 **In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Vanno bene: un OK con «Da
 guardare a mano: …» e i Warning `[da guardare]` o `[non controllabile]`.
@@ -425,10 +379,11 @@ ora ha `MACHINES_SOURCE=diretta` e `REDSHIFT_DATABASE`: nel `launch.json` (voce 
   (copre quella del secret; senza, l'avvio si ferma con `una sola sorgente delle macchine`).
 
 I puntatori e `EJ200_VALIDATION_ENABLED` nel `launch.json` non servono più: arrivano dal secret
-(EJ200 sempre acceso). Poi valida un ciclo dal frontend.
+(EJ200 sempre acceso). Poi dal frontend (porta 3000) valida un ciclo civile (MOS) e uno EJ200.
 
 - **Deve uscire:** nel terminale della v2, alla prima validazione, `Macchine attive: N lette in
-  X s` (non `non lette`); nel frontend l'esito, non `Not Found`.
+  X s` (non `non lette`); nessun 404, 405 o 422 su `flow/start`, `conversation`, `upload`,
+  `sessions`; nel frontend l'esito dei due cicli e le chat nello storico.
 - **Mandami:** la riga `Macchine attive` e la foto del frontend. Le righe con host e porta
   **non** mandarle.
 

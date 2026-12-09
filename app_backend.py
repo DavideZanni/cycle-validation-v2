@@ -1,37 +1,45 @@
 """Backend della Cycle Validation: le rotte FastAPI chiamate dal frontend React.
 
-Stessa forma degli altri backend chatbot:
+Le rotte sono quelle che il frontend usa (le stesse della v1); l'accesso, il log e le metriche
+sono quelli degli altri backend chatbot:
 
 - accesso con i tre middleware di `chatbot_ai_sdk.auth` (dal più esterno): CORS,
   `AuthMiddleware` (token valido, altrimenti 401), `ServiceAccessMiddleware` (`cv` o `cv_ej200`
   in permissions.json, altrimenti 403; sotto `/cycle_validation/ej200` solo `cv_ej200`);
 - logger e metriche CloudWatch di `chatbot_ai_sdk`;
 - sessioni e feedback su S3 con `api_utils/ec2_to_s3.py`, come `ec2_to_s3.py` degli altri;
-- errori nella forma di FastAPI, `{"detail": ...}`, con gli stessi codici per civili e militari.
+- errori nella forma della v1, `{"ok": false, "error": {"code", "message"}}`.
 
-Le rotte sono scritte una volta sola (`router`) e montate due volte: su `/cycle_validation` per
-i cicli civili e su `/cycle_validation/ej200` per quelli militari (EJ200). Civile o militare lo
-decide il server dal percorso (`Track`), mai un campo mandato dal client; il permesso
-`cv_ej200` lo controlla il middleware dell'SDK per ogni rotta sotto `/ej200`, anche se nuova.
+Cicli civili, sotto `/cycle_validation`:
 
-    POST   /validation                          valida un ciclo
+    GET    /flow/start                          la prima domanda: è un ciclo DR?
+    POST   /conversation                        la risposta (sì/no) o i selettori DR
+    POST   /upload                              valida un ciclo (`is_dr` sceglie MOS o DR)
     POST   /sessions                            salva una sessione
     GET    /sessions/{username}                 le sessioni dell'utente
     GET    /sessions/{username}/{session_id}    una sessione dell'utente
     DELETE /sessions/{session_id}               cancella una sessione
     POST   /feedback                            salva un voto
-    GET    /cycle_validation/health             pubblica, una sola per tutti e due
+    POST   /validation                          valida un ciclo (`civil_type` MOS o DR)
+    GET    /health                              pubblica
+
+Cicli militari (EJ200), sotto `/cycle_validation/ej200`:
+
+    GET    /flow/start                          la prima frase della chat
+    POST   /upload                              valida un ciclo
+    POST   /sessions                            salva una sessione
+    GET    /sessions                            le sessioni dell'utente
+    GET    /sessions/{session_id}               una sessione dell'utente
+    DELETE /sessions/{session_id}               cancella una sessione
+    POST   /feedback                            salva un voto
+    POST   /validation                          valida un ciclo
+
+`POST /validation` è la rotta unica del collega, per un frontend futuro: il tipo di ciclo lo dà
+il percorso, ogni errore è un codice HTTP e la risposta ha sempre `job_id` e `finished_at`. Il
+frontend di oggi usa `/upload`.
 
 `{username}` resta nei percorsi per il frontend ma non sceglie niente: il proprietario è sempre
 l'SSO verificato dal token.
-
-Flusso di `POST /validation`:
-
-1. il percorso dà il tipo di ciclo; per il civile `civil_type` (MOS o DR) dà il profilo della
-   pipeline (`mos`, `dr`), il militare è sempre `ej200`;
-2. si controllano i selettori DR e il file caricato;
-3. la pipeline gira, al massimo API_MAX_WORKERS validazioni insieme;
-4. il costo del modello va su CloudWatch e la risposta è `ValidationResult`.
 
 Avvio: `gunicorn app_backend:app` (Dockerfile) o `uvicorn app_backend:app` (PC). Gunicorn e
 uvicorn leggono `app` all'avvio del container: in quel momento `__getattr__` (in fondo) legge il
@@ -70,20 +78,11 @@ from chatbot_ai_sdk.auth.middleware import TokenValidator
 from chatbot_ai_sdk.auth.permissions import PermissionsSource
 from chatbot_ai_sdk.logging import get_logger
 from chatbot_ai_sdk.metrics import CloudWatchWrapper
-from fastapi import (
-    APIRouter,
-    Depends,
-    FastAPI,
-    File,
-    Form,
-    HTTPException,
-    Path,
-    Query,
-    Request,
-    UploadFile,
-)
+from fastapi import APIRouter, Body, Depends, FastAPI, File, Form, Path, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from cycle_validation.api.auth import (
     MILITARY_PREFIX,
@@ -91,14 +90,17 @@ from cycle_validation.api.auth import (
     PUBLIC_PATHS,
     SERVICE_CIVIL,
     SERVICE_EJ200,
-    is_military_path,
 )
 from cycle_validation.api.models import (
     SESSION_ID,
     ChatSession,
-    FeedbackRequest,
-    FeedbackSaved,
+    ConversationRequest,
+    DrChoiceResponse,
+    Ej200Feedback,
+    Ej200Session,
+    FlowStartResponse,
     HealthResponse,
+    OkResponse,
     SessionDeleted,
     SessionList,
     SessionOne,
@@ -117,26 +119,40 @@ from cycle_validation.api_utils.ec2_to_s3 import (
     s3_client,
 )
 from cycle_validation.api_utils.utils import (
+    HTTP_ERRORS,
     ApiError,
     enforce_dr_policy,
+    error_response,
+    failed,
+    first_error,
+    parse_yes_no,
     raise_for,
     read_upload,
     succeeded,
     with_job,
 )
+from cycle_validation.domain.report import Report
 from cycle_validation.errors import ConfigError, SelectionError, SourceUnavailableError
 from cycle_validation.kb.stores import S3ObjectStore
 from cycle_validation.pipeline import RunRequest
 from cycle_validation.selection import CIVIL as CIVIL_DOMAIN
-from cycle_validation.selection import DR, MILITARY, resolve_profile
+from cycle_validation.selection import DR, MILITARY, MILITARY_PROFILE, MOS, resolve_profile
 
 logger = get_logger(__name__)
 
-VALIDATION_PATHS = frozenset({f"{PREFIX}/validation", f"{MILITARY_PREFIX}/validation"})
+VALIDATION_PATHS = frozenset(
+    f"{prefix}/{route}"
+    for prefix in (PREFIX, MILITARY_PREFIX)
+    for route in ("upload", "validation")
+)
 DEFAULT_FILE_NAME = "ciclo.pdf"
+DR_QUESTION = "Devi validare un ciclo DR (Departure Recommendation)?"
+EJ200_START = "Ok. Carica il ciclo EJ200."
 INTERNAL_ERROR_DETAIL = "Errore interno."
 SESSION_NOT_FOUND_DETAIL = "Sessione non trovata."
-MILITARY_DISABLED_DETAIL = "La validazione dei cicli militari è disabilitata."
+MILITARY_DISABLED_DETAIL = "La validazione EJ200 è disabilitata."
+# I campi facoltativi non impostati non escono: la forma resta quella della v1.
+_OUT: dict[str, Any] = {"response_model_exclude_unset": True}
 
 # CloudWatch: stesso namespace di sempre; il nome del costo resta questo, grafia compresa
 # (cambiarlo crea una metrica nuova).
@@ -157,17 +173,10 @@ _metric_tasks: set[asyncio.Task[None]] = set()
 
 @dataclass(frozen=True)
 class Track:
-    """Cicli civili o militari: dove stanno le chat e i feedback su S3 e quale scelta vale per
-    la pipeline (`domain`). Lo decide il server dal percorso della richiesta."""
+    """Cicli civili o militari: dove stanno le chat e i feedback su S3."""
 
-    domain: str
     sessions: SessionStore
     feedback: FeedbackStore
-
-    @property
-    def military(self) -> bool:
-        """True per i cicli militari (EJ200)."""
-        return self.domain == MILITARY
 
 
 @dataclass
@@ -193,15 +202,6 @@ def _backend(request: Request) -> BackendState:
 Backend = Annotated[BackendState, Depends(_backend)]
 
 
-def _track(request: Request, backend: Backend) -> Track:
-    """Dipendenza FastAPI: militare sotto `/cycle_validation/ej200`, civile altrimenti. Usa lo
-    stesso percorso e la stessa regola di `ServiceAccessMiddleware`."""
-    return backend.military if is_military_path(request.scope["path"]) else backend.civil
-
-
-CurrentTrack = Annotated[Track, Depends(_track)]
-
-
 def _publish_metric(
     cloudwatch: CloudWatchWrapper | None, name: str, value: float, unit: str
 ) -> None:
@@ -214,15 +214,14 @@ def _publish_metric(
     task.add_done_callback(_metric_tasks.discard)
 
 
-health_router = APIRouter(prefix=PREFIX)
-# Le rotte di civili e militari: montate due volte in `create_app`, con i due prefissi.
-router = APIRouter()
+civil = APIRouter(prefix=PREFIX)
+military = APIRouter(prefix=MILITARY_PREFIX)
 
 
 # --- Health -------------------------------------------------------------------------------
 
 
-@health_router.get("/health", response_model=HealthResponse)
+@civil.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     """Il servizio è acceso (rotta pubblica, per i controlli di salute)."""
     return HealthResponse(status="ok", code=200)
@@ -231,115 +230,265 @@ async def health() -> HealthResponse:
 # --- Validazione --------------------------------------------------------------------------
 
 
-def _profile_for(track: Track, civil_type: str | None) -> str:
-    """Il profilo della pipeline: `mos` o `dr` per il civile, `ej200` per il militare (che non
-    accetta `civil_type`). Una scelta incompleta o incoerente è 422."""
-    try:
-        return resolve_profile(track.domain, civil_type)
-    except SelectionError as exc:
-        raise ApiError(422, str(exc)) from exc
+async def _validate(backend: BackendState, profile: str, run: RunRequest) -> Report:
+    """Una validazione, quando c'è posto sotto il tetto (API_MAX_WORKERS)."""
+    async with backend.validation_slots:
+        return await backend.services.runner.run(profile, run)
 
 
-async def _run_validation(backend: BackendState, profile: str, run: RunRequest) -> ValidationResult:
-    """Esegue la pipeline e costruisce la risposta, uguale per civili e militari.
-
-    Errori previsti (file, scelta, selettori, estrazione, conoscenza) → il loro codice HTTP con
-    il messaggio per l'utente. Ogni altro errore risale e diventa 500 «Errore interno.»: nessun
-    testo del ciclo esce dal servizio.
-    """
-    try:
-        async with backend.validation_slots:
-            report = await backend.services.runner.run(profile, run)
-    except Exception as exc:
-        raise_for(exc)
-        raise
+def _result(backend: BackendState, report: Report, file_name: str) -> ValidationResult:
+    """Il risultato per il frontend; il costo del modello va su CloudWatch."""
     _publish_metric(backend.cloudwatch, COST_METRIC, report.usage.cost_usd, "None")
-    finished_at = backend.services.clock().astimezone(UTC)
-    return with_job(succeeded(report, run.pdf_name), backend.services.new_id(), finished_at)
+    return succeeded(report, file_name)
 
 
-@router.post("/validation", response_model=ValidationResult, response_model_exclude_unset=True)
-async def validate_cycle(
+@civil.get("/flow/start", response_model=FlowStartResponse)
+async def flow_start(session_id: QuerySessionId = None) -> FlowStartResponse:
+    """La prima domanda della chat civile: è un ciclo DR?"""
+    return FlowStartResponse(message=DR_QUESTION)
+
+
+@civil.post("/conversation", response_model=DrChoiceResponse)
+async def conversation(body: ConversationRequest) -> DrChoiceResponse:
+    """La risposta alla domanda DR (sì/no) o i selettori DR; dice cosa caricare."""
+    if body.is_yes is False:
+        return DrChoiceResponse(is_dr=False, next_message="Ok. Carica il PDF del ciclo.")
+    if body.has_selectors:
+        enforce_dr_policy(True, body.dr_serial_number, body.dr_condition)
+        return DrChoiceResponse(
+            is_dr=True, next_message="Dati DR ricevuti. Carica il PDF del ciclo."
+        )
+    return DrChoiceResponse(
+        is_dr=True,
+        next_message=(
+            "Ok. Carica il PDF del ciclo DR. Serial number e repair condition sono "
+            "facoltativi: se mancano, il serial number si prende dalla stampa."
+        ),
+    )
+
+
+@civil.post("/upload", response_model=ValidationResult, **_OUT)
+async def upload(
     backend: Backend,
-    track: CurrentTrack,
     file: Annotated[UploadFile, File()],
-    civil_type: Annotated[str | None, Form()] = None,
+    is_dr: Annotated[str, Form()],
     dr_serial_number: Annotated[str | None, Form()] = None,
     dr_condition: Annotated[str | None, Form()] = None,
     session_id: QuerySessionId = None,
 ) -> ValidationResult:
-    """Valida un ciclo. Civile: `civil_type` MOS o DR, selettori DR facoltativi (solo DR).
-    Militare: solo il file. La scelta si controlla prima di leggere il file."""
-    profile = _profile_for(track, civil_type)
-    if track.military and not backend.services.config.ej200_enabled:
-        raise HTTPException(501, MILITARY_DISABLED_DETAIL)
+    """Valida un ciclo civile: `is_dr` sceglie MOS o DR. Come la v1, gli errori della libreria
+    diventano 200 con `state: failed`, tranne quelli di `HTTP_ERRORS` (un codice HTTP)."""
+    data = await read_upload(file, backend.services.config.max_upload_bytes)
+    dr = parse_yes_no(is_dr)
+    selectors = enforce_dr_policy(dr, dr_serial_number, dr_condition)
+    run = RunRequest(
+        pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, selectors=selectors
+    )
+    profile = DR if dr else MOS
+    logger.info(f"Validation started: profile={profile}, session={session_id}")
+    try:
+        report = await _validate(backend, profile, run)
+    except HTTP_ERRORS as exc:
+        raise_for(exc)
+        raise
+    except Exception as exc:
+        logger.warning(f"Validation failed ({type(exc).__name__}): profile={profile}")
+        return failed(exc)
+    return _result(backend, report, run.pdf_name)
+
+
+@military.get("/flow/start", response_model=FlowStartResponse)
+async def ej200_flow_start(session_id: QuerySessionId = None) -> FlowStartResponse:
+    """La prima frase della chat EJ200."""
+    return FlowStartResponse(message=EJ200_START)
+
+
+@military.post("/upload", response_model=ValidationResult, **_OUT)
+async def ej200_upload(
+    backend: Backend, file: Annotated[UploadFile, File()], session_id: QuerySessionId = None
+) -> ValidationResult:
+    """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
+    risposta ha anche `job_id` e `finished_at`."""
+    if not backend.services.config.ej200_enabled:
+        raise ApiError(501, MILITARY_DISABLED_DETAIL)
+    data = await read_upload(file, backend.services.config.max_upload_bytes)
+    run = RunRequest(pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME)
+    logger.info(f"Validation started: profile={MILITARY_PROFILE}, session={session_id}")
+    try:
+        report = await _validate(backend, MILITARY_PROFILE, run)
+    except Exception as exc:
+        raise_for(exc)
+        raise
+    finished_at = backend.services.clock().astimezone(UTC)
+    return with_job(_result(backend, report, run.pdf_name), backend.services.new_id(), finished_at)
+
+
+async def _validation(
+    backend: BackendState,
+    domain: str,
+    file: UploadFile,
+    civil_type: str | None,
+    dr_serial_number: str | None,
+    dr_condition: str | None,
+    session_id: str | None,
+) -> ValidationResult:
+    """`POST /validation`, uguale per civili e militari: la scelta e i selettori si controllano
+    prima di leggere il file; ogni errore è un codice HTTP."""
+    try:
+        profile = resolve_profile(domain, civil_type)
+    except SelectionError as exc:
+        raise ApiError(422, str(exc)) from exc
+    if profile == MILITARY_PROFILE and not backend.services.config.ej200_enabled:
+        raise ApiError(501, MILITARY_DISABLED_DETAIL)
     selectors = enforce_dr_policy(profile == DR, dr_serial_number, dr_condition)
     data = await read_upload(file, backend.services.config.max_upload_bytes)
     run = RunRequest(
         pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, selectors=selectors
     )
     logger.info(f"Validation started: profile={profile}, session={session_id}")
-    return await _run_validation(backend, profile, run)
+    try:
+        report = await _validate(backend, profile, run)
+    except Exception as exc:
+        raise_for(exc)
+        raise
+    finished_at = backend.services.clock().astimezone(UTC)
+    return with_job(_result(backend, report, run.pdf_name), backend.services.new_id(), finished_at)
+
+
+@civil.post("/validation", response_model=ValidationResult, **_OUT)
+async def validate_civil(
+    backend: Backend,
+    file: Annotated[UploadFile, File()],
+    civil_type: Annotated[str | None, Form()] = None,
+    dr_serial_number: Annotated[str | None, Form()] = None,
+    dr_condition: Annotated[str | None, Form()] = None,
+    session_id: QuerySessionId = None,
+) -> ValidationResult:
+    """Valida un ciclo civile: `civil_type` MOS o DR, selettori DR facoltativi (solo DR)."""
+    return await _validation(
+        backend, CIVIL_DOMAIN, file, civil_type, dr_serial_number, dr_condition, session_id
+    )
+
+
+@military.post("/validation", response_model=ValidationResult, **_OUT)
+async def validate_military(
+    backend: Backend,
+    file: Annotated[UploadFile, File()],
+    civil_type: Annotated[str | None, Form()] = None,
+    dr_serial_number: Annotated[str | None, Form()] = None,
+    dr_condition: Annotated[str | None, Form()] = None,
+    session_id: QuerySessionId = None,
+) -> ValidationResult:
+    """Valida un ciclo militare (EJ200): solo il file; `civil_type` e i selettori DR sono 422."""
+    return await _validation(
+        backend, MILITARY, file, civil_type, dr_serial_number, dr_condition, session_id
+    )
 
 
 # --- Sessioni -----------------------------------------------------------------------------
 # Rotte `def` (non `async def`): boto3 è sincrono e FastAPI le esegue in un thread.
 
 
-@router.post("/sessions", response_model=SessionSaved)
-def save_session(session: ChatSession, track: CurrentTrack, user: CurrentUser) -> SessionSaved:
-    """Salva (o sovrascrive) una sessione dell'utente, più la copia completa che la
+def _found(track: Track, user: VerifiedUser, session_id: str) -> dict[str, Any]:
+    """La sessione dell'utente, oppure 404."""
+    session = track.sessions.get(user.sso, session_id)
+    if session is None:
+        raise ApiError(404, SESSION_NOT_FOUND_DETAIL)
+    return session
+
+
+@civil.post("/sessions", response_model=SessionSaved)
+def save_session(session: ChatSession, backend: Backend, user: CurrentUser) -> SessionSaved:
+    """Salva (o sovrascrive) una sessione civile dell'utente, più la copia completa che la
     cancellazione non tocca."""
-    track.sessions.save(user.sso, session.id, session.model_dump())
+    backend.civil.sessions.save(user.sso, session.id, session.model_dump())
     return SessionSaved(status="success", session_id=session.id)
 
 
-@router.get("/sessions/{username}", response_model=SessionList)
-def list_sessions(username: str, track: CurrentTrack, user: CurrentUser) -> SessionList:
-    """Le sessioni dell'utente, dalla più recente."""
-    return SessionList(sessions=track.sessions.list(user.sso))
+@civil.get("/sessions/{username}", response_model=SessionList)
+def list_sessions(username: str, backend: Backend, user: CurrentUser) -> SessionList:
+    """Le sessioni civili dell'utente, dalla più recente."""
+    return SessionList(sessions=backend.civil.sessions.list(user.sso))
 
 
-@router.get("/sessions/{username}/{session_id}", response_model=SessionOne)
+@civil.get("/sessions/{username}/{session_id}", response_model=SessionOne)
 def get_session(
-    username: str, session_id: SessionId, track: CurrentTrack, user: CurrentUser
+    username: str, session_id: SessionId, backend: Backend, user: CurrentUser
 ) -> SessionOne:
-    """Una sessione dell'utente, oppure 404."""
-    session = track.sessions.get(user.sso, session_id)
-    if session is None:
-        raise HTTPException(404, SESSION_NOT_FOUND_DETAIL)
-    return SessionOne(session=session)
+    """Una sessione civile dell'utente, oppure 404."""
+    return SessionOne(session=_found(backend.civil, user, session_id))
 
 
-@router.delete("/sessions/{session_id}", response_model=SessionDeleted)
+@civil.delete("/sessions/{session_id}", response_model=SessionDeleted)
 def delete_session(
-    session_id: SessionId, track: CurrentTrack, user: CurrentUser, username: str | None = None
+    session_id: SessionId, backend: Backend, user: CurrentUser, username: str | None = None
 ) -> SessionDeleted:
-    """Cancella una sessione dell'utente (`?username=` è accettato e ignorato)."""
-    track.sessions.delete(user.sso, session_id)
+    """Cancella una sessione civile dell'utente (`?username=` è accettato e ignorato)."""
+    backend.civil.sessions.delete(user.sso, session_id)
     return SessionDeleted(status="success")
+
+
+@military.post("/sessions", response_model=OkResponse, **_OUT)
+def ej200_save_session(session: Ej200Session, backend: Backend, user: CurrentUser) -> OkResponse:
+    """Salva (o sovrascrive) una sessione EJ200 dell'utente; `track` e `owner` li mette il
+    server."""
+    data = {**session.model_dump(), "track": "ej200", "owner": user.sso}
+    backend.military.sessions.save(user.sso, session.id, data)
+    return OkResponse(ok=True, id=session.id)
+
+
+@military.get("/sessions", response_model=SessionList)
+def ej200_list_sessions(backend: Backend, user: CurrentUser) -> SessionList:
+    """Le sessioni EJ200 dell'utente, dalla più recente."""
+    return SessionList(sessions=backend.military.sessions.list(user.sso))
+
+
+@military.get("/sessions/{session_id}", response_model=SessionOne)
+def ej200_get_session(session_id: SessionId, backend: Backend, user: CurrentUser) -> SessionOne:
+    """Una sessione EJ200 dell'utente, oppure 404."""
+    return SessionOne(session=_found(backend.military, user, session_id))
+
+
+@military.delete("/sessions/{session_id}", response_model=OkResponse, **_OUT)
+def ej200_delete_session(
+    session_id: SessionId, backend: Backend, user: CurrentUser, username: str | None = None
+) -> OkResponse:
+    """Cancella una sessione EJ200 dell'utente (`?username=` è accettato e ignorato)."""
+    backend.military.sessions.delete(user.sso, session_id)
+    return OkResponse(ok=True)
 
 
 # --- Feedback -----------------------------------------------------------------------------
 
 
-@router.post("/feedback", response_model=FeedbackSaved)
-def save_feedback(
-    feedback: FeedbackRequest, backend: Backend, track: CurrentTrack, user: CurrentUser
-) -> FeedbackSaved:
-    """Salva il voto dell'utente: un oggetto S3 per feedback (nessuna scrittura persa)."""
-    feedback_id = feedback.messageId or backend.services.new_id()
-    timestamp = feedback.timestamp or backend.services.clock().isoformat()
+@civil.post("/feedback", response_model=OkResponse, **_OUT)
+def save_feedback(body: Annotated[Any, Body()], backend: Backend, user: CurrentUser) -> OkResponse:
+    """Salva il voto civile: i campi della v1, con `up` che diventa `positive`. Un oggetto S3
+    per feedback (nessuna scrittura persa)."""
+    if not isinstance(body, dict):
+        raise ApiError(422, "Il feedback deve essere un oggetto JSON.")
+    timestamp = str(body.get("timestamp") or backend.services.clock().isoformat())
     record = {
-        **feedback.model_dump(),
-        "vote": "positive" if feedback.vote == "up" else "negative",
+        "sessionId": body.get("sessionId"),
+        "cycleId": body.get("cycleId"),
+        "vote": "positive" if body.get("vote") == "up" else "negative",
+        "feedbackText": body.get("feedbackText"),
         "timestamp": timestamp,
+        "messageId": body.get("messageId"),
         "sso": user.sso,
     }
-    track.feedback.save(user.sso, timestamp, feedback_id, record)
-    return FeedbackSaved(
-        status="success", message="Feedback received and saved", feedback_id=feedback_id
-    )
+    key = str(body.get("messageId") or backend.services.new_id())
+    backend.civil.feedback.save(user.sso, timestamp, key, record)
+    return OkResponse(ok=True)
+
+
+@military.post("/feedback", response_model=OkResponse, **_OUT)
+def ej200_save_feedback(feedback: Ej200Feedback, backend: Backend, user: CurrentUser) -> OkResponse:
+    """Salva il voto EJ200 dell'utente."""
+    record = {**feedback.model_dump(), "sso": user.sso}
+    timestamp = str(record.get("timestamp") or backend.services.clock().isoformat())
+    backend.military.feedback.save(user.sso, timestamp, backend.services.new_id(), record)
+    return OkResponse(ok=True)
 
 
 # --- Applicazione -------------------------------------------------------------------------
@@ -372,7 +521,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 async def _track_validation_metrics(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Conteggio e durata delle validazioni su CloudWatch, come le metriche degli altri."""
+    """Conteggio e durata delle validazioni (`/upload`) su CloudWatch, come le metriche degli altri."""
     if request.url.path not in VALIDATION_PATHS:
         return await call_next(request)
     cloudwatch = _backend(request).cloudwatch
@@ -392,21 +541,26 @@ async def _hide_unexpected_errors(
         return await call_next(request)
     except Exception as exc:
         logger.error(f"Unexpected error ({type(exc).__name__}) on {request.url.path}")
-        return JSONResponse({"detail": INTERNAL_ERROR_DETAIL}, status_code=500)
+        return error_response(500, INTERNAL_ERROR_DETAIL)
 
 
-async def _known_error_response(request: Request, exc: Exception) -> Response:
-    """Gli errori previsti nella forma di FastAPI (`{"detail": ...}`): `ApiError` con il suo
-    codice, una sorgente non raggiungibile (S3, conoscenza) con 503."""
+async def _known_error_response(request: Request, exc: Exception) -> JSONResponse:
+    """Gli errori previsti nella forma della v1 (`{"ok": false, "error": ...}`): `ApiError` con
+    il suo codice, una sorgente non raggiungibile (S3, conoscenza) con 503, una richiesta
+    sbagliata con 422 e il primo errore, un percorso o un metodo sbagliato con il suo codice."""
     if isinstance(exc, ApiError):
-        return JSONResponse({"detail": exc.message}, status_code=exc.status)
-    return JSONResponse({"detail": str(exc)}, status_code=503)
+        return error_response(exc.status, exc.message)
+    if isinstance(exc, SourceUnavailableError):
+        return error_response(503, str(exc))
+    if isinstance(exc, RequestValidationError):
+        return error_response(422, first_error(exc.errors()))
+    assert isinstance(exc, StarletteHTTPException)
+    return error_response(exc.status_code, str(exc.detail))
 
 
-def _track_for(domain: str, services: ApiServices, root: str) -> Track:
+def _track_for(services: ApiServices, root: str) -> Track:
     """Il `Track` con le chat e i feedback sotto `root` su S3."""
     return Track(
-        domain=domain,
         sessions=SessionStore(services.store, root),
         feedback=FeedbackStore(services.store, root),
     )
@@ -438,8 +592,8 @@ def create_app(
     )
     app.state.backend = BackendState(
         services=services,
-        civil=_track_for(CIVIL_DOMAIN, services, CIVIL),
-        military=_track_for(MILITARY, services, EJ200),
+        civil=_track_for(services, CIVIL),
+        military=_track_for(services, EJ200),
         cloudwatch=cloudwatch,
         validation_slots=asyncio.Semaphore(services.config.max_workers),
     )
@@ -469,11 +623,10 @@ def create_app(
         allow_headers=["*"],
     )
 
-    app.add_exception_handler(ApiError, _known_error_response)
-    app.add_exception_handler(SourceUnavailableError, _known_error_response)
-    app.include_router(health_router)
-    app.include_router(router, prefix=PREFIX)
-    app.include_router(router, prefix=MILITARY_PREFIX)
+    for error in (ApiError, SourceUnavailableError, RequestValidationError, StarletteHTTPException):
+        app.add_exception_handler(error, _known_error_response)
+    app.include_router(civil)
+    app.include_router(military)
     return app
 
 

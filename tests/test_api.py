@@ -1,42 +1,30 @@
-"""Le rotte di `app_backend.py`: accesso (middleware veri dell'SDK), le stesse rotte per cicli
-civili (`/cycle_validation`) e militari (`/cycle_validation/ej200`), errori uguali per tutti e
-due, sessioni, feedback, health, limiti e avvio."""
+"""Le rotte di `app_backend.py`: quelle che il frontend usa (le stesse della v1), con l'accesso
+dei middleware veri dell'SDK, gli errori nella forma della v1, sessioni, feedback, health,
+limiti e avvio."""
 
 import json
 from pathlib import Path
 from typing import Any
 
 import pytest
-from api_support import TOKENS, Env, FailingStore, civil_pdf, ej200_pdf, recorded, same_shape
+from api_support import Env, FailingStore, civil_pdf, ej200_pdf, recorded, same_shape
 
 BASE = "/cycle_validation"
 MILITARY = f"{BASE}/ej200"
 MEMORY = "Manufacturing AI/CycleValidationMemory"
 
 
-def validate(
-    env: Env,
-    who: str = "civile",
-    file: tuple[str, bytes] | None = None,
-    base: str = BASE,
-    **form: str | None,
-) -> Any:
-    """`POST {base}/validation`; sul civile di default un ciclo MOS."""
-    name, data = file or ("ciclo.pdf", civil_pdf())
-    fields = {"civil_type": "mos", **form} if base == BASE else form
+def upload_civil(env: Env, who: str = "civile", **data: Any) -> Any:
+    form = {"is_dr": "false", **data}
+    files = {"file": ("ciclo.pdf", civil_pdf(), "application/pdf")}
     return env.client.post(
-        f"{base}/validation?session_id=s1",
-        data={key: value for key, value in fields.items() if value is not None},
-        files={"file": (name, data, "application/pdf")},
-        headers=env.auth(who),
+        f"{BASE}/upload?session_id=s1", data=form, files=files, headers=env.auth(who)
     )
 
 
-def validate_military(
-    env: Env, who: str = "ej200", data: bytes | None = None, **form: str | None
-) -> Any:
-    pdf = ej200_pdf() if data is None else data
-    return validate(env, who, ("ciclo.pdf", pdf), base=MILITARY, **form)
+def upload_ej200(env: Env, data: bytes | None = None, who: str = "ej200") -> Any:
+    files = {"file": ("ciclo.pdf", data if data is not None else ej200_pdf(), "application/pdf")}
+    return env.client.post(f"{MILITARY}/upload?session_id=s1", files=files, headers=env.auth(who))
 
 
 class Boom:
@@ -49,6 +37,41 @@ class Boom:
 @pytest.fixture
 def env(tmp_path: Path) -> Env:
     return Env(tmp_path)
+
+
+# --- le rotte del frontend ----------------------------------------------------------------
+
+
+def test_the_routes_are_the_ones_the_frontend_calls_and_declare_their_response(
+    env: Env,
+) -> None:
+    from fastapi.routing import APIRoute
+
+    from app_backend import civil, military
+
+    routes = [r for r in (*civil.routes, *military.routes) if isinstance(r, APIRoute)]
+    found = sorted((route.path, *route.methods) for route in routes)
+    assert found == [
+        (f"{BASE}/conversation", "POST"),
+        (f"{MILITARY}/feedback", "POST"),
+        (f"{MILITARY}/flow/start", "GET"),
+        (f"{MILITARY}/sessions", "GET"),
+        (f"{MILITARY}/sessions", "POST"),
+        (f"{MILITARY}/sessions/{{session_id}}", "DELETE"),
+        (f"{MILITARY}/sessions/{{session_id}}", "GET"),
+        (f"{MILITARY}/upload", "POST"),
+        (f"{MILITARY}/validation", "POST"),
+        (f"{BASE}/feedback", "POST"),
+        (f"{BASE}/flow/start", "GET"),
+        (f"{BASE}/health", "GET"),
+        (f"{BASE}/sessions", "POST"),
+        (f"{BASE}/sessions/{{session_id}}", "DELETE"),
+        (f"{BASE}/sessions/{{username}}", "GET"),
+        (f"{BASE}/sessions/{{username}}/{{session_id}}", "GET"),
+        (f"{BASE}/upload", "POST"),
+        (f"{BASE}/validation", "POST"),
+    ]
+    assert [route.path for route in routes if route.response_model is None] == []
 
 
 # --- accesso ------------------------------------------------------------------------------
@@ -64,56 +87,114 @@ def test_health_is_public_and_matches_the_recorded_response(env: Env) -> None:
     response = env.client.get(f"{BASE}/health")
     assert response.status_code == 200
     assert response.json() == recorded("health.json")
-    assert env.client.get(f"{MILITARY}/health").status_code == 401  # una sola, pubblica
 
 
 def test_without_a_valid_token_it_is_401(env: Env) -> None:
-    assert env.client.get(f"{BASE}/sessions/x").status_code == 401
+    assert env.client.get(f"{BASE}/flow/start").status_code == 401
     bad = {"Authorization": "Bearer sconosciuto"}
-    assert env.client.get(f"{MILITARY}/sessions/x", headers=bad).status_code == 401
+    assert env.client.get(f"{MILITARY}/flow/start", headers=bad).status_code == 401
 
 
 def test_a_user_without_cv_or_cv_ej200_is_403(env: Env) -> None:
     for base in (BASE, MILITARY):
-        assert env.client.get(f"{base}/sessions/x", headers=env.auth("altro")).status_code == 403
+        assert env.client.get(f"{base}/flow/start", headers=env.auth("altro")).status_code == 403
 
 
-def test_every_military_route_needs_cv_ej200_and_cv_ej200_also_opens_civil(env: Env) -> None:
+def test_every_ej200_route_needs_cv_ej200_and_cv_ej200_also_opens_civil(env: Env) -> None:
     """Il permesso lo controlla il middleware per tutto `/ej200`: nessuna rotta può dimenticarlo."""
     civil_only = env.auth("civile")
     for method, path in (
-        ("GET", "/sessions/x"),
-        ("GET", "/sessions/x/s1"),
+        ("GET", "/flow/start"),
+        ("POST", "/upload"),
         ("POST", "/sessions"),
+        ("GET", "/sessions"),
+        ("GET", "/sessions/s1"),
         ("DELETE", "/sessions/s1"),
         ("POST", "/feedback"),
         ("POST", "/validation"),
     ):
         response = env.client.request(method, f"{MILITARY}{path}", headers=civil_only)
         assert response.status_code == 403, path
-    assert validate_military(env, who="ej200").status_code == 200
-    assert validate_military(env, who="tutto").status_code == 200
-    assert validate(env, who="ej200").status_code == 200
+    for who in ("ej200", "tutto"):
+        assert env.client.get(f"{MILITARY}/flow/start", headers=env.auth(who)).status_code == 200
+    assert env.client.get(f"{BASE}/flow/start", headers=env.auth("ej200")).status_code == 200
 
 
 def test_permissions_that_cannot_be_read_are_503(env: Env) -> None:
     env.permissions.available = False
-    assert env.client.get(f"{BASE}/sessions/x", headers=env.auth()).status_code == 503
+    assert env.client.get(f"{BASE}/flow/start", headers=env.auth()).status_code == 503
 
 
-# --- validazione civile -------------------------------------------------------------------
+# --- flusso e conversazione ---------------------------------------------------------------
 
 
-def test_civil_validation_matches_the_recorded_shape_and_sends_metrics(env: Env) -> None:
+def test_flow_start_matches_the_recorded_message(env: Env) -> None:
+    response = env.client.get(f"{BASE}/flow/start?session_id=abc", headers=env.auth())
+    assert response.json() == recorded("flow_start_civil.json")
+    bad = env.client.get(f"{BASE}/flow/start?session_id=a b!", headers=env.auth())
+    assert bad.status_code == 422 and bad.json()["ok"] is False
+    ej200 = env.client.get(f"{MILITARY}/flow/start?session_id=abc", headers=env.auth("ej200"))
+    assert "EJ200" in ej200.json()["message"]
+
+
+@pytest.mark.parametrize(
+    ("body", "is_dr", "needs"),
+    [
+        ({"answer": "sì"}, True, "serial"),
+        ({"answer": "yes"}, True, "serial"),
+        ({"answer": "no"}, False, "PDF"),
+        ({"answer": "0"}, False, "PDF"),
+        ({"dr_serial_number": "SN1", "dr_condition": [1, 2]}, True, "PDF"),
+        ({"dr_serial_number": "SN1", "dr_condition": "1,2"}, True, "PDF"),
+        ({"dr_serial_number": "SN1"}, True, "PDF"),
+    ],
+)
+def test_conversation(env: Env, body: dict[str, Any], is_dr: bool, needs: str) -> None:
+    response = env.client.post(f"{BASE}/conversation", json=body, headers=env.auth())
+    assert response.status_code == 200
+    data = response.json()
+    assert not same_shape(data, recorded("conversation.json"))
+    assert data["is_dr"] is is_dr and needs.lower() in data["next_message"].lower()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"dr_serial_number": "", "dr_condition": []},
+        {"dr_serial_number": None, "dr_condition": None},
+        {"dr_serial_number": "   ", "dr_condition": ""},
+        {"dr_serial_number": "-", "dr_condition": "-"},
+    ],
+)
+def test_conversation_accepts_the_dr_step_with_empty_fields(env: Env, body: dict[str, Any]) -> None:
+    """Il frontend manda il passo DR anche con i due campi vuoti (o `-`, MG132)."""
+    response = env.client.post(f"{BASE}/conversation", json=body, headers=env.auth())
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["is_dr"] is True and "pdf" in data["next_message"].lower()
+
+
+@pytest.mark.parametrize(
+    "body", [{"answer": "forse"}, {"answer": "no", "dr_serial_number": "SN1"}, {}]
+)
+def test_conversation_rejects_bad_requests(env: Env, body: dict[str, Any]) -> None:
+    response = env.client.post(f"{BASE}/conversation", json=body, headers=env.auth())
+    assert response.status_code == 422 and response.json()["ok"] is False
+
+
+# --- caricamento civile -------------------------------------------------------------------
+
+
+def test_civil_upload_matches_the_recorded_shape_and_sends_metrics(env: Env) -> None:
     # Il client resta aperto fino ai controlli: `RequestDuration` parte dopo la risposta, e con
     # un client chiuso il suo invio può essere annullato prima di arrivare (succedeva su Windows).
     with env.client:
-        response = validate(env)
+        response = upload_civil(env)
         assert response.status_code == 200, response.text
         body = response.json()
         assert not same_shape(body, recorded("upload_success_civil.json"))
         assert body["state"] == "succeeded" and body["result"]["file_name"] == "ciclo.pdf"
-        assert body["job_id"] and body["finished_at"].endswith("+00:00")
+        assert "job_id" not in body
         payload = body["result"]["payload"]
         assert payload["cycle_errors_count"] == 3
         assert 0 <= payload["cycle_errors_count_perc"] <= 1
@@ -123,101 +204,73 @@ def test_civil_validation_matches_the_recorded_shape_and_sends_metrics(env: Env)
         assert len(env.cloudwatch.sent("RequestDuration")) == 1
 
 
-def test_file_rejections_keep_their_codes(env: Env) -> None:
-    assert validate(env, file=("a.txt", b"x")).status_code == 415
-    assert validate(env, file=("a.pdf", b"")).status_code == 400
-    junk = validate(env, file=("a.pdf", b"non pdf"))
-    assert junk.status_code == 415 and "detail" in junk.json()
+def test_upload_rejections_use_the_historic_codes_and_error_shape(env: Env) -> None:
+    def send(name: str, data: bytes, form: dict[str, str] | None = None) -> Any:
+        return env.client.post(
+            f"{BASE}/upload",
+            data={"is_dr": "false"} if form is None else form,
+            files={"file": (name, data)},
+            headers=env.auth("civile"),
+        )
+
+    wrong_ext = send("a.txt", b"x")
+    assert wrong_ext.status_code == 415
+    assert not same_shape(wrong_ext.json(), recorded("error_civil.json"))
+    assert send("a.pdf", b"").status_code == 400
+    assert send("a.pdf", b"non pdf").status_code == 415
+    assert send("a.pdf", b"x", form={}).status_code == 422  # manca is_dr
 
 
 @pytest.mark.parametrize(
-    "form",
+    "data",
     [
-        {"civil_type": None},
-        {"civil_type": "navale"},
-        {"civil_type": "mos", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1"},
-        {"civil_type": "dr", "dr_condition": "uno"},
+        {"is_dr": "false", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1"},
+        {"is_dr": "forse"},
+        {"is_dr": "true", "dr_condition": "uno"},
     ],
 )
-def test_civil_type_and_dr_selectors_are_checked(env: Env, form: dict[str, Any]) -> None:
-    response = validate(env, **form)
-    assert response.status_code == 422 and response.json()["detail"]
+def test_dr_selector_policy_is_enforced_by_the_form(env: Env, data: dict[str, str]) -> None:
+    assert upload_civil(env, **data).status_code == 422
 
 
 @pytest.mark.parametrize(
-    "form",
+    "data",
     [
-        {"civil_type": "dr"},
-        {"civil_type": "dr", "dr_serial_number": "SN-DEMO-001"},
-        {"civil_type": "dr", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1"},
-        {"civil_type": "dr", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1,2"},
-        {"civil_type": "dr", "dr_serial_number": "SN-DEMO-001", "dr_condition": "[1,2]"},
+        {"is_dr": "true"},
+        {"is_dr": "true", "dr_serial_number": "SN-DEMO-001"},
+        {"is_dr": "true", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1"},
+        {"is_dr": "true", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1,2"},
+        {"is_dr": "true", "dr_serial_number": "SN-DEMO-001", "dr_condition": "[1,2]"},
     ],
 )
-def test_dr_selectors_are_optional_and_accept_every_format(env: Env, form: dict[str, str]) -> None:
-    response = validate(env, **form)
+def test_dr_selectors_are_optional_and_accept_every_format(env: Env, data: dict[str, str]) -> None:
+    response = upload_civil(env, **data)
     assert response.status_code == 200, response.text
     assert response.json()["state"] == "succeeded"
 
 
 def test_blocked_dr_is_reported_in_the_payload(env: Env) -> None:
-    response = validate(env, civil_type="dr", dr_serial_number="SN-DEMO-002", dr_condition="1,2")
+    response = upload_civil(env, is_dr="true", dr_serial_number="SN-DEMO-002", dr_condition="1,2")
     payload = response.json()["result"]["payload"]
     assert payload["drRecommendationFeedback"].startswith("Riparazione non prevista dal DR:")
     assert payload["cycle_status"] == "bloccato"
 
 
-def test_image_without_a_transcriber_is_415(env: Env) -> None:
-    from test_document_ingest import png_bytes
-
-    response = validate(env, file=("foto.PNG", png_bytes()))
-    assert response.status_code == 415
-    assert "trascrittore" in response.json()["detail"]
-
-
-# --- validazione militare -----------------------------------------------------------------
-
-
-def test_military_validation_matches_the_recorded_shape(env: Env) -> None:
-    response = validate_military(env)
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert not same_shape(body, recorded("upload_success_ej200.json"))
-    assert body["result"]["payload"]["operations"][0]["schedaFeedback"] == "N/A"
-
-
-def test_military_rejections(env: Env) -> None:
-    from pdf_factory import build_pdf
-
-    assert validate_military(env, data=build_pdf(["Documento qualsiasi " * 10])).status_code == 422
-    assert validate_military(env, data=b"x" * 300).status_code == 415
-    assert validate_military(env, data=b"").status_code == 400
-    assert validate_military(env, civil_type="mos").status_code == 422
-    selectors = {"dr_serial_number": "SN-DEMO-001", "dr_condition": "1"}
-    assert validate_military(env, **selectors).status_code == 422
-
-
-def test_military_kill_switch_is_501(tmp_path: Path) -> None:
-    assert validate_military(Env(tmp_path, ej200_enabled=False)).status_code == 501
-
-
-# --- errori uguali per civili e militari ---------------------------------------------------
-
-
-@pytest.mark.parametrize("base", [BASE, MILITARY])
-def test_an_unexpected_error_is_500_and_only_its_type_is_logged(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, base: str
+def test_a_civil_processing_error_is_state_failed_without_its_text(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """Come la v1: 200 con `state: failed`. Il messaggio di un errore imprevisto può contenere
+    testo del ciclo: al client e nel log arriva solo il tipo."""
     env = Env(tmp_path, runner=Boom())
     with caplog.at_level("DEBUG", logger="app_backend"):
-        response = validate(env) if base == BASE else validate_military(env)
-    assert response.status_code == 500
-    assert response.json() == {"detail": "Errore interno."}
-    assert "RuntimeError" in caplog.text and "segreto" not in caplog.text
+        body = upload_civil(env).json()
+    assert body["state"] == "failed" and "RuntimeError" in body["error"]
+    assert body["error_info"]["type"] == "RuntimeError"
+    assert "46,00" not in json.dumps(body, ensure_ascii=False)
+    assert "RuntimeError" in caplog.text and "46,00" not in caplog.text
 
 
-@pytest.mark.parametrize("base", [BASE, MILITARY])
-def test_knowledge_unavailable_is_503(tmp_path: Path, base: str) -> None:
+def test_knowledge_unavailable_is_503(tmp_path: Path) -> None:
     from cycle_validation.errors import KnowledgeError
 
     class Down:
@@ -225,23 +278,85 @@ def test_knowledge_unavailable_is_503(tmp_path: Path, base: str) -> None:
             raise KnowledgeError("knowledge base non caricabile")
 
     env = Env(tmp_path, runner=Down())
-    response = validate(env) if base == BASE else validate_military(env)
-    assert response.status_code == 503
-    assert response.json() == {"detail": "knowledge base non caricabile"}
+    for response in (upload_civil(env), upload_ej200(env)):
+        assert response.status_code == 503
+        assert response.json()["error"]["message"] == "knowledge base non caricabile"
 
 
-@pytest.mark.parametrize("base", [BASE, MILITARY])
-def test_extraction_failure_is_422_with_its_message(tmp_path: Path, base: str) -> None:
+def test_image_upload_is_accepted_by_extension_and_refused_without_a_transcriber(env: Env) -> None:
+    from test_document_ingest import png_bytes
+
+    response = env.client.post(
+        f"{BASE}/upload",
+        data={"is_dr": "false"},
+        files={"file": ("foto.PNG", png_bytes(), "image/png")},
+        headers=env.auth("civile"),
+    )
+    assert response.status_code == 415
+    assert "trascrittore" in response.json()["error"]["message"]
+
+
+# --- caricamento EJ200 --------------------------------------------------------------------
+
+
+def test_ej200_upload_matches_the_recorded_shape(env: Env) -> None:
+    response = upload_ej200(env)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert not same_shape(body, recorded("upload_success_ej200.json"))
+    assert body["job_id"] and body["finished_at"].endswith("+00:00")
+    # campo assente: `N/A` esatto, che il frontend mostra grigio come nella v1
+    assert body["result"]["payload"]["operations"][0]["schedaFeedback"] == "N/A"
+
+
+def test_ej200_rejections(env: Env) -> None:
+    from pdf_factory import build_pdf
+
+    assert upload_ej200(env, build_pdf(["Documento qualsiasi " * 10])).status_code == 422
+    assert upload_ej200(env, b"x" * 300).status_code == 415
+    assert upload_ej200(env, b"").status_code == 400
+
+
+def test_ej200_kill_switch_is_501(tmp_path: Path) -> None:
+    assert upload_ej200(Env(tmp_path, ej200_enabled=False)).status_code == 501
+
+
+def test_an_unexpected_ej200_error_is_500_and_only_its_type_is_logged(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    env = Env(tmp_path, runner=Boom())
+    with caplog.at_level("DEBUG", logger="app_backend"):
+        response = upload_ej200(env)
+    assert response.status_code == 500
+    assert response.json()["error"]["message"] == "Errore interno."
+    assert "RuntimeError" in caplog.text and "segreto" not in caplog.text
+
+
+def test_ej200_extraction_failure_is_422_with_its_message(tmp_path: Path) -> None:
     from cycle_validation.errors import ExtractionError
 
     class NoOperations:
         async def run(self, profile: str, request: Any) -> Any:
             raise ExtractionError("Il ciclo estratto non contiene operazioni.")
 
-    env = Env(tmp_path, runner=NoOperations())
-    response = validate(env) if base == BASE else validate_military(env)
+    response = upload_ej200(Env(tmp_path, runner=NoOperations()))
     assert response.status_code == 422
-    assert response.json() == {"detail": "Il ciclo estratto non contiene operazioni."}
+    assert "non contiene operazioni" in response.json()["error"]["message"]
+
+
+def test_internal_validation_error_is_500_not_a_bad_request(tmp_path: Path) -> None:
+    """Un `ValidationError` dentro la validazione è un errore del servizio, non della
+    richiesta."""
+    from pydantic import BaseModel
+
+    class Strict(BaseModel):
+        n: int
+
+    class Broken:
+        async def run(self, profile: str, request: Any) -> Any:
+            Strict.model_validate({"n": "no"})
+
+    assert upload_ej200(Env(tmp_path, runner=Broken())).status_code == 500
 
 
 # --- sessioni -----------------------------------------------------------------------------
@@ -258,7 +373,8 @@ def session_body(identifier: str = "s1", **extra: Any) -> dict[str, Any]:
     }
 
 
-def test_session_lifecycle_uses_the_verified_sso(env: Env) -> None:
+def test_civil_session_lifecycle_uses_the_verified_sso(env: Env) -> None:
+    """Le risposte sono quelle della v1: il frontend legge `sessions` e `session`."""
     headers = env.auth("civile")
     saved = env.client.post(f"{BASE}/sessions", json=session_body(), headers=headers)
     assert saved.json() == {"status": "success", "session_id": "s1"}
@@ -266,7 +382,7 @@ def test_session_lifecycle_uses_the_verified_sso(env: Env) -> None:
     assert f"{MEMORY}/ChatSessions/sso-civile/s1.json" in keys
     assert f"{MEMORY}/ChatSessionsComplete/sso-civile/s1.json" in keys
     listed = env.client.get(f"{BASE}/sessions/chiunque", headers=headers).json()
-    assert [s["id"] for s in listed["sessions"]] == ["s1"]
+    assert list(listed) == ["sessions"] and [s["id"] for s in listed["sessions"]] == ["s1"]
     one = env.client.get(f"{BASE}/sessions/chiunque/s1", headers=headers).json()
     assert one["session"]["useCase"] == "cv"
     assert env.client.get(f"{BASE}/sessions/x/nope", headers=headers).status_code == 404
@@ -276,36 +392,9 @@ def test_session_lifecycle_uses_the_verified_sso(env: Env) -> None:
     assert f"{MEMORY}/ChatSessionsComplete/sso-civile/s1.json" in env.store.list_keys("")
 
 
-def test_military_sessions_live_apart_and_follow_the_permission(
-    env: Env, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Le chat militari stanno sotto `EJ200/` su S3 (dove sono già le vecchie) e si vedono solo
-    dalle rotte `/ej200`, che chiedono `cv_ej200`."""
-    headers = env.auth("ej200")
-    body = session_body("m1", useCase="cv")  # il `useCase` del client non conta
-    assert env.client.post(f"{MILITARY}/sessions", json=body, headers=headers).status_code == 200
-    env.client.post(f"{BASE}/sessions", json=session_body("c1"), headers=headers)
-    assert f"{MEMORY}/EJ200/ChatSessions/sso-ej/m1.json" in env.store.list_keys("")
-    military = env.client.get(f"{MILITARY}/sessions/x", headers=headers).json()["sessions"]
-    civil = env.client.get(f"{BASE}/sessions/x", headers=headers).json()["sessions"]
-    assert [s["id"] for s in military] == ["m1"] and [s["id"] for s in civil] == ["c1"]
-    assert env.client.get(f"{BASE}/sessions/x/m1", headers=headers).status_code == 404
-
-    # lo stesso utente perde `cv_ej200`: le chat militari non si aprono più
-    monkeypatch.setitem(TOKENS, "ej200", ("sso-ej", frozenset({"cv"})))
-    assert env.client.get(f"{MILITARY}/sessions/x", headers=headers).status_code == 403
-    assert env.client.get(f"{MILITARY}/sessions/x/m1", headers=headers).status_code == 403
-    assert env.client.get(f"{BASE}/sessions/x/c1", headers=headers).status_code == 200
-
-
-def test_another_user_never_sees_the_session(env: Env) -> None:
-    env.client.post(f"{BASE}/sessions", json=session_body(), headers=env.auth("civile"))
-    other = env.auth("ej200")
-    assert env.client.get(f"{BASE}/sessions/sso-civile", headers=other).json() == {"sessions": []}
-    assert env.client.get(f"{BASE}/sessions/sso-civile/s1", headers=other).status_code == 404
-
-
-def test_sessions_are_listed_by_updated_at_with_the_legacy_fallback(env: Env) -> None:
+def test_civil_sessions_are_listed_by_updated_at_with_the_v1_fallback(env: Env) -> None:
+    """Come la v1: in ordine di `updatedAt`, oppure `updated_at` delle chat vecchie."""
+    headers = env.auth("civile")
     old = session_body("vecchia", updatedAt="2026-11-01T00:00:00Z")
     legacy = {k: v for k, v in session_body("v1").items() if k != "updatedAt"}
     legacy["updated_at"] = "2026-11-20T00:00:00Z"
@@ -313,88 +402,130 @@ def test_sessions_are_listed_by_updated_at_with_the_legacy_fallback(env: Env) ->
         env.store.put_bytes(
             f"{MEMORY}/ChatSessions/sso-civile/{body['id']}.json", json.dumps(body).encode()
         )
-    listed = env.client.get(f"{BASE}/sessions/x", headers=env.auth("civile")).json()
-    assert [s["id"] for s in listed["sessions"]] == ["nuova", "v1", "vecchia"]
+    listed = env.client.get(f"{BASE}/sessions/chiunque", headers=headers).json()["sessions"]
+    assert [s["id"] for s in listed] == ["nuova", "v1", "vecchia"]
 
 
-@pytest.mark.parametrize("body", [session_body("a b"), {"id": "x"}, {"id": 1}])
-def test_a_bad_session_body_is_422(env: Env, body: dict[str, Any]) -> None:
-    response = env.client.post(f"{BASE}/sessions", json=body, headers=env.auth("civile"))
-    assert response.status_code == 422
+def test_another_user_never_sees_the_session(env: Env) -> None:
+    env.client.post(f"{BASE}/sessions", json=session_body(), headers=env.auth("civile"))
+    other = env.auth("tutto")
+    assert env.client.get(f"{BASE}/sessions/sso-civile/s1", headers=other).status_code == 404
+    assert env.client.get(f"{BASE}/sessions/sso-civile", headers=other).json()["sessions"] == []
 
 
-def test_a_bad_session_id_is_refused(env: Env) -> None:
-    headers = env.auth("civile")
-    assert env.client.get(f"{BASE}/sessions/u/bad id!", headers=headers).status_code == 422
-    assert env.client.delete(f"{BASE}/sessions/a..b", headers=headers).status_code == 422
-    bad_query = env.client.post(
-        f"{BASE}/validation?session_id=a/b",
-        data={"civil_type": "mos"},
-        files={"file": ("ciclo.pdf", civil_pdf(), "application/pdf")},
-        headers=headers,
+def test_ej200_sessions_have_no_username_and_live_apart(env: Env) -> None:
+    """Il frontend salva le chat EJ200 senza `username` e le legge da `/ej200/sessions` e
+    `/ej200/sessions/{id}`. Stanno sotto `EJ200/` su S3; `track` e `owner` li mette il server."""
+    headers = env.auth("ej200")
+    body = {k: v for k, v in session_body().items() if k != "username"}
+    body |= {"track": "civile", "id": "e1", "file_key": "uploads/e1.pdf"}
+    saved = env.client.post(f"{MILITARY}/sessions", json=body, headers=headers)
+    assert saved.json() == {"ok": True, "id": "e1"}
+    one = env.client.get(f"{MILITARY}/sessions/e1", headers=headers).json()["session"]
+    assert one["track"] == "ej200" and one["owner"] == "sso-ej"
+    assert one["file_key"] == "uploads/e1.pdf"
+    env.client.post(
+        f"{MILITARY}/sessions", json=body | {"id": "e2", "updatedAt": "2027-01-01"}, headers=headers
     )
-    assert bad_query.status_code == 422
+    env.client.post(f"{BASE}/sessions", json=session_body("c1"), headers=headers)
+    listed = env.client.get(f"{MILITARY}/sessions", headers=headers).json()["sessions"]
+    assert [s["id"] for s in listed] == ["e2", "e1"]
+    assert env.client.get(f"{BASE}/sessions/x/e1", headers=headers).status_code == 404
+    assert env.client.get(f"{MILITARY}/sessions/nope", headers=headers).status_code == 404
+    deleted = env.client.delete(f"{MILITARY}/sessions/e1", headers=headers)
+    assert deleted.json() == {"ok": True}
+    assert f"{MEMORY}/EJ200/ChatSessionsComplete/sso-ej/e1.json" in env.store.list_keys("")
+
+
+def test_a_bad_session_is_422(env: Env) -> None:
+    headers = env.auth("tutto")
+    for base in (BASE, MILITARY):
+        bad_id = env.client.post(f"{base}/sessions", json=session_body("a b"), headers=headers)
+        assert bad_id.status_code == 422 and bad_id.json()["ok"] is False
+        assert (
+            env.client.post(f"{base}/sessions", json={"id": 1}, headers=headers).status_code == 422
+        )
+    assert env.client.get(f"{BASE}/sessions/u/bad id!", headers=headers).status_code == 422
+    assert env.client.get(f"{MILITARY}/sessions/bad id!", headers=headers).status_code == 422
 
 
 # --- feedback -----------------------------------------------------------------------------
 
 
-def test_feedback_is_one_object_per_vote_with_the_standard_answer(env: Env) -> None:
+def test_civil_feedback_is_one_object_per_feedback(env: Env) -> None:
     headers = env.auth("civile")
-    for message, vote in (("m1", "up"), ("m2", "down")):
-        body = {"sessionId": "s1", "cycleId": "c", "vote": vote, "messageId": message}
-        response = env.client.post(
-            f"{BASE}/feedback", json=body | {"username": "x"}, headers=headers
-        )
-        assert response.json() == {
-            "status": "success",
-            "message": "Feedback received and saved",
-            "feedback_id": message,
+    for message, vote in (("m1", "up"), ("m2", "boh")):
+        body = {
+            "sessionId": "s1",
+            "cycleId": "c",
+            "vote": vote,
+            "feedbackText": "t",
+            "messageId": message,
         }
+        response = env.client.post(f"{BASE}/feedback", json=body, headers=headers)
+        assert response.json() == {"ok": True}
     keys = env.store.list_keys(f"{MEMORY}/Feedback/sso-civile/")
-    records = [json.loads(env.store.get_bytes(k)) for k in keys]
-    assert sorted(r["vote"] for r in records) == ["negative", "positive"]
-    assert {r["sso"] for r in records} == {"sso-civile"} and "username" not in records[0]
+    assert len(keys) == 2
+    votes = sorted(json.loads(env.store.get_bytes(k))["vote"] for k in keys)
+    assert votes == ["negative", "positive"]
 
 
-def test_military_feedback_is_stored_apart(env: Env) -> None:
-    body = {"sessionId": "s1", "vote": "up", "messageId": "m1"}
-    response = env.client.post(f"{MILITARY}/feedback", json=body, headers=env.auth("ej200"))
-    assert response.status_code == 200
-    assert len(env.store.list_keys(f"{MEMORY}/EJ200/Feedback/sso-ej/")) == 1
-    assert env.store.list_keys(f"{MEMORY}/Feedback/") == []
-
-
-@pytest.mark.parametrize(
-    "body", [{"sessionId": "s1", "vote": "boh"}, {"vote": "up"}, {"sessionId": "a b", "vote": "up"}]
-)
-def test_a_bad_feedback_is_422(env: Env, body: dict[str, Any]) -> None:
-    assert env.client.post(f"{BASE}/feedback", json=body, headers=env.auth()).status_code == 422
+def test_civil_feedback_must_be_an_object(env: Env) -> None:
+    response = env.client.post(f"{BASE}/feedback", json=["up"], headers=env.auth("civile"))
+    assert response.status_code == 422
+    assert "oggetto JSON" in response.json()["error"]["message"]
 
 
 def test_feedback_write_failure_is_503_not_a_success(tmp_path: Path) -> None:
     env = Env(tmp_path, store=FailingStore())
-    body = {"sessionId": "s1", "vote": "up"}
-    response = env.client.post(f"{BASE}/feedback", json=body, headers=env.auth())
-    assert response.status_code == 503 and "detail" in response.json()
+    response = env.client.post(
+        f"{BASE}/feedback", json={"sessionId": "s1", "vote": "up"}, headers=env.auth("civile")
+    )
+    assert response.status_code == 503 and response.json()["ok"] is False
 
 
-# --- limiti e messaggi --------------------------------------------------------------------
+def test_ej200_feedback_validation(env: Env) -> None:
+    headers = env.auth("ej200")
+
+    def send(body: Any) -> int:
+        return int(env.client.post(f"{MILITARY}/feedback", json=body, headers=headers).status_code)
+
+    assert send({"sessionId": "s1", "vote": "up", "x": 1}) == 200
+    assert send({"sessionId": "s1", "vote": "meh"}) == 422
+    assert send({"vote": "up"}) == 422
+    assert send({"sessionId": "a b", "vote": "up"}) == 422
+    assert len(env.store.list_keys(f"{MEMORY}/EJ200/Feedback/sso-ej/")) == 1
 
 
-def test_an_upload_over_the_service_limit_is_413_before_any_processing(tmp_path: Path) -> None:
-    class Recording:
-        calls = 0
-
-        async def run(self, profile: str, request: Any) -> Any:
-            Recording.calls += 1
-
-    env = Env(tmp_path, runner=Recording(), max_upload_bytes=1000)
-    response = validate(env, file=("ciclo.pdf", b"%PDF-1.4 " + b"x" * 2000))
-    assert response.status_code == 413 and Recording.calls == 0
+# --- limiti e messaggi ---------------------------------------------------------------------
 
 
-def test_an_unexpected_failure_outside_the_validation_is_500_without_its_text(
+class Recording:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def run(self, profile: str, request: Any) -> Any:
+        self.calls += 1
+        raise RuntimeError("non doveva partire")
+
+
+@pytest.mark.parametrize("route", ["/upload", "/ej200/upload"])
+def test_an_upload_over_the_service_limit_is_413_before_any_processing(
+    tmp_path: Path, route: str
+) -> None:
+    runner = Recording()
+    env = Env(tmp_path, runner=runner, max_upload_bytes=1000)
+    response = env.client.post(
+        f"{BASE}{route}",
+        data={"is_dr": "false"},
+        files={"file": ("ciclo.pdf", b"%PDF-1.4 " + b"x" * 2000)},
+        headers=env.auth("tutto"),
+    )
+    assert response.status_code == 413
+    assert runner.calls == 0
+
+
+def test_an_unexpected_failure_outside_the_upload_is_500_without_its_text(
     tmp_path: Path,
 ) -> None:
     class BrokenStore(FailingStore):
@@ -402,9 +533,19 @@ def test_an_unexpected_failure_outside_the_validation_is_500_without_its_text(
             raise ValueError("contenuto riservato della sessione")
 
     env = Env(tmp_path, store=BrokenStore())
-    response = env.client.get(f"{BASE}/sessions/x", headers=env.auth("civile"))
+    response = env.client.get(f"{BASE}/sessions/chiunque", headers=env.auth("civile"))
     assert response.status_code == 500
-    assert response.json() == {"detail": "Errore interno."}
+    assert "riservato" not in response.text
+    assert response.json() == {"ok": False, "error": {"code": 500, "message": "Errore interno."}}
+
+
+def test_a_route_that_does_not_exist_answers_in_the_v1_shape(env: Env) -> None:
+    response = env.client.get(f"{BASE}/sessions", headers=env.auth("civile"))
+    assert response.status_code == 405 and response.json()["ok"] is False
+    missing = env.client.post(f"{BASE}/flow/start", headers=env.auth("civile"))
+    assert missing.status_code == 405 and missing.json()["ok"] is False
+    unknown = env.client.get(f"{BASE}/altro", headers=env.auth("civile"))
+    assert unknown.status_code == 404 and unknown.json()["ok"] is False
 
 
 def test_simultaneous_validations_are_capped_by_api_max_workers(tmp_path: Path) -> None:
@@ -431,7 +572,7 @@ def test_simultaneous_validations_are_capped_by_api_max_workers(tmp_path: Path) 
     async def upload(client: httpx.AsyncClient) -> int:
         files = {"file": ("ciclo.pdf", civil_pdf(), "application/pdf")}
         response = await client.post(
-            f"{BASE}/validation", data={"civil_type": "mos"}, files=files, headers=env.auth()
+            f"{BASE}/upload", data={"is_dr": "false"}, files=files, headers=env.auth()
         )
         return response.status_code
 
@@ -444,33 +585,11 @@ def test_simultaneous_validations_are_capped_by_api_max_workers(tmp_path: Path) 
     assert runner.peak == 2, codes
 
 
-def test_every_route_declares_its_response_model_and_exists_under_both_prefixes(
-    env: Env,
-) -> None:
-    from fastapi.routing import APIRoute
-
-    from app_backend import router
-
-    routes = [route for route in router.routes if isinstance(route, APIRoute)]
-    shared = sorted((route.path, *route.methods) for route in routes)
-    assert shared == [
-        ("/feedback", "POST"),
-        ("/sessions", "POST"),
-        ("/sessions/{session_id}", "DELETE"),
-        ("/sessions/{username}", "GET"),
-        ("/sessions/{username}/{session_id}", "GET"),
-        ("/validation", "POST"),
-    ]
-    assert [route.path for route in routes if route.response_model is None] == []
-    for base in (BASE, MILITARY):
-        response = env.client.get(f"{base}/sessions/x", headers=env.auth("tutto"))
-        assert response.status_code == 200, base
-
-
 # --- avvio --------------------------------------------------------------------------------
 
 
 def test_the_knowledge_is_loaded_when_the_service_starts(tmp_path: Path) -> None:
+    # MIGLIORIE B7: l'attesa del download sta all'avvio, non sulla prima validazione
     from fastapi.testclient import TestClient
 
     calls: list[str] = []

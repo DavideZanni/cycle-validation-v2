@@ -47,8 +47,10 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   studiare: deve ripetere tutta `DOCUMENTAZIONE.md`. Dal 30-11 sera (deciso dall'utente) la
   guida (artifact e PDF) si rifà **solo alla fine o quando l'utente la chiede**; nel frattempo
   si aggiornano solo i file `.md`.
-- `app_backend.py` è del collega (deciso dall'utente il 7-12): Claude lo tiene identico al suo e
-  non lo modifica, né ora né dopo. Se una correzione lo richiede, lo scrive all'utente.
+- `app_backend.py`: dal 7-12 era del collega e Claude non lo modificava. Il 9-12 l'utente ha
+  deciso di tornare alle rotte che funzionano col frontend («Le rotte nuove non funzionano torna
+  a quelle funzionanti»): Claude lo cura di nuovo e Aggiornare lo copia. Le rotte del frontend
+  non si cambiano senza dirlo all'utente.
 - Quando cambia come funziona il programma (regole, controlli, comandi, impostazioni, rotte),
   si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit (la guida no: vedi sopra).
 - Regole fisse dell'utente (dettagli in `docs/MEMORIA.md`, sezione 7): mai scrivere (repository,

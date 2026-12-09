@@ -1,17 +1,20 @@
 """Funzioni di supporto delle rotte di `app_backend.py`, come `api_utils` della v1: selettori
-DR, file caricato, risultato della validazione, codici HTTP degli errori previsti.
+DR, risposta sì/no, file caricato, risultato della validazione, errori nella forma della v1.
 
 Niente rotte qui dentro: le rotte chiamano queste funzioni, che controllano la richiesta e
 costruiscono la risposta (o sollevano `ApiError` con il codice HTTP della v1)."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
 from fastapi import UploadFile
+from fastapi.responses import JSONResponse
 
 from cycle_validation.api.models import ValidationOutput, ValidationResult
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import (
+    CycleValidationError,
     ExtractionError,
     IngestError,
     KnowledgeError,
@@ -23,6 +26,9 @@ from cycle_validation.report.legacy_payload import build_legacy_payload
 from cycle_validation.resolve.dr import DrSelectors, SelectorError, parse_selectors
 
 UPLOAD_EXTENSIONS = (".pdf", ".jpg", ".jpeg", ".png")
+# Errori che la v1 traduce in un codice HTTP anche sulle rotte civili; gli altri lì diventano
+# 200 con `state: failed`.
+HTTP_ERRORS = (IngestError, SelectorError, KnowledgeError, ProfileUnavailableError)
 
 
 class ApiError(Exception):
@@ -34,6 +40,20 @@ class ApiError(Exception):
         self.message = message
 
 
+def error_response(status: int, message: str, **extra: Any) -> JSONResponse:
+    """La forma degli errori della v1: `{"ok": false, "error": {"code", "message", ...}}`."""
+    return JSONResponse(
+        {"ok": False, "error": {"code": status, "message": message, **extra}}, status
+    )
+
+
+def first_error(errors: Sequence[Any]) -> str:
+    """Il primo errore di validazione della richiesta, come testo: dove e perché."""
+    first = errors[0] if errors else {}
+    where = ".".join(str(part) for part in first.get("loc", ()))
+    return f"Richiesta non valida ({where}): {first.get('msg', '')}".strip()
+
+
 def enforce_dr_policy(
     is_dr: bool, serial_number: str | None, conditions: Any
 ) -> DrSelectors | None:
@@ -43,6 +63,16 @@ def enforce_dr_policy(
         return parse_selectors(is_dr=is_dr, serial_number=serial_number, conditions=conditions)
     except SelectorError as exc:
         raise ApiError(422, str(exc)) from exc
+
+
+def parse_yes_no(value: str) -> bool:
+    """`is_dr` del modulo di caricamento: true/false, sì/no, 1/0."""
+    lowered = value.strip().casefold()
+    if lowered in ("true", "1", "yes", "sì", "si"):
+        return True
+    if lowered in ("false", "0", "no"):
+        return False
+    raise ApiError(422, "is_dr deve essere true o false.")
 
 
 async def read_upload(file: UploadFile, max_bytes: int) -> bytes:
@@ -74,15 +104,32 @@ def succeeded(report: Report, file_name: str) -> ValidationResult:
 
 
 def with_job(result: ValidationResult, job_id: str, finished_at: datetime) -> ValidationResult:
-    """Ogni risultato porta anche un identificativo e l'ora di fine."""
+    """Le risposte militari portano anche un identificativo e l'ora di fine."""
     return result.model_copy(
         update={"job_id": job_id, "finished_at": finished_at.isoformat()},
     )
 
 
+def public_message(exc: BaseException) -> str:
+    """Il messaggio degli errori previsti è scritto per chi usa lo strumento. Quello di ogni
+    altra eccezione può riportare il valore che l'ha causata (testo del ciclo, di un manuale,
+    di una sessione): al client va solo il tipo."""
+    if isinstance(exc, CycleValidationError):
+        return str(exc)
+    return f"Errore interno ({type(exc).__name__})."
+
+
+def failed(exc: Exception) -> ValidationResult:
+    """Una validazione civile non riuscita, come la v1: 200 con `state: failed`, il tipo e il
+    messaggio per l'utente (mai il testo di un errore imprevisto)."""
+    message = public_message(exc)
+    info: dict[str, Any] = {"type": type(exc).__name__, "message": message}
+    return ValidationResult(state="failed", result=None, error=message, error_info=info)
+
+
 def raise_for(exc: Exception) -> None:
-    """Traduce gli errori previsti della libreria nei loro codici HTTP, uguali per civili e
-    militari; gli altri errori restano (diventano 500)."""
+    """Traduce gli errori previsti della libreria nei codici HTTP della v1; gli altri errori
+    restano (diventano 500, o `state: failed` sul caricamento civile)."""
     if isinstance(exc, IngestError):
         raise ApiError(exc.http_status, str(exc)) from exc
     if isinstance(exc, (SelectorError, SelectionError)):

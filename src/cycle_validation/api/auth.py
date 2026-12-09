@@ -18,9 +18,3 @@ PUBLIC_PATHS = frozenset({f"{PREFIX}/health"})
 
 SERVICE_CIVIL = "cv"
 SERVICE_EJ200 = "cv_ej200"
-
-
-def is_military_path(path: str) -> bool:
-    """Il percorso è dei cicli militari. Stessa regola di `ServiceAccessMiddleware`: conta il
-    segmento intero (`/cycle_validation/ej200-altro` non è militare)."""
-    return path == MILITARY_PREFIX or path.startswith(MILITARY_PREFIX + "/")

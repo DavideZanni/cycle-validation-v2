@@ -26,9 +26,10 @@ NEEDED = (
     "pyproject.toml",
     "uv.lock",
 )
-# Sul PC ci sono già e Aggiornare non li copia (7-12): `app_backend.py` è del collega, `uv.lock`
-# lo rifà `uv` con la libreria vera di `vendor/` (quello del repository ha l'impronta della finta).
-PC_OWN = ("app_backend.py", "uv.lock")
+# Sul PC c'è già e Aggiornare non lo copia (7-12): `uv.lock` lo rifà `uv` con la libreria vera
+# di `vendor/` (quello del repository ha l'impronta della finta). `app_backend.py` invece si copia
+# di nuovo (9-12): ha le rotte che il frontend usa.
+PC_OWN = ("uv.lock",)
 
 
 def _block(title: str) -> str:

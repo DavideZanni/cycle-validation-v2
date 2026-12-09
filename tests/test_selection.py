@@ -133,7 +133,7 @@ def test_invalid_choices_are_422_and_nothing_runs(
     runner = spy(env)
     response = upload(env, "tutto", route=route, **data)
     assert response.status_code == 422, response.text
-    assert response.json()["detail"]
+    assert response.json()["ok"] is False and response.json()["error"]["message"]
     assert runner.profiles == []
 
 

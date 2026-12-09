@@ -899,42 +899,54 @@ quindi vanno bene anche per EJ200. La CLI non scrive queste righe.
 
 ### 13.2 Le rotte
 
-Le stesse rotte, scritte una volta sola (`router` in `app_backend.py`), sono montate su due
-prefissi: `/cycle_validation` per i cicli civili e `/cycle_validation/ej200` per i militari. Il
-tipo di ciclo lo decide il server dal percorso (`Track`), mai un campo del client; i dati stanno
-in cartelle S3 separate (`CycleValidationMemory/` e `CycleValidationMemory/EJ200/`, dove sono
-già le chat EJ200 di prima).
+Le rotte sono quelle che il frontend usa, le stesse della v1: due router in `app_backend.py`,
+`civil` sotto `/cycle_validation` e `military` sotto `/cycle_validation/ej200`. I dati stanno in
+cartelle S3 separate (`CycleValidationMemory/` e `CycleValidationMemory/EJ200/`).
 
-| Rotta (sotto i due prefissi) | Cosa fa |
+| Civile, sotto `/cycle_validation` | Cosa fa |
 |---|---|
-| `POST /validation` | civile: `file`, `civil_type` (`mos`/`dr`), `dr_serial_number` e `dr_condition` (facoltativi, solo DR); militare: solo `file`. `?session_id=` facoltativo |
-| `POST /sessions`, `GET /sessions/{username}`, `GET /sessions/{username}/{session_id}`, `DELETE /sessions/{session_id}` | chat salvate su S3 (`ChatSessions/<sso>/`, più la copia in `ChatSessionsComplete/` che non si cancella). `{username}` resta per il frontend ma il proprietario è sempre l'SSO del token |
-| `POST /feedback` | pollice su/giù: `sessionId`, `vote` (`up`/`down`), `cycleId`, `messageId`, `feedbackText`, `timestamp`; un oggetto S3 per voto in `Feedback/<sso>/` |
+| `GET /flow/start` | la prima domanda: `{"message": "Devi validare un ciclo DR …?"}` |
+| `POST /conversation` | `answer` sì/no, oppure `dr_serial_number` e `dr_condition` (anche vuoti o `-`): `{"is_dr", "next_message"}` |
+| `POST /upload` | `file`, `is_dr` (`true`/`false`, sì/no, 1/0), `dr_serial_number` e `dr_condition` facoltativi (solo DR) |
+| `POST /sessions`, `GET /sessions/{username}`, `GET /sessions/{username}/{session_id}`, `DELETE /sessions/{session_id}` | chat salvate su S3 (`ChatSessions/<sso>/`, più la copia in `ChatSessionsComplete/` che non si cancella) |
+| `POST /feedback` | pollice su/giù: i campi della v1, `up` diventa `positive`; un oggetto S3 per voto in `Feedback/<sso>/` |
+| `GET /health` | `{"status":"ok","code":200}`, senza login |
 
-`GET /cycle_validation/health` (`{"status":"ok","code":200}`, senza login) è una sola.
+| EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
+|---|---|
+| `GET /flow/start` | `{"message": "Ok. Carica il ciclo EJ200."}` |
+| `POST /upload` | solo `file` |
+| `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username`; `track` e `owner` li mette il server |
+| `POST /feedback` | `sessionId` e `vote` (`up`/`down`) obbligatori |
 
-Il frontend sceglie civile/militare e MOS/DR con i suoi bottoni; il bottone militare compare
-solo a chi ha `cv_ej200` (permessi del login), ma la protezione vera è il middleware (13.5).
-Le domande della chat (è un DR? serial e condition) le fa il frontend da solo: il backend
-riceve solo il caricamento, con la scelta nel form. Il frontend chiama le stesse funzioni per
-civile ed EJ200, cambiando solo il prefisso (`api.ts`, metodi con lo `scope`).
+In più `POST /validation` sotto tutti e due i prefissi: la rotta unica del collega, per un
+frontend futuro (`civil_type` `mos`/`dr` per il civile, solo `file` per il militare; ogni errore
+è un codice HTTP, la risposta ha sempre `job_id` e `finished_at`). Il frontend di oggi non la usa.
 
-Le risposte di sessioni e feedback sono quelle degli altri backend: elenco `{"sessions": [...]}`
-(in ordine di `updatedAt`, o `updated_at` delle chat vecchie), apertura `{"session": {...}}`,
-salvataggio `{"status": "success", "session_id": ...}`, cancellazione `{"status": "success"}`,
-feedback `{"status": "success", "message": ..., "feedback_id": ...}`. Il frontend salva la chat
-appena nasce e dopo ogni messaggio, senza aspettare la risposta; se il salvataggio o l'elenco
-falliscono non mostra errori (solo la console del browser).
+Ovunque `?session_id=` è facoltativo e `{username}` (o `?username=`) resta per il frontend ma non
+sceglie niente: il proprietario è sempre l'SSO del token.
+
+Risposte delle chat: elenco `{"sessions": [...]}` (in ordine di `updatedAt`, o `updated_at` delle
+chat vecchie), apertura `{"session": {...}}`. Civile: salvataggio `{"status": "success",
+"session_id": ...}`, cancellazione `{"status": "success"}`; EJ200: `{"ok": true, "id": ...}` e
+`{"ok": true}`. Feedback: `{"ok": true}`. Il frontend salva la chat appena nasce e dopo ogni
+messaggio, senza aspettare la risposta; se il salvataggio o l'elenco falliscono non mostra
+errori (solo la console del browser).
 
 ### 13.3 La risposta
 
 Ogni rotta dichiara il modello della risposta (`response_model`, in `api/models.py`):
 FastAPI controlla quello che esce, un campo non dichiarato è un errore. Successo: `{"state":
 "succeeded", "result": {"file_name", "payload", "error": null}, "error": null, "error_info":
-null}` più `job_id` e `finished_at` (civile e militare).
+null}`; EJ200 e `/validation` aggiungono `job_id` e `finished_at`.
 
-Gli errori sono uguali per civili e militari, nella forma di FastAPI `{"detail": "..."}` come
-gli altri backend:
+Su `POST /upload` civile, come la v1, un errore della validazione che non è nella tabella sotto
+dà 200 con `{"state": "failed", "error": ..., "error_info": {"type", "message"}}`: per un errore
+imprevisto solo il tipo, mai il messaggio. EJ200 e `/validation` danno sempre un codice HTTP.
+
+Gli errori sono nella forma della v1, `{"ok": false, "error": {"code": ..., "message": ...}}`
+(anche per una richiesta sbagliata, 422 con il primo problema, e per una rotta che non c'è, 404
+o 405); 401 e 403 sono quelli della libreria:
 
 | Codice | Quando |
 |---|---|
@@ -944,7 +956,7 @@ gli altri backend:
 | 404 | chat non trovata |
 | 413 | file oltre `API_MAX_UPLOAD_MB` |
 | 415 | file non PDF né immagine, o immagine senza trascrittore |
-| 422 | richiesta non valida: `civil_type`, selettori DR, «Modulo sbagliato», estrazione senza operazioni, body |
+| 422 | richiesta non valida: `is_dr`, `civil_type`, risposta sì/no, selettori DR, «Modulo sbagliato», estrazione senza operazioni, body |
 | 500 | errore imprevisto: solo «Errore interno.» |
 | 501 | cicli militari spenti (`EJ200_VALIDATION_ENABLED=false`) |
 | 503 | conoscenza, S3, permessi o login non raggiungibili |
