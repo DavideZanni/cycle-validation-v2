@@ -1,6 +1,7 @@
 """Pubblicazione in QA: il Dockerfile della v2 costruito sul PC da quello della v1 (`qa`)."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from cycle_validation.deploy import (
     instructions,
     read_v1_image,
     read_v1_wheel,
+    read_written,
     switch_buildspec,
 )
 from cycle_validation.errors import CycleValidationError
@@ -206,3 +208,54 @@ def test_qa_stops_when_the_v1_code_does_not_say_enough(
     assert result.exit_code == 1
     assert "secret di ambiente" in result.output
     assert not (v2 / "Dockerfile").exists()
+
+
+def test_qa_without_the_v1_uses_the_dockerfile_already_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    v2 = _company(tmp_path)
+    monkeypatch.chdir(v2)
+    assert CliRunner().invoke(cli.app, QA).exit_code == 0
+    before = (v2 / "Dockerfile").read_text(encoding="utf-8")
+    shutil.rmtree(tmp_path / "app_cycle_validation")  # la v1 tolta per pulizia (9-12)
+
+    result = CliRunner().invoke(cli.app, QA)
+    assert result.exit_code == 0, result.output
+    assert (v2 / "Dockerfile").read_text(encoding="utf-8") == before
+    assert "Senza la v1" in result.output and "ambiente-finto" not in result.output
+    secret = json.loads((v2 / "data" / "cv-env-secret.json").read_text(encoding="utf-8"))
+    # database e query restano quelli già nel secret
+    assert "REDSHIFT_DATABASE" not in secret and "MACHINES_QUERY" not in secret
+    assert secret["MACHINES_SOURCE"] == "diretta" and secret["EJ200_KNOWLEDGE_POINTER"] == "e.json"
+
+    back = CliRunner().invoke(cli.app, ["qa", "--torna-alla-v1"])
+    assert back.exit_code == 1 and "non c'è" in back.output
+    assert "cd app_cycle_validation_v2" in (tmp_path / "buildspec.yml").read_text(encoding="utf-8")
+
+
+def test_qa_without_the_v1_and_without_a_dockerfile_stops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    v2 = _company(tmp_path)
+    shutil.rmtree(tmp_path / "app_cycle_validation")
+    monkeypatch.chdir(v2)
+    result = CliRunner().invoke(cli.app, QA)
+    assert result.exit_code == 1 and "scritto prima da `qa`" in result.output
+    assert not (v2 / "Dockerfile").exists()
+
+
+def test_read_written_takes_the_secret_name_with_or_without_quotes() -> None:
+    base = f'FROM python:3.14.10-slim\nRUN pip install "./vendor/{WHEEL}[auth]"\n'
+    for line, name in (
+        ('ENV CV_ENV_SECRET="sec-finto"', "sec-finto"),
+        ("ENV CV_ENV_SECRET=sec-x", "sec-x"),
+    ):
+        image, wheel, extras, secret = read_written(base + line + "\n")
+        assert (image.base, wheel, extras, secret) == (
+            "FROM python:3.14.10-slim",
+            WHEEL,
+            "[auth]",
+            name,
+        )
+    with pytest.raises(CycleValidationError, match="scritto prima da `qa`"):
+        read_written(base)

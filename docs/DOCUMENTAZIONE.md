@@ -1333,8 +1333,14 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
     `data/settings.yaml`, `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION` e `CV_TRANSCRIBE_MODEL_ID` (se ci
     sono). A schermo solo i nomi. Niente `EJ200_VALIDATION_ENABLED`: i cicli militari sono
     sempre accesi (se la conoscenza EJ200 non si legge si spegne solo EJ200, 10.2);
-  - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;
-  - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi).
+  - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette (solo se la cartella della v1
+    c'è);
+  - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi);
+  - **senza la cartella della v1** (`--v1`, di base `../app_cycle_validation`; tolta nel
+    repository aziendale): base, certificati, `.whl` con le aggiunte e nome del secret dal
+    `Dockerfile` della v2 scritto prima da `qa` (`read_written`), stesso risultato; il `.whl`
+    deve essere già in `vendor/`; nel file per il secret niente `REDSHIFT_DATABASE` e
+    `MACHINES_QUERY` (restano quelli del secret). Senza v1 e senza quel Dockerfile si ferma.
 - Civile ed EJ200 **sempre accesi tutti e due**, anche in QA.
 - La merge squash su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.

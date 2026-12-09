@@ -16,6 +16,10 @@ aziendale della v2:
 
 Sposta anche `buildspec.yml` sulla cartella della v2 (`cd app_cycle_validation_v2`) e, con
 `--torna-alla-v1`, la rimette com'era. Funzioni pure: i file li legge e scrive la CLI.
+
+Senza la cartella della v1 (tolta dall'utente il 9-12) base, certificati, libreria e nome del
+secret si prendono dal Dockerfile della v2 già scritto da `qa` (`read_written`): il risultato è
+lo stesso.
 """
 
 import json
@@ -33,6 +37,7 @@ _WHEEL = re.compile(r"(chatbot_ai_sdk-[^\s\[#;]+\.whl)(\[[^\]]+\])?")
 _V1_PATH = re.compile(rf"(?<![\w-]){V1_FOLDER}(?![\w-])")
 _V2_PATH = re.compile(rf"(?<![\w-]){V2_FOLDER}(?![\w-])")
 _LONG_NUMBER = re.compile(r"\d{6,}")
+_ENV_SECRET = re.compile(r'CV_ENV_SECRET=("(?:[^"\\]|\\.)*"|[^\s"\\]+)')
 
 CMD = (
     'CMD ["gunicorn", "app_backend:app", "--worker-class", '
@@ -88,6 +93,20 @@ def read_v1_wheel(requirements: str) -> tuple[str, str]:
         if match:
             return match[1], match[2] or ""
     raise CycleValidationError("Nei requirements della v1 non c'è il .whl di chatbot_ai_sdk.")
+
+
+def read_written(dockerfile: str) -> tuple[V1Image, str, str, str]:
+    """Senza la v1: base, certificati, `.whl` (con le aggiunte) e nome del secret di ambiente
+    dal Dockerfile della v2 scritto prima da `qa`."""
+    wheel = _WHEEL.search(dockerfile)
+    secret = _ENV_SECRET.search(dockerfile)
+    if wheel is None or secret is None:
+        raise CycleValidationError(
+            "Nel Dockerfile della v2 non trovo il .whl o CV_ENV_SECRET: senza la v1 serve il "
+            "Dockerfile scritto prima da `qa`."
+        )
+    name = json.loads(secret[1]) if secret[1].startswith('"') else secret[1]
+    return read_v1_image(dockerfile), wheel[1], wheel[2] or "", str(name)
 
 
 def render_dockerfile(image: V1Image, wheel: str, extras: str, env: dict[str, str]) -> str:

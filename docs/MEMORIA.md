@@ -226,7 +226,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108; così dal 4-12) |
 | Upload EJ200 `501` | `EJ200_VALIDATION_ENABLED` non `false` (nel secret non c'è: EJ200 sempre acceso) |
 | Frontend `Not Found`; nel log 404 su `flow/start` e `conversation`, 405 o 422 su `ej200/sessions` | il frontend in locale (fermo da 5 settimane, nessun ramo più nuovo sul server) usa le rotte vecchie, tolte dal collega il 7-12 sera: serve il suo frontend che chiama `validation` (COPILOT 4.0); visto il 9-12 |
-| `qa`: `No such file ... app_cycle_validation\Dockerfile` | il 9-12 Copilot su Agent ha cancellato la cartella della v1 e fatto il push (`3d33f42`): si rimette con un commit nuovo (COPILOT 6.0 passo 2d). Mai Copilot su Agent nella cartella della v2 |
+| `qa`: `No such file ... app_cycle_validation\Dockerfile` | codice vecchio: la v1 l'ha tolta l'utente per pulizia (9-12, `3d33f42`); dal 9-12 `qa` fa senza (Aggiornare) |
 | Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`; frontend `Not Found` | il secret ha `REDSHIFT_DATABASE`: in «CV v2» `"REDSHIFT_DATABASE": ""`, oppure `diretta` con host di DBeaver (COPILOT 6.0, passo 4) |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
 | Stessa descrizione a volte ERRATO, a volte OK; «il manuale non basta» che va e viene | il modello non risponde sempre uguale: rifare 3 volte prima di correggere (MG130) |
@@ -266,7 +266,10 @@ Le regole sono in `CLAUDE.md`. In più:
   `CV_TRANSCRIBE_MODEL_ID` nel secret di ambiente della v1 (`qa` le scrive in
   `data/cv-env-secret.json`); niente più `settings.azienda.yaml`. Le chiavi del modello hanno
   `CV_` perché nel secret la v1 usa già `BEDROCK_MODEL_ID` (embedding) e `MODEL_ID`. Secret QA
-  aggiornato dall'utente il 9-12. In locale l'utente ha scelto Redshift (9-12). **EJ200 sempre acceso**
+  aggiornato dall'utente il 9-12. In locale l'utente ha scelto Redshift (9-12).
+- **Niente v1 nel repository aziendale** (tolta dall'utente per pulizia il 9-12, `3d33f42` sul
+  ramo della v2): `qa` legge il Dockerfile della v2 già scritto; per tornare alla v1 in QA si
+  annulla il commit della v2 su `develop` (COPILOT 6.5). **EJ200 sempre acceso**
   (deciso dall'utente): niente `EJ200_VALIDATION_ENABLED`, `--conoscenza-ej200` obbligatorio.
 - Worker `uvicorn-worker`; se in QA dà problemi si torna a `uvicorn.workers.UvicornWorker` (CMD in
   `deploy.py` e Dockerfile, extra `server`, `uv lock`, `requirements.txt`).

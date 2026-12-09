@@ -144,13 +144,15 @@ def prepare_qa(
         bool, typer.Option(help="Rimette nel buildspec la cartella della v1 e basta.")
     ] = False,
 ) -> None:
-    """Prepara la v2 per QA sul PC aziendale: Dockerfile dalla v1 con solo il nome del secret,
-    libreria di accesso in vendor/, le variabili per il secret in data/, buildspec sulla v2."""
+    """Prepara la v2 per QA sul PC aziendale: Dockerfile dalla v1 (o, senza la v1, da quello già
+    scritto) con solo il nome del secret, libreria di accesso in vendor/, le variabili per il
+    secret in data/, buildspec sulla v2."""
     from cycle_validation.deploy import (
         SECRET_FILE,
         V1_FOLDER,
         read_v1_image,
         read_v1_wheel,
+        read_written,
         render_dockerfile,
         switch_buildspec,
     )
@@ -162,6 +164,11 @@ def prepare_qa(
             raise CycleValidationError(f"buildspec non trovato: {buildspec}")
         spec = buildspec.read_text(encoding="utf-8")
         if torna_alla_v1:
+            if not v1.is_dir():
+                raise CycleValidationError(
+                    f"La cartella della v1 non c'è ({v1}): il buildspec resta sulla v2. Per "
+                    "tornare indietro si annulla il commit della v2 su develop (COPILOT 6.5)."
+                )
             back, count = switch_buildspec(spec, to_v2=False)
             if count:
                 buildspec.write_text(back, encoding="utf-8")
@@ -175,23 +182,45 @@ def prepare_qa(
             # i cicli militari sono sempre accesi (deciso il 9-12): senza puntatore il servizio
             # cercherebbe la conoscenza EJ200 nel posto predefinito, che non è quello di prova
             raise CycleValidationError("Manca --conoscenza-ej200 (current.json su S3).")
-        image = read_v1_image((v1 / "Dockerfile").read_text(encoding="utf-8"))
-        requirements = "\n".join(
-            path.read_text(encoding="utf-8") for path in sorted(v1.glob("requirements*.txt"))
-        )
-        wheel, extras = read_v1_wheel(requirements)
-        found = find_in_v1(v1)
-        missing = [
-            name
-            for name, value in (
-                ("secret di ambiente", found.env_secret),
-                ("database", found.database),
-                ("tabella delle macchine", found.table),
+        from_v1 = (v1 / "Dockerfile").is_file()
+        table: str | None = None
+        machines: dict[str, str] = {}
+        if from_v1:
+            image = read_v1_image((v1 / "Dockerfile").read_text(encoding="utf-8"))
+            requirements = "\n".join(
+                path.read_text(encoding="utf-8") for path in sorted(v1.glob("requirements*.txt"))
             )
-            if not value
-        ]
-        if missing:
-            raise CycleValidationError("Nel codice della v1 non trovo: " + ", ".join(missing) + ".")
+            wheel, extras = read_v1_wheel(requirements)
+            found = find_in_v1(v1)
+            missing = [
+                name
+                for name, value in (
+                    ("secret di ambiente", found.env_secret),
+                    ("database", found.database),
+                    ("tabella delle macchine", found.table),
+                )
+                if not value
+            ]
+            if missing:
+                raise CycleValidationError(
+                    "Nel codice della v1 non trovo: " + ", ".join(missing) + "."
+                )
+            env_secret, table = str(found.env_secret), str(found.table)
+            machines = {
+                "REDSHIFT_DATABASE": str(found.database),
+                "MACHINES_QUERY": machines_query(table),
+            }
+            source = v1 / "vendor" / wheel
+        else:
+            # senza la v1: dal Dockerfile già scritto; database e query restano quelli del secret
+            if not Path("Dockerfile").is_file():
+                raise CycleValidationError(
+                    f"Non c'è né la v1 ({v1}) né il Dockerfile della v2 scritto prima da `qa`."
+                )
+            image, wheel, extras, env_secret = read_written(
+                Path("Dockerfile").read_text(encoding="utf-8")
+            )
+            source = Path("vendor") / wheel
         agent = load_settings(impostazioni).agent
         model = {
             "CV_BEDROCK_MODEL_ID": agent.model,
@@ -201,43 +230,47 @@ def prepare_qa(
         # tutte stringhe: il secret diventa variabili d'ambiente così com'è
         secret = {
             "MACHINES_SOURCE": "diretta",
-            "REDSHIFT_DATABASE": str(found.database),
-            "MACHINES_QUERY": machines_query(str(found.table)),
+            **machines,
             "CIVIL_KNOWLEDGE_POINTER": conoscenza_civile,
             "EJ200_KNOWLEDGE_POINTER": conoscenza_ej200,
             **{name: value for name, value in model.items() if value},
         }
-        dockerfile = render_dockerfile(
-            image, wheel, extras, {"CV_ENV_SECRET": str(found.env_secret)}
-        )
-        source = v1 / "vendor" / wheel
+        dockerfile = render_dockerfile(image, wheel, extras, {"CV_ENV_SECRET": env_secret})
         if not source.is_file():
-            raise CycleValidationError(f"Il .whl dei requirements non è in {v1 / 'vendor'}.")
+            raise CycleValidationError(f"Il .whl della libreria non è in {source.parent}.")
         switched, count = switch_buildspec(spec)
         if not count and f"cd {V1_FOLDER}_v2" not in spec:
             raise CycleValidationError("Nel buildspec non trovo `cd app_cycle_validation`.")
     except (CycleValidationError, OSError) as error:
         raise fail(error) from error
     Path("vendor").mkdir(exist_ok=True)
-    shutil.copyfile(source, Path("vendor") / wheel)
+    if from_v1:
+        shutil.copyfile(source, Path("vendor") / wheel)
     Path("Dockerfile").write_text(dockerfile, encoding="utf-8")
     Path(SECRET_FILE).parent.mkdir(parents=True, exist_ok=True)
     Path(SECRET_FILE).write_text(json.dumps(secret, indent=2) + "\n", encoding="utf-8")
     if count:
         buildspec.write_text(switched, encoding="utf-8")
-    typer.echo(
-        f"Dalla v1: base e {len(image.certificates)} istruzioni sui certificati; libreria "
-        f"{wheel}{extras} copiata in vendor; secret di ambiente, database e tabella trovati."
-    )
+    if from_v1:
+        typer.echo(
+            f"Dalla v1: base e {len(image.certificates)} istruzioni sui certificati; libreria "
+            f"{wheel}{extras} copiata in vendor; secret di ambiente, database e tabella trovati."
+        )
+    else:
+        typer.echo(
+            f"Senza la v1: base, {len(image.certificates)} istruzioni sui certificati, libreria "
+            f"{wheel}{extras} e nome del secret dal Dockerfile già scritto; database e query "
+            "restano quelli del secret."
+        )
     typer.echo(
         f"Variabili per il secret di ambiente in {SECRET_FILE} (valori non mostrati): "
         + ", ".join(secret)
         + f". Modello e regioni da {impostazioni}."
     )
     pc_table = _pc_table()
-    if pc_table:
+    if pc_table and table:
         # MG108: la tabella della v1 contro quella che dal PC dà le macchine (mai i nomi)
-        typer.echo(f"Tabella del PC (data/pc.env): {_compare_tables(pc_table, str(found.table))}.")
+        typer.echo(f"Tabella del PC (data/pc.env): {_compare_tables(pc_table, table)}.")
     typer.echo(f"buildspec: percorsi spostati sulla v2: {count}.")
     for line in lines_with(switched, V1_FOLDER) + lines_with(switched, "ca-certificates"):
         typer.echo(f"  {line}")

@@ -85,11 +85,9 @@ entra nella cartella giusta (0.1).
   stesso.
 - [x] ✅ Secret QA aggiornato (9-12, 6.0 passo 3), con le chiavi del modello `CV_*`.
 - [x] ✅ Aggiornare (2.1) fatto il 9-12 pomeriggio: test passati.
-- [x] ✅ Passi 2b e 2c (9-12): il commit `3d33f42` (Copilot su Agent, già sul server) ha
-  **cancellato tutta la cartella della v1** (98 file, anche il `.whl` e il certificato).
-- [ ] **5. Rimettere la v1** (6.0, passo 2d): un commit nuovo che la riprende dal commit prima,
-  poi il push. *Mandami:* la foto.
-- [ ] **5b. `qa`** (6.0, passo 2), dopo il 5. *Mandami:* la foto.
+- [x] ✅ La v1 tolta dall'utente per pulizia (9-12, `3d33f42`, già sul server): la v2 fa senza.
+- [ ] **4. Aggiornare** (2.1): porta `qa` che funziona senza la v1. *Mandami:* l'ultima riga.
+- [ ] **5. `qa`** (6.0, passo 2). *Mandami:* la foto.
 - [ ] **6. Frontend:** quello sul PC è fermo da 5 settimane e usa le rotte vecchie
   (`flow/start`, `conversation`), che la v2 non ha più dalle modifiche del collega (7-12 sera).
   Serve il frontend del collega che chiama `validation` (4.0). **Da decidere dall'utente:**
@@ -400,69 +398,20 @@ Remove-Item data\cv-env-secret.json -ErrorAction SilentlyContinue
 git status --short
 ```
 
-- **Deve uscire:** `Variabili per il secret di ambiente in data/cv-env-secret.json (valori non
-  mostrati): MACHINES_SOURCE, REDSHIFT_DATABASE, MACHINES_QUERY, CIVIL_KNOWLEDGE_POINTER,
-  EJ200_KNOWLEDGE_POINTER, CV_BEDROCK_MODEL_ID, ...` (gli stessi nomi del secret); nel
-  Dockerfile stampato **una sola** riga `ENV CV_ENV_SECRET="…"` oltre a quelle di Python e dei
-  certificati; in `git status` forse `M Dockerfile` e `D config/settings.azienda.yaml`.
+- **Deve uscire:** `Senza la v1: base, N istruzioni sui certificati, libreria ... e nome del
+  secret dal Dockerfile già scritto`; `Variabili per il secret di ambiente in
+  data/cv-env-secret.json (valori non mostrati): MACHINES_SOURCE, CIVIL_KNOWLEDGE_POINTER,
+  EJ200_KNOWLEDGE_POINTER, CV_BEDROCK_MODEL_ID, ...` (già nel secret: non serve cambiarlo);
+  `buildspec: percorsi spostati sulla v2: 0`; nel Dockerfile stampato **una sola** riga
+  `ENV CV_ENV_SECRET="…"` oltre a quelle di Python e dei certificati; in `git status` forse
+  `M Dockerfile`.
 - A mano: cancella anche il `cv-env-secret.json` che Copilot ha lasciato nella cartella
   principale (tasto destro → Elimina).
 - **Mandami:** la foto.
 
-*Passo 2b, se `qa` dice `No such file or directory: '..\\app_cycle_validation\\Dockerfile'`*
-(sola lettura, nella cartella `app_cycle_validation_v2`). `qa` prende base, certificati e
-libreria dal Dockerfile della v1, accanto alla v2: qui si guarda se c'è.
-
-```powershell
-"cartella v1: " + (Test-Path ..\app_cycle_validation); "Dockerfile v1: " + (Test-Path ..\app_cycle_validation\Dockerfile)
-Get-ChildItem .. -Directory | Select-Object Name
-Get-ChildItem ..\app_cycle_validation -File -ErrorAction SilentlyContinue | Select-Object Name
-git log --oneline -3 --format="%h %cr %s" -- ../app_cycle_validation/Dockerfile
-git branch --show-current; "--- ultimi cambi di ramo qui:"; git reflog -8 --date=relative --format="%h %gd %gs"
-```
-
-- **Deve uscire:** gli ultimi cambi di ramo con quanto tempo fa, `True`/`False` per cartella e Dockerfile della v1, le cartelle accanto alla
-  v2, i file della v1, gli ultimi commit su quel Dockerfile, il ramo
-  `feature/cycle-validation-v2`.
-- **Mandami:** la foto. Claude dice come rifare `qa`; intanto niente Salvare.
-- ✅ Fatto il 9-12: cartella e Dockerfile della v1 `False`; accanto alla v2 c'è solo `.github`;
-  ultimo commit sul Dockerfile della v1: `3d33f42`, di oggi.
-
-*Passo 2c* (sola lettura, nella cartella `app_cycle_validation_v2`): cosa ha fatto il commit
-`3d33f42` e se è già sul server.
-
-```powershell
-git status -sb | Select-Object -First 1; "--- ultimi commit qui:"; git log --oneline -5 --format="%h %cr %s"
-"--- ultimi commit sul server:"; git fetch --quiet origin feature/cycle-validation-v2; git log origin/feature/cycle-validation-v2 --oneline -3 --format="%h %cr %s"
-"--- cosa ha cambiato 3d33f42:"; git show --stat=120 --format="%h %cr %s" 3d33f42 | Select-Object -Last 40
-```
-
-- **Deve uscire:** il ramo (con o senza `[ahead N]`), gli ultimi 5 commit, gli ultimi 3 sul
-  server e l'elenco dei file di `3d33f42` con `+`/`-` (alla fine il totale).
-- **Mandami:** la foto. Poi Claude dà il blocco che rimette la cartella della v1 (dal commit
-  prima di `3d33f42`), senza toccare la storia.
-- ✅ Fatto il 9-12: `3d33f42` è già sul server (prima: `3b2fcba` di 4 ore prima e `859e456`, il
-  Salvare dell'8-12); ha cancellato i 98 file di `app_cycle_validation` (13429 righe) e
-  cambiato file della v2 (`.gitignore`, `Dockerfile`, `settings.azienda.yaml`, documenti,
-  `production.py`, `company.py`, `deploy.py`, test). Le modifiche della v2 le rifà l'Aggiornare
-  con il codice di Claude.
-
-*Passo 2d, rimettere la v1* (nella cartella `app_cycle_validation_v2`). Le prime righe
-guardano e basta (cosa ha cambiato `3b2fcba`, se `cv-env-secret.json` è in git); poi, solo sul
-ramo giusto, riprende la cartella della v1 dal commit prima di `3d33f42`, fa un commit nuovo
-con solo quella cartella e il push. La storia non si tocca.
-
-```powershell
-"--- 3b2fcba:"; git show --stat=120 --format="%h %cr %s" 3b2fcba | Select-Object -Last 12; "--- cv-env-secret.json in git: " + [bool](git ls-files ../cv-env-secret.json)
-$branch = git branch --show-current; if ($branch -ne "feature/cycle-validation-v2") { "FERMO: sei sul ramo '$branch'. Niente cambiato." } else { git checkout 3d33f42~1 -- ../app_cycle_validation; "Dockerfile v1: " + (Test-Path ..\app_cycle_validation\Dockerfile); "file della v1 rimessi: " + @(git diff --cached --name-only -- ../app_cycle_validation).Count; git commit --quiet -m "v1: rimessa la cartella app_cycle_validation (tolta per sbaglio in 3d33f42)" -- ../app_cycle_validation; git push origin feature/cycle-validation-v2; git log --oneline -1 --format="%h %s"; git status -sb | Select-Object -First 1 }
-```
-
-- **Deve uscire:** i file di `3b2fcba`; `cv-env-secret.json in git: False`; `Dockerfile v1:
-  True`; `file della v1 rimessi: 98`; la riga del push; il commit `v1: rimessa la cartella ...`;
-  `## feature/cycle-validation-v2...origin/feature/cycle-validation-v2` senza `[ahead ...]`.
-- **Se esce `cv-env-secret.json in git: True`:** fermati e mandami la foto (il file con i
-  valori è nel repository).
-- **Mandami:** la foto.
+✅ 9-12: la cartella della v1 l'ha tolta l'utente per pulizia (commit `3d33f42`). Da allora
+`qa` prende base, certificati, libreria e nome del secret dal `Dockerfile` della v2 già scritto
+(il risultato è lo stesso); database e query delle macchine restano quelli già nel secret.
 
 *Passo 4, prova in locale* (Run and Debug, voce «CV v2», `DOCUMENTAZIONE.md` 13.7). Il secret
 ora ha `MACHINES_SOURCE=diretta` e `REDSHIFT_DATABASE`: nel `launch.json` (voce «CV v2 (porta
@@ -582,12 +531,11 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Se il server rifiuta la cancellazione** (ramo protetto): niente cambiato, foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**6.5 Se la v2 in QA non parte o dà errori su tutti i cicli:** si torna alla v1, poi Salvare
-(2.2) e di nuovo la merge su `develop` (6.1). Le chiavi della v2 nel secret possono restare.
-
-```powershell
-uv run cycle-validation qa --torna-alla-v1
-```
+**6.5 Se la v2 in QA non parte o dà errori su tutti i cicli:** la cartella della v1 non c'è più
+nel ramo della v2 (tolta il 9-12), quindi `qa --torna-alla-v1` si ferma. Si torna alla v1
+annullando su `develop` il commit della v2 (`git revert`, un commit nuovo: rimette la v1 e il
+buildspec come prima). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi della v2
+nel secret possono restare.
 
 Civile ed EJ200 sono sempre accesi tutti e due (9-12). Nei blocchi c'è la conoscenza di prova:
 dopo la grande ingestion si cambiano i due puntatori nel secret e si fa **Force new deployment**
