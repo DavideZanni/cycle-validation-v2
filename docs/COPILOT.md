@@ -96,9 +96,8 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Aggiornare (2.1) e `controlla-qa` fatti il 9-12 sera: secret, Redshift,
   permissions.json, conoscenza (2,2 s) e modello OK. Il punto 1 diceva «DA SISTEMARE» per il
   certificato, che mette il buildspec al build: era un errore del controllo, corretto.
-- [ ] **5. Aggiornare** (2.1) di nuovo, poi **6.0 A** di nuovo. *Deve uscire:* al punto 1
-  `OK` (con la nota sul certificato) e `Esito: PRONTO per develop`. *Mandami:* la foto di
-  tutto.
+- [x] ✅ Aggiornare (2.1) e 6.0 A di nuovo (9-12 sera): test passati, punto 1 OK con la nota sul
+  certificato, `Esito: PRONTO per develop`.
 - [x] ✅ Carico (6.0 B) fatto il 9-12 sera: 10 cicli (5 MOS, 2 DR, 3 EJ200) tutti `succeeded`,
   avvio 2,1 s, mediana 19 s, il più lento 53 s, 0,15 $; errori trovati sui noti come nelle prove.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
