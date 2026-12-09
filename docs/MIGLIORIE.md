@@ -55,6 +55,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG100-MG105 | fuori tema più stretto, dettagli d'officina e valori («Da guardare a mano»), limite contro la riga citata, pulizia del codice, 12 sessioni insieme (14 s a ciclo) |
 | MG108-MG110 | tabella delle macchine presa dalla query della v1 (sul PC «uguale», 3269 macchine), Redshift che non risponde (riprova dopo 60 s), servizio come gli altri servizi aziendali |
 | MG115-MG118, MG120 | famiglia SPM e task vicini al modello, avvisi separati di targa e scheda, ciclo combinato |
+| MG157 | servizio pronto per QA senza la v1: `null` nel secret, tempi di avvio e del turno nel log, risposte gzip, test di robustezza, `controlla-qa` e `carico` (9-12) |
 
 ## Scartate
 

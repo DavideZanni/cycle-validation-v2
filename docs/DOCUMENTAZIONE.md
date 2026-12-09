@@ -866,7 +866,7 @@ di `chatbot_ai_sdk` (`get_logger`, `CloudWatchWrapper`), sessioni e feedback con
 collegarsi, 20 s per leggere e 3 tentativi; sessioni e feedback su S3).
 Le altre parti stanno in `src/cycle_validation/api/`: `models.py` richieste e risposte,
 `production.py` il montaggio, `settings.py`, `services.py`, `auth.py`, `runner.py`,
-`secret_loader.py`. Il log di tutto il servizio, backend e moduli della pipeline, è quello
+`secret_loader.py`, `secret_check.py` (il controllo del secret di QA). Il log di tutto il servizio, backend e moduli della pipeline, è quello
 dell'SDK (`get_logger(__name__)`): ogni riga con l'utente (`[sso: ...]`), al livello di
 `LOG_LEVEL` (INFO se manca). In locale
 `uv run uvicorn app_backend:app --port 8000` (porta 8003 al posto della v1); nell'immagine
@@ -876,7 +876,15 @@ prima richiesta. Importare il file nei test, invece, non costruisce niente. Il s
 dalle variabili
 d'ambiente (13.6): le controlla tutte prima e le elenca insieme se qualcosa manca, senza valori
 dei secret. Con `CV_ENV_SECRET` (il secret «di ambiente» della v1) le chiavi del secret
-diventano variabili, senza sovrascrivere quelle già impostate.
+diventano variabili, senza sovrascrivere quelle già impostate. Un valore vuoto (`null`) o un
+oggetto non diventa una variabile: la chiave conta come mancante e l'avvio lo dice; numeri e
+sì/no diventano testo (`6`, `True`).
+
+All'avvio il log dice `✅ Knowledge loaded in N s` (il tempo di scaricare la conoscenza: in
+QA il servizio risponde ai controlli di salute solo dopo). Con tutti i posti occupati
+(`API_MAX_WORKERS`) una validazione aspetta il suo turno; da 1 s in su il log lo dice
+(`⏳ Validation waited N s for a free slot`). Le risposte da 1000 byte in su escono compresse
+(gzip) se il browser lo accetta: i risultati con tutti i controlli viaggiano più veloci.
 
 **Log del caricamento** (`api/runner.py` e `pipeline.py`, parametro `progress`): ogni
 validazione scrive una riga per passo, tutte con `Ciclo <impronta>:` (le prime 8 cifre dello
@@ -1092,6 +1100,25 @@ del Dockerfile scritto da `qa`). Le chiavi da aggiungere al secret le scrive `qa
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB` | no | 6, 50 |
 | `AUTH_*` | sì | le legge la libreria di accesso (13.5), dal secret della v1 |
 
+**Il secret di QA, chiave per chiave** (lo controlla `controlla-qa`, 14.3, mai i valori):
+
+- servono: `BUCKETNAME`, `REGION_NAME`, `FRONTEND_URL` (quella di QA, non `localhost`), i sette
+  `AUTH_*` (`AUTH_INTROSPECT_URL`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`,
+  `AUTH_EXPECTED_CLIENT_ID`, `AUTH_SSO_CLAIM`, `AUTH_PERMISSIONS_BUCKET`, `AUTH_PERMISSIONS_KEY`),
+  `CIVIL_KNOWLEDGE_POINTER` e `EJ200_KNOWLEDGE_POINTER` (finiscono con `current.json`),
+  `MACHINES_SOURCE=diretta`, `REDSHIFT_DATABASE`, `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`;
+- una delle due: `SECRET_NAME` o `REDSHIFT_SECRET_NAME`; `MACHINES_QUERY` o `REDSHIFT_TABLE`;
+- da non mettere (valgono solo sul PC): `MACHINES_FILE`, `AWS_PROFILE` e le chiavi `AWS_*`,
+  `REDSHIFT_HOST`, `REDSHIFT_PORT`, `REDSHIFT_SSL`, `CYCLE_VALIDATION_CONFIG` verso `data/`;
+- facoltative: `ENABLE_CLOUDWATCH_METRICS=true` (metriche), `CV_TRANSCRIBE_MODEL_ID`,
+  `API_MAX_WORKERS`, `LOG_LEVEL`.
+
+Il secret di Redshift (`SECRET_NAME`) deve avere `host`, `username`, `password` (e `port`, se
+non è 5439). Dal PC non si vede il ruolo del task ECS: deve poter leggere i due secret, leggere
+la conoscenza e permissions.json su S3, leggere e scrivere chat e feedback, chiamare Bedrock
+nella regione `CV_BEDROCK_REGION` e raggiungere Redshift. Se manca qualcosa lo dicono i primi
+log di QA.
+
 `ENVIRONMENT`, `INPUT_TOKENS_COST` e `OUTPUT_TOKENS_COST` del secret della v1 non si leggono: il
 costo del modello viene dai prezzi di `settings.yaml`. Neanche `MODEL_ID` e `BEDROCK_MODEL_ID`:
 sono della v1 (il suo modello e quello degli embedding); per questo le chiavi del modello della
@@ -1107,8 +1134,9 @@ Con `diretta` servono il secret di Redshift, la rete verso il cluster e `redshif
 
 Da Run and Debug di VS Code, voce composta **«CV v2»** (`login`, `app_frontend` e la v2 sulla
 porta **8003** al posto della v1), senza il task «Centralizer prerequisites». La libreria
-d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/vendor/<file .whl>"`
-(la 0.4.0rc2; la 0.3.0 non basta).
+d'accesso è in `vendor/` della v2 (la copia `qa`): `uv pip install "chatbot_ai_sdk[auth] @
+file:///<cartella della v2>/vendor/<file .whl>"` (la 0.4.0rc2; la 0.3.0 non basta). Niente
+viene più dalla cartella della v1.
 
 ```json
 {
@@ -1150,7 +1178,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 `uv run cycle-validation <comando>` dalla cartella della v2; `--help` mostra le opzioni. Il codice
 è in `src/cycle_validation/cli/`, un file per gruppo: `validate.py` (`run`, `kb-check`),
 `prints.py` (`leggi`, `confronta`, `manuali`), `trials.py` (`eval …`), `company.py` (`qa`,
-`macchine`), `ej200.py` (`prova-ej200`, `ej200-manuali`), `common.py` (le parti comuni).
+`macchine`), `service.py` (`controlla-qa`, `carico`), `ej200.py` (`prova-ej200`, `ej200-manuali`), `common.py` (le parti comuni).
 
 ### 14.1 Validare e guardare le stampe
 
@@ -1184,6 +1212,8 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 |---|---|
 | `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta`: un altro host con le credenziali del secret (sul PC quello di DBeaver), mai stampato; `--porta` solo con `--host` o `--diretto`; `--senza-ssl` (solo con `--host`): senza SSL, come DBeaver; `--utente-mio` (solo con `--host`): chiede utente e password nascosti (le proprie credenziali di DBeaver) al posto di quelli del secret, mai scritti né stampati; `--tabella` (o la variabile `REDSHIFT_TABLE`, che sul PC sta in `data/pc.env`): la tabella da leggere al posto di quella trovata nella v1 (le virgolette si tolgono); a schermo solo se è uguale o diversa da quella della v1, mai il nome; `--volte N` (con `--host` o `--diretto`, fino a 20): si collega e legge N volte e stampa i tempi (collegamento e lettura, da-a e media); sempre il tempo del secret e dell'ultima lettura |
 | `qa` | prepara la pubblicazione in QA (sezione 16); `--torna-alla-v1` la annulla |
+| `controlla-qa` | prima di `develop`, gratis: la v2 senza la v1, il secret vero letto con il nome del Dockerfile (13.6, chiave per chiave, confrontato con `data/cv-env-secret.json`), i nomi dei campi del secret di Redshift, quanti utenti in permissions.json, la conoscenza civile scaricata con il tempo, il catalogo EJ200 (testi no), il modello uguale o diverso da `data/settings.yaml`. Mai valori. Finisce con `PRONTO per develop` oppure `DA SISTEMARE` (codice 1) |
+| `carico <pdf o cartelle>…` | il servizio intero sul PC con il secret vero e `config/settings.yaml`, come in QA: macchine dal file (`--macchine`), conoscenza in una cartella temporanea, accesso finto solo per la prova. Manda i cicli insieme (`--insieme N`, 0 = tutti; `--lista` un file con un percorso per riga) alle rotte del frontend: MOS, DR ed EJ200 dalla testata. A schermo per ciclo impronta, tipo, HTTP, esito, Error, Warning, secondi; poi avvio, tempi (limite 600 s), costo totale. Costa come le prove dal frontend |
 | `ej200-manuali <pdf o cartelle>…` | i manuali citati dalle stampe EJ200, cercati su S3 per nome (vedi sotto) |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (vedi sotto) |
 
@@ -1351,8 +1381,16 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   - **senza la cartella della v1** (`--v1`, di base `../app_cycle_validation`; tolta nel
     repository aziendale): base, certificati, `.whl` con le aggiunte e nome del secret dal
     `Dockerfile` della v2 scritto prima da `qa` (`read_written`), stesso risultato; il `.whl`
-    deve essere già in `vendor/`; nel file per il secret niente `REDSHIFT_DATABASE` e
-    `MACHINES_QUERY` (restano quelli del secret). Senza v1 e senza quel Dockerfile si ferma.
+    deve essere già in `vendor/`; nel file per il secret `REDSHIFT_DATABASE` e
+    `MACHINES_QUERY` restano quelli scritti prima (se il file non c'è, quelli del secret:
+    `controlla-qa` li verifica). Senza v1 e senza quel Dockerfile si ferma.
+- **La v2 non ha bisogno della v1**: Dockerfile, libreria di accesso (`vendor/`), buildspec e
+  codice stanno nella cartella della v2. La cartella della v1 si può togliere anche da
+  `develop`; `controlla-qa` lo verifica (buildspec senza la cartella della v1, Dockerfile che
+  copia solo file della v2, `.whl` in `vendor/`). Senza la v1 si torna indietro solo annullando
+  il commit della v2 (COPILOT 6.5).
+- Prima di `develop`: `controlla-qa` (deve dire `PRONTO per develop`) e `carico` con alcuni
+  cicli MOS, DR ed EJ200 insieme (tutti `succeeded`).
 - Civile ed EJ200 **sempre accesi tutti e due**, anche in QA.
 - La merge squash su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
@@ -1465,6 +1503,11 @@ Si saltano da soli le stampe di esempio in `docs/Esempio*/`. Test da conoscere:
 - `test_real_prints.py`: le regole del codice sul testo delle 14 stampe vere;
 - `test_copilot_blocks.py`: *Aggiornare* e *Salvare* di `COPILOT.md` portano e salvano tutto
   quello che serve;
+- `test_robustezza.py`: il servizio avviato come in QA (nell'ambiente solo `CV_ENV_SECRET`, il
+  resto dal secret), tutte le rotte del frontend, MOS, DR ed EJ200, dodici caricamenti insieme
+  sotto il tetto, Redshift giù (Warning, non errore), conoscenza EJ200 rotta (MOS e DR
+  continuano), secret sbagliato (si ferma con il nome della chiave, mai i valori);
+- `test_service_cli.py`: `controlla-qa` e `carico` con AWS finto;
 - `test_tool_policy.py` (GRASP), `test_golden.py`, `test_e2e_dr.py` (i casi sintetici).
 
 Python: il progetto chiede 3.12 o più. Il repository personale non fissa la versione (niente

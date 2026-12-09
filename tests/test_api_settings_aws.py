@@ -59,6 +59,17 @@ def test_bootstrap_imports_missing_variables_only_and_never_returns_values() -> 
     assert names == ["NUOVA"] and environ == {"ESISTENTE": "originale", "NUOVA": "v1"}
 
 
+def test_bootstrap_skips_null_and_nested_values_and_turns_numbers_into_text() -> None:
+    class Secrets:
+        def get_secret_value(self, SecretId: str) -> dict[str, str]:
+            values = {"VUOTA": None, "OGGETTO": {"a": 1}, "NUMERO": 6, "SI": True}
+            return {"SecretString": json.dumps(values)}
+
+    environ: dict[str, str] = {}
+    names = bootstrap_environment(Secrets(), "nome-secret", environ)
+    assert names == ["NUMERO", "SI"] and environ == {"NUMERO": "6", "SI": "True"}
+
+
 def test_bootstrap_errors_do_not_leak_content() -> None:
     class Broken:
         def get_secret_value(self, **_: Any) -> Any:

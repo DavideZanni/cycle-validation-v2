@@ -27,6 +27,10 @@ def bootstrap_environment(
         raise ConfigError(f"Secret '{secret_name}': atteso un oggetto JSON {{NOME: valore}}.")
     imported: list[str] = []
     for name, value in values.items():
+        # Un valore vuoto (`null`) non diventa la parola "None": la chiave resta non impostata
+        # e la configurazione dice che manca. Numeri e sì/no diventano testo ("6", "True").
+        if value is None or isinstance(value, (dict, list)):
+            continue
         if name not in target:
             target[str(name)] = str(value)
             imported.append(str(name))

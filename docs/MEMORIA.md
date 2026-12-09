@@ -40,6 +40,13 @@ con i log, poi QA. La procedura per portare una pull del collega era COPILOT 2.4
 `app_backend.py`: dal 7-12 era del collega e Claude non lo toccava; il 9-12 l'utente ha deciso di
 tornare alle rotte che funzionano col frontend, quindi Claude lo cura di nuovo e Aggiornare lo
 copia (accesso, log e metriche del collega restano).
+**9-12 sera (chiesto dall'utente: servizio solido, secret giusto, niente v1):** `null` nel secret
+non diventa più "None"; log `Knowledge loaded in N s` e attesa del turno; risposte gzip;
+`tests/test_robustezza.py` (avvio come in QA con solo `CV_ENV_SECRET`, carico misto, Redshift
+giù, EJ200 rotto); comandi `controlla-qa` (secret chiave per chiave, gratis) e `carico` (MOS, DR,
+EJ200 insieme sul PC) in COPILOT 6.0, prima di Salvare e `develop`. `qa` senza la v1 ora tiene
+database e query già scritti in `data/cv-env-secret.json` (prima li perdeva). La v2 non usa
+più la cartella della v1: in `develop` si può togliere.
 **Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
 tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è

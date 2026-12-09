@@ -224,9 +224,16 @@ def test_qa_without_the_v1_uses_the_dockerfile_already_written(
     assert (v2 / "Dockerfile").read_text(encoding="utf-8") == before
     assert "Senza la v1" in result.output and "ambiente-finto" not in result.output
     secret = json.loads((v2 / "data" / "cv-env-secret.json").read_text(encoding="utf-8"))
-    # database e query restano quelli già nel secret
-    assert "REDSHIFT_DATABASE" not in secret and "MACHINES_QUERY" not in secret
+    # database e query trovati con la v1 restano nel file per il secret
+    assert secret["REDSHIFT_DATABASE"] and secret["MACHINES_QUERY"]
+    assert "tenuti da data/cv-env-secret.json" in result.output
     assert secret["MACHINES_SOURCE"] == "diretta" and secret["EJ200_KNOWLEDGE_POINTER"] == "e.json"
+
+    (v2 / "data" / "cv-env-secret.json").unlink()  # senza il file di prima: dal secret
+    again = CliRunner().invoke(cli.app, QA)
+    secret = json.loads((v2 / "data" / "cv-env-secret.json").read_text(encoding="utf-8"))
+    assert "REDSHIFT_DATABASE" not in secret and "MACHINES_QUERY" not in secret
+    assert "controlla-qa li verifica" in again.output
 
     back = CliRunner().invoke(cli.app, ["qa", "--torna-alla-v1"])
     assert back.exit_code == 1 and "non c'è" in back.output

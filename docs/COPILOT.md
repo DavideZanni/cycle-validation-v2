@@ -93,19 +93,27 @@ entra nella cartella giusta (0.1).
   rotte vecchie copiato, `qa` «Senza la v1», Dockerfile con la sola `ENV CV_ENV_SECRET`.
 - [x] ✅ Prova in locale con il frontend (9-12 sera): funziona con le rotte vecchie. Per
   avviare «CV v2» con il secret nuovo: `DOCUMENTAZIONE.md` 13.7.
-- [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
-- [ ] **8. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
-  vecchie, quelle del frontend di oggi. *Mandami:* la fine.
-- [ ] **9. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
-- [ ] **10. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
+- [ ] **5. Aggiornare** (2.1): servizio più solido (tempi nel log, risposte compresse, `null`
+  nel secret), test di robustezza, comandi `controlla-qa` e `carico`. *Mandami:* l'ultima riga.
+- [ ] **6. Controllare il secret di QA** (6.0 A, gratis). *Deve uscire:* `Esito: PRONTO per
+  develop`. *Mandami:* la foto di tutto.
+- [ ] **7. Carico: MOS, DR ed EJ200 insieme** (6.0 B, qualche decina di centesimi).
+  *Mandami:* la foto da `Cicli:` alla fine.
+- [ ] **8. Salvare** (2.2). *Mandami:* la fine del blocco 2.
+- [ ] **9. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
+  vecchie, quelle del frontend di oggi. In `develop` la cartella della v1 si può togliere: la
+  v2 non la usa più (lo controlla 6.0 A). *Mandami:* la fine.
+- [ ] **10. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde, il servizio e le
+  prime righe del log (`Knowledge loaded in N s`).
+- [ ] **11. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
   Warning.
-- [ ] **11. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
+- [ ] **12. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
 
 **C. Dopo**
 
-- [ ] **12. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
-- [ ] **13. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
-- [ ] **14. Salvare** (2.2) e **QA** (punti 8-10).
+- [ ] **13. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
+- [ ] **14. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
+- [ ] **15. Salvare** (2.2) e **QA** (punti 9-11).
 
 ---
 
@@ -330,6 +338,40 @@ $sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3
 QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su `develop`, la
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
+
+**6.0 Prima di `develop`: secret e carico** (dopo Aggiornare 2.1).
+
+**A. Il secret di QA** (gratis). Legge il secret vero con il nome scritto nel Dockerfile e lo
+controlla chiave per chiave (elenco in `DOCUMENTAZIONE.md` 13.6), più secret di Redshift,
+permissions.json, conoscenza e la v2 senza la v1. A schermo solo nomi, conteggi e tempi.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+uv run cycle-validation controlla-qa --regione eu-south-1
+```
+
+- **Deve uscire:** righe da `1.` a `6.` con `OK` e i conteggi, poi `Esito: PRONTO per develop`.
+  La riga «libreria in vendor/ non ancora in git» va bene: la porta Salvare.
+- **Con `DA SISTEMARE`:** l'elenco dice quale chiave manca, è vuota o va tolta. Sistemala nella
+  console di Secrets Manager (mai foto dei valori) e rilancia.
+- **Mandami:** la foto di tutto.
+
+**B. Carico** (qualche decina di centesimi). Il servizio intero sul PC con il secret vero e le
+impostazioni dell'immagine, come in QA; i cicli noti (MOS e DR) e quattro stampe EJ200 mandati
+tutti insieme. Le macchine dal file di `macchine`.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$civili = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
+$ej200 = Get-ChildItem C:\stampe-ej200 -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 4
+"civili: " + @($civili).Count + " · EJ200: " + @($ej200).Count
+uv run cycle-validation carico @($civili.FullName) @($ej200.FullName) --regione eu-south-1
+```
+
+- **Deve uscire:** `Cicli: N (mos …, dr …, ej200 …)`, `Avvio (conoscenza compresa): N s`, una
+  riga per ciclo con `HTTP 200 · succeeded`, i tempi (il più lento sotto i 600 s), il costo e
+  `Esito: OK, tutti riusciti sotto il limite`. Nel mezzo le righe di log `Ciclo …` del servizio.
+- **Mandami:** la foto da `Cicli:` alla fine (le righe `Ciclo …` del log non servono).
 
 **6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in

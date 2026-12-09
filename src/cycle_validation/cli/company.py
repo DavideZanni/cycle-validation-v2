@@ -125,6 +125,18 @@ def _pc_table(path: Path = PC_ENV) -> str | None:
     return None
 
 
+def _kept_machines(path: Path) -> dict[str, str]:
+    """REDSHIFT_DATABASE e MACHINES_QUERY dal file per il secret scritto prima da `qa`."""
+    try:
+        old = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(old, dict):
+        return {}
+    names = ("REDSHIFT_DATABASE", "MACHINES_QUERY")
+    return {name: str(old[name]) for name in names if old.get(name)}
+
+
 @app.command("qa")
 def prepare_qa(
     conoscenza_civile: Annotated[
@@ -221,6 +233,8 @@ def prepare_qa(
                 Path("Dockerfile").read_text(encoding="utf-8")
             )
             source = Path("vendor") / wheel
+            # database e query trovati quando c'era la v1 restano nel file per il secret
+            machines = _kept_machines(Path(SECRET_FILE))
         agent = load_settings(impostazioni).agent
         model = {
             "CV_BEDROCK_MODEL_ID": agent.model,
@@ -260,7 +274,11 @@ def prepare_qa(
         typer.echo(
             f"Senza la v1: base, {len(image.certificates)} istruzioni sui certificati, libreria "
             f"{wheel}{extras} e nome del secret dal Dockerfile già scritto; database e query "
-            "restano quelli del secret."
+            + (
+                f"tenuti da {SECRET_FILE}."
+                if machines
+                else "restano quelli del secret (controlla-qa li verifica)."
+            )
         )
     typer.echo(
         f"Variabili per il secret di ambiente in {SECRET_FILE} (valori non mostrati): "

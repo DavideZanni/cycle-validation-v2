@@ -81,6 +81,7 @@ from chatbot_ai_sdk.metrics import CloudWatchWrapper
 from fastapi import APIRouter, Body, Depends, FastAPI, File, Form, Path, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -161,6 +162,10 @@ COST_METRIC = "llmInvokationCost"
 # Thread del pool di default: ogni validazione apre più sessioni del modello in `to_thread`.
 THREADS_PER_VALIDATION = 16
 SPARE_THREADS = 8
+# Nel log si scrive l'attesa del turno solo da questa durata in su (secondi).
+SLOT_WAIT_LOG_S = 1.0
+# Le risposte da questa dimensione in su (byte) escono compresse, se il browser lo accetta.
+GZIP_MIN_BYTES = 1000
 
 SessionId = Annotated[str, Path(pattern=SESSION_ID.pattern)]
 QuerySessionId = Annotated[str | None, Query(pattern=SESSION_ID.pattern)]
@@ -232,7 +237,11 @@ async def health() -> HealthResponse:
 
 async def _validate(backend: BackendState, profile: str, run: RunRequest) -> Report:
     """Una validazione, quando c'è posto sotto il tetto (API_MAX_WORKERS)."""
+    waited = time.perf_counter()
     async with backend.validation_slots:
+        waited = time.perf_counter() - waited
+        if waited >= SLOT_WAIT_LOG_S:
+            logger.info(f"⏳ Validation waited {waited:.1f}s for a free slot")
         return await backend.services.runner.run(profile, run)
 
 
@@ -512,8 +521,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info(f"✅ Thread pool ready: {threads} threads for {max_workers} validations")
     if backend.services.warmup is not None:
         logger.info("🔄 Loading knowledge...")
+        started = time.perf_counter()
         await asyncio.to_thread(backend.services.warmup)
-        logger.info("✅ Knowledge loaded")
+        logger.info(f"✅ Knowledge loaded in {time.perf_counter() - started:.1f}s")
     yield
     logger.info(f"🛑 Worker {os.getpid()} shutdown")
 
@@ -599,8 +609,10 @@ def create_app(
     )
 
     # Starlette: l'ultimo middleware aggiunto è il più esterno. Una richiesta passa da
-    # CORS → token → permessi → metriche → errori imprevisti → rotte.
+    # CORS → token → permessi → metriche → errori imprevisti → compressione → rotte.
     frontend = [services.config.frontend_url]
+    # Le risposte JSON grandi (i risultati con tutti i controlli) viaggiano compresse.
+    app.add_middleware(GZipMiddleware, minimum_size=GZIP_MIN_BYTES)
     app.middleware("http")(_hide_unexpected_errors)
     app.middleware("http")(_track_validation_metrics)
     app.add_middleware(
