@@ -66,6 +66,8 @@ Salvare fatto il 9-12 sera. Primo 6.1 fermo: nel ramo feature la v1 e tre docume
 radice sono cambiati o tolti. Ora 6.1 porta in `develop` solo la v2 e il buildspec; il resto
 resta com'è in `develop` (provato qui con git, anche con un conflitto sulla v1).
 Merge in `develop` fatta il 9-12 sera (228 file): domani pipeline verde e Force new deployment.
+Prompt M: decisione D-146 in `stato.yaml` (fino a 400 PDF EJ200 nel campione di test).
+Più di 400 file: un'autorizzazione nuova e più giri (tetto 300 $ e lucchetto 24 ore a giro).
 **Prompt L (9-12):** nel codice dell'ingestion nessun tetto di file; il «20 per tipo» è D-144 di
 `stato.yaml` (vale ancora per RN e RI): serve una decisione nuova (Prompt M). 0,19 $ a file
 (giro del 19-11: 46 file, 8,35 $); 350 file circa 60-70 $ (fino a 170 $ con molti RN

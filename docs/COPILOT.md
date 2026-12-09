@@ -78,8 +78,8 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 
 - [ ] **7. Controllo cartelle e task definition** (7.3). *Mandami:* la foto di tutto.
 - [ ] **8. Pipeline, immagine in ECR, primo giro su ECS** (7.4). *Mandami:* una foto per passo.
-- [ ] **9. Grande ingestion EJ200** (7.5): Prompt M, scelta e copia dei file, giro da SageMaker
-  (Prompt L ✅).
+- [ ] **9. Grande ingestion EJ200** (7.5): salvare il Prompt M con 7.1, scelta e copia dei file,
+  giro da SageMaker (Prompt L ✅; Prompt M ✅ fatto il 9-12, decisione D-146).
 - [ ] **10. Grande ingestion civile:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi
   sezione 5, 3.3, 3.1 e 3.2.
 
@@ -358,19 +358,23 @@ if ($branch -ne "feature/cycle-validation-v2") {
 
 ### 6.2 La pipeline e il nuovo deploy
 
-Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
-console AWS (SSO, `eu-south-1`) apri la pipeline della cycle validation e aspetta che tutti i
-passi siano verdi.
+Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla in tre punti.
 
-- **Deve uscire:** tutti i passi verdi. Nel log del build, dopo `pip check`: `No broken
-  requirements found.`
+1. **Pipeline** (console AWS, account **CI/CD**, `eu-south-1`): la pipeline della cycle
+   validation, tutti i passi verdi (di solito 10-20 minuti). Nel log del build, dopo `pip
+   check`: `No broken requirements found.`
+2. **ECR** (account **QA**): nel repository della cycle validation, **Images**, refresh. In cima
+   un'immagine **nuova**, creata oggi, con i tag `latest` e il commit di `develop` (i 7
+   caratteri dell'ultima riga di 6.1). Finché in cima c'è ancora quella vecchia, la pipeline
+   non ha finito o è ferma: guarda il punto 1.
+3. **ECS** (account **QA**): il buildspec non aggiorna il servizio (visto l'8-12). Cluster →
+   servizio della cycle validation QA → **Update** → **Force new deployment**; aspetta che il
+   task nuovo sia *Running* e quello vecchio sparisca. Nel log del task: `Knowledge loaded in N s`.
+
 - **Se un passo è rosso:** apri il log del passo e mandami la foto delle **ultime righe**
   (niente secret: se ne vedi uno, coprilo). Non rifare la merge.
-- **Dopo la pipeline verde:** il buildspec non aggiorna il servizio ECS (visto l'8-12): la
-  nuova immagine `latest` parte solo con un nuovo deploy. Nella console ECS: cluster → servizio
-  della cycle validation QA → **Update** → **Force new deployment**; aspetta che il task nuovo
-  sia *Running*.
-- **Mandami:** la foto della pipeline verde e del servizio con il task nuovo.
+- **Mandami:** la foto della pipeline verde, dell'immagine nuova in ECR e del servizio con il
+  task nuovo.
 
 ### 6.3 Le prove dal frontend QA
 
@@ -574,6 +578,7 @@ originali in raw/ restano solo in lettura. Cambia solo stato.yaml e dimmi il num
 decisione.
 ```
 
+- ✅ Fatto il 9-12 sera: decisione **D-146** (fino a 400 PDF EJ200). Da salvare con 7.1.
 - **Deve uscire:** il numero della decisione nuova; poi 7.1. **Mandami:** la fine di 7.1.
 
 **C. Scegliere i file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso login` QA).
