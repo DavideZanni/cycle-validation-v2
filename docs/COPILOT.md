@@ -161,16 +161,16 @@ uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --
 - **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
 - **Mandami:** la foto delle due uscite.
 
-### Passo 6 · Il giro EJ200 con il guardiano e una macchina più grande (dopo il passo 5b)
+### Passo 6 · Il giro EJ200 di giorno, con una macchina più grande (dopo il passo 5b)
 
 Campione pronto: 400 PDF (RDR 324 · RN 70 · RI 6); un solo giro `ej200` li fa tutti e tre.
-Costa circa 60-90 $ (tetto 120 $); con 4 worker circa 2-5 ore. **Lancialo per primo la
-mattina**: mentre gira fai i passi 3 e 4. Il **guardiano** ferma il giro come **Interrupt** se
-qualcosa va storto (blocco, giro in tondo, costo, errori, tempo), non pubblica e non riparte da solo.
+Costa circa 60-90 $ (tetto del codice 300 $); con 4 worker circa 2-5 ore. Si usa il notebook di
+sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente guardiano.
+**Lancialo per primo la mattina**: mentre gira fai i passi 3 e 4.
 
-1. ✅ **Prompt N** (10-12 notte): 9 file, 50 test nuovi, suite verde (`Test verdi: sì`). Celle
-   nuove in fondo al notebook: **8 · Notte** e **9 · Stato** (le celle 1-7 uguali). Poi
-   Copilot di nuovo su **Ask** (anche **Allow all** spento) e **7.1** (salvare).
+1. ✅ **Prompt N** (10-12 notte): il guardiano (celle 8 e 9) serve per i giri di notte, non ora.
+   Copilot di nuovo su **Ask** (anche **Allow all** spento) e **7.1** (salvare): resta nel ramo
+   `feature/ingestion-v2` per dopo.
 2. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
    scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
@@ -178,36 +178,36 @@ qualcosa va storto (blocco, giro in tondo, costo, errori, tempo), non pubblica e
 3. **Terminal**, nella cartella del repository (quella che contiene `ingestion_v2`):
 
 ```bash
-nproc; free -g | head -2; df -h ~ | tail -1
-git checkout feature/ingestion-v2 && git pull && git log --oneline -1
+nproc; free -g | head -2; df -h ~ | tail -1; git status --short
 ```
 
-   *Deve uscire:* `4` (o `8`), memoria `total` circa 15 (o 31), `Avail` almeno 5G, e lo stesso
-   commit della fine di 7.1. Se il checkout parla di modifiche locali: fermati, foto a Claude.
-   Poi la prova della fermata vera (sul PC era saltata: funziona solo su Linux), 0 $, niente AWS:
+   *Deve uscire:* `4` (o `8`), memoria `total` circa 15 (o 31), `Avail` almeno 5G e, da
+   `git status`, niente (o solo il notebook). Se c'è altro: fermati, foto a Claude. Poi:
 
 ```bash
-cd ingestion_v2 && python -m pytest -q tests/guardiano_notte; cd ..
+git checkout develop && git pull && git log --oneline -1
 ```
 
-   *Deve uscire:* `50 passed` (nessuno saltato). Se `No module named pytest` o un errore: foto a
-   Claude.
-4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1-3 come
-   sempre. Poi la cella **8 · Notte** con `PROVA = True` (e `TETTO_NOTTE_USD = 120`): controlla tutto e non spende niente.
-   *Deve uscire:* `Pronto per la notte: sì` e il campione `RDR 324 · RN 70 · RI 6`. Se dice
-   `no`: foto a Claude.
-5. La cella **8 · Notte** con `PROVA = False`: parte. Ogni 10 minuti scrive una riga di soli
-   conteggi. **Non** chiudere lo spazio né il kernel. Dopo 30-60 minuti: foto di quella riga a
-   Claude (dice l'ora di fine).
-6. **Alla fine:** la cella **9 · Stato**. *Deve uscire:* `Esito: finito` (oppure `Esito: fermato`
-   con il motivo), documenti per tipo, costo, `Indice: published`, `Versione nuova: sì`.
+   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12). Se chiede
+   utente o password: fermati, foto a Claude.
+4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
+   una alla volta. La cella 4 deve dire `Lucchetto: assente, si può lanciare.`
+5. **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
+   - va avanti (escono righe nuove);
+   - la memoria in basso (**Instance MEM**) resta sotto il 90%.
+
+   **Interrupt** (mai chiudere il kernel o lo spazio) se per 30 minuti non esce niente di nuovo,
+   se escono errori uno dopo l'altro o se la memoria passa il 90%: poi foto della sola barra in
+   basso a Claude. La cella 5 ha nomi di file EJ200: niente foto.
+6. **Alla fine:** cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e
+   conteggi.
 7. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
    al responsabile: macchina più grande per un giorno, per la grande ingestion EJ200 (D-146).
 
-- **Mandami:** la foto delle celle **Notte** (prova) e **Stato**. Le celle 5 e 7 hanno nomi di
-  file EJ200: niente foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
-- **Se il guardiano ha fermato il giro:** non rilanciare; foto della cella Stato a Claude. Per
-  ripartire (salta i file già fatti) si cancella il file `FERMATO` solo dopo l'ok di Claude.
+- **Mandami:** la foto della **sola cella 6**. Prima di salvare il notebook: **Edit → Clear All
+  Outputs**.
+- **Se il giro si ferma a metà** (Interrupt o errore): rilanciato con le celle 4 e 5, salta i
+  file già fatti.
 - **Dopo:** `prova-ej200` sulle stampe (7.5): i Warning del Task Code devono calare.
 
 ### Passo 7 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)

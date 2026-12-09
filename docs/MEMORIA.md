@@ -68,7 +68,8 @@ campione che ha già gli RDR c'è `ej200-aggiungi` (fino a 400, D-146). RN spess
 costano di più (circa 0,45 $ l'uno contro 0,19 di media).
 Campione di test EJ200 pronto (9-12 notte): 400 PDF, RDR 324 · RN 70 · RI 6.
 SageMaker: lo spazio è `ml.t3.medium` (2 CPU, 3 GB visti, 5 GB di disco): troppo piccolo. Il giro
-si fa il 10-12 di giorno su `ml.m5.xlarge` (o `2xlarge`), 20 GB, `WORKERS = 4`, con il guardiano.
+si fa il 10-12 di giorno su `ml.m5.xlarge` (o `2xlarge`), 20 GB, `WORKERS = 4`, codice di `develop`,
+celle 1-6, l'utente davanti (deciso dall'utente): il guardiano resta per i giri di notte.
 Giro EJ200 di notte (chiesto dall'utente, 9-12): Prompt N (COPILOT 7.5 F) fa scrivere a Copilot
 un guardiano (`ingestion_v2/notte.py`, celle «Notte» e «Stato»): ferma il giro come Interrupt
 per tempo, blocco, giro in tondo, costo (tetto notte 120 $), errori, disco o memoria; scrive
