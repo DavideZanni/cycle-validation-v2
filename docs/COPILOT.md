@@ -149,8 +149,9 @@ uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --
 ```
 
 - **Deve uscire:** `Già nel campione QA: 350 PDF EJ200 (obiettivo 400)` e `Da aggiungere: 50`
-  con `per tipo RDR 0 · RN 50 · RI 0` (gli EF sono già tutti e 6 nel campione). Il totale arriva
-  a 400, il limite autorizzato (D-146).
+  con `per tipo RDR 0 · RN … · RI …`. Il comando prende prima **tutti** gli EF non ancora nel
+  campione (in raw sono 6), poi RN fino a 400, il limite autorizzato (D-146). `RI 0` vuol dire
+  che i 6 EF sono già tutti nel campione.
 - Se è così, lo stesso comando con `--copia` in fondo:
 
 ```powershell
