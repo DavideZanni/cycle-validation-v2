@@ -67,7 +67,7 @@ passo dopo. Copilot sempre su **Ask**.
 
 **Già fatto (9-12 sera):** ✅ Aggiornare e Salvare · ✅ merge in `develop` (solo v2 e
 buildspec) · ✅ pipeline verde, immagine nuova in ECR (`latest`, 106 MB) · ✅ Prompt L e M
-(decisione D-146: fino a 400 PDF EJ200 nel campione).
+(decisione D-146: fino a 400 PDF EJ200 nel campione). · ✅ passi 2, 5 e 5b: campione EJ200 a 400 PDF.
 
 ### Passo 1 · Entrare nella v2 e controllare il ramo
 
@@ -161,39 +161,46 @@ uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --
 - **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
 - **Mandami:** la foto delle due uscite.
 
-### Passo 6 · Il giro EJ200 di notte, con il guardiano (dopo il passo 5b)
+### Passo 6 · Il giro EJ200 con il guardiano e una macchina più grande (dopo il passo 5b)
 
-Costa circa 60-90 $ (tetto della notte 120 $), dura ore. Senza di te davanti, lo controlla il
-**guardiano**. Se qualcosa va storto (si blocca, gira in tondo, costa troppo, troppi errori,
-troppo tempo) ferma il giro come **Interrupt**, non pubblica e non riparte da solo.
+Campione pronto: 400 PDF (RDR 324 · RN 70 · RI 6); un solo giro `ej200` li fa tutti e tre.
+Costa circa 60-90 $ (tetto 120 $); con 4 worker circa 2-5 ore. **Lancialo per primo la
+mattina**: mentre gira fai i passi 3 e 4. Il **guardiano** ferma il giro come **Interrupt** se
+qualcosa va storto (blocco, giro in tondo, costo, errori, tempo), non pubblica e non riparte da solo.
 
 1. **Prompt N** a Copilot (7.5 F), in **Agent**, finestra con **solo** `ingestion_v2`, niente
    «Allow all». *Deve uscire:* i file cambiati, `Test verdi: sì`. *Mandami:* la foto della
    risposta finale. Poi Copilot di nuovo su **Ask** e **7.1** (salvare).
-2. **SageMaker, il codice nuovo.** Nello spazio SageMaker apri un **Terminal**, entra nella
-   cartella del repository (quella che contiene `ingestion_v2`) e lancia:
+2. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
+   **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
+   scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
+   **Update patch version**. Poi **Run space** → **Running** → **Open JupyterLab**.
+3. **Terminal**, nella cartella del repository (quella che contiene `ingestion_v2`):
 
 ```bash
+nproc; free -g | head -2; df -h ~ | tail -1
 git checkout feature/ingestion-v2 && git pull && git log --oneline -1
 ```
 
-   *Deve uscire:* lo stesso commit della fine di 7.1.
-3. **Spegnimento automatico.** Console AWS → SageMaker → **Domains** → il dominio → **Space
-   management** → lo spazio: se c'è **Idle shutdown**, deve essere spento o oltre 12 ore. Se non
-   puoi cambiarlo: foto a Claude prima di lanciare (lo spazio spento a metà lascia il lucchetto
-   24 ore).
-4. Apri `avvio_sagemaker.ipynb`. Celle 1-4 come sempre (`PROGRAM = "ej200"`, `WORKERS = 2`).
-   Poi la cella **Notte** con `PROVA = True`: controlla tutto e non spende niente.
-   *Deve uscire:* `Pronto per la notte: sì`. Se dice `no`: foto a Claude.
+   *Deve uscire:* `4` (o `8`), memoria `total` circa 15 (o 31), `Avail` almeno 5G, e lo stesso
+   commit della fine di 7.1. Se il checkout parla di modifiche locali: fermati, foto a Claude.
+4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1-4 come
+   sempre. Poi la cella **Notte** con `PROVA = True`: controlla tutto e non spende niente.
+   *Deve uscire:* `Pronto per la notte: sì` e il campione `RDR 324 · RN 70 · RI 6`. Se dice
+   `no`: foto a Claude.
 5. La cella **Notte** con `PROVA = False`: parte. Ogni 10 minuti scrive una riga di soli
-   conteggi. Puoi chiudere il browser e spegnere il PC; **non** chiudere lo spazio né il kernel.
-6. **Domattina:** la cella **Stato**. *Deve uscire:* `Esito: finito` (oppure `Esito: fermato`
+   conteggi. **Non** chiudere lo spazio né il kernel. Dopo 30-60 minuti: foto di quella riga a
+   Claude (dice l'ora di fine).
+6. **Alla fine:** la cella **Stato**. *Deve uscire:* `Esito: finito` (oppure `Esito: fermato`
    con il motivo), documenti per tipo, costo, `Indice: published`, `Versione nuova: sì`.
+7. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
+   al responsabile: macchina più grande per un giorno, per la grande ingestion EJ200 (D-146).
 
 - **Mandami:** la foto delle celle **Notte** (prova) e **Stato**. Le celle 5 e 7 hanno nomi di
   file EJ200: niente foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
 - **Se il guardiano ha fermato il giro:** non rilanciare; foto della cella Stato a Claude. Per
   ripartire (salta i file già fatti) si cancella il file `FERMATO` solo dopo l'ok di Claude.
+- **Dopo:** `prova-ej200` sulle stampe (7.5): i Warning del Task Code devono calare.
 
 ### Passo 7 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)
 
