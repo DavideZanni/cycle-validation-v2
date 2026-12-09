@@ -69,8 +69,9 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 - [x] ✅ Aggiornare (2.1) e Salvare (2.2) fatti il 9-12 sera (`ej200-scegli` compreso).
 - [x] ✅ Merge in `develop` (6.1) fatta il 9-12 sera: solo la v2 e il buildspec (228 file); v1 e
   documenti della radice restano in `develop` come sono. Il push ha fatto partire la pipeline.
-- [ ] **4. Pipeline e nuovo deploy** (6.2). *Mandami:* pipeline verde, servizio, prime righe del
-  log (`Knowledge loaded in N s`).
+- [x] ✅ Pipeline verde e immagine nuova in ECR (`latest`, commit della merge, 9-12 sera, 106 MB).
+- [ ] **4. Force new deployment** (6.2, punto 3). *Mandami:* il servizio con il task nuovo e le
+  prime righe del log (`Knowledge loaded in N s`).
 - [ ] **5. Prove dal frontend QA** (6.3). *Mandami:* intestazioni e righe con Error o Warning.
 - [ ] **6. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
 - [ ] **6b. Togliere la v1 da `develop`** (6.6), solo dopo le prove QA riuscite e dopo averlo
@@ -80,8 +81,8 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 
 - [ ] **7. Controllo cartelle e task definition** (7.3). *Mandami:* la foto di tutto.
 - [ ] **8. Pipeline, immagine in ECR, primo giro su ECS** (7.4). *Mandami:* una foto per passo.
-- [ ] **9. Grande ingestion EJ200** (7.5): salvare il Prompt M con 7.1, scelta e copia dei file,
-  giro da SageMaker (Prompt L ✅; Prompt M ✅ fatto il 9-12, decisione D-146).
+- [ ] **9. Grande ingestion EJ200** (7.5): scelta e copia dei file (dalla cartella della v2),
+  giro da SageMaker (Prompt L ✅; Prompt M ✅ salvato il 9-12, decisione D-146).
 - [ ] **10. Grande ingestion civile:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi
   sezione 5, 3.3, 3.1 e 3.2.
 
@@ -618,7 +619,7 @@ originali in raw/ restano solo in lettura. Cambia solo stato.yaml e dimmi il num
 decisione.
 ```
 
-- ✅ Fatto il 9-12 sera: decisione **D-146** (fino a 400 PDF EJ200). Da salvare con 7.1.
+- ✅ Fatto e salvato (7.1) il 9-12 sera: decisione **D-146** (fino a 400 PDF EJ200).
 - **Deve uscire:** il numero della decisione nuova; poi 7.1. **Mandami:** la fine di 7.1.
 
 **C. Scegliere i file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso login` QA).
@@ -626,8 +627,9 @@ Prima solo i conteggi; niente viene copiato.
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+if ((Split-Path -Leaf (Get-Location)) -ne "app_cycle_validation_v2") { "FERMO: prima entra nella v2 (0.1)." } else {
 $o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
-uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
+uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej }
 ```
 
 - **Deve uscire:** `Originali EJ200 in raw: RDR … · RN … · EF …`, `Tolti: …`, `Documenti
@@ -636,8 +638,8 @@ uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --re
   e `Niente copiato`.
 - **Mandami:** la foto. Claude dice se copiare così o cambiare `--quanti`.
 
-**D. Copiare** (dopo B e dopo l'ok di Claude): lo stesso blocco C con, in fondo all'ultima
-riga, ` --copia`.
+**D. Copiare** (dopo B e dopo l'ok di Claude): lo stesso blocco C con ` --copia` prima
+dell'ultima `}`.
 
 - **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
 - **Mandami:** la foto.
