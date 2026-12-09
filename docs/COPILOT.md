@@ -67,7 +67,7 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 **A. Cycle Validation v2** (`app_cycle_validation_v2`)
 
 - [x] ✅ Aggiornare (2.1) e Salvare (2.2) fatti il 9-12 sera (`ej200-scegli` compreso).
-- [ ] **3. In `develop`** (6.1). Prima dillo al collega (il suo `app_backend.py` torna alle rotte
+- [ ] **3. Merge in `develop`** (6.1, il blocco è lì). Prima dillo al collega (il suo `app_backend.py` torna alle rotte
   del frontend di oggi); la cartella della v1 si può togliere. Il push fa partire la pipeline,
   ma il servizio QA resta sulla versione vecchia fino al **Force new deployment** (6.2).
   *Mandami:* la fine.
@@ -307,7 +307,9 @@ pipeline, che costruisce il Docker della v2. **Su `main` passa la produzione:** 
 prova QA riuscita. I comandi `controlla-qa` e `carico` (fatti il 9-12, `DOCUMENTAZIONE.md`
 14.3) si rilanciano solo se cambia il secret.
 
-**6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
+### 6.1 Portare la v2 su `develop` (merge)
+
+Dopo Salvare (2.2), con il push fatto. Cartella `app_cycle_validation_v2`. Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
 `develop` (un solo commit, senza la storia), push, e riporta `develop` nel ramo feature. Con
 conflitti annulla la merge.
@@ -354,7 +356,9 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**6.2 La pipeline.** Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
+### 6.2 La pipeline e il nuovo deploy
+
+Il push su `develop` fa partire la pipeline di QA (come per la v1). Nella
 console AWS (SSO, `eu-south-1`) apri la pipeline della cycle validation e aspetta che tutti i
 passi siano verdi.
 
@@ -368,14 +372,18 @@ passi siano verdi.
   sia *Running*.
 - **Mandami:** la foto della pipeline verde e del servizio con il task nuovo.
 
-**6.3 Le prove dal frontend QA.** Le prove della sezione 4 sul frontend di QA. In QA le targhe si
+### 6.3 Le prove dal frontend QA
+
+Le prove della sezione 4 sul frontend di QA. In QA le targhe si
 controllano davvero, dalla stessa tabella della v1.
 
 - **Deve uscire:** risultati come in locale (A6 con condition 1: 1 Error sulla 060), targhe
   attive OK.
 - **Mandami:** la foto dell'intestazione dei risultati e delle righe con Error o Warning.
 
-**6.4 Una volta sola, dopo la prima merge squash riuscita: togliere la storia vecchia** (i commit
+### 6.4 Togliere la storia vecchia
+
+Una volta sola, dopo la prima merge squash riuscita (i commit
 vecchi del ramo feature hanno ancora COPILOT, MEMORIA e gli altri documenti). Solo quando il
 collega ha finito e lo sa: dopo deve riscaricare il ramo (`git fetch` e `git reset --hard
 origin/feature/cycle-validation-v2`). Il blocco controlla che la v2 su `develop` sia uguale a
@@ -406,7 +414,9 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Se il server rifiuta la cancellazione** (ramo protetto): niente cambiato, foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-**6.5 Se la v2 in QA non parte o dà errori su tutti i cicli:** la cartella della v1 non c'è più
+### 6.5 Se la v2 in QA non parte
+
+Se non parte o dà errori su tutti i cicli: la cartella della v1 non c'è più
 nel ramo della v2 (tolta il 9-12), quindi `qa --torna-alla-v1` si ferma. Si torna alla v1
 annullando su `develop` il commit della v2 (`git revert`, un commit nuovo: rimette la v1 e il
 buildspec come prima). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi della v2
