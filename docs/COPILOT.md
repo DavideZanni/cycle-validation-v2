@@ -324,10 +324,10 @@ scrive `qa` e l'Aggiornare non lo tocca: se è segnato **M** qualcuno l'ha cambi
 mostra solo i **nomi** delle righe cambiate, non i valori.
 
 ```powershell
-git diff --stat; git diff -U0 -- Dockerfile | Select-String '^[+-][^+-]' | ForEach-Object { if ($_.Line -match '^([+-])ENV\s+([^=\s]+)') { $Matches[1] + "ENV " + $Matches[2] + " ..." } else { $_.Line.Substring(0, 1) + ($_.Line.Substring(1) -split '\s')[0] + " ..." } }
+git diff --stat; git diff -U0 -- Dockerfile | Select-String '^[+-][^+-]' | ForEach-Object { if ($_.Line -match '^([+-])ENV\s+([^=\s]+)') { $Matches[1] + "ENV " + $Matches[2] + " ..." } else { $_.Line.Substring(0, 1) + ((($_.Line.Substring(1).Trim() -split '\s+' | Select-Object -First 3) -join ' ') -replace '\d{6,}', '######') + " ..." } }
 ```
 
-- **Deve uscire:** i file cambiati e, per il `Dockerfile`, righe come `+ENV NOME ...` o `-RUN ...` (solo la prima parola).
+- **Deve uscire:** i file cambiati e, per il `Dockerfile`, righe come `+ENV NOME ...` (solo il nome) o `-RUN pip install ...` (le prime tre parole, numeri lunghi coperti).
 - **Mandami:** la foto. Claude dice se va salvato o rimesso com'era (`git checkout -- Dockerfile`).
 
 **Secret Manager:** non si aggiunge niente. La v2 legge lo **stesso secret della v1**
