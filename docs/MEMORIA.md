@@ -224,7 +224,8 @@ Le regole sono in `CLAUDE.md`. In più:
 | `127.0.0.1:8003` risponde 401 | giusto: si prova da `localhost:3000` |
 | Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (comando `macchine`) |
 | `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108; così dal 4-12) |
-| Upload EJ200 `501` | in «CV v2» `EJ200_VALIDATION_ENABLED` `true` ed `EJ200_KNOWLEDGE_POINTER` |
+| Upload EJ200 `501` | `EJ200_VALIDATION_ENABLED` non `false` (nel secret non c'è: EJ200 sempre acceso) |
+| Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`; frontend `Not Found` | il secret ha `REDSHIFT_DATABASE`: in «CV v2» `"REDSHIFT_DATABASE": ""`, oppure `diretta` con host di DBeaver (COPILOT 6.0, passo 4) |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
 | Stessa descrizione a volte ERRATO, a volte OK; «il manuale non basta» che va e viene | il modello non risponde sempre uguale: rifare 3 volte prima di correggere (MG130) |
 | Test con `WinError 1314` | nei test solo copie, niente collegamenti |
@@ -259,9 +260,11 @@ Le regole sono in `CLAUDE.md`. In più:
   Dockerfile, `api_utils/` con i soli file comuni, il resto in `api/`; dipendenze `==` senza
   hash (deciso col responsabile, 7-12), un solo `pip install` per requirements e libreria.
 - **Variabili nel secret (9-12, fatto prima da Copilot sul PC):** nel Dockerfile solo
-  `CV_ENV_SECRET`; macchine, puntatori, `BEDROCK_MODEL_ID`, `BEDROCK_REGION`,
-  `TRANSCRIBE_MODEL_ID` nel secret di ambiente della v1 (`qa` le scrive in
-  `data/cv-env-secret.json`); niente più `settings.azienda.yaml`. **EJ200 sempre acceso**
+  `CV_ENV_SECRET`; macchine, puntatori, `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`,
+  `CV_TRANSCRIBE_MODEL_ID` nel secret di ambiente della v1 (`qa` le scrive in
+  `data/cv-env-secret.json`); niente più `settings.azienda.yaml`. Le chiavi del modello hanno
+  `CV_` perché nel secret la v1 usa già `BEDROCK_MODEL_ID` (embedding) e `MODEL_ID`. Secret QA
+  aggiornato dall'utente il 9-12. In locale l'utente ha scelto Redshift (9-12). **EJ200 sempre acceso**
   (deciso dall'utente): niente `EJ200_VALIDATION_ENABLED`, `--conoscenza-ej200` obbligatorio.
 - Worker `uvicorn-worker`; se in QA dà problemi si torna a `uvicorn.workers.UvicornWorker` (CMD in
   `deploy.py` e Dockerfile, extra `server`, `uv lock`, `requirements.txt`).

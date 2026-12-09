@@ -74,9 +74,9 @@ def test_model_and_region_from_the_environment_win_over_the_file(tmp_path: Path)
     production = load_production_config(
         {
             "MACHINES_FILE": str(_machines(tmp_path)),
-            "BEDROCK_MODEL_ID": " modello-finto ",
-            "BEDROCK_REGION": "eu-finta-1",
-            "TRANSCRIBE_MODEL_ID": "",  # vuota: resta quella del file
+            "CV_BEDROCK_MODEL_ID": " modello-finto ",
+            "CV_BEDROCK_REGION": "eu-finta-1",
+            "CV_TRANSCRIBE_MODEL_ID": "",  # vuota: resta quella del file
         }
     )
     file = load_settings(SETTINGS)
@@ -88,6 +88,18 @@ def test_model_and_region_from_the_environment_win_over_the_file(tmp_path: Path)
     assert settings.agent.effort == file.agent.effort  # il resto dal file
     assert file.agent.model == "haiku"  # il file non cambia
     assert ProductionConfig().apply(file) is file
+
+
+def test_an_empty_variable_covers_the_one_of_the_secret(tmp_path: Path) -> None:
+    # sul PC: il secret ha REDSHIFT_DATABASE, il launch.json la copre con "" (DOCUMENTAZIONE 13.7)
+    production = load_production_config(
+        {
+            "MACHINES_SOURCE": "file",
+            "MACHINES_FILE": str(_machines(tmp_path)),
+            "REDSHIFT_DATABASE": "",
+        }
+    )
+    assert production.machines_file == _machines(tmp_path) and production.direct is None
 
 
 def test_redshift_serverless_needs_only_database_and_workgroup() -> None:

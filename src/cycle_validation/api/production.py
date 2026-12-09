@@ -16,9 +16,9 @@ Oltre alle variabili di `settings.py` servono solo queste:
 | `REDSHIFT_TABLE` | — | senza `MACHINES_QUERY`: la tabella, con la query della v1 (sul PC da `data/pc.env`) |
 | `MACHINES_TTL_S` | 900 | ogni quanti secondi si rilegge l'elenco da Redshift |
 | `CYCLE_VALIDATION_CONFIG` | `config/settings.yaml` | il file delle impostazioni |
-| `BEDROCK_MODEL_ID` | dal file | il modello (al posto di `agent.model`) |
-| `BEDROCK_REGION` | dal file | la regione di Bedrock (al posto di `agent.aws_region`) |
-| `TRANSCRIBE_MODEL_ID` | dal file | il modello che trascrive (al posto di `agent.transcribe_model`) |
+| `CV_BEDROCK_MODEL_ID` | dal file | il modello (al posto di `agent.model`) |
+| `CV_BEDROCK_REGION` | dal file | la regione di Bedrock (al posto di `agent.aws_region`) |
+| `CV_TRANSCRIBE_MODEL_ID` | dal file | il modello che trascrive (al posto di `agent.transcribe_model`) |
 | `KNOWLEDGE_WORKDIR` | cartella temporanea | dove si scarica la conoscenza pubblicata |
 
 Una sola sorgente delle macchine, obbligatoria: senza, ogni targa uscirebbe WARNING.
@@ -33,7 +33,9 @@ Una sola sorgente delle macchine, obbligatoria: senza, ogni targa uscirebbe WARN
 - `nessuna`: solo per le prove in locale. Ogni targa esce WARNING «non verificabile».
 
 In azienda queste variabili arrivano dal secret di ambiente (`CV_ENV_SECRET`): il Dockerfile
-ha solo il nome del secret. Una variabile vuota lascia il valore del file.
+ha solo il nome del secret. Una variabile vuota lascia il valore del file. Il secret è quello
+della v1, dove `BEDROCK_MODEL_ID` e `MODEL_ID` sono già usati dalla v1: per questo le chiavi
+del modello della v2 cominciano con `CV_`.
 
 Senza `MACHINES_SOURCE` vale `file` se c'è `MACHINES_FILE`, altrimenti `data_api` se c'è
 `REDSHIFT_DATABASE`.
@@ -132,9 +134,9 @@ class ProductionConfig:
     redshift: RedshiftTarget | None = None
     direct: DirectRedshift | None = None
     no_machines: bool = False
-    model: str | None = None  # BEDROCK_MODEL_ID
-    region: str | None = None  # BEDROCK_REGION
-    transcribe_model: str | None = None  # TRANSCRIBE_MODEL_ID
+    model: str | None = None  # CV_BEDROCK_MODEL_ID
+    region: str | None = None  # CV_BEDROCK_REGION
+    transcribe_model: str | None = None  # CV_TRANSCRIBE_MODEL_ID
 
     def apply(self, settings: Settings) -> Settings:
         """Le impostazioni del file con modello e regione dell'ambiente, se ci sono."""
@@ -284,9 +286,9 @@ def load_production_config(environ: Mapping[str, str]) -> ProductionConfig:
         redshift=redshift,
         direct=direct,
         no_machines=source == "nessuna",
-        model=_text(environ, "BEDROCK_MODEL_ID"),
-        region=_text(environ, "BEDROCK_REGION"),
-        transcribe_model=_text(environ, "TRANSCRIBE_MODEL_ID"),
+        model=_text(environ, "CV_BEDROCK_MODEL_ID"),
+        region=_text(environ, "CV_BEDROCK_REGION"),
+        transcribe_model=_text(environ, "CV_TRANSCRIBE_MODEL_ID"),
     )
 
 

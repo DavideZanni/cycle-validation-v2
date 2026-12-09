@@ -194,9 +194,9 @@ def prepare_qa(
             raise CycleValidationError("Nel codice della v1 non trovo: " + ", ".join(missing) + ".")
         agent = load_settings(impostazioni).agent
         model = {
-            "BEDROCK_MODEL_ID": agent.model,
-            "BEDROCK_REGION": agent.aws_region,
-            "TRANSCRIBE_MODEL_ID": agent.transcribe_model,
+            "CV_BEDROCK_MODEL_ID": agent.model,
+            "CV_BEDROCK_REGION": agent.aws_region,
+            "CV_TRANSCRIBE_MODEL_ID": agent.transcribe_model,
         }
         # tutte stringhe: il secret diventa variabili d'ambiente così com'è
         secret = {

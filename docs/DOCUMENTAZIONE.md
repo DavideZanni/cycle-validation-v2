@@ -813,8 +813,8 @@ finita in X s`.
 
 Sul PC le impostazioni vere sono in `data/settings.yaml` (con l'id del modello). Nell'immagine
 c'è solo `config/settings.yaml` (con `model: haiku` segnaposto e i transcript spenti): modello e
-regioni arrivano dal secret di ambiente (`BEDROCK_MODEL_ID`, `BEDROCK_REGION`,
-`TRANSCRIBE_MODEL_ID`, 13.6), che vincono sul file. Si validano al caricamento: un errore dice
+regioni arrivano dal secret di ambiente (`CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`,
+`CV_TRANSCRIBE_MODEL_ID`, 13.6), che vincono sul file. Si validano al caricamento: un errore dice
 file e campo.
 Le chiavi delle prove finite (le regole ora sempre accese o scartate, elenco `RETIRED_AGENT_KEYS`
 in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica ancora.
@@ -1075,13 +1075,16 @@ del Dockerfile scritto da `qa`). Le chiavi da aggiungere al secret le scrive `qa
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` (EJ200 vuoto = `EJ200_CATALOG_KEY`) |
 | `EJ200_VALIDATION_ENABLED` | no (acceso) | `false` spegne EJ200; in azienda non si mette: EJ200 sempre acceso |
 | `KNOWLEDGE_WORKDIR`, `CYCLE_VALIDATION_CONFIG` | no | dove scaricare la conoscenza; file delle impostazioni (`config/settings.yaml`) |
-| `BEDROCK_MODEL_ID`, `BEDROCK_REGION`, `TRANSCRIBE_MODEL_ID` | no | modello, regione di Bedrock e modello che trascrive al posto di quelli del file delle impostazioni; vuota = quello del file |
+| `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`, `CV_TRANSCRIBE_MODEL_ID` | no | modello, regione di Bedrock e modello che trascrive al posto di quelli del file delle impostazioni; vuota = quello del file |
 | `ENABLE_CLOUDWATCH_METRICS` | no | `true` per pubblicare su CloudWatch (`Chatbot/CV`) il costo di ogni validazione e numero e durata delle richieste, come gli altri backend; se manca, spento |
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB` | no | 6, 50 |
 | `AUTH_*` | sì | le legge la libreria di accesso (13.5), dal secret della v1 |
 
 `ENVIRONMENT`, `INPUT_TOKENS_COST` e `OUTPUT_TOKENS_COST` del secret della v1 non si leggono: il
-costo del modello viene dai prezzi di `settings.yaml`. Un valore sbagliato (numero, tabella)
+costo del modello viene dai prezzi di `settings.yaml`. Neanche `MODEL_ID` e `BEDROCK_MODEL_ID`:
+sono della v1 (il suo modello e quello degli embedding); per questo le chiavi del modello della
+v2 cominciano con `CV_`. Il secret ha già `MACHINES_SOURCE=diretta` e `REDSHIFT_DATABASE`: chi
+avvia la v2 con un'altra sorgente le deve coprire (13.7). Un valore sbagliato (numero, tabella)
 ferma l'avvio con l'elenco di tutti i problemi.
 
 Con `diretta` servono il secret di Redshift, la rete verso il cluster e `redshift_connector`
@@ -1104,11 +1107,18 @@ d'accesso: `uv pip install "chatbot_ai_sdk[auth] @ file:///<cartella della v1>/v
   "env": {
     "AWS_PROFILE": "<come la v1>", "CV_ENV_SECRET": "<come in load_secrets della v1>",
     "FRONTEND_URL": "http://localhost:3000", "CYCLE_VALIDATION_CONFIG": "data/settings.yaml",
-    "MACHINES_SOURCE": "file", "MACHINES_FILE": "data/macchine_attive.json", "CIVIL_KNOWLEDGE_POINTER": "<puntatore civile>",
-    "EJ200_VALIDATION_ENABLED": "true", "EJ200_KNOWLEDGE_POINTER": "<puntatore EJ200>"
+    "MACHINES_SOURCE": "file", "MACHINES_FILE": "data/macchine_attive.json", "REDSHIFT_DATABASE": ""
   }
 }
 ```
+
+Le variabili del `env` vincono sul secret; il resto (puntatori, modello `CV_*`) arriva dal
+secret. `"REDSHIFT_DATABASE": ""` copre quella del secret: senza, l'avvio si ferma con
+`MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`. Per leggere Redshift dal PC invece del
+file: `"MACHINES_SOURCE": "diretta"`, `REDSHIFT_HOST`, `REDSHIFT_PORT` e `REDSHIFT_DATABASE` di
+DBeaver, `"REDSHIFT_SSL": "no"`, niente `MACHINES_FILE`, e `redshift_connector` nell'ambiente
+(`uv pip install redshift_connector==2.2.0`); utente e password dal secret di Redshift (`SECRET_NAME`). Alla
+prima validazione il log dice `Macchine attive: N lette` oppure `non lette`.
 
 Perché: un altro `CV_ENV_SECRET` → `ResourceNotFoundException`; senza `FRONTEND_URL` locale
 ogni POST è 403 `Origine non ammessa.`; l'host del secret di Redshift dal PC non si raggiunge:
@@ -1320,7 +1330,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   - scrive in `data/cv-env-secret.json` (fuori da git) le chiavi da aggiungere a mano a quel
     secret, tutte stringhe: `MACHINES_SOURCE=diretta`, `REDSHIFT_DATABASE`, `MACHINES_QUERY`, i
     due puntatori (`--conoscenza-civile` e `--conoscenza-ej200`, tutti e due obbligatori) e, da
-    `data/settings.yaml`, `BEDROCK_MODEL_ID`, `BEDROCK_REGION` e `TRANSCRIBE_MODEL_ID` (se ci
+    `data/settings.yaml`, `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION` e `CV_TRANSCRIBE_MODEL_ID` (se ci
     sono). A schermo solo i nomi. Niente `EJ200_VALIDATION_ENABLED`: i cicli militari sono
     sempre accesi (se la conoscenza EJ200 non si legge si spegne solo EJ200, 10.2);
   - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;

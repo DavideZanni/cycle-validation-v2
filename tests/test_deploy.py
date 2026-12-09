@@ -150,8 +150,8 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
         "MACHINES_QUERY": secret["MACHINES_QUERY"],
         "CIVIL_KNOWLEDGE_POINTER": "k/civil/current.json",
         "EJ200_KNOWLEDGE_POINTER": "e.json",  # EJ200 sempre acceso: niente interruttore
-        "BEDROCK_MODEL_ID": "modello-finto",
-        "BEDROCK_REGION": "eu-finta-1",
+        "CV_BEDROCK_MODEL_ID": "modello-finto",
+        "CV_BEDROCK_REGION": "eu-finta-1",
     }
     assert "FROM schema_x.tabella_y WHERE work_center_usage_cd = 'TO'" in secret["MACHINES_QUERY"]
     assert not (v2 / "config" / "settings.azienda.yaml").exists()
@@ -160,7 +160,7 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
 
     for value in ("ambiente-finto", "db_finto", "tabella_y", "modello-finto"):
         assert value not in result.output
-    assert "BEDROCK_MODEL_ID" in result.output and "data/cv-env-secret.json" in result.output
+    assert "CV_BEDROCK_MODEL_ID" in result.output and "data/cv-env-secret.json" in result.output
     assert "buildspec: percorsi spostati sulla v2: 2." in result.output
     assert "Dockerfile scritto" in result.output
 
