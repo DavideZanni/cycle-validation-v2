@@ -11,6 +11,7 @@ Gli altri documenti in `docs/`:
 | `MEMORIA.md` | fatti da ricordare: PC, servizi, regole, problemi già visti, decisioni |
 | `MIGLIORIE.md` | le migliorie (MG01…), fatte e da fare |
 | `V1_CONTRO_V2.md` | v1 contro v2 e i cancelli per QA, EJ200 e produzione |
+| `FUNZIONALITA_FUTURE.md` | le funzionalità future: i documenti DT delle operazioni e i cicli creati da un RDR |
 | `CONFRONTO_V1_14_CICLI.md` | la v1 sui 14 cicli con errori noti e il testo delle stampe, **con i codici veri** (permesso dal responsabile); è un dato, non si modifica |
 | `GUIDA_STUDIO.pdf` | la guida allo studio: ripete questo file in forma da studiare |
 
