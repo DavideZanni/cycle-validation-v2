@@ -250,6 +250,21 @@ New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "run
 
 ## 4. Prove dal frontend
 
+**4.0 Quale frontend gira in locale** (sola lettura). La v2 ha solo `validation`, sessioni e
+feedback; le rotte vecchie della v1 (`flow/start`, `conversation`) non ci sono. Se nel log
+di «CV v2» escono 404 su `flow/start` o `conversation`, il frontend è quello vecchio. Nel
+terminale entra nella cartella del frontend (quella di `app_frontend` in Run and Debug), poi:
+
+```powershell
+git branch --show-current; git log -1 --format="%h %cr"; git status -sb | Select-Object -First 1
+"rotte vecchie (flow/start): " + @(Get-ChildItem src -Recurse -File | Select-String "flow/start" -List).Count + " file"
+"rotta nuova (/validation): " + @(Get-ChildItem src -Recurse -File | Select-String "/validation" -List).Count + " file"
+```
+
+- **Deve uscire:** il ramo, l'ultimo commit con quanto tempo fa, e i due conteggi. Con il
+  frontend giusto: `rotte vecchie` 0 e `rotta nuova` almeno 1.
+- **Mandami:** la foto.
+
 **In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
 **In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Vanno bene: un OK con «Da
 guardare a mano: …» e i Warning `[da guardare]` o `[non controllabile]`.

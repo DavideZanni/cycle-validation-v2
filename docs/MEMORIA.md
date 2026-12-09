@@ -225,6 +225,7 @@ Le regole sono in `CLAUDE.md`. In più:
 | Targhe N/A `CONTROLLO_SPENTO` | `MACHINES_SOURCE=file` e `MACHINES_FILE` (comando `macchine`) |
 | `42P01` da `macchine` | la tabella della query di DBeaver in `data/pc.env`; `qa` e `macchine` devono dire «uguale a quella della v1» (MG108; così dal 4-12) |
 | Upload EJ200 `501` | `EJ200_VALIDATION_ENABLED` non `false` (nel secret non c'è: EJ200 sempre acceso) |
+| Frontend `Not Found`; nel log 404 su `flow/start` e `conversation`, 405 o 422 su `ej200/sessions` | il frontend in locale è quello vecchio (rotte della v1): serve quello del collega che chiama `validation` (COPILOT 4.0); visto il 9-12 |
 | Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE`; frontend `Not Found` | il secret ha `REDSHIFT_DATABASE`: in «CV v2» `"REDSHIFT_DATABASE": ""`, oppure `diretta` con host di DBeaver (COPILOT 6.0, passo 4) |
 | Tanti `FONTE_ASSENTE` | manuali non ingestionati: grande ingestion |
 | Stessa descrizione a volte ERRATO, a volte OK; «il manuale non basta» che va e viene | il modello non risponde sempre uguale: rifare 3 volte prima di correggere (MG130) |
