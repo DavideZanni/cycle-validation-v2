@@ -160,19 +160,39 @@ uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --
 - **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
 - **Mandami:** la foto delle due uscite.
 
-### Passo 6 · Il giro EJ200 da SageMaker (dopo il passo 5b)
+### Passo 6 · Il giro EJ200 di notte, con il guardiano (dopo il passo 5b)
 
-Costa circa 60-70 $ (fino a 170 $), dura qualche ora. Nello spazio SageMaker apri
-`avvio_sagemaker.ipynb` nella cartella `ingestion_v2`:
+Costa circa 60-90 $ (tetto della notte 120 $), dura ore. Senza di te davanti, lo controlla il
+**guardiano**. Se qualcosa va storto (si blocca, gira in tondo, costa troppo, troppi errori,
+troppo tempo) ferma il giro come **Interrupt**, non pubblica e non riparte da solo.
 
-1. Cella 1: scrivi `PROGRAM = "ej200"` (su un'istanza piccola anche `WORKERS = 2`).
-2. Lancia le celle 1, 2, 3, 4 una alla volta. La cella 4 deve dire `Lucchetto: assente, si può
-   lanciare.` Se no: fermati, foto a Claude.
-3. Lancia la cella 5 (il giro). Non chiudere il kernel. Per fermare: solo **Interrupt**.
-4. Alla fine lancia la cella 6: deve dire `Indice: published` e `Versione nuova: sì`.
+1. **Prompt N** a Copilot (7.5 F), in **Agent**, finestra con **solo** `ingestion_v2`, niente
+   «Allow all». *Deve uscire:* i file cambiati, `Test verdi: sì`. *Mandami:* la foto della
+   risposta finale. Poi Copilot di nuovo su **Ask** e **7.1** (salvare).
+2. **SageMaker, il codice nuovo.** Nello spazio SageMaker apri un **Terminal**, entra nella
+   cartella del repository (quella che contiene `ingestion_v2`) e lancia:
 
-- **Mandami:** la foto della **sola cella 6**. Le celle 5 e 7 hanno nomi di file EJ200: niente
-  foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
+```bash
+git checkout feature/ingestion-v2 && git pull && git log --oneline -1
+```
+
+   *Deve uscire:* lo stesso commit della fine di 7.1.
+3. **Spegnimento automatico.** Console AWS → SageMaker → **Domains** → il dominio → **Space
+   management** → lo spazio: se c'è **Idle shutdown**, deve essere spento o oltre 12 ore. Se non
+   puoi cambiarlo: foto a Claude prima di lanciare (lo spazio spento a metà lascia il lucchetto
+   24 ore).
+4. Apri `avvio_sagemaker.ipynb`. Celle 1-4 come sempre (`PROGRAM = "ej200"`, `WORKERS = 2`).
+   Poi la cella **Notte** con `PROVA = True`: controlla tutto e non spende niente.
+   *Deve uscire:* `Pronto per la notte: sì`. Se dice `no`: foto a Claude.
+5. La cella **Notte** con `PROVA = False`: parte. Ogni 10 minuti scrive una riga di soli
+   conteggi. Puoi chiudere il browser e spegnere il PC; **non** chiudere lo spazio né il kernel.
+6. **Domattina:** la cella **Stato**. *Deve uscire:* `Esito: finito` (oppure `Esito: fermato`
+   con il motivo), documenti per tipo, costo, `Indice: published`, `Versione nuova: sì`.
+
+- **Mandami:** la foto delle celle **Notte** (prova) e **Stato**. Le celle 5 e 7 hanno nomi di
+  file EJ200: niente foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
+- **Se il guardiano ha fermato il giro:** non rilanciare; foto della cella Stato a Claude. Per
+  ripartire (salta i file già fatti) si cancella il file `FERMATO` solo dopo l'ok di Claude.
 
 ### Passo 7 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)
 
@@ -755,3 +775,69 @@ in ordine, dalla 1 alla 6:
 - **Mandami:** la foto della **sola cella 6**. Le celle 5 e 7 hanno nomi e link dei file EJ200:
   niente foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
 - **Dopo:** `prova-ej200` sulle stampe; i Warning del Task Code devono calare.
+
+**F. Prompt N a Copilot: il guardiano della notte** (in **Agent**, finestra con solo
+`ingestion_v2`, niente «Allow all»; poi 7.1 e di nuovo **Ask**):
+
+```text
+Devo lanciare stanotte da SageMaker la grande ingestion EJ200 (circa 400 PDF nel campione di
+test QA, D-146) senza nessuno davanti. Aggiungi un guardiano che la controlla e la ferma per
+sempre se qualcosa va storto. Regole: non leggere data/, i PDF, gli output o i nomi dei file
+EJ200; non lanciare l'ingestion vera e non chiamare AWS; non cambiare il comportamento di
+giorno (celle 1-7 di avvio_sagemaker.ipynb uguali). Prima leggi il codice e trova: dove si
+calcola il costo e il tetto di 300 $, come funzionano lucchetto, ripresa e Interrupt, quando
+si pubblica l'indice, dove si chiamano Bedrock e gli altri servizi AWS.
+
+1. Avanzamento: il giro scrive ogni volta che finisce un documento un file
+   notte/progresso.json (scrittura atomica: file temporaneo e rename) con solo conteggi:
+   documenti fatti, falliti e saltati per tipo (RDR, RN, RI), costo finora, quelli in corso con
+   un id interno (hash, mai il nome), da quando e a quale tentativo, e l'ora dell'ultimo
+   documento finito.
+2. Fermata pulita: SIGTERM e SIGINT fanno la stessa cosa di Interrupt (lucchetto liberato,
+   niente pubblicazione, ripresa possibile). Test.
+3. Tempi limite sulle chiamate: per Bedrock e per gli altri client boto3 connect_timeout 10 s,
+   read_timeout 300 s, retries adaptive con al massimo 5 tentativi. Un documento che fallisce
+   dopo i tentativi è contato come fallito e il giro va avanti.
+4. Tetto di costo per la notte: un parametro (di base 120 $). Prima di cominciare un documento,
+   se costo finora + costo stimato del documento supera il tetto, il giro non lo comincia e si
+   ferma pulito. Il tetto di 300 $ resta.
+5. Il guardiano, ingestion_v2/notte.py, lancia il giro come processo figlio (stessi parametri
+   della cella 5: PROGRAM, WORKERS, cartelle QA di test) e ogni 60 secondi controlla
+   progresso.json. Ferma il giro se:
+   - tempo totale oltre MAX_ORE (di base 10);
+   - nessun documento finito da MAX_MINUTI_FERMO (di base 30);
+   - un documento in corso da più di MAX_MINUTI_DOCUMENTO (di base 40);
+   - giro in tondo: lo stesso documento oltre 3 tentativi, o documenti finiti più di quelli
+     nel campione;
+   - costo oltre il tetto della notte;
+   - errori: 10 falliti di fila, o più del 30% falliti dopo almeno 30 documenti;
+   - progresso.json che manca o non cambia per 15 minuti;
+   - disco libero sotto 2 GB o memoria oltre il 90%.
+   Per fermare: SIGINT al figlio, attesa fino a 10 minuti, poi SIGTERM, poi SIGKILL (in quel
+   caso scrive che il lucchetto può restare). Dopo una fermata scrive notte/FERMATO con il
+   motivo; finché quel file c'è, il guardiano non parte. Non rilancia mai il giro da solo.
+6. Prima di partire controlla e, se una cosa non va, non parte: lucchetto assente, FERMATO
+   assente, cartelle di test QA (mai PROD), PDF nel campione per tipo e in tutto non oltre 400,
+   disco libero almeno 5 GB, nessun altro giro in corso. Con PROVA=True fa solo questi
+   controlli e scrive «Pronto per la notte: sì» o «no» con il motivo, senza spendere niente.
+7. Pubblicazione: solo se il giro è finito da solo e i falliti sono al massimo il 10%; il
+   controllo «oltre il 10% di documenti in meno» resta. Altrimenti niente pubblicazione e lo
+   scrive.
+8. A schermo e in notte/stato.json solo conteggi, mai nomi o link: inizio, durata, documenti
+   per tipo (fatti, falliti, saltati), costo, esito (in corso, finito, fermato con il motivo),
+   lucchetto, «Indice: published» o no, «Versione nuova: sì» o no. L'output del figlio va in
+   notte/giro.log; aggiungi notte/ al .gitignore.
+9. In avvio_sagemaker.ipynb aggiungi in fondo due celle: «Notte» (PROVA = True o False; lancia
+   il guardiano e aspetta, una riga di conteggi ogni 10 minuti, così il kernel resta occupato)
+   e «Stato» (legge notte/stato.json).
+10. Test con un giro finto (nessuna chiamata AWS) per ogni motivo di fermata, per la fermata
+    pulita, per FERMATO, per la prova e per la pubblicazione saltata. Lancia tutti i test, il
+    lint e i tipi come da regole del progetto.
+
+Alla fine scrivi: i file cambiati, dove hai messo il tetto e i tempi limite, cosa succede a
+lucchetto e pubblicazione in ogni fermata, quanti test e l'esito, e l'ultima riga
+«Test verdi: sì» oppure «Test verdi: no» con il motivo. Non fare commit.
+```
+
+- **Deve uscire:** l'elenco dei file, le risposte e `Test verdi: sì`.
+- **Mandami:** la foto della risposta finale; poi 7.1.

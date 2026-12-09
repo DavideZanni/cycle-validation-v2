@@ -66,6 +66,11 @@ dall'utente).
 riempivano i posti). Ora i posti si dividono prima per tipo; per aggiungere RN ed EF a un
 campione che ha già gli RDR c'è `ej200-aggiungi` (fino a 400, D-146). RN spesso scansionati:
 costano di più (circa 0,45 $ l'uno contro 0,19 di media).
+Giro EJ200 di notte (chiesto dall'utente, 9-12): Prompt N (COPILOT 7.5 F) fa scrivere a Copilot
+un guardiano (`ingestion_v2/notte.py`, celle «Notte» e «Stato»): ferma il giro come Interrupt
+per tempo, blocco, giro in tondo, costo (tetto notte 120 $), errori, disco o memoria; scrive
+`FERMATO` e non riparte da solo; pubblica solo se finito con al massimo il 10% di falliti.
+Rischio: lo spegnimento automatico dello spazio SageMaker lascia il lucchetto 24 ore.
 Salvare fatto il 9-12 sera. Primo 6.1 fermo: nel ramo feature la v1 e tre documenti della
 radice sono cambiati o tolti. Ora 6.1 porta in `develop` solo la v2 e il buildspec; il resto
 resta com'è in `develop` (provato qui con git, anche con un conflitto sulla v1).
