@@ -109,6 +109,17 @@ def test_the_v2_stands_without_the_v1(tmp_path: Path) -> None:
     problems, _ = service.without_v1(dockerfile, "cd app_cycle_validation\n", tmp_path)
     assert problems == ["Il buildspec usa ancora la cartella della v1: rilancia `qa`."]
 
+    # il certificato non è sul PC: lo copia il buildspec nella cartella della v2 al build
+    with_cert = dockerfile + "COPY ca-certificates.crt /usr/local/share/ca-certificates/\n"
+    spec = (
+        "cp /etc/ssl/certs/ca-certificates.crt app_cycle_validation_v2/ca-certificates.crt\n"
+        "cd app_cycle_validation_v2\n"
+    )
+    problems, notes = service.without_v1(with_cert, spec, tmp_path)
+    assert problems == [] and any("buildspec" in note for note in notes)
+    problems, _ = service.without_v1(with_cert, "cd app_cycle_validation_v2\n", tmp_path)
+    assert problems == ["Il Dockerfile copia ca-certificates.crt, che qui non c'è."]
+
     (tmp_path / "prompts").rmdir()
     broken = dockerfile + "COPY ../app_cycle_validation/x ./x\n"
     problems, _ = service.without_v1(broken, None, tmp_path)

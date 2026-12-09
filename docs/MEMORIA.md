@@ -47,6 +47,8 @@ giù, EJ200 rotto); comandi `controlla-qa` (secret chiave per chiave, gratis) e 
 EJ200 insieme sul PC) in COPILOT 6.0, prima di Salvare e `develop`. `qa` senza la v1 ora tiene
 database e query già scritti in `data/cv-env-secret.json` (prima li perdeva). La v2 non usa
 più la cartella della v1: in `develop` si può togliere.
+Primo `controlla-qa` sul PC (9-12 sera): tutto OK (47 chiavi, conoscenza in 2,2 s, modello
+uguale) tranne il certificato, che copia il buildspec al build: corretto il controllo.
 **Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
 tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è

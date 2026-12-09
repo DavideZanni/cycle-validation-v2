@@ -93,27 +93,29 @@ entra nella cartella giusta (0.1).
   rotte vecchie copiato, `qa` «Senza la v1», Dockerfile con la sola `ENV CV_ENV_SECRET`.
 - [x] ✅ Prova in locale con il frontend (9-12 sera): funziona con le rotte vecchie. Per
   avviare «CV v2» con il secret nuovo: `DOCUMENTAZIONE.md` 13.7.
-- [ ] **5. Aggiornare** (2.1): servizio più solido (tempi nel log, risposte compresse, `null`
-  nel secret), test di robustezza, comandi `controlla-qa` e `carico`. *Mandami:* l'ultima riga.
-- [ ] **6. Controllare il secret di QA** (6.0 A, gratis). *Deve uscire:* `Esito: PRONTO per
-  develop`. *Mandami:* la foto di tutto.
-- [ ] **7. Carico: MOS, DR ed EJ200 insieme** (6.0 B, qualche decina di centesimi).
+- [x] ✅ Aggiornare (2.1) e `controlla-qa` fatti il 9-12 sera: secret, Redshift,
+  permissions.json, conoscenza (2,2 s) e modello OK. Il punto 1 diceva «DA SISTEMARE» per il
+  certificato, che mette il buildspec al build: era un errore del controllo, corretto.
+- [ ] **5. Aggiornare** (2.1) di nuovo, poi **6.0 A** di nuovo. *Deve uscire:* al punto 1
+  `OK` (con la nota sul certificato) e `Esito: PRONTO per develop`. *Mandami:* la foto di
+  tutto.
+- [ ] **6. Carico: MOS, DR ed EJ200 insieme** (6.0 B, qualche decina di centesimi).
   *Mandami:* la foto da `Cicli:` alla fine.
-- [ ] **8. Salvare** (2.2). *Mandami:* la fine del blocco 2.
-- [ ] **9. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
+- [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
+- [ ] **8. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
   vecchie, quelle del frontend di oggi. In `develop` la cartella della v1 si può togliere: la
   v2 non la usa più (lo controlla 6.0 A). *Mandami:* la fine.
-- [ ] **10. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde, il servizio e le
+- [ ] **9. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde, il servizio e le
   prime righe del log (`Knowledge loaded in N s`).
-- [ ] **11. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
+- [ ] **10. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
   Warning.
-- [ ] **12. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
+- [ ] **11. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
 
 **C. Dopo**
 
-- [ ] **13. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
-- [ ] **14. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
-- [ ] **15. Salvare** (2.2) e **QA** (punti 9-11).
+- [ ] **12. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
+- [ ] **13. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
+- [ ] **14. Salvare** (2.2) e **QA** (punti 8-10).
 
 ---
 
@@ -351,7 +353,8 @@ uv run cycle-validation controlla-qa --regione eu-south-1
 ```
 
 - **Deve uscire:** righe da `1.` a `6.` con `OK` e i conteggi, poi `Esito: PRONTO per develop`.
-  La riga «libreria in vendor/ non ancora in git» va bene: la porta Salvare.
+  Le note «libreria in vendor/ non ancora in git» (la porta Salvare) e «ca-certificates.crt: lo
+  mette il buildspec» vanno bene.
 - **Con `DA SISTEMARE`:** l'elenco dice quale chiave manca, è vuota o va tolta. Sistemala nella
   console di Secrets Manager (mai foto dei valori) e rilancia.
 - **Mandami:** la foto di tutto.

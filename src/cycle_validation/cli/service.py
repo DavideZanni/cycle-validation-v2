@@ -68,6 +68,18 @@ def _read_secret(client: Any, name: str, what: str) -> dict[str, Any]:
     return values
 
 
+def _made_by_buildspec(source: str, buildspec: str) -> bool:
+    """Il buildspec (che lavora nella cartella della v2) copia `source` con `cp` o `copy`, sulla
+    stessa riga del percorso della v2 o dopo un `cd` nella cartella."""
+    from cycle_validation.deploy import V2_FOLDER
+
+    name = source.rstrip("/").split("/")[-1]
+    return V2_FOLDER in buildspec and any(
+        name in line and re.search(r"\b(cp|copy|Copy-Item)\b", line, re.IGNORECASE)
+        for line in buildspec.splitlines()
+    )
+
+
 def without_v1(dockerfile: str, buildspec: str | None, here: Path) -> tuple[list[str], list[str]]:
     """La v2 sta in piedi da sola: buildspec sulla v2, Dockerfile che copia solo file della
     cartella della v2, libreria di accesso in `vendor/`. Ritorna (problemi, note)."""
@@ -87,7 +99,12 @@ def without_v1(dockerfile: str, buildspec: str | None, here: Path) -> tuple[list
         for source in sources:
             if source.startswith(("..", "/")) or ":" in source:
                 problems.append(f"Il Dockerfile copia da fuori della cartella della v2: {source}")
-            elif not (here / source).exists():
+            elif (here / source).exists():
+                continue
+            elif buildspec is not None and _made_by_buildspec(source, buildspec):
+                # il certificato lo copia il buildspec nella cartella della v2, al build
+                notes.append(f"{source}: lo mette il buildspec al momento del build.")
+            else:
                 problems.append(f"Il Dockerfile copia {source}, che qui non c'è.")
     wheel = _WHEEL.search(dockerfile)
     if wheel is None:
