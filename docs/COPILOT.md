@@ -80,6 +80,9 @@ entra nella cartella giusta (0.1).
 
 **B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
 
+- [x] ✅ Aggiornare (2.1) fatto il 9-12 (`requirements.txt` senza le condizioni inutili).
+- [ ] **4. Il `Dockerfile` modificato** (6.0, sola lettura), poi **Salvare** (2.2). *Mandami:*
+  la foto di 6.0 prima di salvare.
 - [ ] **5. In `develop`** (6.1). *Mandami:* la fine.
 - [ ] **6. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
 - [ ] **7. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
@@ -315,6 +318,24 @@ $sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3
 QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su `develop`, la
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
+
+**6.0 Prima di Salvare: cosa è cambiato nel `Dockerfile`** (sola lettura). Il `Dockerfile` lo
+scrive `qa` e l'Aggiornare non lo tocca: se è segnato **M** qualcuno l'ha cambiato. Il blocco
+mostra solo i **nomi** delle righe cambiate, non i valori.
+
+```powershell
+git diff --stat; git diff -U0 -- Dockerfile | Select-String '^[+-][^+-]' | ForEach-Object { if ($_.Line -match '^([+-])ENV\s+([^=\s]+)') { $Matches[1] + "ENV " + $Matches[2] + " ..." } else { $_.Line.Substring(0, 1) + ($_.Line.Substring(1) -split '\s')[0] + " ..." } }
+```
+
+- **Deve uscire:** i file cambiati e, per il `Dockerfile`, righe come `+ENV NOME ...` o `-RUN ...` (solo la prima parola).
+- **Mandami:** la foto. Claude dice se va salvato o rimesso com'era (`git checkout -- Dockerfile`).
+
+**Secret Manager:** non si aggiunge niente. La v2 legge lo **stesso secret della v1**
+(`BUCKETNAME`, `REGION_NAME`, `FRONTEND_URL`, `AUTH_*`, già lì). Le cose nuove della v2
+(`MACHINES_QUERY`, `REDSHIFT_DATABASE`, `MACHINES_SOURCE`, i puntatori della conoscenza,
+`EJ200_VALIDATION_ENABLED`, `CYCLE_VALIDATION_CONFIG`) sono righe `ENV` del **`Dockerfile`**
+nella cartella `app_cycle_validation_v2`, scritte da `qa`. Elenco completo:
+`docs/DOCUMENTAZIONE.md`, 13.6.
 
 **6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
