@@ -1,15 +1,17 @@
 """Pubblicazione in azienda: il Dockerfile della v2 costruito da quello della v1.
 
 Il repository personale è pubblico: i valori aziendali (nome del secret di ambiente, database e
-tabella delle macchine, impostazioni con l'id del modello) non ci stanno. Il comando
-`cycle-validation qa` gira sul PC aziendale, li legge dalla v1 e scrive il Dockerfile della copia
+tabella delle macchine, id del modello) non ci stanno. Il comando `cycle-validation qa` gira
+sul PC aziendale, li legge dalla v1 e da `data/settings.yaml` e scrive il Dockerfile della copia
 aziendale della v2:
 
 - base e certificati come la v1 (la riga `FROM` e le istruzioni che parlano di certificati);
 - le dipendenze della v2 da `requirements.txt` (versioni `==`) e la libreria di accesso
   `chatbot_ai_sdk` come nei requirements della v1 (stesso `.whl` di `vendor/`, stesse aggiunte,
   per esempio `[auth]`) in un solo `pip install`, poi `pip check`;
-- le variabili aziendali come righe `ENV`;
+- una sola riga `ENV`: il nome del secret di ambiente (`CV_ENV_SECRET`), come la v1. Le altre
+  variabili (macchine, puntatori, modello e regione) vanno nel secret: il comando le scrive in
+  `data/cv-env-secret.json` (fuori da git) e si copiano a mano in Secrets Manager;
 - gunicorn su `app_backend:app`, come il Dockerfile della v2.
 
 Sposta anche `buildspec.yml` sulla cartella della v2 (`cd app_cycle_validation_v2`) e, con
@@ -24,13 +26,12 @@ from cycle_validation.errors import CycleValidationError
 
 V1_FOLDER = "app_cycle_validation"
 V2_FOLDER = "app_cycle_validation_v2"
-SETTINGS_FILE = "config/settings.azienda.yaml"
+SECRET_FILE = "data/cv-env-secret.json"
 _CERTS = re.compile(r"ca-certificates|CA_BUNDLE|SSL_CERT|update-ca-certificates", re.IGNORECASE)
 _WHEEL = re.compile(r"(chatbot_ai_sdk-[^\s\[#;]+\.whl)(\[[^\]]+\])?")
 # la cartella come pezzo di percorso: `cd app_cycle_validation`, `app_cycle_validation/x.crt`
 _V1_PATH = re.compile(rf"(?<![\w-]){V1_FOLDER}(?![\w-])")
 _V2_PATH = re.compile(rf"(?<![\w-]){V2_FOLDER}(?![\w-])")
-_TRANSCRIPTS = re.compile(r"^(\s*save_transcripts\s*:\s*)\S+", re.MULTILINE)
 _LONG_NUMBER = re.compile(r"\d{6,}")
 
 CMD = (
@@ -96,7 +97,7 @@ def render_dockerfile(image: V1Image, wheel: str, extras: str, env: dict[str, st
     parts = [
         "# Generato da `cycle-validation qa` (COPILOT.md): non cambiarlo a mano, rilancia il",
         "# comando. Base e certificati come la v1, libreria di accesso come i requirements della",
-        "# v1, valori aziendali nelle righe ENV.",
+        "# v1. Le variabili del servizio stanno nel secret di ambiente (CV_ENV_SECRET).",
         image.base,
         "",
         "ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1",
@@ -136,11 +137,6 @@ def switch_buildspec(text: str, *, to_v2: bool = True) -> tuple[str, int]:
     if to_v2:
         return _V1_PATH.subn(V2_FOLDER, text)
     return _V2_PATH.subn(V1_FOLDER, text)
-
-
-def service_settings(text: str) -> str:
-    """Le impostazioni per il servizio: senza testi delle sessioni su disco."""
-    return _TRANSCRIPTS.sub(r"\g<1>false", text)
 
 
 def mentions(text: str, word: str) -> list[str]:

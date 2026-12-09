@@ -1,5 +1,6 @@
 """Pubblicazione in QA: il Dockerfile della v2 costruito sul PC da quello della v1 (`qa`)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,9 @@ def test_buildspec_goes_to_the_v2_and_back() -> None:
     assert switch_buildspec(half) == (v2, 1)
 
 
+QA = ["qa", "--conoscenza-civile", "k/civil/current.json", "--conoscenza-ej200", "e.json"]
+
+
 def _company(tmp_path: Path) -> Path:
     """Repository aziendale finto: v1, v2 (cartella di lavoro) e buildspec nella radice."""
     v1 = tmp_path / "app_cycle_validation"
@@ -104,7 +108,10 @@ def _company(tmp_path: Path) -> Path:
     (v2 / "config").mkdir()
     settings = Path("config/settings.yaml").read_text(encoding="utf-8")
     (v2 / "data" / "settings.yaml").write_text(
-        settings.replace("save_transcripts: false", "save_transcripts: true"), encoding="utf-8"
+        settings.replace("model: haiku", "model: modello-finto").replace(
+            "aws_region:", "aws_region: eu-finta-1"
+        ),
+        encoding="utf-8",
     )
     (tmp_path / "buildspec.yml").write_text(BUILDSPEC, encoding="utf-8")
     return v2
@@ -115,7 +122,7 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
 ) -> None:
     v2 = _company(tmp_path)
     monkeypatch.chdir(v2)
-    result = CliRunner().invoke(cli.app, ["qa", "--conoscenza-civile", "k/civil/current.json"])
+    result = CliRunner().invoke(cli.app, QA)
     assert result.exit_code == 0, result.output
 
     dockerfile = (v2 / "Dockerfile").read_text(encoding="utf-8")
@@ -129,19 +136,31 @@ def test_qa_writes_the_company_dockerfile_and_hides_the_values(
     assert "COPY app_backend.py ./" in dockerfile
     assert 'CMD ["gunicorn", "app_backend:app"' in dockerfile
     assert '"--worker-class", "uvicorn_worker.UvicornWorker"' in dockerfile
-    assert 'CV_ENV_SECRET="ambiente-finto"' in dockerfile
-    assert 'REDSHIFT_DATABASE="db_finto"' in dockerfile
-    assert "FROM schema_x.tabella_y WHERE work_center_usage_cd = 'TO'" in dockerfile
-    assert 'MACHINES_SOURCE="diretta"' in dockerfile
-    assert 'EJ200_VALIDATION_ENABLED="false"' in dockerfile
-    assert 'CYCLE_VALIDATION_CONFIG="config/settings.azienda.yaml"' in dockerfile
+    # nel Dockerfile solo il nome del secret di ambiente: il resto sta nel secret
+    assert [line for line in dockerfile.splitlines() if line.startswith("ENV ")] == [
+        "ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1",
+        "ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt",  # certificati della v1
+        'ENV CV_ENV_SECRET="ambiente-finto"',
+    ]
+    assert "db_finto" not in dockerfile and "modello-finto" not in dockerfile
+    secret = json.loads((v2 / "data" / "cv-env-secret.json").read_text(encoding="utf-8"))
+    assert secret == {
+        "MACHINES_SOURCE": "diretta",
+        "REDSHIFT_DATABASE": "db_finto",
+        "MACHINES_QUERY": secret["MACHINES_QUERY"],
+        "CIVIL_KNOWLEDGE_POINTER": "k/civil/current.json",
+        "EJ200_KNOWLEDGE_POINTER": "e.json",  # EJ200 sempre acceso: niente interruttore
+        "BEDROCK_MODEL_ID": "modello-finto",
+        "BEDROCK_REGION": "eu-finta-1",
+    }
+    assert "FROM schema_x.tabella_y WHERE work_center_usage_cd = 'TO'" in secret["MACHINES_QUERY"]
+    assert not (v2 / "config" / "settings.azienda.yaml").exists()
     assert (v2 / "vendor" / WHEEL).read_bytes() == b"PK finto"
-    settings = (v2 / "config" / "settings.azienda.yaml").read_text(encoding="utf-8")
-    assert "save_transcripts: false" in settings
     assert "cd app_cycle_validation_v2" in (tmp_path / "buildspec.yml").read_text(encoding="utf-8")
 
-    for value in ("ambiente-finto", "db_finto", "tabella_y"):
+    for value in ("ambiente-finto", "db_finto", "tabella_y", "modello-finto"):
         assert value not in result.output
+    assert "BEDROCK_MODEL_ID" in result.output and "data/cv-env-secret.json" in result.output
     assert "buildspec: percorsi spostati sulla v2: 2." in result.output
     assert "Dockerfile scritto" in result.output
 
@@ -163,26 +182,18 @@ def test_qa_compares_the_v1_table_with_the_pc_one(
     v2 = _company(tmp_path)
     (v2 / "data" / "pc.env").write_text(f"REDSHIFT_TABLE={pc_table}\n", encoding="utf-8")
     monkeypatch.chdir(v2)
-    result = CliRunner().invoke(cli.app, ["qa", "--conoscenza-civile", "k/civil/current.json"])
+    result = CliRunner().invoke(cli.app, QA)
     assert result.exit_code == 0, result.output
     assert f"Tabella del PC (data/pc.env): {said}." in result.output
     assert "tabella_y" not in result.output and "altra_tabella" not in result.output
 
 
-def test_qa_with_ej200_needs_its_knowledge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_qa_needs_the_ej200_knowledge(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     v2 = _company(tmp_path)
     monkeypatch.chdir(v2)
-    runner = CliRunner()
-    missing = runner.invoke(cli.app, ["qa", "--conoscenza-civile", "c.json", "--ej200"])
+    missing = CliRunner().invoke(cli.app, ["qa", "--conoscenza-civile", "c.json"])
     assert missing.exit_code == 1 and "--conoscenza-ej200" in missing.output
-    ok = runner.invoke(
-        cli.app,
-        ["qa", "--conoscenza-civile", "c.json", "--ej200", "--conoscenza-ej200", "e.json"],
-    )
-    assert ok.exit_code == 0, ok.output
-    dockerfile = (v2 / "Dockerfile").read_text(encoding="utf-8")
-    assert 'EJ200_VALIDATION_ENABLED="true"' in dockerfile
-    assert 'EJ200_KNOWLEDGE_POINTER="e.json"' in dockerfile
+    assert not (v2 / "Dockerfile").exists()
 
 
 def test_qa_stops_when_the_v1_code_does_not_say_enough(
@@ -191,7 +202,7 @@ def test_qa_stops_when_the_v1_code_does_not_say_enough(
     v2 = _company(tmp_path)
     (tmp_path / "app_cycle_validation" / "app_backend.py").write_text("x = 1\n", encoding="utf-8")
     monkeypatch.chdir(v2)
-    result = CliRunner().invoke(cli.app, ["qa", "--conoscenza-civile", "c.json"])
+    result = CliRunner().invoke(cli.app, QA)
     assert result.exit_code == 1
     assert "secret di ambiente" in result.output
     assert not (v2 / "Dockerfile").exists()

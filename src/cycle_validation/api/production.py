@@ -16,6 +16,9 @@ Oltre alle variabili di `settings.py` servono solo queste:
 | `REDSHIFT_TABLE` | — | senza `MACHINES_QUERY`: la tabella, con la query della v1 (sul PC da `data/pc.env`) |
 | `MACHINES_TTL_S` | 900 | ogni quanti secondi si rilegge l'elenco da Redshift |
 | `CYCLE_VALIDATION_CONFIG` | `config/settings.yaml` | il file delle impostazioni |
+| `BEDROCK_MODEL_ID` | dal file | il modello (al posto di `agent.model`) |
+| `BEDROCK_REGION` | dal file | la regione di Bedrock (al posto di `agent.aws_region`) |
+| `TRANSCRIBE_MODEL_ID` | dal file | il modello che trascrive (al posto di `agent.transcribe_model`) |
 | `KNOWLEDGE_WORKDIR` | cartella temporanea | dove si scarica la conoscenza pubblicata |
 
 Una sola sorgente delle macchine, obbligatoria: senza, ogni targa uscirebbe WARNING.
@@ -28,6 +31,9 @@ Una sola sorgente delle macchine, obbligatoria: senza, ogni targa uscirebbe WARN
 - `data_api`: Redshift Data API (HTTPS), con `REDSHIFT_WORKGROUP` o `REDSHIFT_CLUSTER_ID`.
 - `file`: `MACHINES_FILE`.
 - `nessuna`: solo per le prove in locale. Ogni targa esce WARNING «non verificabile».
+
+In azienda queste variabili arrivano dal secret di ambiente (`CV_ENV_SECRET`): il Dockerfile
+ha solo il nome del secret. Una variabile vuota lascia il valore del file.
 
 Senza `MACHINES_SOURCE` vale `file` se c'è `MACHINES_FILE`, altrimenti `data_api` se c'è
 `REDSHIFT_DATABASE`.
@@ -126,6 +132,21 @@ class ProductionConfig:
     redshift: RedshiftTarget | None = None
     direct: DirectRedshift | None = None
     no_machines: bool = False
+    model: str | None = None  # BEDROCK_MODEL_ID
+    region: str | None = None  # BEDROCK_REGION
+    transcribe_model: str | None = None  # TRANSCRIBE_MODEL_ID
+
+    def apply(self, settings: Settings) -> Settings:
+        """Le impostazioni del file con modello e regione dell'ambiente, se ci sono."""
+        names = {
+            "model": self.model,
+            "aws_region": self.region,
+            "transcribe_model": self.transcribe_model,
+        }
+        update = {name: value for name, value in names.items() if value}
+        if not update:
+            return settings
+        return settings.model_copy(update={"agent": settings.agent.model_copy(update=update)})
 
 
 def _text(environ: Mapping[str, str], name: str) -> str | None:
@@ -263,6 +284,9 @@ def load_production_config(environ: Mapping[str, str]) -> ProductionConfig:
         redshift=redshift,
         direct=direct,
         no_machines=source == "nessuna",
+        model=_text(environ, "BEDROCK_MODEL_ID"),
+        region=_text(environ, "BEDROCK_REGION"),
+        transcribe_model=_text(environ, "TRANSCRIBE_MODEL_ID"),
     )
 
 
@@ -352,7 +376,7 @@ def assemble_services(
             "CIVIL_KNOWLEDGE_POINTER vuota: il servizio legge la conoscenza pubblicata da "
             "knowledge-index (current.json)."
         )
-    settings = load_settings(production.settings_file)
+    settings = production.apply(load_settings(production.settings_file))
     session = session_factory(settings.agent, settings.paths.runs_dir / "transcripts")
     machines = _machines(production, redshift_data, secrets, redshift_driver)
     civil = PublishedKnowledgeBase(

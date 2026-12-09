@@ -21,6 +21,7 @@ from cycle_validation.api.production import (
     load_production_config,
 )
 from cycle_validation.api.settings import AppConfig, load_app_config
+from cycle_validation.config import load_settings
 from cycle_validation.errors import ConfigError, KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.services.redshift import fetch_with_data_api
@@ -67,6 +68,26 @@ def test_defaults_with_a_machines_file(tmp_path: Path) -> None:
     assert production.machines_file == _machines(tmp_path)
     assert production.redshift is None
     assert production.knowledge_workdir.name == "knowledge"
+
+
+def test_model_and_region_from_the_environment_win_over_the_file(tmp_path: Path) -> None:
+    production = load_production_config(
+        {
+            "MACHINES_FILE": str(_machines(tmp_path)),
+            "BEDROCK_MODEL_ID": " modello-finto ",
+            "BEDROCK_REGION": "eu-finta-1",
+            "TRANSCRIBE_MODEL_ID": "",  # vuota: resta quella del file
+        }
+    )
+    file = load_settings(SETTINGS)
+    settings = production.apply(file)
+
+    assert settings.agent.model == "modello-finto"
+    assert settings.agent.aws_region == "eu-finta-1"
+    assert settings.agent.transcribe_model == file.agent.transcribe_model
+    assert settings.agent.effort == file.agent.effort  # il resto dal file
+    assert file.agent.model == "haiku"  # il file non cambia
+    assert ProductionConfig().apply(file) is file
 
 
 def test_redshift_serverless_needs_only_database_and_workgroup() -> None:

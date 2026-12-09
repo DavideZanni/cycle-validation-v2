@@ -107,7 +107,7 @@ def _timing_lines(rounds: list[dict[str, float]]) -> list[str]:
     return lines
 
 
-_COMPANY_ENV = ("CV_ENV_SECRET", "REDSHIFT_DATABASE", "MACHINES_QUERY")
+_COMPANY_ENV = ("CV_ENV_SECRET",)
 PC_ENV = Path("data/pc.env")
 
 
@@ -132,11 +132,10 @@ def prepare_qa(
     ] = None,
     v1: Annotated[Path, typer.Option(help="Cartella della v1.")] = Path("../app_cycle_validation"),
     impostazioni: Annotated[
-        Path, typer.Option(help="Impostazioni provate in locale (copiate nell'immagine).")
+        Path, typer.Option(help="Impostazioni provate in locale (modello e regioni per il secret).")
     ] = Path("data/settings.yaml"),
-    ej200: Annotated[bool, typer.Option(help="Cicli militari accesi nel servizio.")] = False,
     conoscenza_ej200: Annotated[
-        str | None, typer.Option(help="current.json della conoscenza EJ200 su S3 (con --ej200).")
+        str | None, typer.Option(help="current.json della conoscenza EJ200 su S3.")
     ] = None,
     buildspec: Annotated[Path, typer.Option(help="buildspec.yml del repository aziendale.")] = Path(
         "../buildspec.yml"
@@ -145,15 +144,14 @@ def prepare_qa(
         bool, typer.Option(help="Rimette nel buildspec la cartella della v1 e basta.")
     ] = False,
 ) -> None:
-    """Prepara la v2 per QA sul PC aziendale: Dockerfile dalla v1 con i valori aziendali,
-    libreria di accesso in vendor/, impostazioni nell'immagine, buildspec sulla v2."""
+    """Prepara la v2 per QA sul PC aziendale: Dockerfile dalla v1 con solo il nome del secret,
+    libreria di accesso in vendor/, le variabili per il secret in data/, buildspec sulla v2."""
     from cycle_validation.deploy import (
-        SETTINGS_FILE,
+        SECRET_FILE,
         V1_FOLDER,
         read_v1_image,
         read_v1_wheel,
         render_dockerfile,
-        service_settings,
         switch_buildspec,
     )
     from cycle_validation.deploy import mentions as lines_with
@@ -173,8 +171,10 @@ def prepare_qa(
             return
         if not conoscenza_civile:
             raise CycleValidationError("Manca --conoscenza-civile (current.json su S3).")
-        if ej200 and not conoscenza_ej200:
-            raise CycleValidationError("Con --ej200 serve anche --conoscenza-ej200.")
+        if not conoscenza_ej200:
+            # i cicli militari sono sempre accesi (deciso il 9-12): senza puntatore il servizio
+            # cercherebbe la conoscenza EJ200 nel posto predefinito, che non è quello di prova
+            raise CycleValidationError("Manca --conoscenza-ej200 (current.json su S3).")
         image = read_v1_image((v1 / "Dockerfile").read_text(encoding="utf-8"))
         requirements = "\n".join(
             path.read_text(encoding="utf-8") for path in sorted(v1.glob("requirements*.txt"))
@@ -192,21 +192,24 @@ def prepare_qa(
         ]
         if missing:
             raise CycleValidationError("Nel codice della v1 non trovo: " + ", ".join(missing) + ".")
-        settings_text = service_settings(impostazioni.read_text(encoding="utf-8"))
-        Path(SETTINGS_FILE).parent.mkdir(parents=True, exist_ok=True)
-        Path(SETTINGS_FILE).write_text(settings_text, encoding="utf-8")
-        settings = load_settings(Path(SETTINGS_FILE))
-        env = {
-            "CV_ENV_SECRET": str(found.env_secret),
+        agent = load_settings(impostazioni).agent
+        model = {
+            "BEDROCK_MODEL_ID": agent.model,
+            "BEDROCK_REGION": agent.aws_region,
+            "TRANSCRIBE_MODEL_ID": agent.transcribe_model,
+        }
+        # tutte stringhe: il secret diventa variabili d'ambiente così com'è
+        secret = {
             "MACHINES_SOURCE": "diretta",
             "REDSHIFT_DATABASE": str(found.database),
             "MACHINES_QUERY": machines_query(str(found.table)),
-            "CYCLE_VALIDATION_CONFIG": SETTINGS_FILE,
             "CIVIL_KNOWLEDGE_POINTER": conoscenza_civile,
-            "EJ200_VALIDATION_ENABLED": "true" if ej200 else "false",
-            **({"EJ200_KNOWLEDGE_POINTER": conoscenza_ej200} if conoscenza_ej200 else {}),
+            "EJ200_KNOWLEDGE_POINTER": conoscenza_ej200,
+            **{name: value for name, value in model.items() if value},
         }
-        dockerfile = render_dockerfile(image, wheel, extras, env)
+        dockerfile = render_dockerfile(
+            image, wheel, extras, {"CV_ENV_SECRET": str(found.env_secret)}
+        )
         source = v1 / "vendor" / wheel
         if not source.is_file():
             raise CycleValidationError(f"Il .whl dei requirements non è in {v1 / 'vendor'}.")
@@ -218,6 +221,8 @@ def prepare_qa(
     Path("vendor").mkdir(exist_ok=True)
     shutil.copyfile(source, Path("vendor") / wheel)
     Path("Dockerfile").write_text(dockerfile, encoding="utf-8")
+    Path(SECRET_FILE).parent.mkdir(parents=True, exist_ok=True)
+    Path(SECRET_FILE).write_text(json.dumps(secret, indent=2) + "\n", encoding="utf-8")
     if count:
         buildspec.write_text(switched, encoding="utf-8")
     typer.echo(
@@ -225,8 +230,9 @@ def prepare_qa(
         f"{wheel}{extras} copiata in vendor; secret di ambiente, database e tabella trovati."
     )
     typer.echo(
-        f"Impostazioni: {impostazioni} -> {SETTINGS_FILE} (modello {settings.agent.model}, "
-        "testi delle sessioni su disco spenti)."
+        f"Variabili per il secret di ambiente in {SECRET_FILE} (valori non mostrati): "
+        + ", ".join(secret)
+        + f". Modello e regioni da {impostazioni}."
     )
     pc_table = _pc_table()
     if pc_table:

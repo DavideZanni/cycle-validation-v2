@@ -89,12 +89,12 @@ pipeline e CodeBuild sono nell'account CI/CD. **Cartelle (deciso dall'utente, 8-
 campione di test e l'output di test; in PROD altre cartelle, da scegliere insieme (variabili
 della task definition). Prompt K (9-12): le cartelle QA sono già
 decise e coincidono ovunque (campione di test → output di test, obbligato dal codice); la v2 punta
-al `current.json` civile dell'output di test solo nel Dockerfile del ramo v2 (arriva in `develop`
-con la 6.1); una variabile nella task definition della v2 lo sovrascriverebbe. PROD: possibilità
+al `current.json` civile dell'output di test nel secret di ambiente (dal 9-12, non più nel
+Dockerfile); una variabile nella task definition della v2 lo sovrascriverebbe. PROD: possibilità
 A (`cv3/`, predefinito della v2), B, C, D (no); proposta A. Prossimo: blocco di controllo (7.3),
 poi 7.5. I (sola lettura): un solo bucket per ambiente, lo stesso della cycle
 validation; l'output QA ha un prefisso fisso (il codice lo obbliga col campione), PROD non ancora
-deciso; la v2 QA legge il `current.json` civile di quell'output ogni 5 minuti; EJ200 spento.
+deciso; la v2 QA legge il `current.json` civile di quell'output ogni 5 minuti; EJ200 sempre acceso (9-12).
 Nei repository **non c'è infrastruttura dell'ingestion**: solo allegati, `DEPLOY_QA.md` e un
 ticket all'altro team (ECR `cycle-validation-ingestion`, negli allegati `ingestion-v2`; tre
 configurazioni; schedule PROD spente). Pipeline della cycle validation nell'account PROD (CI/CD,
@@ -258,6 +258,11 @@ Le regole sono in `CLAUDE.md`. In più:
 - Struttura come gli altri servizi aziendali: `app_backend.py` e `requirements.txt` accanto al
   Dockerfile, `api_utils/` con i soli file comuni, il resto in `api/`; dipendenze `==` senza
   hash (deciso col responsabile, 7-12), un solo `pip install` per requirements e libreria.
+- **Variabili nel secret (9-12, fatto prima da Copilot sul PC):** nel Dockerfile solo
+  `CV_ENV_SECRET`; macchine, puntatori, `BEDROCK_MODEL_ID`, `BEDROCK_REGION`,
+  `TRANSCRIBE_MODEL_ID` nel secret di ambiente della v1 (`qa` le scrive in
+  `data/cv-env-secret.json`); niente più `settings.azienda.yaml`. **EJ200 sempre acceso**
+  (deciso dall'utente): niente `EJ200_VALIDATION_ENABLED`, `--conoscenza-ej200` obbligatorio.
 - Worker `uvicorn-worker`; se in QA dà problemi si torna a `uvicorn.workers.UvicornWorker` (CMD in
   `deploy.py` e Dockerfile, extra `server`, `uv lock`, `requirements.txt`).
 

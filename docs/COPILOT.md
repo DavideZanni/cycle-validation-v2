@@ -81,19 +81,24 @@ entra nella cartella giusta (0.1).
 **B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
 
 - [x] ✅ Aggiornare (2.1) fatto il 9-12 (`requirements.txt` senza le condizioni inutili).
-- [ ] **4. Il `Dockerfile` modificato** (6.0, sola lettura), poi **Salvare** (2.2). *Mandami:*
-  la foto di 6.0 prima di salvare.
-- [ ] **5. In `develop`** (6.1). *Mandami:* la fine.
-- [ ] **6. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
-- [ ] **7. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
+- [x] ✅ Copilot ha spostato le variabili nel secret (9-12); il repository personale ora fa lo
+  stesso.
+- [ ] **4. Aggiornare** (2.1): prende il codice nuovo al posto di quello di Copilot.
+  *Mandami:* l'ultima riga.
+- [ ] **5. Prompt L** a Copilot su **Ask** (6.0, passo 1). *Mandami:* la risposta.
+- [ ] **6. `qa` e il secret** (6.0, passi 2 e 3), poi **Salvare** (2.2). *Mandami:* le foto
+  dei passi.
+- [ ] **7. In `develop`** (6.1). *Mandami:* la fine.
+- [ ] **8. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
+- [ ] **9. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
   Warning.
-- [ ] **8. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
+- [ ] **10. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
 
 **C. Dopo**
 
-- [ ] **9. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
-- [ ] **10. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
-- [ ] **11. Salvare** (2.2) e **QA** (punti 5-7).
+- [ ] **11. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
+- [ ] **12. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
+- [ ] **13. Salvare** (2.2) e **QA** (punti 7-9).
 
 ---
 
@@ -319,23 +324,51 @@ QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su 
 pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
 **Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
 
-**6.0 Prima di Salvare: cosa è cambiato nel `Dockerfile`** (sola lettura). Il `Dockerfile` lo
-scrive `qa` e l'Aggiornare non lo tocca: se è segnato **M** qualcuno l'ha cambiato. Il blocco
-mostra solo i **nomi** delle righe cambiate, non i valori.
+**6.0 Le variabili nel secret** (dopo Aggiornare). Come ha fatto Copilot il 9-12: nel
+`Dockerfile` resta solo `CV_ENV_SECRET`; tutto il resto (macchine, puntatori, modello e
+regioni) va nel secret di ambiente della v1. Tre passi.
 
-```powershell
-git diff --stat; git diff -U0 -- Dockerfile | Select-String '^[+-][^+-]' | ForEach-Object { if ($_.Line -match '^([+-])ENV\s+([^=\s]+)') { $Matches[1] + "ENV " + $Matches[2] + " ..." } else { $_.Line.Substring(0, 1) + ((($_.Line.Substring(1).Trim() -split '\s+' | Select-Object -First 3) -join ' ') -replace '\d{6,}', '######') + " ..." } }
+*Passo 1, domanda a Copilot su **Ask*** (Prompt L): la v1 usa già qualcuna di queste chiavi?
+
+```text
+Nella cartella app_cycle_validation (la v1), cerca se il codice legge dall'ambiente o dal
+secret una di queste chiavi: MACHINES_SOURCE, REDSHIFT_DATABASE, MACHINES_QUERY,
+CIVIL_KNOWLEDGE_POINTER, EJ200_KNOWLEDGE_POINTER, BEDROCK_MODEL_ID,
+BEDROCK_REGION, TRANSCRIBE_MODEL_ID. Per ognuna rispondi solo "usata in <file>" o "non usata".
+Non scrivere valori, nomi di secret, account o host. Non modificare niente.
 ```
 
-- **Deve uscire:** i file cambiati e, per il `Dockerfile`, righe come `+ENV NOME ...` (solo il nome) o `-RUN pip install ...` (le prime tre parole, numeri lunghi coperti).
-- **Mandami:** la foto. Claude dice se va salvato o rimesso com'era (`git checkout -- Dockerfile`).
+- **Deve uscire:** per ogni chiave «usata» o «non usata».
+- **Mandami:** la foto. Se una chiave è «usata», fermati: Claude dice come fare.
 
-**Secret Manager:** non si aggiunge niente. La v2 legge lo **stesso secret della v1**
-(`BUCKETNAME`, `REGION_NAME`, `FRONTEND_URL`, `AUTH_*`, già lì). Le cose nuove della v2
-(`MACHINES_QUERY`, `REDSHIFT_DATABASE`, `MACHINES_SOURCE`, i puntatori della conoscenza,
-`EJ200_VALIDATION_ENABLED`, `CYCLE_VALIDATION_CONFIG`) sono righe `ENV` del **`Dockerfile`**
-nella cartella `app_cycle_validation_v2`, scritte da `qa`. Elenco completo:
-`docs/DOCUMENTAZIONE.md`, 13.6.
+*Passo 2, il Dockerfile e il file con le chiavi* (nella cartella `app_cycle_validation_v2`):
+
+```powershell
+Remove-Item config\settings.azienda.yaml -ErrorAction SilentlyContinue
+uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+git status --short
+```
+
+- **Deve uscire:** `Variabili per il secret di ambiente in data/cv-env-secret.json (valori non
+  mostrati): MACHINES_SOURCE, REDSHIFT_DATABASE, MACHINES_QUERY, CIVIL_KNOWLEDGE_POINTER,
+  EJ200_KNOWLEDGE_POINTER, BEDROCK_MODEL_ID, ...`; nel Dockerfile stampato **una sola**
+  riga `ENV CV_ENV_SECRET="…"` oltre a quelle di Python e dei certificati; in `git status`
+  `M Dockerfile` e forse `D config/settings.azienda.yaml`.
+- **Mandami:** la foto di tutto.
+
+*Passo 3, il secret* (console AWS di **QA**, a mano). Secrets Manager → il secret di ambiente
+della v1 (quello di `load_secrets`) → **Retrieve secret value** → **Edit** → per ogni chiave di
+`data\cv-env-secret.json` (aprilo in VS Code) **Add row** con chiave e valore, copiati uguali.
+**Non togliere e non cambiare** le chiavi che ci sono già (`ENVIRONMENT`, `AUTH_*`, ...).
+Unica eccezione: se c'è `EJ200_VALIDATION_ENABLED`, toglila (EJ200 sempre acceso, deciso il
+9-12). Se un'altra chiave c'è già con un valore diverso: fermati. Poi **Save**.
+
+Dopo il Save cancella `data\cv-env-secret.json` e la copia che Copilot ha lasciato nella cartella
+principale (`cv-env-secret.json`): hanno i valori aziendali.
+
+- **Mandami:** una foto della lista delle chiavi **coprendo i valori**, oppure scrivimi «fatto».
+
+Poi **Salvare** (2.2).
 
 **6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
@@ -437,19 +470,16 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Mandami:** la foto della parte finale.
 
 **6.5 Se la v2 in QA non parte o dà errori su tutti i cicli:** si torna alla v1, poi Salvare
-(2.2) e di nuovo la merge su `develop` (6.1).
+(2.2) e di nuovo la merge su `develop` (6.1). Le chiavi della v2 nel secret possono restare: la
+v1 non le legge (Prompt L, 6.0).
 
 ```powershell
 uv run cycle-validation qa --torna-alla-v1
 ```
 
-**6.6 Cicli militari** (solo dopo una prova QA riuscita), poi Salvare (2.2) e la merge su `develop` (6.1):
-
-```powershell
-uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --ej200 --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
-```
-
-Nei blocchi c'è la conoscenza di prova: dopo la grande ingestion Claude cambia il puntatore qui.
+Civile ed EJ200 sono sempre accesi tutti e due (9-12). Nei blocchi c'è la conoscenza di prova:
+dopo la grande ingestion si cambiano i due puntatori nel secret e si fa **Force new deployment**
+(6.2), senza Salvare.
 
 ---
 

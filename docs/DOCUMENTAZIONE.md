@@ -811,8 +811,11 @@ finita in X s`.
 
 ### 12.1 `config/settings.yaml`
 
-Sul PC le impostazioni vere sono in `data/settings.yaml` (con l'id del modello); nell'immagine
-diventano `config/settings.azienda.yaml`. Si validano al caricamento: un errore dice file e campo.
+Sul PC le impostazioni vere sono in `data/settings.yaml` (con l'id del modello). Nell'immagine
+c'è solo `config/settings.yaml` (con `model: haiku` segnaposto e i transcript spenti): modello e
+regioni arrivano dal secret di ambiente (`BEDROCK_MODEL_ID`, `BEDROCK_REGION`,
+`TRANSCRIBE_MODEL_ID`, 13.6), che vincono sul file. Si validano al caricamento: un errore dice
+file e campo.
 Le chiavi delle prove finite (le regole ora sempre accese o scartate, elenco `RETIRED_AGENT_KEYS`
 in `config.py`) si ignorano con un avviso nel log: un file vecchio si carica ancora.
 
@@ -1051,8 +1054,9 @@ dei permessi diversi: i test usano quelli finti di `tests/api_support.py` con i 
 
 ### 13.6 Le variabili d'ambiente
 
-In servizio arrivano dal secret della v1 (`CV_ENV_SECRET`) e dalle righe `ENV` del Dockerfile
-scritto da `qa`.
+In servizio arrivano tutte dal secret di ambiente della v1 (`CV_ENV_SECRET`, l'unica riga `ENV`
+del Dockerfile scritto da `qa`). Le chiavi da aggiungere al secret le scrive `qa` in
+`data/cv-env-secret.json` (16).
 
 | Variabile | Obbligatoria | Cosa fa |
 |---|---|---|
@@ -1069,8 +1073,9 @@ scritto da `qa`.
 | `REDSHIFT_WORKGROUP`, `REDSHIFT_CLUSTER_ID`, `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | con `data_api` | dove e come |
 | `MACHINES_FILE`, `MACHINES_TTL_S` | con `file` / no | file delle macchine; rilettura (900 s) |
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` (EJ200 vuoto = `EJ200_CATALOG_KEY`) |
-| `EJ200_VALIDATION_ENABLED` | no | `false` spegne EJ200 |
-| `KNOWLEDGE_WORKDIR`, `CYCLE_VALIDATION_CONFIG` | no | dove scaricare la conoscenza; file delle impostazioni |
+| `EJ200_VALIDATION_ENABLED` | no (acceso) | `false` spegne EJ200; in azienda non si mette: EJ200 sempre acceso |
+| `KNOWLEDGE_WORKDIR`, `CYCLE_VALIDATION_CONFIG` | no | dove scaricare la conoscenza; file delle impostazioni (`config/settings.yaml`) |
+| `BEDROCK_MODEL_ID`, `BEDROCK_REGION`, `TRANSCRIBE_MODEL_ID` | no | modello, regione di Bedrock e modello che trascrive al posto di quelli del file delle impostazioni; vuota = quello del file |
 | `ENABLE_CLOUDWATCH_METRICS` | no | `true` per pubblicare su CloudWatch (`Chatbot/CV`) il costo di ogni validazione e numero e durata delle richieste, come gli altri backend; se manca, spento |
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB` | no | 6, 50 |
 | `AUTH_*` | sì | le legge la libreria di accesso (13.5), dal secret della v1 |
@@ -1311,13 +1316,16 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
 - **`cycle-validation qa`** (`deploy.py`), sul PC:
   - legge dalla v1 la riga `FROM` e i certificati del Dockerfile, il `.whl` di `chatbot_ai_sdk`
     (copiato in `vendor/`), il secret di ambiente, il database e la tabella delle macchine;
-  - scrive il Dockerfile della v2 con le `ENV` (`CV_ENV_SECRET`, `MACHINES_SOURCE=diretta`,
-    `REDSHIFT_DATABASE`, `MACHINES_QUERY`, `CYCLE_VALIDATION_CONFIG`, i puntatori,
-    `EJ200_VALIDATION_ENABLED`);
-  - copia `data/settings.yaml` in `config/settings.azienda.yaml` con i transcript spenti;
+  - scrive il Dockerfile della v2 con una sola riga `ENV`: `CV_ENV_SECRET` (il nome del secret);
+  - scrive in `data/cv-env-secret.json` (fuori da git) le chiavi da aggiungere a mano a quel
+    secret, tutte stringhe: `MACHINES_SOURCE=diretta`, `REDSHIFT_DATABASE`, `MACHINES_QUERY`, i
+    due puntatori (`--conoscenza-civile` e `--conoscenza-ej200`, tutti e due obbligatori) e, da
+    `data/settings.yaml`, `BEDROCK_MODEL_ID`, `BEDROCK_REGION` e `TRANSCRIBE_MODEL_ID` (se ci
+    sono). A schermo solo i nomi. Niente `EJ200_VALIDATION_ENABLED`: i cicli militari sono
+    sempre accesi (se la conoscenza EJ200 non si legge si spegne solo EJ200, 10.2);
   - sposta il buildspec sulla v2; `--torna-alla-v1` lo rimette;
   - se c'è `data/pc.env`, stampa se la tabella del PC è uguale a quella della v1 (mai i nomi).
-- Primo passaggio **con EJ200 spento**.
+- Civile ed EJ200 **sempre accesi tutti e due**, anche in QA.
 - La merge squash su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
 - Il Dockerfile del repository personale è generico (Python 3.14): in azienda vale quello di
