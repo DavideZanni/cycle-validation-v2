@@ -66,11 +66,11 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 
 **A. Cycle Validation v2** (`app_cycle_validation_v2`)
 
-- [ ] **1. Aggiornare** (2.1): c'è il comando `ej200-scegli` e il messaggio nuovo sulle
-  macchine. *Mandami:* l'ultima riga.
-- [ ] **2. Salvare** (2.2). *Mandami:* la fine del blocco 2.
+- [x] ✅ Aggiornare (2.1) e Salvare (2.2) fatti il 9-12 sera (`ej200-scegli` compreso).
 - [ ] **3. In `develop`** (6.1). Prima dillo al collega (il suo `app_backend.py` torna alle rotte
-  del frontend di oggi); la cartella della v1 si può togliere. *Mandami:* la fine.
+  del frontend di oggi); la cartella della v1 si può togliere. Il push fa partire la pipeline,
+  ma il servizio QA resta sulla versione vecchia fino al **Force new deployment** (6.2).
+  *Mandami:* la fine.
 - [ ] **4. Pipeline e nuovo deploy** (6.2). *Mandami:* pipeline verde, servizio, prime righe del
   log (`Knowledge loaded in N s`).
 - [ ] **5. Prove dal frontend QA** (6.3). *Mandami:* intestazioni e righe con Error o Warning.
