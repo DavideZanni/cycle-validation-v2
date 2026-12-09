@@ -1,6 +1,6 @@
 """Comandi EJ200 sul PC: `prova-ej200` (cicli EJ200 senza tracce: testi in una cartella
-temporanea cancellata alla fine, a schermo solo esiti e conteggi) ed `ej200-manuali` (i manuali
-citati dalle stampe, cercati su S3)."""
+temporanea cancellata alla fine, a schermo solo esiti e conteggi) , `ej200-manuali` (i manuali
+citati dalle stampe, cercati su S3) ed `ej200-scegli` (i file per la grande ingestion)."""
 
 from datetime import datetime
 from pathlib import Path
@@ -299,5 +299,80 @@ def ej200_manuals(
         lines = search_manuals(cycles, store, cerca, copia_in, catalog)
     except Exception as error:  # il messaggio può contenere un nome di file EJ200
         raise fail(CycleValidationError(f"ricerca non riuscita ({type(error).__name__})")) from None
+    for line in lines:
+        typer.echo(line)
+
+
+@app.command("ej200-scegli")
+def ej200_choose(
+    bucket: Annotated[str, typer.Option(help="Bucket S3.")],
+    originali: Annotated[
+        list[str],
+        typer.Option(
+            help="Percorso S3 degli originali EJ200 (ripetibile): le cartelle RDR, RN, EF sotto "
+            "raw/. Si leggono soltanto."
+        ),
+    ],
+    campione: Annotated[
+        str,
+        typer.Option(
+            help="Radice del campione QA che legge l'ingestion: ogni file va in "
+            "<radice>/<RDR|RN|RI>/raw/<percorso dopo raw>."
+        ),
+    ],
+    stampe: Annotated[
+        list[Path] | None,
+        typer.Option(help="Stampe EJ200 (PDF o cartelle): i documenti citati vengono prima."),
+    ] = None,
+    quanti: Annotated[int, typer.Option(help="PDF EJ200 nel campione alla fine.")] = 350,
+    copia: Annotated[bool, typer.Option(help="Copia davvero. Senza: solo i conteggi.")] = False,
+    regione: Annotated[str | None, typer.Option(help="Regione AWS. Vuoto = ambiente.")] = None,
+    config: Annotated[
+        Path | None, typer.Option(help="settings.yaml. Vuoto = data/settings.yaml se c'è.")
+    ] = None,
+) -> None:
+    """MG158: sceglie i file EJ200 più importanti per la grande ingestion (0 $, niente modello)
+    e con `--copia` li copia nel campione QA che l'ingestion legge da SageMaker. Solo percorso,
+    byte e data dei file; a schermo solo conteggi, mai i nomi."""
+    from cycle_validation.evaluation.ej200_local import read_cycle
+    from cycle_validation.evaluation.ej200_selection import (
+        choose,
+        copy_selection,
+        selection_lines,
+    )
+    from cycle_validation.extract.pvrm320 import parse_pvrm320
+
+    if "SCRIVI-QUI" in campione.upper() or "<" in campione:
+        raise fail(CycleValidationError("In --campione c'è ancora l'esempio: scrivi la radice."))
+    root = campione.rstrip("/") + "/"
+    for prefix in originali:
+        if root.startswith(prefix) or prefix.startswith(root):
+            raise fail(
+                CycleValidationError(
+                    "--campione e --originali si sovrappongono: gli originali non si toccano."
+                )
+            )
+    if not 1 <= quanti <= 1000:
+        raise fail(CycleValidationError("--quanti tra 1 e 1000."))
+    pdfs = pdfs_of(stampe or [])
+    try:
+        cycles = []
+        if pdfs:
+            if config is None and Path("data/settings.yaml").is_file():
+                config = Path("data/settings.yaml")
+            settings = load_settings(config)
+            limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
+            cycles = [read_cycle(pdf, limits, parse_pvrm320) for pdf in pdfs]
+        store = _s3_store(bucket, regione)
+        entries = [entry for prefix in originali for entry in store.list_entries(prefix)]
+        present = set(store.list_keys(root))
+        result = choose(entries, cycles, present, campione, quanti)
+        lines = selection_lines(result, quanti)
+        if copia:
+            lines += copy_selection(store, result, campione)
+        else:
+            lines.append("Niente copiato: per copiare, lo stesso comando con --copia.")
+    except Exception as error:  # il messaggio può contenere un nome di file EJ200
+        raise fail(CycleValidationError(f"scelta non riuscita ({type(error).__name__})")) from None
     for line in lines:
         typer.echo(line)

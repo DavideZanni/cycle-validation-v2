@@ -72,6 +72,10 @@ class InMemoryObjectStore:
     def list_keys(self, prefix: str) -> list[str]:
         return sorted(key for key in self._objects if key.startswith(prefix))
 
+    def list_entries(self, prefix: str) -> list[tuple[str, int, str]]:
+        """Chiave, byte e data (qui vuota) degli oggetti che iniziano con `prefix`."""
+        return [(key, len(self._objects[key]), "") for key in self.list_keys(prefix)]
+
 
 class LocalDirObjectStore:
     """Una cartella che replica la struttura delle chiavi S3: per usare dati esportati."""
@@ -147,7 +151,11 @@ class S3ObjectStore:
             raise SourceUnavailableError(f"S3 non raggiungibile ({type(exc).__name__}).") from exc
 
     def list_keys(self, prefix: str) -> list[str]:
-        keys: list[str] = []
+        return [key for key, _size, _date in self.list_entries(prefix)]
+
+    def list_entries(self, prefix: str) -> list[tuple[str, int, str]]:
+        """Chiave, byte e data dell'ultima modifica (ISO) degli oggetti sotto `prefix`."""
+        entries: list[tuple[str, int, str]] = []
         token: str | None = None
         try:
             while True:
@@ -155,9 +163,12 @@ class S3ObjectStore:
                 if token:
                     args["ContinuationToken"] = token
                 page = self._client.list_objects_v2(**args)
-                keys.extend(item["Key"] for item in page.get("Contents", []))
+                for item in page.get("Contents", []):
+                    modified = item.get("LastModified")
+                    date = modified.isoformat() if hasattr(modified, "isoformat") else ""
+                    entries.append((item["Key"], int(item.get("Size", 0)), date))
                 if not page.get("IsTruncated"):
-                    return sorted(keys)
+                    return sorted(entries)
                 token = page.get("NextContinuationToken")
         except Exception as exc:
             raise SourceUnavailableError(f"S3 non raggiungibile ({type(exc).__name__}).") from exc

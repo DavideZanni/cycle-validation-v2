@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +33,11 @@ class FakeS3Client:
         start = int(args.get("ContinuationToken", 0))
         page = keys[start : start + self.page_size]
         more = start + self.page_size < len(keys)
-        out: dict[str, Any] = {"Contents": [{"Key": k} for k in page], "IsTruncated": more}
+        contents = [
+            {"Key": k, "Size": len(self.objects[k]), "LastModified": datetime(2026, 12, 1)}
+            for k in page
+        ]
+        out: dict[str, Any] = {"Contents": contents, "IsTruncated": more}
         if more:
             out["NextContinuationToken"] = str(start + self.page_size)
         return out
@@ -43,6 +48,7 @@ def test_s3_store_reads_lists_with_pagination_and_maps_missing() -> None:
     store = S3ObjectStore(client, "bucket")
     assert store.list_keys("p/") == [f"p/{i}.json" for i in range(5)]
     assert store.get_bytes("p/1.json") == b"[]"
+    assert store.list_entries("p/")[0] == ("p/0.json", 2, "2026-12-01T00:00:00")
     with pytest.raises(ObjectNotFoundError):
         store.get_bytes("p/9.json")
 

@@ -788,7 +788,8 @@ virgolette, `JOIN`, sottoquery e maiuscole vanno bene. Le righe `from ... import
 commenti non contano (non hanno `SELECT`).
 
 **Redshift che non risponde:** la v1 salta il controllo senza dirlo (la cella della targa
-resta com'è); la v2 dà WARNING «registro non raggiungibile» con la causa.
+resta com'è); la v2 dà WARNING «Elenco delle macchine attive non raggiungibile (Redshift):
+riprovare più tardi.» e la causa va nel log (`Macchine attive non lette dopo N s: …`).
 
 | `MACHINES_SOURCE` | Come | Dove |
 |---|---|---|
@@ -1178,7 +1179,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 `uv run cycle-validation <comando>` dalla cartella della v2; `--help` mostra le opzioni. Il codice
 è in `src/cycle_validation/cli/`, un file per gruppo: `validate.py` (`run`, `kb-check`),
 `prints.py` (`leggi`, `confronta`, `manuali`), `trials.py` (`eval …`), `company.py` (`qa`,
-`macchine`), `service.py` (`controlla-qa`, `carico`), `ej200.py` (`prova-ej200`, `ej200-manuali`), `common.py` (le parti comuni).
+`macchine`), `service.py` (`controlla-qa`, `carico`), `ej200.py` (`prova-ej200`, `ej200-manuali`, `ej200-scegli`), `common.py` (le parti comuni).
 
 ### 14.1 Validare e guardare le stampe
 
@@ -1215,6 +1216,7 @@ cycle-validation .` e `docker run -p 8000:8000 --env-file .env cycle-validation`
 | `controlla-qa` | prima di `develop`, gratis: la v2 senza la v1 (un file che il Dockerfile copia e che sul PC non c'è va bene solo se lo copia il buildspec, come il certificato), il secret vero letto con il nome del Dockerfile (13.6, chiave per chiave, confrontato con `data/cv-env-secret.json`), i nomi dei campi del secret di Redshift, quanti utenti in permissions.json, la conoscenza civile scaricata con il tempo, il catalogo EJ200 (testi no), il modello uguale o diverso da `data/settings.yaml`. Mai valori. Finisce con `PRONTO per develop` oppure `DA SISTEMARE` (codice 1) |
 | `carico <pdf o cartelle>…` | il servizio intero sul PC con il secret vero e `config/settings.yaml`, come in QA: macchine dal file (`--macchine`), conoscenza in una cartella temporanea, accesso finto solo per la prova. Manda i cicli insieme (`--insieme N`, 0 = tutti; `--lista` un file con un percorso per riga) alle rotte del frontend: MOS, DR ed EJ200 dalla testata. A schermo per ciclo impronta, tipo, HTTP, esito, Error, Warning, secondi; poi avvio, tempi (limite 600 s), costo totale. Costa come le prove dal frontend |
 | `ej200-manuali <pdf o cartelle>…` | i manuali citati dalle stampe EJ200, cercati su S3 per nome (vedi sotto) |
+| `ej200-scegli` | i file EJ200 più importanti per la grande ingestion, copiati nel campione di test (vedi sotto) |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (vedi sotto) |
 
 **`prova-ej200`** (`evaluation/ej200_local.py`, la prova EJ200 sul PC da riga di comando; dal
@@ -1251,6 +1253,20 @@ davanti) sta nel suo percorso senza separatori; si copiano quelli con la stessa 
 tutti; un file già copiato non si ricopia. A schermo solo forme e conteggi, una riga `dove:`
 (`raw`, `campione QA`, `output` o la prima cartella in forma) e i PDF per tipo contro il tetto di
 20 del campione; mai i nomi dei file.
+
+**`ej200-scegli`** (0 $, `evaluation/ej200_selection.py`): `--bucket`, `--regione`,
+`--originali` (percorso S3 degli originali, ripetibile: `raw/RDR - `, `raw/RN/`, `raw/EF/`; si
+leggono soltanto), `--campione` (radice del campione di test dell'ingestion; mai dentro
+`--originali`), `--stampe` (stampe EJ200: i documenti citati vengono prima), `--quanti` (PDF EJ200
+nel campione alla fine, 350; quelli già dentro contano), `--copia` (senza: solo conteggi). Guarda
+solo percorso, byte e data degli originali. Toglie i non PDF, i file sotto 2 KB, i doppioni
+(stesso nome e byte) e le issue vecchie (codice e issue dall'inizio del nome, `RDR-300-02 …`),
+tranne quella citata. Ordine: i documenti citati (issue citata e ultima), gli altri nelle stesse
+cartelle, poi l'ultima issue degli altri, i più recenti prima, divisi tra RDR, RN ed EF in
+proporzione (almeno un decimo dei posti a tipo). Ogni file va in
+`<campione>/<RDR|RN|RI>/raw/<percorso dopo raw/>`; un file già copiato non si ricopia. A
+schermo solo conteggi (originali per tipo, tolti, fonti trovate, scelti per motivo e per tipo,
+MB), mai i nomi.
 
 ---
 
@@ -1587,7 +1603,7 @@ ERRATO falsi. I primi risultati in servizio vanno guardati a mano.
 | «meno di 100 caratteri di testo» | il PDF è una foto | `agent.transcribe_model` |
 | «Modulo sbagliato» su un file giusto | marcatori DR | `module_check.dr_markers` |
 | molte targhe ERRATO | elenco macchine incompleto | sezione 20 |
-| targhe WARNING «registro non raggiungibile» | Redshift non risponde | la causa tra parentesi (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
+| targhe WARNING «Elenco delle macchine attive non raggiungibile» | Redshift non risponde (dal PC: host del secret) | la causa nel log, riga `Macchine attive non lette` (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
 | `ATTENZIONE: prova non valida` | il modello non ha risposto | `aws sso login`, poi di nuovo la prova |
 
 Gli errori visti sul PC, con la soluzione: `MEMORIA.md`, sezione «Problemi già visti».

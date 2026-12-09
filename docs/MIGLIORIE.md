@@ -56,6 +56,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG108-MG110 | tabella delle macchine presa dalla query della v1 (sul PC «uguale», 3269 macchine), Redshift che non risponde (riprova dopo 60 s), servizio come gli altri servizi aziendali |
 | MG115-MG118, MG120 | famiglia SPM e task vicini al modello, avvisi separati di targa e scheda, ciclo combinato |
 | MG157 | servizio pronto per QA senza la v1: `null` nel secret, tempi di avvio e del turno nel log, risposte gzip, test di robustezza, `controlla-qa` e `carico` (9-12) |
+| MG158 | `ej200-scegli`: i 300-400 file EJ200 più importanti per la grande ingestion, scelti dai metadati S3 e copiati nel campione di test; macchine non raggiungibili con un messaggio loro (9-12) |
 
 ## Scartate
 

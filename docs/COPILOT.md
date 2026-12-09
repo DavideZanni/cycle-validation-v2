@@ -62,59 +62,27 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 
 ## 1. Checklist: cosa fare adesso
 
-Un punto alla volta. Il numero tra parentesi è il paragrafo con i passi. Prima di ogni blocco
-entra nella cartella giusta (0.1).
+Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nella cartella (0.1).
 
-**A. Ingestion** (cartella `ingestion_v2`)
+**A. Cycle Validation v2** (`app_cycle_validation_v2`)
 
-- [x] ✅ Buildspec, Dockerfile e policy pronti e salvati (8-12, commit `ac34df4`).
-- [x] ✅ Prompt I (7.3) e Prompt J (7.2b) fatti l'8-12 sera.
-- [x] ✅ Unione salvata nel ramo (7.2b, `d6edede`) e ingestion in `develop` (7.2, `a5e00b7`),
-  8-12 sera.
-- [x] ✅ Cosa c'è su AWS (7.4, 8-12 sera): vedi 7.3.
-- [x] ✅ Prompt K (9-12): le cartelle QA sono già scelte e coincidono ovunque (7.3).
-- [ ] **3. Controllo cartelle e task definition** (7.3, blocco di sola lettura). *Mandami:* la
-  foto di tutto.
-- [ ] **4. Pipeline, immagine in ECR, primo giro su ECS** (7.5), dopo il punto 3. *Mandami:* una
-  foto per passo.
+- [ ] **1. Aggiornare** (2.1): c'è il comando `ej200-scegli` e il messaggio nuovo sulle
+  macchine. *Mandami:* l'ultima riga.
+- [ ] **2. Salvare** (2.2). *Mandami:* la fine del blocco 2.
+- [ ] **3. In `develop`** (6.1). Prima dillo al collega (il suo `app_backend.py` torna alle rotte
+  del frontend di oggi); la cartella della v1 si può togliere. *Mandami:* la fine.
+- [ ] **4. Pipeline e nuovo deploy** (6.2). *Mandami:* pipeline verde, servizio, prime righe del
+  log (`Knowledge loaded in N s`).
+- [ ] **5. Prove dal frontend QA** (6.3). *Mandami:* intestazioni e righe con Error o Warning.
+- [ ] **6. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
 
-**B. Cycle Validation v2** (cartella `app_cycle_validation_v2`) — 9-12
+**B. Ingestion** (`ingestion_v2`)
 
-- [x] ✅ Aggiornare (2.1) fatto il 9-12 (`requirements.txt` senza le condizioni inutili).
-- [x] ✅ Copilot ha spostato le variabili nel secret (9-12); il repository personale ora fa lo
-  stesso.
-- [x] ✅ Secret QA aggiornato (9-12), con le chiavi del modello `CV_*`.
-- [x] ✅ Aggiornare (2.1) fatto il 9-12 pomeriggio: test passati.
-- [x] ✅ La v1 tolta dall'utente per pulizia (9-12, `3d33f42`, già sul server): la v2 fa senza.
-- [x] ✅ Frontend del PC controllato (9-12): è quello delle rotte vecchie (`flow/start`,
-  `conversation`, `upload`). Decisione dell'utente: in `app_backend.py` tornano le rotte vecchie
-  (il `POST /validation` del collega resta in più).
-- [x] ✅ Aggiornare (2.1) e `qa` fatti il 9-12 sera: `app_backend.py` con le
-  rotte vecchie copiato, `qa` «Senza la v1», Dockerfile con la sola `ENV CV_ENV_SECRET`.
-- [x] ✅ Prova in locale con il frontend (9-12 sera): funziona con le rotte vecchie. Per
-  avviare «CV v2» con il secret nuovo: `DOCUMENTAZIONE.md` 13.7.
-- [x] ✅ Aggiornare (2.1) e `controlla-qa` fatti il 9-12 sera: secret, Redshift,
-  permissions.json, conoscenza (2,2 s) e modello OK. Il punto 1 diceva «DA SISTEMARE» per il
-  certificato, che mette il buildspec al build: era un errore del controllo, corretto.
-- [x] ✅ Aggiornare (2.1) e 6.0 A di nuovo (9-12 sera): test passati, punto 1 OK con la nota sul
-  certificato, `Esito: PRONTO per develop`.
-- [x] ✅ Carico (6.0 B) fatto il 9-12 sera: 10 cicli (5 MOS, 2 DR, 3 EJ200) tutti `succeeded`,
-  avvio 2,1 s, mediana 19 s, il più lento 53 s, 0,15 $; errori trovati sui noti come nelle prove.
-- [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
-- [ ] **8. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
-  vecchie, quelle del frontend di oggi. In `develop` la cartella della v1 si può togliere: la
-  v2 non la usa più (lo controlla 6.0 A). *Mandami:* la fine.
-- [ ] **9. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde, il servizio e le
-  prime righe del log (`Knowledge loaded in N s`).
-- [ ] **10. Prove dal frontend QA** (6.3). *Mandami:* le intestazioni e le righe con Error o
-  Warning.
-- [ ] **11. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
-
-**C. Dopo**
-
-- [ ] **12. Grande ingestion:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi 7.6.
-- [ ] **13. Sezione 5**, poi 3.3, 3.1 e 3.2. Dimmi quale conoscenza hai scelto.
-- [ ] **14. Salvare** (2.2) e **QA** (punti 8-10).
+- [ ] **7. Controllo cartelle e task definition** (7.3). *Mandami:* la foto di tutto.
+- [ ] **8. Pipeline, immagine in ECR, primo giro su ECS** (7.4). *Mandami:* una foto per passo.
+- [ ] **9. Grande ingestion EJ200** (7.5): Prompt L, scelta dei file, giro da SageMaker.
+- [ ] **10. Grande ingestion civile:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi
+  sezione 5, 3.3, 3.1 e 3.2.
 
 ---
 
@@ -193,8 +161,6 @@ if ($branch -ne "feature/cycle-validation-v2") {
   `## feature/cycle-validation-v2...origin/feature/cycle-validation-v2` **senza** `[ahead ...]`.
 - **Se esce `FERMO` o il push è rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
-
----
 
 ---
 
@@ -336,44 +302,10 @@ $sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3
 
 ## 6. QA
 
-QA è l'ambiente di prova dell'azienda (ramo `develop`). Quando la v2 arriva su `develop`, la
-pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA passa alla v2.
-**Su `main` passa anche la produzione:** solo dopo una prova QA riuscita.
-
-**6.0 Prima di `develop`: secret e carico** (dopo Aggiornare 2.1).
-
-**A. Il secret di QA** (gratis). Legge il secret vero con il nome scritto nel Dockerfile e lo
-controlla chiave per chiave (elenco in `DOCUMENTAZIONE.md` 13.6), più secret di Redshift,
-permissions.json, conoscenza e la v2 senza la v1. A schermo solo nomi, conteggi e tempi.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-uv run cycle-validation controlla-qa --regione eu-south-1
-```
-
-- **Deve uscire:** righe da `1.` a `6.` con `OK` e i conteggi, poi `Esito: PRONTO per develop`.
-  Le note «libreria in vendor/ non ancora in git» (la porta Salvare) e «ca-certificates.crt: lo
-  mette il buildspec» vanno bene.
-- **Con `DA SISTEMARE`:** l'elenco dice quale chiave manca, è vuota o va tolta. Sistemala nella
-  console di Secrets Manager (mai foto dei valori) e rilancia.
-- **Mandami:** la foto di tutto.
-
-**B. Carico** (qualche decina di centesimi). Il servizio intero sul PC con il secret vero e le
-impostazioni dell'immagine, come in QA; i cicli noti (MOS e DR) e quattro stampe EJ200 mandati
-tutti insieme. Le macchine dal file di `macchine`.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$civili = Get-ChildItem (Resolve-Path "..\..").Path -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Where-Object { (Get-FileHash $_.FullName).Hash.Substring(0, 8).ToLower() -in @("4e64d49a", "8bdb25d5", "04ecaabe", "5ff17062", "22f586bb", "737dec71", "2d724fba") } | Group-Object { (Get-FileHash $_.FullName).Hash } | ForEach-Object { $_.Group[0] }
-$ej200 = Get-ChildItem C:\stampe-ej200 -Recurse -Filter "*.pdf" -ErrorAction SilentlyContinue | Select-Object -First 4
-"civili: " + @($civili).Count + " · EJ200: " + @($ej200).Count
-uv run cycle-validation carico @($civili.FullName) @($ej200.FullName) --regione eu-south-1
-```
-
-- **Deve uscire:** `Cicli: N (mos …, dr …, ej200 …)`, `Avvio (conoscenza compresa): N s`, una
-  riga per ciclo con `HTTP 200 · succeeded`, i tempi (il più lento sotto i 600 s), il costo e
-  `Esito: OK, tutti riusciti sotto il limite`. Nel mezzo le righe di log `Ciclo …` del servizio.
-- **Mandami:** la foto da `Cicli:` alla fine (le righe `Ciclo …` del log non servono).
+QA è l'ambiente di prova dell'azienda (ramo `develop`). Il push su `develop` fa partire la
+pipeline, che costruisce il Docker della v2. **Su `main` passa la produzione:** solo dopo una
+prova QA riuscita. I comandi `controlla-qa` e `carico` (fatti il 9-12, `DOCUMENTAZIONE.md`
+14.3) si rilanciano solo se cambia il secret.
 
 **6.1 Portare la v2 su `develop`** (dopo Salvare 2.2, push fatto). Controlla tutto e con un
 problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
@@ -480,9 +412,8 @@ annullando su `develop` il commit della v2 (`git revert`, un commit nuovo: rimet
 buildspec come prima). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi della v2
 nel secret possono restare.
 
-Civile ed EJ200 sono sempre accesi tutti e due (9-12). Nei blocchi c'è la conoscenza di prova:
-dopo la grande ingestion si cambiano i due puntatori nel secret e si fa **Force new deployment**
-(6.2), senza Salvare.
+Civile ed EJ200 sono sempre accesi. Dopo una grande ingestion: nuovi puntatori nel secret e
+**Force new deployment** (6.2), senza Salvare.
 
 ---
 
@@ -490,11 +421,10 @@ dopo la grande ingestion si cambiano i due puntatori nel secret e si fa **Force 
 
 **Cartella:** `ingestion_v2` (0.1). **Ramo:** `feature/ingestion-v2` (ci lavori solo tu).
 **Copilot:** su **Ask**; solo per una correzione **Agent**, in una finestra con **solo**
-`ingestion_v2`, niente «Allow all»; poi 7.1 e di nuovo **Ask**.
-
-L'ingestion è un **giro che parte e finisce**: su ECS è un **task** (lanciato a mano o a orari
-fissi). L'infrastruttura su AWS l'ha creata **un altro team**: tu controlli l'immagine in ECR e
-fai partire il deploy su ECS (7.5). I dettagli sono anche in `ingestion_v2/docs/DEPLOY_QA.md`.
+`ingestion_v2`, niente «Allow all»; poi 7.1 e di nuovo **Ask**. L'ingestion è un **task** che
+parte e finisce (mai **Stop** a mano: il lucchetto resta 24 ore). In QA legge il **campione di
+test** (`…/ingestion-v2-test-qa/`: civil `DR`, `SP`, `SPM`, `TM`, `RM`; ej200 `RDR/raw/RDR - `,
+`RN/raw/RN/`, `RI/raw/EF/`) e scrive nell'**output di test** (`…/ingestion-v2-test-qa-output/`).
 
 ### 7.1 Salvare le correzioni
 
@@ -561,55 +491,10 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") {
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della fine.
 
-### 7.2b Unire `develop` nel ramo
+### 7.3 Controllo cartelle e task definition
 
-✅ Fatto l'8-12 sera (`d6edede`): tenuti i 4 commit di `develop` del 19-24 novembre e le
-correzioni del ramo; `DEPLOY_QA.md` resta, tolti `CHECKLIST_DEPLOY_QA.md` e
-`Guida_avvio_test_ingestion.md`. Poi 7.2 senza conflitti (`a5e00b7`).
-
-### 7.3 Cosa sappiamo (Prompt I, 8-12)
-
-- **Nei repository non c'è infrastruttura dell'ingestion:** solo gli allegati di
-  `ingestion_v2/docs/` e un ticket all'altro team. Cosa esiste davvero su AWS lo dice la 7.4.
-- **L'ingestion è un task, non un servizio:** si lancia con **Run task** (o a orari fissi). Un
-  servizio la riaccenderebbe a ogni fine giro: giri continui e spesa.
-- **Mai Stop a mano** su un giro acceso: il lucchetto resta preso 24 ore.
-- **Orari fissi:** due (civile, ej200 completo), non tre: un giro con solo RDR si ferma
-  (`drop_blocked`). Da dire all'altro team prima di accendere gli orari.
-- La v2 QA legge il `current.json` civile dell'output QA ogni 5 minuti. Il primo giro su ECS
-  salta quello che SageMaker ha già fatto.
-- **7.4 (8-12 sera), account QA:** c'è il **repository ECR** dell'ingestion e un **cluster
-  dedicato** all'ingestion (nome con `cycle-validation-ingestion`), vuoto: 0 servizi, 0 task.
-  Nessun servizio dell'ingestion, nessun orario fisso dell'ingestion. Nel cluster comune c'è il
-  servizio della cycle validation. **Pipeline e CodeBuild non sono nell'account QA**: stanno
-  nell'account CI/CD (come per la cycle validation), quindi per vederle serve il login con
-  quel profilo.
-
-**Le cartelle (deciso dall'utente l'8-12):** in QA (immagine da `develop`) l'ingestion legge
-il **campione di test QA** e scrive nell'**output di test QA**; in PROD si cambiano le cartelle
-(si scelgono insieme). Le cartelle stanno nelle variabili della task definition, non nel codice.
-
-**Prompt K (9-12):** le cartelle **QA sono già decise** e uguali in task definition degli
-allegati, `batch.py`, notebook, policy e documenti:
-
-- legge il **campione di test** (`…/ingestion-v2-test-qa/`): civil `DR`, `SP`, `SPM`, `TM`
-  (ognuna `landing_area/`) e `RM/manuali/`; ej200 `RDR/raw/RDR - `, `RN/raw/RN/`, `RI/raw/EF/`;
-- scrive nell'**output di test** (`…/ingestion-v2-test-qa-output/`). Il codice lo obbliga: con il
-  campione l'output deve essere quello, altrimenti esce con codice 2 prima di toccare S3;
-- la v2 legge `…/ingestion-v2-test-qa-output/knowledge/civil/current.json` (Dockerfile della v2,
-  che arriva in `develop` con la 6.1). Una variabile nella task definition della v2 lo
-  sovrascriverebbe: lo controlla il blocco qui sotto.
-
-**PROD (più avanti, si sceglie insieme):** cambiano solo le variabili della task definition
-(più nuove task definition e ruoli PROD). Possibilità: **A** output in `…/cv3/` (è già il
-predefinito della v2, nessun cambio di codice; prima controllare che `cv3/` sia vuoto);
-**B** un output PROD dedicato (serve la variabile del puntatore nella v2); **C** come B ma con
-una regola nel codice come per il campione; **D** riusare l'output di test: **no** (mescola test
-e produzione). Proposta di Claude: **A**. `landing_area/` in PROD fa partire anche altri job: si
-legge soltanto.
-
-**Blocco · Controllo cartelle e task definition** (sola lettura, dopo `aws sso login` con il
-profilo **QA**). Chiede il nome del bucket senza mostrarlo.
+Sola lettura, dopo `aws sso login` con il profilo **QA**. Chiede il nome del bucket senza
+mostrarlo.
 
 ```powershell
 $r = "eu-south-1"; $b = Read-Host "Nome del bucket (non si vede)" -MaskInput; $q = "Manufacturing AI/ingestion-v2-test-qa"
@@ -624,35 +509,11 @@ foreach ($t in $tds) { "- " + $t.Split('/')[-1]; aws ecs describe-task-definitio
 - **Deve uscire:** per ogni cartella del campione un numero di file (non `ERRORE`), l'output di
   test, `puntatore civile: c'è` (se SageMaker ha già girato), poi le task definition
   dell'ingestion e della cycle validation con immagine e variabili delle cartelle. Se manca la
-  task definition dell'ingestion: va chiesta all'altro team (7.5).
+  task definition dell'ingestion: va chiesta all'altro team (7.4).
 - **Mandami:** la foto di tutto (bucket e account non si vedono; i nomi li vedo io e non li
   ripeto).
 
-### 7.4 Cosa gira adesso su AWS (blocco di sola lettura)
-
-Nel terminale (qualsiasi cartella), dopo `aws sso login`. Se il login lo fai con `--profile`, prima
-scrivi `$env:AWS_PROFILE = "<il profilo del login>"` (lo stesso nome). **Guarda e basta, non cambia
-niente.**
-Elenca nella regione `eu-south-1`: cluster ECS con servizi e task accesi, repository ECR, progetti
-CodeBuild, pipeline e orari fissi (EventBridge Scheduler). Dell'account mostra solo le ultime 4
-cifre. In `develop` non dovrebbero esserci servizi ECS dell'ingestion.
-
-```powershell
-$r = "eu-south-1"; $acc = aws sts get-caller-identity --query Account --output text; if (-not $acc) { "FERMO: prima aws sso login." } else { "Account: ...." + $acc.Substring($acc.Length - 4) }
-$cl = @((aws ecs list-clusters --region $r --query "clusterArns" --output text) -split "\s+" | Where-Object { $_ }); "Cluster ECS: " + $cl.Count
-foreach ($c in $cl) { $sv = @((aws ecs list-services --cluster $c --region $r --query "serviceArns" --output text) -split "\s+" | Where-Object { $_ }); $tk = @((aws ecs list-tasks --cluster $c --region $r --query "taskArns" --output text) -split "\s+" | Where-Object { $_ }); "- cluster " + $c.Split('/')[-1] + ": servizi " + $sv.Count + ", task accesi " + $tk.Count; foreach ($s in $sv) { $d = aws ecs describe-services --cluster $c --services $s --region $r --query "services[0].[serviceName,status,desiredCount,runningCount,taskDefinition]" --output text; $p = $d -split "\s+"; "    servizio " + $p[0] + ": " + $p[1] + ", voluti " + $p[2] + ", accesi " + $p[3] + ", " + $p[4].Split('/')[-1] } }
-"Repository ECR:"; aws ecr describe-repositories --region $r --query "repositories[].repositoryName" --output text
-"Progetti CodeBuild:"; aws codebuild list-projects --region $r --query "projects" --output text
-"Pipeline:"; aws codepipeline list-pipelines --region $r --query "pipelines[].name" --output text
-"Orari fissi (EventBridge Scheduler):"; aws scheduler list-schedules --region $r --query "Schedules[].[Name,State]" --output text
-```
-
-- **Deve uscire:** `Account: ....` con 4 cifre, il numero di cluster, per ogni cluster i servizi
-  (voluti e accesi) e i task accesi, poi gli elenchi. Con `AccessDenied` su una riga: va bene,
-  le altre righe servono lo stesso.
-- **Mandami:** la foto di tutto (i nomi li vedo io e non li ripeto).
-
-### 7.5 Dopo `develop`: immagine e primo giro
+### 7.4 Dopo `develop`: immagine e primo giro
 
 Console AWS con SSO, regione **`eu-south-1`**. Tu **non crei niente**: se manca un pezzo, foto a
 Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
@@ -664,7 +525,7 @@ Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
    un'**immagine di adesso** con il tag `latest`.
 3. **ECS:** cluster dedicato all'ingestion (`cycle-validation-ingestion` nel nome).
    - **Se c'è un servizio dell'ingestion:** **non** fare Force new deployment. Foto a Claude.
-   - Prima controlla che le variabili delle cartelle siano quelle scelte (punto 3 della
+   - Prima controlla che le variabili delle cartelle siano quelle scelte (punto 7 della
      checklist). Se la task definition non c'è: foto a Claude.
    - **Altrimenti:** *Task definitions* → quella dell'ingestion **civile** → **Deploy** → **Run
      task** sul cluster dell'ingestion (Fargate, subnet e security group dei job QA, niente IP pubblico). La
@@ -676,8 +537,55 @@ Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
 
 - **Mandami:** una foto per passo.
 
-### 7.6 Dopo la prossima ingestion
+### 7.5 Grande ingestion EJ200 (300-400 file)
 
-Sezione 5: nel blocco C `Task sospetti: 0 su N`; nel blocco B «task che mancano» **non deve
-salire** (se sale: foto a Claude). Il primo giro pubblica una versione nuova anche se i dati non
-cambiano: è normale.
+I file li sceglie il programma, non Copilot: Copilot non legge EJ200 (né i nomi dei file). Il
+programma guarda solo percorso, grandezza e data degli originali, mai il contenuto; a schermo
+solo conteggi. Ordine: **1.** i documenti citati dalle stampe EJ200 (issue citata e ultima);
+**2.** gli altri documenti nelle stesse cartelle; **3.** l'ultima issue degli altri, i più
+recenti prima, divisi tra RDR, RN ed EF. Fuori: non PDF, file sotto 2 KB, doppioni, issue
+vecchie. Gli originali in `raw/` non si toccano: si copia nel campione di test.
+
+**A. Prompt L a Copilot** (in **Ask**, cartella `ingestion_v2`, finestra con solo quella):
+
+```text
+Leggi solo il codice e i documenti di questa cartella: non S3, non data/, non file EJ200.
+Devo lanciare da SageMaker l'ingestion EJ200 (RDR, RN e RI insieme) sul campione di test QA,
+con circa 350 PDF. Rispondi in italiano, punto per punto, con file e righe; non cambiare niente.
+1. C'è un tetto al numero di file per tipo o per giro (si parlava di 20 per tipo)? Dove, e come
+   si alza per 350 file: con una variabile o serve cambiare il codice?
+2. Come si lancia da SageMaker un giro EJ200 completo: la cella del notebook o il comando
+   esatto, con le variabili (cartelle del campione e dell'output di test).
+3. Per 350 PDF: chiamate al modello per file, tempo e costo stimati, timeout, tetto di spesa;
+   se il giro si interrompe, al giro dopo salta i file già fatti?
+4. Cosa ferma la pubblicazione (soglie, drop_blocked, file troppo grandi, PDF scansionati) e
+   dove leggo il risultato (ingestion_report.json: quali campi guardare).
+5. Quali permessi servono al ruolo di SageMaker per leggere il campione e scrivere l'output.
+```
+
+- **Mandami:** la foto della risposta. Se serve cambiare il codice, Claude scrive il prompt.
+
+**B. Scegliere i file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso login` QA).
+Prima solo i conteggi; niente viene copiato.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
+uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
+```
+
+- **Deve uscire:** `Originali EJ200 in raw: RDR … · RN … · EF …`, `Tolti: …`, `Documenti
+  candidati`, `Fonti delle stampe: N · trovate su S3 M`, `Già nel campione QA`, `Da aggiungere:
+  N · citati … · cartelle dei citati … · ultima issue … · per tipo RDR … · RN … · RI … · N MB`
+  e `Niente copiato`.
+- **Mandami:** la foto. Claude dice se copiare così o cambiare `--quanti`.
+
+**C. Copiare** (solo dopo l'ok di Claude): lo stesso blocco B con, in fondo all'ultima riga,
+` --copia`.
+
+- **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
+- **Mandami:** la foto.
+
+**D. Il giro da SageMaker:** come dice la risposta del Prompt L (punto 2). Alla fine
+`ingestion_report.json` (i campi del punto 4) e la sezione 5 non serve: per EJ200 si rifà
+`prova-ej200` sulle stampe. *Mandami:* la foto dei conteggi del report (niente nomi di file).

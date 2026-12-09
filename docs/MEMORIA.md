@@ -52,6 +52,16 @@ uguale) tranne il certificato, che copia il buildspec al build: corretto il cont
 Primo `carico` (9-12 sera): 10 cicli insieme (5 MOS, 2 DR, 3 EJ200) tutti riusciti, tetto 6,
 avvio 2,1 s, mediana 19 s, massimo 53 s, 0,15 $. Un EJ200 (impronta che comincia per 4847) con 0 sessioni del modello:
 nessuna descrizione confrontata col manuale (fonti forse non su S3), da guardare in QA.
+**9-12 notte:** in locale le macchine da Redshift diretto: ogni targa Warning (l'host del
+secret dal PC non si raggiunge; ora il testo dice «Elenco delle macchine attive non
+raggiungibile (Redshift)», la causa nel log). EJ200: tanti Warning nel Task Code Feedback perché
+i codici si cercano nel testo dei documenti citati, che nel campione mancano o hanno un'altra
+issue. Aperto: la prima validazione di una chat nuova perde le righe e gira all'infinito (la
+seconda va): servono log del terminale e F12 → Network. Grande ingestion EJ200 (300-400 file):
+`ej200-scegli` (MG158) li sceglie dai metadati S3 e li copia nel campione di test; Copilot non
+li sceglie (non legge EJ200); il Prompt L chiede a Copilot il tetto per tipo (20, del 28-11),
+come lanciare da SageMaker, tempi e costi. COPILOT ridotto allo stretto necessario (chiesto
+dall'utente).
 **Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
 tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è

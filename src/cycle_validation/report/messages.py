@@ -73,6 +73,9 @@ HEADLINES: dict[Reason, str] = {
 # Titoli che dipendono dal controllo
 _BY_CHECK: dict[tuple[Reason, CheckName], str] = {
     (Reason.CONTROLLO_SPENTO, CheckName.MACHINE_TAG): "Macchine attive non disponibili qui.",
+    (Reason.ERRORE_TECNICO, CheckName.MACHINE_TAG): (
+        "Elenco delle macchine attive non raggiungibile (Redshift): riprovare più tardi."
+    ),
 }
 # Solo il titolo: il dettaglio è tecnico o ripete il titolo
 _HEADLINE_ONLY = {Reason.CONTROLLO_SPENTO, Reason.ERRORE_TECNICO, Reason.BUDGET_ESAURITO}

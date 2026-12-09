@@ -82,6 +82,18 @@ def test_machines_off_on_the_pc_is_one_short_line() -> None:
     assert feedback_text(result) == "N/A - Macchine attive non disponibili qui."
 
 
+def test_machines_unreachable_says_which_source() -> None:
+    """9-12: con Redshift non raggiungibile ogni targa diceva solo «errore tecnico»."""
+    result = _result(
+        Reason.ERRORE_TECNICO,
+        "Controllo non eseguito: Redshift non raggiungibile (OperationalError)",
+        CheckName.MACHINE_TAG,
+    )
+    assert message(result) == (
+        "Elenco delle macchine attive non raggiungibile (Redshift): riprovare più tardi."
+    )
+
+
 def test_missing_sheet_message() -> None:
     result = _result(
         Reason.SCHEDA_FORSE_MANCANTE,
