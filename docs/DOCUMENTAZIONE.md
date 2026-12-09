@@ -1411,7 +1411,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   codice stanno nella cartella della v2. La cartella della v1 si può togliere anche da
   `develop`; `controlla-qa` lo verifica (buildspec senza la cartella della v1, Dockerfile che
   copia solo file della v2, `.whl` in `vendor/`). Senza la v1 si torna indietro solo annullando
-  il commit della v2 (COPILOT 6.5).
+  il commit della v2 (COPILOT 6.4).
 - Prima di `develop`: `controlla-qa` (deve dire `PRONTO per develop`) e `carico` con alcuni
   cicli MOS, DR ed EJ200 insieme (tutti `succeeded`).
 - Civile ed EJ200 **sempre accesi tutti e due**, anche in QA.

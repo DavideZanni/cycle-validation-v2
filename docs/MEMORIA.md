@@ -70,13 +70,15 @@ Campione di test EJ200 pronto (9-12 notte): 400 PDF, RDR 324 · RN 70 · RI 6.
 SageMaker: lo spazio è `ml.t3.medium` (2 CPU, 3 GB visti, 5 GB di disco): troppo piccolo. Il giro
 si fa il 10-12 di giorno su `ml.m5.xlarge` (o `2xlarge`), 20 GB, `WORKERS = 4`, codice di `develop`,
 celle 1-6, l'utente davanti (deciso dall'utente): il guardiano resta per i giri di notte.
-Giro EJ200 di notte (chiesto dall'utente, 9-12): Prompt N (COPILOT 7.5 F) fa scrivere a Copilot
+Giro EJ200 di notte (chiesto dall'utente, 9-12): Prompt N (COPILOT 7.5) fa scrivere a Copilot
 un guardiano (`ingestion_v2/notte.py`, celle «Notte» e «Stato»): ferma il giro come Interrupt
 per tempo, blocco, giro in tondo, costo (tetto notte 120 $), errori, disco o memoria; scrive
 `FERMATO` e non riparte da solo; pubblica solo se finito con al massimo il 10% di falliti.
 Rischio: lo spegnimento automatico dello spazio SageMaker lascia il lucchetto 24 ore.
 Prompt N fatto (10-12 notte): `notte.py`, `src/ingestion/night.py`, celle 8 Notte e 9 Stato, 50 test
 (uno solo su Linux: si lancia su SageMaker), suite verde. Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
+corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già
 nella task definition, nessun limite di documenti o tempo; stima circa 75 $.
 Funzionalità future (9-12, dal cliente): `FUNZIONALITA_FUTURE.md`. DT delle operazioni (docx non
@@ -329,7 +331,7 @@ Le regole sono in `CLAUDE.md`. In più:
   aggiornato dall'utente il 9-12. In locale l'utente ha scelto Redshift (9-12).
 - **Niente v1 nel repository aziendale** (tolta dall'utente per pulizia il 9-12, `3d33f42` sul
   ramo della v2): `qa` legge il Dockerfile della v2 già scritto; per tornare alla v1 in QA si
-  annulla il commit della v2 su `develop` (COPILOT 6.5). **EJ200 sempre acceso**
+  annulla il commit della v2 su `develop` (COPILOT 6.4). **EJ200 sempre acceso**
   (deciso dall'utente): niente `EJ200_VALIDATION_ENABLED`, `--conoscenza-ej200` obbligatorio.
 - Worker `uvicorn-worker`; se in QA dà problemi si torna a `uvicorn.workers.UvicornWorker` (CMD in
   `deploy.py` e Dockerfile, extra `server`, `uv lock`, `requirements.txt`).

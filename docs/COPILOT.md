@@ -35,6 +35,13 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " 
 
 - **Deve uscire:** `Sei nella v2, ramo feature/cycle-validation-v2` oppure `Sei in
   ingestion_v2, ramo feature/ingestion-v2`.
+- **Se esce `Sei nella v2, ramo develop`:**
+
+```powershell
+git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit origin/develop; git push --quiet origin feature/cycle-validation-v2; git branch --show-current
+```
+
+  Deve uscire `feature/cycle-validation-v2`.
 
 ### 0.2 Come si lancia un blocco
 
@@ -65,117 +72,31 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 Un passo alla volta. Dopo ogni passo manda la foto a Claude e aspetta la risposta prima del
 passo dopo. Copilot sempre su **Ask**.
 
-**Già fatto (9-12 sera):** ✅ Aggiornare e Salvare · ✅ merge in `develop` (solo v2 e
-buildspec) · ✅ pipeline verde, immagine nuova in ECR (`latest`, 106 MB) · ✅ Prompt L e M
-(decisione D-146: fino a 400 PDF EJ200 nel campione). · ✅ passi 2, 5 e 5b: campione EJ200 a 400 PDF.
+**Già fatto:** ✅ v2 in `develop`, pipeline verde, immagine nuova in ECR (9-12) · ✅ campione
+EJ200 di test a 400 PDF: RDR 324 · RN 70 · RI 6 (D-146) · ✅ guardiano della notte (Prompt N) ·
+✅ il giro fa tutti i 400 PDF, circa 75 $ (Prompt P).
 
-### Passo 1 · Entrare nella v2 e controllare il ramo
+### Passo 1 · Stanotte: salvare il guardiano
 
-```powershell
-$c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filter app_cycle_validation_v2)
-if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
-```
+Copilot su **Ask**, con **Allow all** spento. Poi **7.1**, blocco 1 e blocco 2.
 
-- **Deve uscire:** `Sei nella v2, ramo feature/cycle-validation-v2`.
-- **Se esce `ramo develop`:**
+- **Deve uscire:** nel blocco 1 i file del guardiano (`notte.py`, `night.py`, i test, il
+  notebook, `.gitignore`…) e niente `data/`, output o PDF; nel blocco 2 la riga del push senza
+  `[ahead ...]`.
+- **Mandami:** la foto della fine.
 
-```powershell
-git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit origin/develop; git push --quiet origin feature/cycle-validation-v2; git branch --show-current
-```
-
-  Deve uscire `feature/cycle-validation-v2`.
-
-### Passo 2 ✅ · Contare i file EJ200 da caricare (gratis, non copia niente)
-
-Prima `aws sso login` con il profilo QA. Terminale nella v2 (passo 1).
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
-uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
-```
-
-- **Deve uscire:** `Originali EJ200 in raw: …`, `Tolti: …`, `Documenti candidati: …`, `Fonti
-  delle stampe: …`, `Già nel campione QA: …`, `Da aggiungere: …` e alla fine `Niente copiato`.
-- **Mandami:** la foto. **Non copiare** finché Claude non dice ok.
-
-### Passo 3 · Accendere la v2 in QA (Force new deployment)
-
-Console AWS, profilo **QA**, regione `eu-south-1`:
-
-1. **Elastic Container Service** → **Clusters** → il cluster della cycle validation QA.
-2. Tab **Services** → il servizio della cycle validation → **Update**.
-3. Spunta **Force new deployment** → **Update** in fondo alla pagina.
-4. Tab **Tasks**: aspetta che il task nuovo sia **Running** e quello vecchio sparisca (5-10
-   minuti).
-5. Clicca il task nuovo → **Logs**: cerca `Knowledge loaded in N s`.
-
-- **Mandami:** la foto del servizio con il task nuovo e delle prime righe del log.
-
-### Passo 4 · Prove dal frontend QA
-
-Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
-serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (deve dire
-«Modulo sbagliato»). Dettagli nella sezione 4.
-
-- **Deve uscire:** risultati in meno di 10 minuti; nella colonna delle macchine targhe OK (in QA
-  Redshift si raggiunge).
-- **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
-
-### Passo 5 ✅ · Copiare i file EJ200 (9-12: copiati 301; campione RDR 324 · RN 20 · RI 6)
-
-Terminale nella v2. Stesso comando del passo 2 con `--copia` in fondo:
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
-uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej --copia
-```
-
-- **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
-  Copiare 300 file richiede 5-15 minuti senza scrivere niente: non chiudere. Se si interrompe,
-  rilancia uguale: i file già copiati li salta.
-- **Mandami:** la foto.
-
-### Passo 5b ✅ · Aggiungere RN ed EF (9-12: copiati 50; campione RDR 324 · RN 70 · RI 6)
-
-Il passo 5 ha preso solo RDR. Prima **Aggiornare** (2.1), poi, nel terminale nella v2, i
-conteggi (non copia niente):
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "400")
-uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
-```
-
-- **Deve uscire:** `Già nel campione QA: 350 PDF EJ200 (obiettivo 400)` e `Da aggiungere: 50`
-  con `per tipo RDR 0 · RN … · RI …`. Il comando prende prima **tutti** gli EF non ancora nel
-  campione (in raw sono 6), poi RN fino a 400, il limite autorizzato (D-146). `RI 0` vuol dire
-  che i 6 EF sono già tutti nel campione.
-- Se è così, lo stesso comando con `--copia` in fondo:
-
-```powershell
-uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej --copia
-```
-
-- **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
-- **Mandami:** la foto delle due uscite.
-
-### Passo 6 · Il giro EJ200 di giorno, con una macchina più grande (dopo il passo 5b)
+### Passo 2 · Il giro EJ200 di giorno, con una macchina più grande
 
 Campione pronto: 400 PDF (RDR 324 · RN 70 · RI 6); un solo giro `ej200` li fa tutti e tre.
 Costa circa 60-90 $ (tetto del codice 300 $); con 4 worker circa 2-5 ore. Si usa il notebook di
 sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente guardiano.
 **Lancialo per primo la mattina**: mentre gira fai i passi 3 e 4.
 
-1. ✅ **Prompt N** (10-12 notte): il guardiano (celle 8 e 9) serve per i giri di notte, non ora.
-   Copilot di nuovo su **Ask** (anche **Allow all** spento) e **7.1** (salvare): resta nel ramo
-   `feature/ingestion-v2` per dopo.
-2. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
+1. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
    scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
    **Update patch version**. Poi **Run space** → **Running** → **Open JupyterLab**.
-3. **Terminal**, nella cartella del repository (quella che contiene `ingestion_v2`):
+2. **Terminal**, nella cartella del repository (quella che contiene `ingestion_v2`):
 
 ```bash
 nproc; free -g | head -2; df -h ~ | tail -1; git status --short
@@ -208,14 +129,14 @@ cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q ~/ingestion_v2.zip && ls 
    *Deve uscire:* il percorso del notebook. La copia di prima resta in `~/ingestion_v2_prima`
    (i file solo di SageMaker, come le impostazioni locali, restano dove sono). Sul PC cancella
    lo zip dal Desktop.
-4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
+3. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
    una alla volta:
-   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 3, **senza** «con modifiche
+   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2, **senza** «con modifiche
      locali» (con lo zip invece c'è: va bene);
    - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
      `INGESTION_RUN_WORKERS = 4`;
    - cella 4: `Lucchetto: assente, si può lanciare.`
-5. **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
+4. **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
    - va avanti (escono righe nuove);
    - la memoria in basso (**Instance MEM**) resta sotto il 90%.
 
@@ -224,27 +145,55 @@ cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q ~/ingestion_v2.zip && ls 
    **Interrupt** (mai chiudere il kernel o lo spazio) se per 30 minuti non esce niente di nuovo,
    se escono errori uno dopo l'altro o se la memoria passa il 90%: poi foto della sola barra in
    basso a Claude. La cella 5 ha nomi di file EJ200: niente foto.
-6. **Alla fine:** cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e
+5. **Alla fine:** cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e
    conteggi.
-7. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
+6. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
    al responsabile: macchina più grande per un giorno, per la grande ingestion EJ200 (D-146).
 
 - **Mandami:** la foto della **sola cella 6**. Prima di salvare il notebook: **Edit → Clear All
   Outputs**.
 - **Se il giro si ferma a metà** (Interrupt o errore): rilanciato con le celle 4 e 5, salta i
   file già fatti.
-- **Dopo:** `prova-ej200` sulle stampe (7.5): i Warning del Task Code devono calare.
+- **Dopo:** `prova-ej200` sulle stampe (passo 6): i Warning del Task Code devono calare.
 
-### Passo 7 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)
+### Passo 3 · Accendere la v2 in QA (Force new deployment, mentre il giro va)
 
-Prima dillo al collega. Terminale nella v2 (passo 1), poi il blocco del paragrafo **6.6**.
+Console AWS, profilo **QA**, regione `eu-south-1`:
+
+1. **Elastic Container Service** → **Clusters** → il cluster della cycle validation QA.
+2. Tab **Services** → il servizio della cycle validation → **Update**.
+3. Spunta **Force new deployment** → **Update** in fondo alla pagina.
+4. Tab **Tasks**: aspetta che il task nuovo sia **Running** e quello vecchio sparisca (5-10
+   minuti).
+5. Clicca il task nuovo → **Logs**: cerca `Knowledge loaded in N s`.
+
+- **Mandami:** la foto del servizio con il task nuovo e delle prime righe del log.
+
+### Passo 4 · Prove dal frontend QA (dopo il passo 3)
+
+Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
+serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (deve dire
+«Modulo sbagliato»). Dettagli nella sezione 4.
+
+- **Deve uscire:** risultati in meno di 10 minuti; nella colonna delle macchine targhe OK (in QA
+  Redshift si raggiunge).
+- **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
+
+### Passo 5 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)
+
+Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **6.5**.
 
 - **Mandami:** la foto della parte finale.
 
-### Passo 8 · Dopo, quando Claude lo dice
+### Passo 6 · Dopo il giro EJ200: `prova-ej200` sulle stampe
 
-- Togliere la storia vecchia del ramo feature (6.4), dopo averlo detto al collega.
-- Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4).
+I Warning del Task Code devono calare. Claude dà il blocco quando il giro è finito.
+
+### Passo 7 · Dopo, quando Claude lo dice
+
+- Togliere la storia vecchia del ramo feature (6.3), dopo averlo detto al collega.
+- Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4); il guardiano (celle 8 e 9) per
+  i giri di notte.
 - Grande ingestion civile (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task), poi sezione 5.
 
 ---
@@ -540,16 +489,7 @@ Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla
 - **Mandami:** la foto della pipeline verde, dell'immagine nuova in ECR e del servizio con il
   task nuovo.
 
-### 6.3 Le prove dal frontend QA
-
-Le prove della sezione 4 sul frontend di QA. In QA le targhe si
-controllano davvero, dalla stessa tabella della v1.
-
-- **Deve uscire:** risultati come in locale (A6 con condition 1: 1 Error sulla 060), targhe
-  attive OK.
-- **Mandami:** la foto dell'intestazione dei risultati e delle righe con Error o Warning.
-
-### 6.4 Togliere la storia vecchia
+### 6.3 Togliere la storia vecchia
 
 Una volta sola, dopo la prima merge squash riuscita (i commit
 vecchi del ramo feature hanno ancora COPILOT, MEMORIA e gli altri documenti). Solo quando il
@@ -582,16 +522,16 @@ if ($branch -ne "feature/cycle-validation-v2") {
 - **Se il server rifiuta la cancellazione** (ramo protetto): niente cambiato, foto a Claude.
 - **Mandami:** la foto della parte finale.
 
-### 6.5 Se la v2 in QA non parte
+### 6.4 Se la v2 in QA non parte
 
 Se non parte o dà errori su tutti i cicli: si torna alla v1 annullando su `develop` il commit
 della v2 (`git revert`, un commit nuovo: rimette il buildspec della v1; la v1 è ancora in
-`develop` finché non fai 6.6). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
+`develop` finché non fai 6.5). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
 della v2 nel secret possono restare.
 
-### 6.6 Togliere la v1 da `develop`
+### 6.5 Togliere la v1 da `develop`
 
-**Solo dopo** le prove QA riuscite (6.3) e dopo averlo detto al collega: dopo, tornare alla v1
+**Solo dopo** le prove dal frontend QA riuscite (sezione 4) e dopo averlo detto al collega: dopo, tornare alla v1
 vuol dire annullare due commit. Toglie da `develop` la cartella della v1 e due documenti della
 radice (`EJ200_INTEGRATION_PLAN.md`, `REFACTORING_GUIDELINES.md`); il `README.md` della radice
 resta. Si ferma se qualcosa fuori dalla v1 nomina ancora la sua cartella. Il push rifà partire
@@ -667,7 +607,7 @@ if ((git branch --show-current) -ne "feature/ingestion-v2") { "FERMO: ramo sbagl
 
 Controlla tutto (con un problema `FERMO`, niente cambiato), merge **squash** in `develop` (un
 solo commit), push, poi riporta `develop` nel ramo. Con conflitti annulla la merge. Se la
-pipeline dell'ingestion c'è, il push la fa partire (7.5).
+pipeline dell'ingestion c'è, il push la fa partire (7.4).
 
 ```powershell
 git fetch --quiet origin develop feature/ingestion-v2
@@ -752,157 +692,33 @@ Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
 
 - **Mandami:** una foto per passo.
 
-### 7.5 Grande ingestion EJ200 (300-400 file)
+### 7.5 Grande ingestion EJ200
 
-I file li sceglie il programma, non Copilot: Copilot non legge EJ200 (né i nomi dei file). Il
-programma guarda solo percorso, grandezza e data degli originali, mai il contenuto; a schermo
-solo conteggi. Ordine: **1.** i documenti citati dalle stampe EJ200 (issue citata e ultima);
-**2.** gli altri documenti nelle stesse cartelle; **3.** l'ultima issue degli altri, i più
-recenti prima, divisi tra RDR, RN ed EF. Fuori: non PDF, file sotto 2 KB, doppioni, issue
-vecchie. Gli originali in `raw/` non si toccano: si copia nel campione di test.
+**Fatti (9-12 e 10-12):** il campione di test ha 400 PDF EJ200 (RDR 324 · RN 70 · RI 6),
+autorizzati dalla decisione **D-146** in `stato.yaml` (fino a 400; oltre serve un'autorizzazione
+nuova). Il giro li fa tutti: nessun limite di documenti, pagine o tempo; tetto 300 $ a giro
+(stime prenotate prima di ogni chiamata: oltre, i documenti restano `blocked` e si rifanno al
+giro dopo); 4 worker nella task definition; circa 0,19 $ a file (fino a 0,45 $ gli RN
+scansionati). Un giro interrotto riparte saltando i file fatti; lucchetto 24 ore. Per i giri di
+notte c'è il **guardiano** (celle 8 · Notte e 9 · Stato, Prompt N): tetto della notte 120 $,
+ferma il giro come Interrupt, scrive `FERMATO`, non pubblica e non riparte da solo.
 
-**A. ✅ Prompt L (9-12): cosa ha detto Copilot.** Nel codice non c'è un tetto di file. Il «20
-per tipo» è una regola del progetto (D-144 in `stato.yaml`): per RN e RI vale ancora, quindi
-serve la nuova autorizzazione scritta (B). Giro del 19-11: 46 file, 8,35 $ (circa 0,19 $ a file).
-Per 350 file: circa 60-70 $, fino a 150-170 $ se molti RN sono scansionati; tetto 300 $ a giro;
-diverse ore. Un giro interrotto riparte saltando i file già fatti. Il lucchetto scade dopo 24 ore.
-
-**B. Prompt M a Copilot** (in **Agent**, finestra con solo `ingestion_v2`, niente «Allow all»;
-poi 7.1 e di nuovo **Ask**):
-
-```text
-In stato.yaml aggiungi una decisione nuova dopo D-144, nello stesso formato: il 9-12-2026
-l'azienda ha chiesto all'utente di caricare nel campione di test QA (ingestion-v2-test-qa/)
-fino a 400 PDF EJ200 tra RDR, RN e RI, scelti dal comando ej200-scegli della cycle validation,
-per la grande ingestion EJ200; supera il limite di 20 file per tipo di D-144 per RN e RI. Gli
-originali in raw/ restano solo in lettura. Cambia solo stato.yaml e dimmi il numero della
-decisione.
-```
-
-- ✅ Fatto e salvato (7.1) il 9-12 sera: decisione **D-146** (fino a 400 PDF EJ200).
-- **Deve uscire:** il numero della decisione nuova; poi 7.1. **Mandami:** la fine di 7.1.
-
-**C. Scegliere i file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso login` QA).
-Prima solo i conteggi; niente viene copiato.
+**Scegliere e copiare altri file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso
+login` QA). I file li sceglie il programma, non Copilot (non legge EJ200): solo percorso,
+grandezza e data degli originali, a schermo solo conteggi; gli originali in `raw/` non si
+toccano. Prima i posti si dividono tra RDR, RN ed EF, poi dentro ogni tipo: citati dalle stampe,
+stesse cartelle, ultima issue. Senza `--copia` solo i conteggi.
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 if ((Split-Path -Leaf (Get-Location)) -ne "app_cycle_validation_v2") { "FERMO: prima entra nella v2 (0.1)." } else {
-$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
+$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "400")
 uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej }
 ```
 
-- **Deve uscire:** `Originali EJ200 in raw: RDR … · RN … · EF …`, `Tolti: …`, `Documenti
-  candidati`, `Fonti delle stampe: N · trovate su S3 M`, `Già nel campione QA`, `Da aggiungere:
-  N · citati … · cartelle dei citati … · ultima issue … · per tipo RDR … · RN … · RI … · N MB`
-  e `Niente copiato`.
-- **Mandami:** la foto. Claude dice se copiare così o cambiare `--quanti`.
-
-**D. Copiare** (dopo B e dopo l'ok di Claude): lo stesso blocco C con ` --copia` prima
-dell'ultima `}`.
-
-- **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
+- Solo alcuni tipi: `ej200-aggiungi` al posto di `ej200-scegli` (di base RN ed EF; `--tipo` per
+  sceglierli). Per copiare: ` --copia` prima dell'ultima `}`. `--quanti` oltre 400 solo con
+  un'autorizzazione nuova.
+- **Deve uscire:** `Originali EJ200 in raw: …`, `Già nel campione QA: …`, `Da aggiungere: N · …
+  per tipo RDR … · RN … · RI …`; con `--copia` anche `Copiati: N`.
 - **Mandami:** la foto.
-
-**E. Il giro da SageMaker.** Nello spazio SageMaker apri `avvio_sagemaker.ipynb` nella cartella
-`ingestion_v2`. Cella 1: `PROGRAM = "ej200"` (su un'istanza piccola `WORKERS = 2`). Poi le celle
-in ordine, dalla 1 alla 6:
-
-- cella 4 deve dire `Lucchetto: assente, si può lanciare.`;
-- cella 5 è il giro (ore): per fermarlo solo **Interrupt** (libera il lucchetto), mai chiudere
-  il kernel;
-- cella 6: `Indice: published`, `Versione nuova: sì`, costo e conteggi.
-
-- **Mandami:** la foto della **sola cella 6**. Le celle 5 e 7 hanno nomi e link dei file EJ200:
-  niente foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
-- **Dopo:** `prova-ej200` sulle stampe; i Warning del Task Code devono calare.
-
-**F. Prompt N a Copilot: il guardiano della notte** (in **Agent**, finestra con solo
-`ingestion_v2`, niente «Allow all»; poi 7.1 e di nuovo **Ask**):
-
-```text
-Devo lanciare stanotte da SageMaker la grande ingestion EJ200 (circa 400 PDF nel campione di
-test QA, D-146) senza nessuno davanti. Aggiungi un guardiano che la controlla e la ferma per
-sempre se qualcosa va storto. Regole: non leggere data/, i PDF, gli output o i nomi dei file
-EJ200; non lanciare l'ingestion vera e non chiamare AWS; non cambiare il comportamento di
-giorno (celle 1-7 di avvio_sagemaker.ipynb uguali). Prima leggi il codice e trova: dove si
-calcola il costo e il tetto di 300 $, come funzionano lucchetto, ripresa e Interrupt, quando
-si pubblica l'indice, dove si chiamano Bedrock e gli altri servizi AWS.
-
-1. Avanzamento: il giro scrive ogni volta che finisce un documento un file
-   notte/progresso.json (scrittura atomica: file temporaneo e rename) con solo conteggi:
-   documenti fatti, falliti e saltati per tipo (RDR, RN, RI), costo finora, quelli in corso con
-   un id interno (hash, mai il nome), da quando e a quale tentativo, e l'ora dell'ultimo
-   documento finito.
-2. Fermata pulita: SIGTERM e SIGINT fanno la stessa cosa di Interrupt (lucchetto liberato,
-   niente pubblicazione, ripresa possibile). Test.
-3. Tempi limite sulle chiamate: per Bedrock e per gli altri client boto3 connect_timeout 10 s,
-   read_timeout 300 s, retries adaptive con al massimo 5 tentativi. Un documento che fallisce
-   dopo i tentativi è contato come fallito e il giro va avanti.
-4. Tetto di costo per la notte: un parametro (di base 120 $). Prima di cominciare un documento,
-   se costo finora + costo stimato del documento supera il tetto, il giro non lo comincia e si
-   ferma pulito. Il tetto di 300 $ resta.
-5. Il guardiano, ingestion_v2/notte.py, lancia il giro come processo figlio (stessi parametri
-   della cella 5: PROGRAM, WORKERS, cartelle QA di test) e ogni 60 secondi controlla
-   progresso.json. Ferma il giro se:
-   - tempo totale oltre MAX_ORE (di base 10);
-   - nessun documento finito da MAX_MINUTI_FERMO (di base 30);
-   - un documento in corso da più di MAX_MINUTI_DOCUMENTO (di base 40);
-   - giro in tondo: lo stesso documento oltre 3 tentativi, o documenti finiti più di quelli
-     nel campione;
-   - costo oltre il tetto della notte;
-   - errori: 10 falliti di fila, o più del 30% falliti dopo almeno 30 documenti;
-   - progresso.json che manca o non cambia per 15 minuti;
-   - disco libero sotto 2 GB o memoria oltre il 90%.
-   Per fermare: SIGINT al figlio, attesa fino a 10 minuti, poi SIGTERM, poi SIGKILL (in quel
-   caso scrive che il lucchetto può restare). Dopo una fermata scrive notte/FERMATO con il
-   motivo; finché quel file c'è, il guardiano non parte. Non rilancia mai il giro da solo.
-6. Prima di partire controlla e, se una cosa non va, non parte: lucchetto assente, FERMATO
-   assente, cartelle di test QA (mai PROD), PDF nel campione per tipo e in tutto non oltre 400,
-   disco libero almeno 5 GB, nessun altro giro in corso. Con PROVA=True fa solo questi
-   controlli e scrive «Pronto per la notte: sì» o «no» con il motivo, senza spendere niente.
-7. Pubblicazione: solo se il giro è finito da solo e i falliti sono al massimo il 10%; il
-   controllo «oltre il 10% di documenti in meno» resta. Altrimenti niente pubblicazione e lo
-   scrive.
-8. A schermo e in notte/stato.json solo conteggi, mai nomi o link: inizio, durata, documenti
-   per tipo (fatti, falliti, saltati), costo, esito (in corso, finito, fermato con il motivo),
-   lucchetto, «Indice: published» o no, «Versione nuova: sì» o no. L'output del figlio va in
-   notte/giro.log; aggiungi notte/ al .gitignore.
-9. In avvio_sagemaker.ipynb aggiungi in fondo due celle: «Notte» (PROVA = True o False; lancia
-   il guardiano e aspetta, una riga di conteggi ogni 10 minuti, così il kernel resta occupato)
-   e «Stato» (legge notte/stato.json).
-10. Test con un giro finto (nessuna chiamata AWS) per ogni motivo di fermata, per la fermata
-    pulita, per FERMATO, per la prova e per la pubblicazione saltata. Lancia tutti i test, il
-    lint e i tipi come da regole del progetto.
-
-Alla fine scrivi: i file cambiati, dove hai messo il tetto e i tempi limite, cosa succede a
-lucchetto e pubblicazione in ogni fermata, quanti test e l'esito, e l'ultima riga
-«Test verdi: sì» oppure «Test verdi: no» con il motivo. Non fare commit.
-```
-
-- **Deve uscire:** l'elenco dei file, le risposte e `Test verdi: sì`.
-- **Mandami:** la foto della risposta finale; poi 7.1.
-- ✅ Fatto il 10-12 notte. Il tetto della notte sta in `night.py` e nella cella 8
-  (`TETTO_NOTTE_USD`, mai oltre 300); prima di ogni documento somma costo finora, stime dei
-  documenti in corso e stima del nuovo (0,05 $ più 0,04 $ a pagina). Bedrock: 5 tentativi del
-  client dell'app, ognuno nel registro di spesa (D-40, D-41). Fermata del guardiano: lucchetto
-  liberato, niente pubblicazione, `FERMATO`; ripresa dai documenti non finiti.
-
-**G. ✅ Prompt P (10-12 notte): i limiti del giro EJ200.** Il giro fa tutti i 400 PDF: nessun
-limite di documenti, pagine o tempo. Limiti: costo 300 $ a giro (stima prenotata prima di ogni
-chiamata; oltre, le chiamate sono rifiutate, i documenti restano `blocked` e si rifanno al giro
-dopo), `INGESTION_RUN_WORKERS = 4` già nella task definition; nel codice 3 tentativi a
-chiamata, 900 s di attesa massima, 20 pagine Decision di un RDR a chiamata, lucchetto 24 ore,
-calo massimo 10%. Stima: circa 75 $ (150-170 $ con molti RN scansionati). Il testo del prompt:
-
-```text
-In docs/allegati_deploy_qa/ej200/4_task-definition.json e nel codice che la legge: quali
-variabili limitano il costo di un giro, il numero di documenti, le pagine, i worker o il
-tempo, con che valore, e cosa succede quando il limite si raggiunge? Il campione di test QA
-ora ha 400 PDF EJ200 (D-146): con questi valori il giro li fa tutti? Scrivi solo nomi delle
-variabili, valori e conclusione; niente bucket, account o percorsi. Non cambiare niente.
-```
-
-- **Deve uscire:** l'elenco delle variabili con i valori e «li fa tutti: sì» oppure «no» con il
-  motivo.
-- **Mandami:** la foto. Se un limite è troppo basso, Claude dice come alzarlo (cella 1 o 3).
