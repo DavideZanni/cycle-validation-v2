@@ -86,9 +86,14 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Secret QA aggiornato (9-12, 6.0 passo 3), con le chiavi del modello `CV_*`.
 - [ ] **4. Aggiornare** (2.1): prende il codice nuovo al posto di quello di Copilot.
   *Mandami:* l'ultima riga.
-- [ ] **5. `qa`** (6.0, passo 2) e cancellare i due `cv-env-secret.json`. *Mandami:* la foto.
-- [ ] **6. Prova in locale:** prima il controllo del frontend (4.0, *Mandami:* la foto), poi
-  6.0 passo 4. *Mandami:* la riga `Macchine attive` del log e la risposta del frontend.
+- [x] ✅ Aggiornare (2.1) fatto il 9-12 pomeriggio: test passati.
+- [ ] **5. `qa`** (6.0, passo 2): il 9-12 si è fermato (`No such file ...
+  app_cycle_validation\Dockerfile`). Prima il **controllo della cartella della v1** (6.0,
+  passo 2b). *Mandami:* la foto.
+- [ ] **6. Prova in locale:** prima il controllo del frontend (4.0: ✅ primo blocco, il frontend
+  è su `develop` di 5 settimane fa e i due conteggi sono 0; ora il **secondo blocco**,
+  *Mandami:* la foto), poi 6.0 passo 4. *Mandami:* la riga `Macchine attive` del log e la
+  risposta del frontend.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
 - [ ] **8. In `develop`** (6.1). *Mandami:* la fine.
 - [ ] **9. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
@@ -261,9 +266,22 @@ git branch --show-current; git log -1 --format="%h %cr"; git status -sb | Select
 "rotta nuova (/validation): " + @(Get-ChildItem src -Recurse -File | Select-String "/validation" -List).Count + " file"
 ```
 
-- **Deve uscire:** il ramo, l'ultimo commit con quanto tempo fa, e i due conteggi. Con il
-  frontend giusto: `rotte vecchie` 0 e `rotta nuova` almeno 1.
-- **Mandami:** la foto.
+- ✅ Fatto il 9-12: ramo `develop`, ultimo commit di 5 settimane fa, tutti e due i conteggi 0
+  (gli indirizzi sono scritti in un altro modo, o il codice non è in `src`).
+
+*Secondo blocco* (sola lettura), sempre nella cartella del frontend: cerca le parole in tutti i
+file di codice (non in `node_modules`) e mostra i rami del server più recenti.
+
+```powershell
+$f = Get-ChildItem . -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\(node_modules|dist|build|\.git)\\' }
+"file letti: " + $f.Count; foreach ($p in "cycle_validation", "flow", "conversation", "/validation", "scope") { $p + ": " + @($f | Select-String $p -SimpleMatch -List).Count + " file" }
+@($f | Select-String "cycle_validation" -SimpleMatch -List) | ForEach-Object { $_.Path.Substring((Get-Location).Path.Length + 1) } | Select-Object -First 10
+git branch -r --sort=-committerdate --format="%(refname:short)  %(committerdate:relative)" | Select-Object -First 8
+```
+
+- **Deve uscire:** quanti file ha letto, un conteggio per parola, fino a 10 file con
+  `cycle_validation` e gli 8 rami del server cambiati più di recente, con la data.
+- **Mandami:** la foto. Claude dice quale frontend usare.
 
 **In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
 **In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Vanno bene: un OK con «Da
@@ -369,6 +387,23 @@ git status --short
 - A mano: cancella anche il `cv-env-secret.json` che Copilot ha lasciato nella cartella
   principale (tasto destro → Elimina).
 - **Mandami:** la foto.
+
+*Passo 2b, se `qa` dice `No such file or directory: '..\\app_cycle_validation\\Dockerfile'`*
+(sola lettura, nella cartella `app_cycle_validation_v2`). `qa` prende base, certificati e
+libreria dal Dockerfile della v1, accanto alla v2: qui si guarda se c'è.
+
+```powershell
+"cartella v1: " + (Test-Path ..\app_cycle_validation); "Dockerfile v1: " + (Test-Path ..\app_cycle_validation\Dockerfile)
+Get-ChildItem .. -Directory | Select-Object Name
+Get-ChildItem ..\app_cycle_validation -File -ErrorAction SilentlyContinue | Select-Object Name
+git log --oneline -3 --format="%h %cr %s" -- ../app_cycle_validation/Dockerfile
+git branch --show-current
+```
+
+- **Deve uscire:** `True`/`False` per cartella e Dockerfile della v1, le cartelle accanto alla
+  v2, i file della v1, gli ultimi commit su quel Dockerfile, il ramo
+  `feature/cycle-validation-v2`.
+- **Mandami:** la foto. Claude dice come rifare `qa`; intanto niente Salvare.
 
 *Passo 4, prova in locale* (Run and Debug, voce «CV v2», `DOCUMENTAZIONE.md` 13.7). Il secret
 ora ha `MACHINES_SOURCE=diretta` e `REDSHIFT_DATABASE`: nel `launch.json` (voce «CV v2 (porta
