@@ -169,8 +169,13 @@ Le regole sono in `CLAUDE.md`. In più:
 - **Accesso e rotte (dal collega, 7-12):** i 3 middleware della libreria (`chatbot_ai_sdk`
   0.4.0rc2 `[auth]`); un solo router sotto `/cycle_validation` e `/cycle_validation/ej200`
   (`POST /validation`, sessioni, feedback); sotto `/ej200` solo chi ha `cv_ej200`. Le vecchie
-  rotte (`flow/start`, `conversation`, `upload`) non ci sono più: il frontend del collega chiama
-  `validation` con lo `scope`.
+  rotte (`flow/start`, `conversation`, `upload`) non ci sono più. **9-12:** il frontend sul PC
+  (fermo da 5 settimane su `develop`, nessun ramo più nuovo sul server) usa ancora le rotte
+  vecchie: con l'`app_backend.py` del collega non funziona (Copilot ha contato 10
+  incompatibilità: `flow/start`, `conversation`, `upload` invece di `validation`, `is_dr`
+  invece di `civil_type`, sessioni EJ200 senza `username`, `session` contro `sessions`).
+  L'`app_backend.py` di prima (`d95a919^`) le aveva. Serve una decisione: frontend nuovo del
+  collega oppure rotte vecchie rimesse in `app_backend.py` (file del collega).
 - **Libreria finta per i test qui:** `sdk_finto/` (stessi nomi della vera), il `.whl` si fa con
   `uv build sdk_finto --wheel -o vendor` (`vendor/` è in `.git/info/exclude`). Il `uv.lock` del
   repository ha l'impronta della finta: Aggiornare non lo copia, né `app_backend.py` (7-12).
