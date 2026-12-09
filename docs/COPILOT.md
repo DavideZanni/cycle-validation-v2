@@ -68,7 +68,8 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 
 - [x] ✅ Aggiornare (2.1) e Salvare (2.2) fatti il 9-12 sera (`ej200-scegli` compreso).
 - [ ] **3. Merge in `develop`** (6.1, il blocco è lì). Prima dillo al collega (il suo `app_backend.py` torna alle rotte
-  del frontend di oggi); la cartella della v1 si può togliere. Il push fa partire la pipeline,
+  del frontend di oggi). La v1 e i documenti della radice restano in `develop` come sono (il
+  9-12 il primo blocco si era fermato su di loro). Il push fa partire la pipeline,
   ma il servizio QA resta sulla versione vecchia fino al **Force new deployment** (6.2).
   *Mandami:* la fine.
 - [ ] **4. Pipeline e nuovo deploy** (6.2). *Mandami:* pipeline verde, servizio, prime righe del
@@ -80,7 +81,8 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 
 - [ ] **7. Controllo cartelle e task definition** (7.3). *Mandami:* la foto di tutto.
 - [ ] **8. Pipeline, immagine in ECR, primo giro su ECS** (7.4). *Mandami:* una foto per passo.
-- [ ] **9. Grande ingestion EJ200** (7.5): Prompt L, scelta dei file, giro da SageMaker.
+- [ ] **9. Grande ingestion EJ200** (7.5): Prompt M, scelta e copia dei file, giro da SageMaker
+  (Prompt L ✅).
 - [ ] **10. Grande ingestion civile:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi
   sezione 5, 3.3, 3.1 e 3.2.
 
@@ -309,37 +311,38 @@ prova QA riuscita. I comandi `controlla-qa` e `carico` (fatti il 9-12, `DOCUMENT
 
 ### 6.1 Portare la v2 su `develop` (merge)
 
-Dopo Salvare (2.2), con il push fatto. Cartella `app_cycle_validation_v2`. Controlla tutto e con un
-problema scrive `FERMO` senza cambiare niente; poi merge **squash** del ramo feature in
-`develop` (un solo commit, senza la storia), push, e riporta `develop` nel ramo feature. Con
-conflitti annulla la merge.
+Dopo Salvare (2.2), con il push fatto. Cartella `app_cycle_validation_v2`. Con un problema
+scrive `FERMO` e non cambia niente. Porta in `develop` **solo** la v2 e il buildspec, in un solo
+commit (merge **squash**); tutto il resto (la cartella della v1, i documenti nella radice) resta
+in `develop` com'è. Poi riporta `develop` nel ramo feature.
 
 ```powershell
 git fetch --quiet origin develop feature/cycle-validation-v2
 $branch = git branch --show-current; $avanti = git rev-list --count origin/feature/cycle-validation-v2..HEAD
-$sporchi = git status --porcelain --untracked-files=no
-$fuori = git diff --name-only origin/develop...origin/feature/cycle-validation-v2 | Where-Object { $_ -notmatch '^app_cycle_validation_v2/|^buildspec\.yml$' }
+$sporchi = git status --porcelain --untracked-files=no; $v2 = '^app_cycle_validation_v2/|^buildspec\.yml$'
+$cime = @(git diff --name-only origin/develop...origin/feature/cycle-validation-v2 | Where-Object { $_ -notmatch $v2 } | ForEach-Object { ":(top,literal)" + ($_ -split '/')[0] } | Sort-Object -Unique)
 if ($branch -ne "feature/cycle-validation-v2") {
   "FERMO: sei sul branch '$branch'. Niente cambiato."
 } elseif ($avanti -ne "0") {
   "FERMO: $avanti commit non ancora mandati: prima Salvare, blocco 2. Niente cambiato."
 } elseif ($sporchi) {
   "FERMO: file modificati e non salvati: prima Salvare. Niente cambiato:"; $sporchi
-} elseif ($fuori) {
-  "FERMO: la merge porterebbe file fuori dalla v2. Niente cambiato:"; $fuori
 } else {
   git checkout --quiet develop; git merge --quiet --ff-only origin/develop
   if ($LASTEXITCODE -ne 0) {
     git checkout --quiet feature/cycle-validation-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato."
   } else {
-    git merge --squash origin/feature/cycle-validation-v2
-    if ($LASTEXITCODE -ne 0) {
-      git reset --quiet --merge; git checkout --quiet feature/cycle-validation-v2; "FERMO: conflitti con develop, merge annullata. Niente cambiato."
+    git merge --squash origin/feature/cycle-validation-v2 | Out-Null
+    if ($cime) { git restore --source=origin/develop --staged --worktree -- @cime; "Restano come in develop: " + (($cime -replace '^:\(top,literal\)', '') -join ', ') }
+    $conflitti = git diff --name-only --diff-filter=U; $altro = git diff --cached --name-only | Where-Object { $_ -notmatch $v2 }
+    if ($conflitti -or $altro) {
+      git reset --quiet --merge; git checkout --quiet feature/cycle-validation-v2; "FERMO: conflitti nella v2 o file fuori dalla v2, merge annullata. Niente cambiato:"; $conflitti; $altro
     } else {
       git diff --cached --quiet
       if ($LASTEXITCODE -eq 0) {
         git checkout --quiet feature/cycle-validation-v2; "Niente da portare: develop ha già questa v2."
       } else {
+        git diff --cached --stat | Select-Object -Last 1
         git commit --quiet -m "v2: aggiornamento da feature/cycle-validation-v2"
         git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
         git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/cycle-validation-v2
@@ -349,10 +352,10 @@ if ($branch -ne "feature/cycle-validation-v2") {
 }
 ```
 
-- **Deve uscire:** `Squash commit -- not updating HEAD` (o `Automatic merge went well`), la
-  riga del push verso `develop`, l'ultimo commit (`v2: aggiornamento da
-  feature/cycle-validation-v2`) e `## develop...origin/develop` **senza** `[ahead ...]`. Alla
-  fine il terminale è di nuovo su `feature/cycle-validation-v2`, senza altri messaggi.
+- **Deve uscire:** `Restano come in develop: …` (la cartella della v1 e i documenti della
+  radice), una riga `N files changed`, la riga del push verso `develop`, l'ultimo commit
+  (`v2: aggiornamento da feature/cycle-validation-v2`) e `## develop...origin/develop`
+  **senza** `[ahead ...]`. Alla fine il terminale è di nuovo su `feature/cycle-validation-v2`.
 - **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale.
 
@@ -556,26 +559,27 @@ solo conteggi. Ordine: **1.** i documenti citati dalle stampe EJ200 (issue citat
 recenti prima, divisi tra RDR, RN ed EF. Fuori: non PDF, file sotto 2 KB, doppioni, issue
 vecchie. Gli originali in `raw/` non si toccano: si copia nel campione di test.
 
-**A. Prompt L a Copilot** (in **Ask**, cartella `ingestion_v2`, finestra con solo quella):
+**A. ✅ Prompt L (9-12): cosa ha detto Copilot.** Nel codice non c'è un tetto di file. Il «20
+per tipo» è una regola del progetto (D-144 in `stato.yaml`): per RN e RI vale ancora, quindi
+serve la nuova autorizzazione scritta (B). Giro del 19-11: 46 file, 8,35 $ (circa 0,19 $ a file).
+Per 350 file: circa 60-70 $, fino a 150-170 $ se molti RN sono scansionati; tetto 300 $ a giro;
+diverse ore. Un giro interrotto riparte saltando i file già fatti. Il lucchetto scade dopo 24 ore.
+
+**B. Prompt M a Copilot** (in **Agent**, finestra con solo `ingestion_v2`, niente «Allow all»;
+poi 7.1 e di nuovo **Ask**):
 
 ```text
-Leggi solo il codice e i documenti di questa cartella: non S3, non data/, non file EJ200.
-Devo lanciare da SageMaker l'ingestion EJ200 (RDR, RN e RI insieme) sul campione di test QA,
-con circa 350 PDF. Rispondi in italiano, punto per punto, con file e righe; non cambiare niente.
-1. C'è un tetto al numero di file per tipo o per giro (si parlava di 20 per tipo)? Dove, e come
-   si alza per 350 file: con una variabile o serve cambiare il codice?
-2. Come si lancia da SageMaker un giro EJ200 completo: la cella del notebook o il comando
-   esatto, con le variabili (cartelle del campione e dell'output di test).
-3. Per 350 PDF: chiamate al modello per file, tempo e costo stimati, timeout, tetto di spesa;
-   se il giro si interrompe, al giro dopo salta i file già fatti?
-4. Cosa ferma la pubblicazione (soglie, drop_blocked, file troppo grandi, PDF scansionati) e
-   dove leggo il risultato (ingestion_report.json: quali campi guardare).
-5. Quali permessi servono al ruolo di SageMaker per leggere il campione e scrivere l'output.
+In stato.yaml aggiungi una decisione nuova dopo D-144, nello stesso formato: il 9-12-2026
+l'azienda ha chiesto all'utente di caricare nel campione di test QA (ingestion-v2-test-qa/)
+fino a 400 PDF EJ200 tra RDR, RN e RI, scelti dal comando ej200-scegli della cycle validation,
+per la grande ingestion EJ200; supera il limite di 20 file per tipo di D-144 per RN e RI. Gli
+originali in raw/ restano solo in lettura. Cambia solo stato.yaml e dimmi il numero della
+decisione.
 ```
 
-- **Mandami:** la foto della risposta. Se serve cambiare il codice, Claude scrive il prompt.
+- **Deve uscire:** il numero della decisione nuova; poi 7.1. **Mandami:** la fine di 7.1.
 
-**B. Scegliere i file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso login` QA).
+**C. Scegliere i file** (cartella `app_cycle_validation_v2`, gratis, dopo `aws sso login` QA).
 Prima solo i conteggi; niente viene copiato.
 
 ```powershell
@@ -590,12 +594,21 @@ uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --re
   e `Niente copiato`.
 - **Mandami:** la foto. Claude dice se copiare così o cambiare `--quanti`.
 
-**C. Copiare** (solo dopo l'ok di Claude): lo stesso blocco B con, in fondo all'ultima riga,
-` --copia`.
+**D. Copiare** (dopo B e dopo l'ok di Claude): lo stesso blocco C con, in fondo all'ultima
+riga, ` --copia`.
 
 - **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
 - **Mandami:** la foto.
 
-**D. Il giro da SageMaker:** come dice la risposta del Prompt L (punto 2). Alla fine
-`ingestion_report.json` (i campi del punto 4) e la sezione 5 non serve: per EJ200 si rifà
-`prova-ej200` sulle stampe. *Mandami:* la foto dei conteggi del report (niente nomi di file).
+**E. Il giro da SageMaker.** Nello spazio SageMaker apri `avvio_sagemaker.ipynb` nella cartella
+`ingestion_v2`. Cella 1: `PROGRAM = "ej200"` (su un'istanza piccola `WORKERS = 2`). Poi le celle
+in ordine, dalla 1 alla 6:
+
+- cella 4 deve dire `Lucchetto: assente, si può lanciare.`;
+- cella 5 è il giro (ore): per fermarlo solo **Interrupt** (libera il lucchetto), mai chiudere
+  il kernel;
+- cella 6: `Indice: published`, `Versione nuova: sì`, costo e conteggi.
+
+- **Mandami:** la foto della **sola cella 6**. Le celle 5 e 7 hanno nomi e link dei file EJ200:
+  niente foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
+- **Dopo:** `prova-ej200` sulle stampe; i Warning del Task Code devono calare.

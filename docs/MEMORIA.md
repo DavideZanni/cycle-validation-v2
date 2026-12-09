@@ -62,6 +62,14 @@ seconda va): servono log del terminale e F12 → Network. Grande ingestion EJ200
 li sceglie (non legge EJ200); il Prompt L chiede a Copilot il tetto per tipo (20, del 28-11),
 come lanciare da SageMaker, tempi e costi. COPILOT ridotto allo stretto necessario (chiesto
 dall'utente).
+Salvare fatto il 9-12 sera. Primo 6.1 fermo: nel ramo feature la v1 e tre documenti della
+radice sono cambiati o tolti. Ora 6.1 porta in `develop` solo la v2 e il buildspec; il resto
+resta com'è in `develop` (provato qui con git, anche con un conflitto sulla v1).
+**Prompt L (9-12):** nel codice dell'ingestion nessun tetto di file; il «20 per tipo» è D-144 di
+`stato.yaml` (vale ancora per RN e RI): serve una decisione nuova (Prompt M). 0,19 $ a file
+(giro del 19-11: 46 file, 8,35 $); 350 file circa 60-70 $ (fino a 170 $ con molti RN
+scansionati), tetto 300 $ a giro, ore; ripresa saltando i file fatti; lucchetto 24 ore. Giro da
+SageMaker: `avvio_sagemaker.ipynb`, `PROGRAM = "ej200"`, celle 1-6; foto solo della cella 6.
 **Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
 tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è
