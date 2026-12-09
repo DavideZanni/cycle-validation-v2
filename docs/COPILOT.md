@@ -168,9 +168,9 @@ Costa circa 60-90 $ (tetto 120 $); con 4 worker circa 2-5 ore. **Lancialo per pr
 mattina**: mentre gira fai i passi 3 e 4. Il **guardiano** ferma il giro come **Interrupt** se
 qualcosa va storto (blocco, giro in tondo, costo, errori, tempo), non pubblica e non riparte da solo.
 
-1. **Prompt N** a Copilot (7.5 F), in **Agent**, finestra con **solo** `ingestion_v2`, niente
-   «Allow all». *Deve uscire:* i file cambiati, `Test verdi: sì`. *Mandami:* la foto della
-   risposta finale. Poi Copilot di nuovo su **Ask** e **7.1** (salvare).
+1. ✅ **Prompt N** (10-12 notte): 9 file, 50 test nuovi, suite verde (`Test verdi: sì`). Celle
+   nuove in fondo al notebook: **8 · Notte** e **9 · Stato** (le celle 1-7 uguali). Poi
+   Copilot di nuovo su **Ask** (anche **Allow all** spento) e **7.1** (salvare).
 2. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
    scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
@@ -184,14 +184,22 @@ git checkout feature/ingestion-v2 && git pull && git log --oneline -1
 
    *Deve uscire:* `4` (o `8`), memoria `total` circa 15 (o 31), `Avail` almeno 5G, e lo stesso
    commit della fine di 7.1. Se il checkout parla di modifiche locali: fermati, foto a Claude.
-4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1-4 come
-   sempre. Poi la cella **Notte** con `PROVA = True`: controlla tutto e non spende niente.
+   Poi la prova della fermata vera (sul PC era saltata: funziona solo su Linux), 0 $, niente AWS:
+
+```bash
+cd ingestion_v2 && python -m pytest -q tests/guardiano_notte; cd ..
+```
+
+   *Deve uscire:* `50 passed` (nessuno saltato). Se `No module named pytest` o un errore: foto a
+   Claude.
+4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1-3 come
+   sempre. Poi la cella **8 · Notte** con `PROVA = True` (e `TETTO_NOTTE_USD = 120`): controlla tutto e non spende niente.
    *Deve uscire:* `Pronto per la notte: sì` e il campione `RDR 324 · RN 70 · RI 6`. Se dice
    `no`: foto a Claude.
-5. La cella **Notte** con `PROVA = False`: parte. Ogni 10 minuti scrive una riga di soli
+5. La cella **8 · Notte** con `PROVA = False`: parte. Ogni 10 minuti scrive una riga di soli
    conteggi. **Non** chiudere lo spazio né il kernel. Dopo 30-60 minuti: foto di quella riga a
    Claude (dice l'ora di fine).
-6. **Alla fine:** la cella **Stato**. *Deve uscire:* `Esito: finito` (oppure `Esito: fermato`
+6. **Alla fine:** la cella **9 · Stato**. *Deve uscire:* `Esito: finito` (oppure `Esito: fermato`
    con il motivo), documenti per tipo, costo, `Indice: published`, `Versione nuova: sì`.
 7. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
    al responsabile: macchina più grande per un giorno, per la grande ingestion EJ200 (D-146).
@@ -849,3 +857,20 @@ lucchetto e pubblicazione in ogni fermata, quanti test e l'esito, e l'ultima rig
 
 - **Deve uscire:** l'elenco dei file, le risposte e `Test verdi: sì`.
 - **Mandami:** la foto della risposta finale; poi 7.1.
+- ✅ Fatto il 10-12 notte. Il tetto della notte sta in `night.py` e nella cella 8
+  (`TETTO_NOTTE_USD`, mai oltre 300); prima di ogni documento somma costo finora, stime dei
+  documenti in corso e stima del nuovo (0,05 $ più 0,04 $ a pagina). Bedrock: 5 tentativi del
+  client dell'app, ognuno nel registro di spesa (D-40, D-41). Fermata del guardiano: lucchetto
+  liberato, niente pubblicazione, `FERMATO`; ripresa dai documenti non finiti.
+
+**G. Prompt O a Copilot (in Ask, solo lettura):**
+
+```text
+Nel guardiano della notte, il «costo finora» confrontato con TETTO_NOTTE_USD è il costo vero
+delle risposte di Bedrock o la somma delle stime prenotate nel registro di spesa? Con circa
+0,19 $ veri a documento e la stima di 0,05 $ più 0,04 $ a pagina, a quanti documenti si ferma
+un giro con il tetto di 120 $ se i PDF hanno in media 30 pagine? Non cambiare niente.
+```
+
+- **Deve uscire:** «costo vero» o «stime», e il numero di documenti.
+- **Mandami:** la foto. Se si ferma molto prima di 400, Claude dice quale tetto mettere.
