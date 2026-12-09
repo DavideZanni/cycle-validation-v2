@@ -137,7 +137,7 @@ uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --re
   rilancia uguale: i file già copiati li salta.
 - **Mandami:** la foto.
 
-### Passo 5b · Aggiungere RN ed EF (dopo il passo 5 finito)
+### Passo 5b ✅ · Aggiungere RN ed EF (9-12: copiati 50; campione RDR 324 · RN 70 · RI 6)
 
 Il passo 5 ha preso solo RDR. Prima **Aggiornare** (2.1), poi, nel terminale nella v2, i
 conteggi (non copia niente):

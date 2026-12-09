@@ -66,6 +66,7 @@ dall'utente).
 riempivano i posti). Ora i posti si dividono prima per tipo; per aggiungere RN ed EF a un
 campione che ha già gli RDR c'è `ej200-aggiungi` (fino a 400, D-146). RN spesso scansionati:
 costano di più (circa 0,45 $ l'uno contro 0,19 di media).
+Campione di test EJ200 pronto (9-12 notte): 400 PDF, RDR 324 · RN 70 · RI 6.
 Giro EJ200 di notte (chiesto dall'utente, 9-12): Prompt N (COPILOT 7.5 F) fa scrivere a Copilot
 un guardiano (`ingestion_v2/notte.py`, celle «Notte» e «Stato»): ferma il giro come Interrupt
 per tempo, blocco, giro in tondo, costo (tetto notte 120 $), errori, disco o memoria; scrive
