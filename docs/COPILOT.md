@@ -60,31 +60,106 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 
 ---
 
-## 1. Checklist: cosa fare adesso
+## 1. Cosa fare adesso, in ordine
 
-Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nella cartella (0.1).
+Un passo alla volta. Dopo ogni passo manda la foto a Claude e aspetta la risposta prima del
+passo dopo. Copilot sempre su **Ask**.
 
-**A. Cycle Validation v2** (`app_cycle_validation_v2`)
+**Già fatto (9-12 sera):** ✅ Aggiornare e Salvare · ✅ merge in `develop` (solo v2 e
+buildspec) · ✅ pipeline verde, immagine nuova in ECR (`latest`, 106 MB) · ✅ Prompt L e M
+(decisione D-146: fino a 400 PDF EJ200 nel campione).
 
-- [x] ✅ Aggiornare (2.1) e Salvare (2.2) fatti il 9-12 sera (`ej200-scegli` compreso).
-- [x] ✅ Merge in `develop` (6.1) fatta il 9-12 sera: solo la v2 e il buildspec (228 file); v1 e
-  documenti della radice restano in `develop` come sono. Il push ha fatto partire la pipeline.
-- [x] ✅ Pipeline verde e immagine nuova in ECR (`latest`, commit della merge, 9-12 sera, 106 MB).
-- [ ] **4. Force new deployment** (6.2, punto 3). *Mandami:* il servizio con il task nuovo e le
-  prime righe del log (`Knowledge loaded in N s`).
-- [ ] **5. Prove dal frontend QA** (6.3). *Mandami:* intestazioni e righe con Error o Warning.
-- [ ] **6. Togliere la storia vecchia** (6.4), dopo averlo detto al collega. *Mandami:* la fine.
-- [ ] **6b. Togliere la v1 da `develop`** (6.6), solo dopo le prove QA riuscite e dopo averlo
-  detto al collega. *Mandami:* la fine.
+### Passo 1 · Entrare nella v2 e controllare il ramo
 
-**B. Ingestion** (`ingestion_v2`)
+```powershell
+$c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filter app_cycle_validation_v2)
+if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
+```
 
-- [ ] **7. Controllo cartelle e task definition** (7.3). *Mandami:* la foto di tutto.
-- [ ] **8. Pipeline, immagine in ECR, primo giro su ECS** (7.4). *Mandami:* una foto per passo.
-- [ ] **9. Grande ingestion EJ200** (7.5): scelta e copia dei file (dalla cartella della v2),
-  giro da SageMaker (Prompt L ✅; Prompt M ✅ salvato il 9-12, decisione D-146).
-- [ ] **10. Grande ingestion civile:** mancano M4, M5, M6; a M3 un capitolo; a M1 3 task. Poi
-  sezione 5, 3.3, 3.1 e 3.2.
+- **Deve uscire:** `Sei nella v2, ramo feature/cycle-validation-v2`.
+- **Se esce `ramo develop`:**
+
+```powershell
+git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit origin/develop; git push --quiet origin feature/cycle-validation-v2; git branch --show-current
+```
+
+  Deve uscire `feature/cycle-validation-v2`.
+
+### Passo 2 · Contare i file EJ200 da caricare (gratis, non copia niente)
+
+Prima `aws sso login` con il profilo QA. Terminale nella v2 (passo 1).
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
+uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
+```
+
+- **Deve uscire:** `Originali EJ200 in raw: …`, `Tolti: …`, `Documenti candidati: …`, `Fonti
+  delle stampe: …`, `Già nel campione QA: …`, `Da aggiungere: …` e alla fine `Niente copiato`.
+- **Mandami:** la foto. **Non copiare** finché Claude non dice ok.
+
+### Passo 3 · Accendere la v2 in QA (Force new deployment)
+
+Console AWS, profilo **QA**, regione `eu-south-1`:
+
+1. **Elastic Container Service** → **Clusters** → il cluster della cycle validation QA.
+2. Tab **Services** → il servizio della cycle validation → **Update**.
+3. Spunta **Force new deployment** → **Update** in fondo alla pagina.
+4. Tab **Tasks**: aspetta che il task nuovo sia **Running** e quello vecchio sparisca (5-10
+   minuti).
+5. Clicca il task nuovo → **Logs**: cerca `Knowledge loaded in N s`.
+
+- **Mandami:** la foto del servizio con il task nuovo e delle prime righe del log.
+
+### Passo 4 · Prove dal frontend QA
+
+Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
+serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (deve dire
+«Modulo sbagliato»). Dettagli nella sezione 4.
+
+- **Deve uscire:** risultati in meno di 10 minuti; nella colonna delle macchine targhe OK (in QA
+  Redshift si raggiunge).
+- **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
+
+### Passo 5 · Copiare i file EJ200 (solo dopo l'ok di Claude sul passo 2)
+
+Terminale nella v2. Stesso comando del passo 2 con `--copia` in fondo:
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "350")
+uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej --copia
+```
+
+- **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
+- **Mandami:** la foto.
+
+### Passo 6 · Il giro EJ200 da SageMaker (dopo il passo 5)
+
+Costa circa 60-70 $ (fino a 170 $), dura qualche ora. Nello spazio SageMaker apri
+`avvio_sagemaker.ipynb` nella cartella `ingestion_v2`:
+
+1. Cella 1: scrivi `PROGRAM = "ej200"` (su un'istanza piccola anche `WORKERS = 2`).
+2. Lancia le celle 1, 2, 3, 4 una alla volta. La cella 4 deve dire `Lucchetto: assente, si può
+   lanciare.` Se no: fermati, foto a Claude.
+3. Lancia la cella 5 (il giro). Non chiudere il kernel. Per fermare: solo **Interrupt**.
+4. Alla fine lancia la cella 6: deve dire `Indice: published` e `Versione nuova: sì`.
+
+- **Mandami:** la foto della **sola cella 6**. Le celle 5 e 7 hanno nomi di file EJ200: niente
+  foto. Prima di salvare il notebook: **Edit → Clear All Outputs**.
+
+### Passo 7 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)
+
+Prima dillo al collega. Terminale nella v2 (passo 1), poi il blocco del paragrafo **6.6**.
+
+- **Mandami:** la foto della parte finale.
+
+### Passo 8 · Dopo, quando Claude lo dice
+
+- Togliere la storia vecchia del ramo feature (6.4), dopo averlo detto al collega.
+- Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4).
+- Grande ingestion civile (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task), poi sezione 5.
 
 ---
 
@@ -580,8 +655,7 @@ Claude (va chiesto all'altro team). Nelle foto copri account e nomi di bucket.
    un'**immagine di adesso** con il tag `latest`.
 3. **ECS:** cluster dedicato all'ingestion (`cycle-validation-ingestion` nel nome).
    - **Se c'è un servizio dell'ingestion:** **non** fare Force new deployment. Foto a Claude.
-   - Prima controlla che le variabili delle cartelle siano quelle scelte (punto 7 della
-     checklist). Se la task definition non c'è: foto a Claude.
+   - Prima controlla che le variabili delle cartelle siano quelle scelte (7.3). Se la task definition non c'è: foto a Claude.
    - **Altrimenti:** *Task definitions* → quella dell'ingestion **civile** → **Deploy** → **Run
      task** sul cluster dell'ingestion (Fargate, subnet e security group dei job QA, niente IP pubblico). La
      task definition usa `:latest`, quindi prende l'immagine nuova.
