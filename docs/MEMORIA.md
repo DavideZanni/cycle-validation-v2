@@ -62,6 +62,10 @@ seconda va): servono log del terminale e F12 → Network. Grande ingestion EJ200
 li sceglie (non legge EJ200); il Prompt L chiede a Copilot il tetto per tipo (20, del 28-11),
 come lanciare da SageMaker, tempi e costi. COPILOT ridotto allo stretto necessario (chiesto
 dall'utente).
+9-12 sera, prima copia: 301 file tutti RDR (le cartelle dei citati hanno centinaia di RDR e
+riempivano i posti). Ora i posti si dividono prima per tipo; per aggiungere RN ed EF a un
+campione che ha già gli RDR c'è `ej200-aggiungi` (fino a 400, D-146). RN spesso scansionati:
+costano di più (circa 0,45 $ l'uno contro 0,19 di media).
 Salvare fatto il 9-12 sera. Primo 6.1 fermo: nel ramo feature la v1 e tre documenti della
 radice sono cambiati o tolti. Ora 6.1 porta in `develop` solo la v2 e il buildspec; il resto
 resta com'è in `develop` (provato qui con git, anche con un conflitto sulla v1).

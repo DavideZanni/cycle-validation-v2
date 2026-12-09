@@ -1,6 +1,6 @@
 """Comandi EJ200 sul PC: `prova-ej200` (cicli EJ200 senza tracce: testi in una cartella
 temporanea cancellata alla fine, a schermo solo esiti e conteggi) , `ej200-manuali` (i manuali
-citati dalle stampe, cercati su S3) ed `ej200-scegli` (i file per la grande ingestion)."""
+citati dalle stampe, cercati su S3) ed `ej200-scegli` / `ej200-aggiungi` (i file per la grande ingestion)."""
 
 from datetime import datetime
 from pathlib import Path
@@ -334,6 +334,51 @@ def ej200_choose(
     """MG158: sceglie i file EJ200 più importanti per la grande ingestion (0 $, niente modello)
     e con `--copia` li copia nel campione QA che l'ingestion legge da SageMaker. Solo percorso,
     byte e data dei file; a schermo solo conteggi, mai i nomi."""
+    _choose_and_copy(
+        bucket, originali, campione, stampe, quanti, copia, regione, config, ("RDR", "RN", "EF")
+    )
+
+
+@app.command("ej200-aggiungi")
+def ej200_add(
+    bucket: Annotated[str, typer.Option(help="Bucket S3.")],
+    originali: Annotated[
+        list[str], typer.Option(help="Percorso S3 degli originali EJ200 (ripetibile).")
+    ],
+    campione: Annotated[str, typer.Option(help="Radice del campione QA.")],
+    tipo: Annotated[
+        list[str] | None, typer.Option(help="Tipi da aggiungere (ripetibile): RDR, RN, EF.")
+    ] = None,
+    stampe: Annotated[
+        list[Path] | None,
+        typer.Option(help="Stampe EJ200 (PDF o cartelle): i documenti citati vengono prima."),
+    ] = None,
+    quanti: Annotated[int, typer.Option(help="PDF EJ200 nel campione alla fine.")] = 400,
+    copia: Annotated[bool, typer.Option(help="Copia davvero. Senza: solo i conteggi.")] = False,
+    regione: Annotated[str | None, typer.Option(help="Regione AWS. Vuoto = ambiente.")] = None,
+    config: Annotated[
+        Path | None, typer.Option(help="settings.yaml. Vuoto = data/settings.yaml se c'è.")
+    ] = None,
+) -> None:
+    """MG158: come `ej200-scegli`, ma aggiunge al campione solo i tipi chiesti (di base RN ed
+    EF) fino a `--quanti` PDF EJ200 in tutto; i file già nel campione restano e contano."""
+    kinds = tuple(dict.fromkeys(kind.strip().upper() for kind in tipo or ["RN", "EF"]))
+    if not kinds or any(kind not in ("RDR", "RN", "EF") for kind in kinds):
+        raise fail(CycleValidationError("--tipo: solo RDR, RN o EF."))
+    _choose_and_copy(bucket, originali, campione, stampe, quanti, copia, regione, config, kinds)
+
+
+def _choose_and_copy(
+    bucket: str,
+    originali: list[str],
+    campione: str,
+    stampe: list[Path] | None,
+    quanti: int,
+    copia: bool,
+    regione: str | None,
+    config: Path | None,
+    kinds: tuple[str, ...],
+) -> None:
     from cycle_validation.evaluation.ej200_local import read_cycle
     from cycle_validation.evaluation.ej200_selection import (
         choose,
@@ -366,7 +411,7 @@ def ej200_choose(
         store = _s3_store(bucket, regione)
         entries = [entry for prefix in originali for entry in store.list_entries(prefix)]
         present = set(store.list_keys(root))
-        result = choose(entries, cycles, present, campione, quanti)
+        result = choose(entries, cycles, present, campione, quanti, kinds)
         lines = selection_lines(result, quanti)
         if copia:
             lines += copy_selection(store, result, campione)

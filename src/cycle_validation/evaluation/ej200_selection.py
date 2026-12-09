@@ -2,11 +2,12 @@
 campione QA che legge l'ingestion da SageMaker. Si guardano solo percorso, byte e data degli
 originali su S3, mai il contenuto; a schermo solo conteggi, mai i nomi dei file.
 
-Ordine di importanza:
+Prima i posti si dividono tra i tipi (RDR, RN, EF, o solo quelli chiesti) in parti uguali,
+senza dare a un tipo più file di quanti ne ha: quello che avanza va agli altri. Poi, dentro
+ogni tipo, l'ordine di importanza:
 1. i documenti citati dalle stampe EJ200 (la issue citata e l'ultima);
 2. gli altri documenti nelle stesse cartelle dei citati (stessa fonte);
-3. l'ultima issue di ogni altro documento, i più recenti prima, divisi tra RDR, RN ed EF in
-   proporzione a quanti ce ne sono (almeno un decimo dei posti a tipo, se ci sono).
+3. l'ultima issue di ogni altro documento, i più recenti prima.
 Fuori: non PDF, file sotto 2 KB (vuoti o rotti), doppioni (stesso nome e stessi byte), issue
 vecchie di un documento che ne ha una più nuova (tranne quella citata da una stampa)."""
 
@@ -30,6 +31,7 @@ TARGET = 350
 _RAW = "/raw/"
 _TYPES = tuple(folder for folder, _group in QA_GROUPS)
 _GROUP = dict(QA_GROUPS)
+_TIERS = ("citati", "cartelle dei citati", "ultima issue")
 # `<codice>-<issue>` all'inizio del nome: «RDR-300-02 titolo» → RDR-300, issue 2
 _CODE_ISSUE = re.compile(
     r"^(?P<code>[A-Z]+[\s\-_]?\d[0-9A-Z\-]*?)[\s\-_.]+(?:ISS(?:UE)?\.?\s*)?"
@@ -89,21 +91,13 @@ def _newest_first(items: Iterable[Candidate]) -> list[Candidate]:
 
 
 def _shares(sizes: dict[str, int], slots: int) -> dict[str, int]:
-    """I posti per tipo: almeno un decimo (e almeno uno) a testa, se ci sono file, il resto in proporzione."""
-    if sum(sizes.values()) <= slots:
-        return dict(sizes)
-    floor = max(1, slots // 10) if slots >= len(sizes) else 0
-    give = {kind: min(n, floor) for kind, n in sizes.items()}
-    left = slots - sum(give.values())
-    while left > 0:
-        room = {kind: sizes[kind] - give[kind] for kind in sizes if sizes[kind] > give[kind]}
-        total = sum(room.values())
-        step = {kind: min(room[kind], left * room[kind] // total) for kind in room}
-        if not any(step.values()):
-            step = {max(room, key=lambda kind: (room[kind], kind)): 1}
-        for kind, n in step.items():
-            give[kind] += n
-        left -= sum(step.values())
+    """I posti per tipo: parti uguali, mai più dei file che ci sono; l'avanzo va agli altri."""
+    give = dict.fromkeys(sizes, 0)
+    left = slots
+    order = sorted(sizes, key=lambda kind: (sizes[kind], kind))
+    for done, kind in enumerate(order):
+        give[kind] = min(sizes[kind], left // (len(order) - done))
+        left -= give[kind]
     return give
 
 
@@ -131,9 +125,10 @@ def choose(
     present: set[str],
     sample: str,
     target: int = TARGET,
+    kinds: Sequence[str] = _TYPES,
 ) -> Selection:
     """Sceglie i file da aggiungere al campione QA (`sample`) per arrivare a `target` PDF
-    EJ200; `present` sono le chiavi che il campione ha già."""
+    EJ200; `present` sono le chiavi che il campione ha già; `kinds` i tipi da aggiungere."""
     result = Selection()
     seen: set[tuple[str, int]] = set()
     pool: list[Candidate] = []
@@ -172,20 +167,18 @@ def choose(
     )
     slots = max(0, target - result.present)
     todo = [c for c in latest if c.key not in in_sample]
-    first = _newest_first(c for c in todo if c.key in cited)
     folders = {c.parent for c in pool if c.key in cited and c.parent}
-    second = _newest_first(c for c in todo if c.key not in cited and c.parent in folders)
-    taken = {c.key for c in first + second}
-    for tier, items in (("citati", first), ("cartelle dei citati", second)):
-        for item in items:
-            if len(result.chosen) < slots:
-                result.chosen.append((tier, item))
-    rest: dict[str, list[Candidate]] = defaultdict(list)
-    for item in _newest_first(c for c in todo if c.key not in taken):
-        rest[item.folder].append(item)
-    shares = _shares({k: len(rest[k]) for k in _TYPES}, slots - len(result.chosen))
-    for kind in _TYPES:
-        result.chosen += [("ultima issue", item) for item in rest[kind][: shares[kind]]]
+
+    def tier(item: Candidate) -> int:
+        return 0 if item.key in cited else 1 if item.parent in folders else 2
+
+    by_kind: dict[str, list[Candidate]] = defaultdict(list)
+    for item in sorted(_newest_first(todo), key=tier):  # sorted è stabile: i recenti prima
+        if item.folder in kinds:
+            by_kind[item.folder].append(item)
+    shares = _shares({kind: len(by_kind[kind]) for kind in kinds}, slots)
+    for kind in kinds:
+        result.chosen += [(_TIERS[tier(item)], item) for item in by_kind[kind][: shares[kind]]]
     return result
 
 
@@ -214,7 +207,7 @@ def selection_lines(result: Selection, target: int) -> list[str]:
     lines += [
         f"Già nel campione QA: {result.present} PDF EJ200 (obiettivo {target})",
         f"Da aggiungere: {len(result.chosen)} · "
-        + " · ".join(f"{t} {tiers[t]}" for t in ("citati", "cartelle dei citati", "ultima issue"))
+        + " · ".join(f"{t} {tiers[t]}" for t in _TIERS)
         + " · per tipo "
         + " · ".join(f"{group} {kinds[group]}" for _f, group in QA_GROUPS)
         + f" · {size:.0f} MB",

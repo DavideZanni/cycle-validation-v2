@@ -85,7 +85,7 @@ git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit or
 
   Deve uscire `feature/cycle-validation-v2`.
 
-### Passo 2 · Contare i file EJ200 da caricare (gratis, non copia niente)
+### Passo 2 ✅ · Contare i file EJ200 da caricare (gratis, non copia niente)
 
 Prima `aws sso login` con il profilo QA. Terminale nella v2 (passo 1).
 
@@ -122,7 +122,7 @@ serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (de
   Redshift si raggiunge).
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
 
-### Passo 5 · Copiare i file EJ200 (solo dopo l'ok di Claude sul passo 2)
+### Passo 5 ✅ · Copiare i file EJ200 (lanciato il 9-12: 301 RDR)
 
 Terminale nella v2. Stesso comando del passo 2 con `--copia` in fondo:
 
@@ -133,9 +133,34 @@ uv run cycle-validation ej200-scegli --bucket (Get-Content data/bucket.txt) --re
 ```
 
 - **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
+  Copiare 300 file richiede 5-15 minuti senza scrivere niente: non chiudere. Se si interrompe,
+  rilancia uguale: i file già copiati li salta.
 - **Mandami:** la foto.
 
-### Passo 6 · Il giro EJ200 da SageMaker (dopo il passo 5)
+### Passo 5b · Aggiungere RN ed EF (dopo il passo 5 finito)
+
+Il passo 5 ha preso solo RDR. Prima **Aggiornare** (2.1), poi, nel terminale nella v2, i
+conteggi (non copia niente):
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali", "${o}RN/", "--originali", "${o}EF/", "--campione", "Manufacturing AI/ingestion-v2-test-qa", "--stampe", "C:\stampe-ej200", "--quanti", "400")
+uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
+```
+
+- **Deve uscire:** `Già nel campione QA: 350 …` (circa) e `Da aggiungere: …` con
+  `per tipo RDR 0 · RN … · RI …`: RN e RI non a zero, il totale arriva a 400 (il limite
+  autorizzato, D-146).
+- Se è così, lo stesso comando con `--copia` in fondo:
+
+```powershell
+uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej --copia
+```
+
+- **Deve uscire:** `Copiati: N` e `Campione QA, PDF EJ200 per tipo: RDR … · RN … · RI …`.
+- **Mandami:** la foto delle due uscite.
+
+### Passo 6 · Il giro EJ200 da SageMaker (dopo il passo 5b)
 
 Costa circa 60-70 $ (fino a 170 $), dura qualche ora. Nello spazio SageMaker apri
 `avvio_sagemaker.ipynb` nella cartella `ingestion_v2`:

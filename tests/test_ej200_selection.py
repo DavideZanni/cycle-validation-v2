@@ -54,8 +54,9 @@ def test_the_cited_documents_come_first_then_their_folder_then_the_latest_issues
     assert (result.sources, result.sources_found) == (1, 1)
 
 
-def test_the_shares_give_each_type_a_tenth_and_the_rest_in_proportion() -> None:
-    assert sel._shares({"RDR": 1000, "RN": 50, "EF": 5}, 100) == {"RDR": 83, "RN": 12, "EF": 5}
+def test_the_shares_are_equal_and_what_a_type_lacks_goes_to_the_others() -> None:
+    assert sel._shares({"RDR": 1000, "RN": 50, "EF": 5}, 100) == {"RDR": 48, "RN": 47, "EF": 5}
+    assert sel._shares({"RDR": 2300, "RN": 400, "EF": 6}, 301) == {"RDR": 148, "RN": 147, "EF": 6}
     assert sel._shares({"RDR": 3, "RN": 2, "EF": 0}, 100) == {"RDR": 3, "RN": 2, "EF": 0}
     assert sum(sel._shares({"RDR": 7, "RN": 9, "EF": 11}, 20).values()) == 20
 
@@ -72,6 +73,33 @@ def test_the_files_already_in_the_sample_count_and_are_not_copied_again() -> Non
     assert lines[0] == "Copiati: 4"
     assert store.list_keys("M/raw/") == before  # gli originali non si toccano
     assert len([k for k in store.list_keys("Q/") if k.endswith(".pdf")]) == 5
+
+
+def test_a_big_cited_folder_does_not_take_the_places_of_rn_and_ef() -> None:
+    store = originals()
+    for n in range(40):
+        store.put_bytes(f"M/raw/RDR - FONTE-1/RDR-6{n:02d}.pdf", BIG)
+    cycle = ej_cycle().model_copy(update={"sources": [Source(manual="RDR-300-01")]})
+    result = sel.choose(store.list_entries("M/raw/"), [cycle], set(), "Q", target=20)
+    kinds = [item.folder for _, item in result.chosen]
+    assert (kinds.count("RDR"), kinds.count("RN"), kinds.count("EF")) == (9, 9, 2)
+
+
+def test_add_takes_only_the_types_asked_up_to_the_total(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = originals()
+    for n in range(3):
+        store.put_bytes(f"Q/RDR/raw/RDR - FONTE-2/R{n}.pdf", BIG)
+    monkeypatch.setattr(cli.ej200, "_s3_store", lambda bucket, region: store)
+    args = ["ej200-aggiungi", "--bucket", "b", "--originali", "M/raw/", "--campione", "Q"]
+    result = runner.invoke(cli.app, [*args, "--quanti", "10", "--copia"])
+    assert result.exit_code == 0, result.output
+    assert "per tipo RDR 0 · RN 5 · RI 2" in result.output
+    assert "Copiati: 7" in result.output
+    assert "RDR 3 · RN 5 · RI 2" in result.output
+    wrong = runner.invoke(cli.app, [*args, "--tipo", "XX"])
+    assert wrong.exit_code == 1 and "solo RDR, RN o EF" in wrong.output
 
 
 def invoke(*extra: str) -> Any:
