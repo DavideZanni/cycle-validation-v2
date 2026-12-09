@@ -99,8 +99,8 @@ entra nella cartella giusta (0.1).
 - [ ] **5. Aggiornare** (2.1) di nuovo, poi **6.0 A** di nuovo. *Deve uscire:* al punto 1
   `OK` (con la nota sul certificato) e `Esito: PRONTO per develop`. *Mandami:* la foto di
   tutto.
-- [ ] **6. Carico: MOS, DR ed EJ200 insieme** (6.0 B, qualche decina di centesimi).
-  *Mandami:* la foto da `Cicli:` alla fine.
+- [x] ✅ Carico (6.0 B) fatto il 9-12 sera: 10 cicli (5 MOS, 2 DR, 3 EJ200) tutti `succeeded`,
+  avvio 2,1 s, mediana 19 s, il più lento 53 s, 0,15 $; errori trovati sui noti come nelle prove.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
 - [ ] **8. In `develop`** (6.1). Prima dillo al collega: il suo `app_backend.py` torna alle rotte
   vecchie, quelle del frontend di oggi. In `develop` la cartella della v1 si può togliere: la

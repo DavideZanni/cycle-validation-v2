@@ -49,6 +49,9 @@ database e query già scritti in `data/cv-env-secret.json` (prima li perdeva). L
 più la cartella della v1: in `develop` si può togliere.
 Primo `controlla-qa` sul PC (9-12 sera): tutto OK (47 chiavi, conoscenza in 2,2 s, modello
 uguale) tranne il certificato, che copia il buildspec al build: corretto il controllo.
+Primo `carico` (9-12 sera): 10 cicli insieme (5 MOS, 2 DR, 3 EJ200) tutti riusciti, tetto 6,
+avvio 2,1 s, mediana 19 s, massimo 53 s, 0,15 $. Un EJ200 (impronta che comincia per 4847) con 0 sessioni del modello:
+nessuna descrizione confrontata col manuale (fonti forse non su S3), da guardare in QA.
 **Code review dell'ingestion (7-12, 8-12):** Copilot ha fatto i prompt A, D, C e B (test, lint e
 tipi verdi, niente commit, «Pronto per QA: sì»): `uncertainty.json` con lo schema della v2 (il
 resto in `ingestion_report.json`; `check_uncertainty` ferma la costruzione se il file è
