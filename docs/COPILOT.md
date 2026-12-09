@@ -209,11 +209,18 @@ cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q ~/ingestion_v2.zip && ls 
    (i file solo di SageMaker, come le impostazioni locali, restano dove sono). Sul PC cancella
    lo zip dal Desktop.
 4. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
-   una alla volta. La cella 4 deve dire `Lucchetto: assente, si può lanciare.`
+   una alla volta:
+   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 3, **senza** «con modifiche
+     locali» (con lo zip invece c'è: va bene);
+   - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
+     `INGESTION_RUN_WORKERS = 4`;
+   - cella 4: `Lucchetto: assente, si può lanciare.`
 5. **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
    - va avanti (escono righe nuove);
    - la memoria in basso (**Instance MEM**) resta sotto il 90%.
 
+   Tieni aperta la scheda del browser e il PC acceso: se si chiude, il giro va avanti ma la
+   cella 5 perde le righe e il `run_id`, e la cella 6 non sa più quale giro guardare.
    **Interrupt** (mai chiudere il kernel o lo spazio) se per 30 minuti non esce niente di nuovo,
    se escono errori uno dopo l'altro o se la memoria passa il 90%: poi foto della sola barra in
    basso a Claude. La cella 5 ha nomi di file EJ200: niente foto.
@@ -881,14 +888,16 @@ lucchetto e pubblicazione in ogni fermata, quanti test e l'esito, e l'ultima rig
   client dell'app, ognuno nel registro di spesa (D-40, D-41). Fermata del guardiano: lucchetto
   liberato, niente pubblicazione, `FERMATO`; ripresa dai documenti non finiti.
 
-**G. Prompt O a Copilot (in Ask, solo lettura):**
+**G. Prompt P a Copilot (in Ask, solo lettura), prima del giro di giorno:**
 
 ```text
-Nel guardiano della notte, il «costo finora» confrontato con TETTO_NOTTE_USD è il costo vero
-delle risposte di Bedrock o la somma delle stime prenotate nel registro di spesa? Con circa
-0,19 $ veri a documento e la stima di 0,05 $ più 0,04 $ a pagina, a quanti documenti si ferma
-un giro con il tetto di 120 $ se i PDF hanno in media 30 pagine? Non cambiare niente.
+In docs/allegati_deploy_qa/ej200/4_task-definition.json e nel codice che la legge: quali
+variabili limitano il costo di un giro, il numero di documenti, le pagine, i worker o il
+tempo, con che valore, e cosa succede quando il limite si raggiunge? Il campione di test QA
+ora ha 400 PDF EJ200 (D-146): con questi valori il giro li fa tutti? Scrivi solo nomi delle
+variabili, valori e conclusione; niente bucket, account o percorsi. Non cambiare niente.
 ```
 
-- **Deve uscire:** «costo vero» o «stime», e il numero di documenti.
-- **Mandami:** la foto. Se si ferma molto prima di 400, Claude dice quale tetto mettere.
+- **Deve uscire:** l'elenco delle variabili con i valori e «li fa tutti: sì» oppure «no» con il
+  motivo.
+- **Mandami:** la foto. Se un limite è troppo basso, Claude dice come alzarlo (cella 1 o 3).
