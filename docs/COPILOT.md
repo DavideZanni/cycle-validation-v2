@@ -67,11 +67,8 @@ Un punto alla volta; tra parentesi il paragrafo. Prima di ogni blocco entra nell
 **A. Cycle Validation v2** (`app_cycle_validation_v2`)
 
 - [x] ✅ Aggiornare (2.1) e Salvare (2.2) fatti il 9-12 sera (`ej200-scegli` compreso).
-- [ ] **3. Merge in `develop`** (6.1, il blocco è lì). Prima dillo al collega (il suo `app_backend.py` torna alle rotte
-  del frontend di oggi). La v1 e i documenti della radice restano in `develop` come sono (il
-  9-12 il primo blocco si era fermato su di loro). Il push fa partire la pipeline,
-  ma il servizio QA resta sulla versione vecchia fino al **Force new deployment** (6.2).
-  *Mandami:* la fine.
+- [x] ✅ Merge in `develop` (6.1) fatta il 9-12 sera: solo la v2 e il buildspec (228 file); v1 e
+  documenti della radice restano in `develop` come sono. Il push ha fatto partire la pipeline.
 - [ ] **4. Pipeline e nuovo deploy** (6.2). *Mandami:* pipeline verde, servizio, prime righe del
   log (`Knowledge loaded in N s`).
 - [ ] **5. Prove dal frontend QA** (6.3). *Mandami:* intestazioni e righe con Error o Warning.
