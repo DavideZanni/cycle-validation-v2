@@ -1330,7 +1330,9 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
 Docker) si fa da `uv.lock`, una riga `nome==versione` per pacchetto (54), senza hash né
 commenti: `uv export --frozen --no-dev --extra aws --extra redshift --extra server
 --no-emit-project --no-hashes --no-annotate --no-header --format requirements-txt -o
-requirements.txt`. Il Docker installa con `pip install -r requirements.txt`, poi `pip check`.
+requirements.txt`, poi si tolgono le condizioni `; sys_platform != 'emscripten'` (sempre vere nel
+Docker; il test lo controlla). Restano solo quelle che escludono un pacchetto dal Docker
+(`colorama` solo su Windows, `httpx2-jsfetch` solo nel browser). Il Docker installa con `pip install -r requirements.txt`, poi `pip check`.
 Quello di `qa` installa requirements e libreria di accesso nello stesso comando (`pip install -r
 requirements.txt "./vendor/<.whl>[auth]"`): pip li mette insieme e si ferma subito se la libreria
 chiede una versione diversa dalle nostre.

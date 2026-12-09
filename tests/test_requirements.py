@@ -58,6 +58,8 @@ def test_the_requirements_are_the_locked_versions() -> None:
     # pulito: solo `nome==versione`, niente hash né commenti
     lines = (ROOT / "requirements.txt").read_text("utf-8").splitlines()
     assert all(PIN.match(line) for line in lines if line.strip())
+    # niente condizioni sempre vere nel Docker (Linux): `uv export` le scrive, si tolgono
+    assert not [line for line in lines if "!= 'emscripten'" in line]
 
 
 WORKER = '"--worker-class", "uvicorn_worker.UvicornWorker"'
