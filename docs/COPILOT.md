@@ -89,9 +89,8 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Frontend del PC controllato (9-12): è quello delle rotte vecchie (`flow/start`,
   `conversation`, `upload`). Decisione dell'utente: in `app_backend.py` tornano le rotte vecchie
   (il `POST /validation` del collega resta in più).
-- [ ] **4. Aggiornare** (2.1): porta `qa` senza la v1 e `app_backend.py` con le rotte vecchie
-  (Aggiornare lo copia di nuovo). *Mandami:* l'ultima riga.
-- [ ] **5. `qa`** (6.0, passo 2). *Mandami:* la foto.
+- [x] ✅ Aggiornare (2.1) e `qa` (6.0, passo 2) fatti il 9-12 sera: `app_backend.py` con le
+  rotte vecchie copiato, `qa` «Senza la v1», Dockerfile con la sola `ENV CV_ENV_SECRET`.
 - [ ] **6. Prova in locale con il frontend** (6.0, passo 4). *Mandami:* la riga `Macchine
   attive` e la foto del frontend.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
@@ -341,27 +340,7 @@ pipeline costruisce il Docker della v2 (il buildspec punta già alla v2) e QA pa
 - ✅ *Passo 3* (9-12): chiavi della v2 aggiunte al secret QA, senza `EJ200_VALIDATION_ENABLED`.
   **Le foto del secret: sempre con i valori coperti.**
 
-*Passo 2, il Dockerfile* (dopo Aggiornare, nella cartella `app_cycle_validation_v2`). Rifà il
-`Dockerfile` e `data\cv-env-secret.json` come li scrive il codice; poi cancella le copie del
-file con i valori.
-
-```powershell
-Remove-Item config\settings.azienda.yaml -ErrorAction SilentlyContinue
-uv run cycle-validation qa --conoscenza-civile "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/current.json" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
-Remove-Item data\cv-env-secret.json -ErrorAction SilentlyContinue
-git status --short
-```
-
-- **Deve uscire:** `Senza la v1: base, N istruzioni sui certificati, libreria ... e nome del
-  secret dal Dockerfile già scritto`; `Variabili per il secret di ambiente in
-  data/cv-env-secret.json (valori non mostrati): MACHINES_SOURCE, CIVIL_KNOWLEDGE_POINTER,
-  EJ200_KNOWLEDGE_POINTER, CV_BEDROCK_MODEL_ID, ...` (già nel secret: non serve cambiarlo);
-  `buildspec: percorsi spostati sulla v2: 0`; nel Dockerfile stampato **una sola** riga
-  `ENV CV_ENV_SECRET="…"` oltre a quelle di Python e dei certificati; in `git status` forse
-  `M Dockerfile`.
-- A mano: cancella anche il `cv-env-secret.json` che Copilot ha lasciato nella cartella
-  principale (tasto destro → Elimina).
-- **Mandami:** la foto.
+- ✅ *Passo 2* (9-12 sera): `qa` senza la v1, Dockerfile con la sola `ENV CV_ENV_SECRET`.
 
 ✅ 9-12: la cartella della v1 l'ha tolta l'utente per pulizia (commit `3d33f42`). Da allora
 `qa` prende base, certificati, libreria e nome del secret dal `Dockerfile` della v2 già scritto
