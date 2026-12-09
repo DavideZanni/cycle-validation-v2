@@ -87,7 +87,12 @@ di `develop`), poi ingestion in `develop` (7.2, `a5e00b7`, 83 file). 7.4 (accoun
 dell'ingestion e un cluster dedicato vuoto; nessun servizio né orario fisso dell'ingestion;
 pipeline e CodeBuild sono nell'account CI/CD. **Cartelle (deciso dall'utente, 8-12):** in QA il
 campione di test e l'output di test; in PROD altre cartelle, da scegliere insieme (variabili
-della task definition). Prompt K (COPILOT 7.3) le trova, poi 7.5. I (sola lettura): un solo bucket per ambiente, lo stesso della cycle
+della task definition). Prompt K (9-12): le cartelle QA sono già
+decise e coincidono ovunque (campione di test → output di test, obbligato dal codice); la v2 punta
+al `current.json` civile dell'output di test solo nel Dockerfile del ramo v2 (arriva in `develop`
+con la 6.1); una variabile nella task definition della v2 lo sovrascriverebbe. PROD: possibilità
+A (`cv3/`, predefinito della v2), B, C, D (no); proposta A. Prossimo: blocco di controllo (7.3),
+poi 7.5. I (sola lettura): un solo bucket per ambiente, lo stesso della cycle
 validation; l'output QA ha un prefisso fisso (il codice lo obbliga col campione), PROD non ancora
 deciso; la v2 QA legge il `current.json` civile di quell'output ogni 5 minuti; EJ200 spento.
 Nei repository **non c'è infrastruttura dell'ingestion**: solo allegati, `DEPLOY_QA.md` e un

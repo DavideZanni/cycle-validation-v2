@@ -72,8 +72,9 @@ entra nella cartella giusta (0.1).
 - [x] ✅ Unione salvata nel ramo (7.2b, `d6edede`) e ingestion in `develop` (7.2, `a5e00b7`),
   8-12 sera.
 - [x] ✅ Cosa c'è su AWS (7.4, 8-12 sera): vedi 7.3.
-- [ ] **3. Le cartelle dell'ingestion** (7.3, Prompt K su **Ask**). *Mandami:* la foto di tutta
-  la risposta. Poi scegliamo insieme le cartelle.
+- [x] ✅ Prompt K (9-12): le cartelle QA sono già scelte e coincidono ovunque (7.3).
+- [ ] **3. Controllo cartelle e task definition** (7.3, blocco di sola lettura). *Mandami:* la
+  foto di tutto.
 - [ ] **4. Pipeline, immagine in ECR, primo giro su ECS** (7.5), dopo il punto 3. *Mandami:* una
   foto per passo.
 
@@ -534,20 +535,44 @@ correzioni del ramo; `DEPLOY_QA.md` resta, tolti `CHECKLIST_DEPLOY_QA.md` e
 il **campione di test QA** e scrive nell'**output di test QA**; in PROD si cambiano le cartelle
 (si scelgono insieme). Le cartelle stanno nelle variabili della task definition, non nel codice.
 
-**Prompt K** (Copilot su **Ask**, finestra normale):
+**Prompt K (9-12):** le cartelle **QA sono già decise** e uguali in task definition degli
+allegati, `batch.py`, notebook, policy e documenti:
 
-```text
-Non cambiare niente: rispondi soltanto. Leggi ingestion_v2 (codice, docs/, allegati_deploy_qa, avvio_sagemaker.ipynb) e il repository della cycle validation v2. Voglio le cartelle precise dell'ingestion. Il bucket chiamalo S; niente account, ARN, host, chiavi.
-1. QA (immagine da develop): per civil ed ej200 i prefissi esatti da mettere in INGESTION_SOURCE_PREFIXES (campione di test QA) e il valore di INGESTION_STORE_PREFIX (output di test QA). Dove sono scritti oggi (task definition degli allegati, notebook, codice, documenti) e se coincidono tra loro.
-2. La regola del codice che obbliga l'output di test quando si legge il campione: file, funzione, e cosa succede se sbaglio (codice di uscita).
-3. La cycle validation v2 in QA legge il current.json civile proprio sotto quell'INGESTION_STORE_PREFIX? Dove è scritto (Dockerfile, task definition, variabile)?
-4. PROD (immagine da main, più avanti): quali cartelle degli originali civil ed ej200 leggerebbe e quale output proponi. Cosa va cambiato: solo le variabili della task definition o anche il codice (la regola del punto 2, il prefisso predefinito cv3/)? Non decidere: dammi le possibilità con pro e contro.
-5. Per ogni prefisso del punto 1 un comando aws s3 ls di sola lettura, con il bucket preso dalla variabile $b, per vedere se la cartella esiste e quanti file ha.
-Rispondi con una tabella per punto. Niente valori veri oltre ai prefissi.
+- legge il **campione di test** (`…/ingestion-v2-test-qa/`): civil `DR`, `SP`, `SPM`, `TM`
+  (ognuna `landing_area/`) e `RM/manuali/`; ej200 `RDR/raw/RDR - `, `RN/raw/RN/`, `RI/raw/EF/`;
+- scrive nell'**output di test** (`…/ingestion-v2-test-qa-output/`). Il codice lo obbliga: con il
+  campione l'output deve essere quello, altrimenti esce con codice 2 prima di toccare S3;
+- la v2 legge `…/ingestion-v2-test-qa-output/knowledge/civil/current.json` (Dockerfile della v2,
+  che arriva in `develop` con la 6.1). Una variabile nella task definition della v2 lo
+  sovrascriverebbe: lo controlla il blocco qui sotto.
+
+**PROD (più avanti, si sceglie insieme):** cambiano solo le variabili della task definition
+(più nuove task definition e ruoli PROD). Possibilità: **A** output in `…/cv3/` (è già il
+predefinito della v2, nessun cambio di codice; prima controllare che `cv3/` sia vuoto);
+**B** un output PROD dedicato (serve la variabile del puntatore nella v2); **C** come B ma con
+una regola nel codice come per il campione; **D** riusare l'output di test: **no** (mescola test
+e produzione). Proposta di Claude: **A**. `landing_area/` in PROD fa partire anche altri job: si
+legge soltanto.
+
+**Blocco · Controllo cartelle e task definition** (sola lettura, dopo `aws sso login` con il
+profilo **QA**). Chiede il nome del bucket senza mostrarlo.
+
+```powershell
+$r = "eu-south-1"; $b = Read-Host "Nome del bucket (non si vede)" -MaskInput; $q = "Manufacturing AI/ingestion-v2-test-qa"
+function Conta($k) { $t = aws s3 ls "s3://$b/$k" --recursive --summarize --region $r 2>$null | Select-String "Total Objects"; if ($t) { ($t.ToString() -split ":")[-1].Trim() + " file" } else { "ERRORE (cartella inesistente, accesso negato o login scaduto)" } }
+foreach ($p in "DR/landing_area/", "SP/landing_area/", "SPM/landing_area/", "TM/landing_area/", "RM/manuali/", "RDR/raw/RDR - ", "RN/raw/RN/", "RI/raw/EF/") { "campione " + $p + ": " + (Conta "$q/$p") }
+"output di test: " + (Conta "$q-output/"); "puntatore civile: " + $(if (aws s3 ls "s3://$b/$q-output/knowledge/civil/current.json" --region $r 2>$null) { "c'è" } else { "manca" })
+$tds = @((aws ecs list-task-definitions --region $r --status ACTIVE --query "taskDefinitionArns" --output text) -split "\s+" | Where-Object { $_ -match "ingestion|cycle-validation-task" } | Group-Object { ($_.Split('/')[-1] -split ':')[0] } | ForEach-Object { $_.Group | Sort-Object { [int](($_ -split ':')[-1]) } | Select-Object -Last 1 })
+"Task definition (ultima versione): " + $tds.Count
+foreach ($t in $tds) { "- " + $t.Split('/')[-1]; aws ecs describe-task-definition --task-definition $t --region $r --query "taskDefinition.containerDefinitions[0].[image, environment[?contains(name,'PREFIX') || contains(name,'POINTER') || name=='EJ200_VALIDATION_ENABLED'].[name,value]]" --output text }
 ```
 
-- **Deve uscire:** cinque tabelle, nessun file cambiato.
-- **Mandami:** la foto di tutta la risposta.
+- **Deve uscire:** per ogni cartella del campione un numero di file (non `ERRORE`), l'output di
+  test, `puntatore civile: c'è` (se SageMaker ha già girato), poi le task definition
+  dell'ingestion e della cycle validation con immagine e variabili delle cartelle. Se manca la
+  task definition dell'ingestion: va chiesta all'altro team (7.5).
+- **Mandami:** la foto di tutto (bucket e account non si vedono; i nomi li vedo io e non li
+  ripeto).
 
 ### 7.4 Cosa gira adesso su AWS (blocco di sola lettura)
 
