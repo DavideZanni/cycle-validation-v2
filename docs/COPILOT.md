@@ -122,7 +122,7 @@ serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (de
   Redshift si raggiunge).
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
 
-### Passo 5 ✅ · Copiare i file EJ200 (lanciato il 9-12: 301 RDR)
+### Passo 5 ✅ · Copiare i file EJ200 (9-12: copiati 301; campione RDR 324 · RN 20 · RI 6)
 
 Terminale nella v2. Stesso comando del passo 2 con `--copia` in fondo:
 
@@ -148,9 +148,9 @@ $o = "Manufacturing AI/raw/"; $ej = @("--originali", "${o}RDR - ", "--originali"
 uv run cycle-validation ej200-aggiungi --bucket (Get-Content data/bucket.txt) --regione eu-south-1 @ej
 ```
 
-- **Deve uscire:** `Già nel campione QA: 350 …` (circa) e `Da aggiungere: …` con
-  `per tipo RDR 0 · RN … · RI …`: RN e RI non a zero, il totale arriva a 400 (il limite
-  autorizzato, D-146).
+- **Deve uscire:** `Già nel campione QA: 350 PDF EJ200 (obiettivo 400)` e `Da aggiungere: 50`
+  con `per tipo RDR 0 · RN 50 · RI 0` (gli EF sono già tutti e 6 nel campione). Il totale arriva
+  a 400, il limite autorizzato (D-146).
 - Se è così, lo stesso comando con `--copia` in fondo:
 
 ```powershell
