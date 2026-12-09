@@ -87,8 +87,8 @@ entra nella cartella giusta (0.1).
 - [ ] **4. Aggiornare** (2.1): prende il codice nuovo al posto di quello di Copilot.
   *Mandami:* l'ultima riga.
 - [ ] **5. `qa`** (6.0, passo 2) e cancellare i due `cv-env-secret.json`. *Mandami:* la foto.
-- [ ] **6. Prova in locale** (6.0, passo 4). *Mandami:* la riga `Macchine attive` del log e la
-  risposta del frontend.
+- [ ] **6. Prova in locale:** prima il controllo del frontend (4.0, *Mandami:* la foto), poi
+  6.0 passo 4. *Mandami:* la riga `Macchine attive` del log e la risposta del frontend.
 - [ ] **7. Salvare** (2.2). *Mandami:* la fine del blocco 2.
 - [ ] **8. In `develop`** (6.1). *Mandami:* la fine.
 - [ ] **9. Pipeline e nuovo deploy** (6.2). *Mandami:* la pipeline verde e il servizio.
