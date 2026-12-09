@@ -277,10 +277,12 @@ $f = Get-ChildItem . -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx -ErrorAction 
 "file letti: " + $f.Count; foreach ($p in "cycle_validation", "flow", "conversation", "/validation", "scope") { $p + ": " + @($f | Select-String $p -SimpleMatch -List).Count + " file" }
 @($f | Select-String "cycle_validation" -SimpleMatch -List) | ForEach-Object { $_.Path.Substring((Get-Location).Path.Length + 1) } | Select-Object -First 10
 git branch -r --sort=-committerdate --format="%(refname:short)  %(committerdate:relative)" | Select-Object -First 8
+"--- ultimi cambi di ramo qui:"; git reflog -8 --date=relative --format="%h %gd %gs"
 ```
 
 - **Deve uscire:** quanti file ha letto, un conteggio per parola, fino a 10 file con
-  `cycle_validation` e gli 8 rami del server cambiati più di recente, con la data.
+  `cycle_validation`, gli 8 rami del server cambiati più di recente, con la data, e gli ultimi
+  cambi di ramo (`checkout: moving from ... to ...`, con quanto tempo fa).
 - **Mandami:** la foto. Claude dice quale frontend usare.
 
 **In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
@@ -397,10 +399,10 @@ libreria dal Dockerfile della v1, accanto alla v2: qui si guarda se c'è.
 Get-ChildItem .. -Directory | Select-Object Name
 Get-ChildItem ..\app_cycle_validation -File -ErrorAction SilentlyContinue | Select-Object Name
 git log --oneline -3 --format="%h %cr %s" -- ../app_cycle_validation/Dockerfile
-git branch --show-current
+git branch --show-current; "--- ultimi cambi di ramo qui:"; git reflog -8 --date=relative --format="%h %gd %gs"
 ```
 
-- **Deve uscire:** `True`/`False` per cartella e Dockerfile della v1, le cartelle accanto alla
+- **Deve uscire:** gli ultimi cambi di ramo con quanto tempo fa, `True`/`False` per cartella e Dockerfile della v1, le cartelle accanto alla
   v2, i file della v1, gli ultimi commit su quel Dockerfile, il ramo
   `feature/cycle-validation-v2`.
 - **Mandami:** la foto. Claude dice come rifare `qa`; intanto niente Salvare.
