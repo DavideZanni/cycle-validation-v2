@@ -155,16 +155,24 @@ def _other_dr(ctx: CheckContext) -> dict[int, str]:
         return {}
 
 
+def _up_to_value(phrase: str) -> str:
+    """La frase del limite fino al numero e alla sua unità («SUPERIORE A 4X», senza il pezzo di
+    parola dopo)."""
+    match = re.match(r".*\d\S*", phrase)
+    return match.group(0) if match else phrase
+
+
 def _language_difference(operation: Operation) -> str | None:
     """Un limite al contrario (MG75), «massimo» contro «minimo» (MG81), il materiale base (MG136) o un'azione diversa (MG47) tra le due lingue, trovati dal
     codice: la spiegazione dell'ERRATO, None se le lingue sono d'accordo."""
     description = operation.operation_description
     if limits := limit_mismatches(description):
-        pairs = "; ".join(f"«{a}» contro «{b}»" for a, b in limits)
-        return (
-            "La descrizione italiana e quella inglese danno lo stesso limite al contrario "
-            f"(italiano contro inglese: {pairs}): una delle due è sbagliata."
+        # Le frasi per prime: il frontend mostra al massimo una frase di 120 caratteri e
+        # prima le tagliava via (prova di un DR, 10-12).
+        pairs = "; ".join(
+            f"italiano «{_up_to_value(a)}» contro inglese «{_up_to_value(b)}»" for a, b in limits
         )
+        return f"Limite al contrario: {pairs}. Una delle due lingue è sbagliata."
     if extremes := extreme_mismatch(description):
         return (
             "La descrizione italiana dice «"

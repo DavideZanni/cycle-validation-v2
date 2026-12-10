@@ -422,7 +422,9 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
      conversioni mm ↔ in al 2% e °C ↔ °F ±1, una conversione scritta in una lingua sola);
    - **codici diversi** (cifre con `/` o di 5 cifre e più, confrontati come elenco);
    - **lo stesso numero con il limite al contrario** («superiore a 4X» contro «not to exceed
-     4X»; contano le parole prima del numero);
+     4X»; contano le parole prima del numero; il messaggio mette prima le due frasi, fino al
+     numero: «Limite al contrario: italiano «…» contro inglese «…».», così la cella non le
+     taglia);
    - **«massimo» contro «minimo»**, anche senza numero (una parola sola per lingua; «5 MIN»
      sono minuti);
    - **un materiale base diverso** («MATERIALE BASE: TIAL» contro «PARENT MATERIAL: INCO718»;

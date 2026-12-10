@@ -24,6 +24,7 @@ from cycle_validation.checks.operation import (
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import Reason, Verdict
 from cycle_validation.domain.cycle import Cycle, Operation, Source
+from cycle_validation.report.messages import fit
 from cycle_validation.services.machines import StaticMachineRegistry
 
 # le lingue di più operazioni in una sessione (MG55) hanno i loro test
@@ -420,6 +421,19 @@ def test_numbers_that_differ_between_the_two_languages_are_errato_without_a_sess
     assert immediate[0].reason is Reason.INCOERENZA_LINGUE
     assert immediate[0].verdict is Verdict.ERRATO
     assert "38 → 58" in immediate[0].rationale
+
+
+def test_a_limit_the_other_way_round_shows_both_phrases_in_the_cell() -> None:
+    """Prova di un DR (10-12): il messaggio tagliato a 120 caratteri perdeva le due frasi."""
+    description = (
+        "LENTE CON INGRANDIMENTO SUPERIORE A 4X PUO' ESSERE UTILIZZATA SOLO COME RIFERIMENTO. / "
+        "MAGNIFICATION NOT TO EXCEED 4X CAN BE USED FOR REFERENCE PURPOSES ONLY."
+    )
+    _, immediate = plan_operation_checks(ctx([op(description)]), SETTINGS, "s")
+    assert immediate[0].reason is Reason.INCOERENZA_LINGUE
+    cell = fit(immediate[0].rationale)
+    assert "«LENTE CON INGRANDIMENTO SUPERIORE A 4X»" in cell
+    assert "«MAGNIFICATION NOT TO EXCEED 4X»" in cell
 
 
 def test_the_two_languages_are_judged_separately() -> None:
