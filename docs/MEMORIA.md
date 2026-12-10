@@ -90,7 +90,12 @@ del 29-11), indice con 391 documenti, 4 conflitti, 0 non letti; `tasks`, `tags`,
 Secondo giro del 10-12 (pomeriggio), lanciato dall'utente: **700 input** (300 in più nel campione:
 D-146 ne autorizza 400, da chiarire), 397 saltati, 1 fallito, 3 doppi, 363 ok, **336 da rivedere**,
 markdown completi 383 e incompleti 316, 104,8 $, 6195 chiamate, codice 1 «giro incompleto» ma
-indice `published`. I nuovi 300 escono quasi tutti «da rivedere»: capire i motivi (solo conteggi). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+indice `published`. I nuovi 300 escono quasi tutti «da rivedere»: capire i motivi (solo conteggi). EJ200 dal frontend in locale (10-12 pomeriggio): 13 Warning Task Code, 9 solo perché il
+ciclo scrive i codici attaccati e i documenti con i trattini: MG160 (trattini non contano, nota
+quando la forma è diversa; la nota a schermo non si vede nelle celle OK, da decidere se metterla
+dopo «Da guardare a mano»). Dopo: un solo Warning, vero. Copilot su Agent aveva letto dati EJ200:
+ricordato di rimetterlo su Ask. Piano (COPILOT 1): chiudere il giro, Salvare + 6.1 + 6.2 per
+portare MG159-MG160 in QA, prove QA, togliere la v1. Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
 COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
 corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già

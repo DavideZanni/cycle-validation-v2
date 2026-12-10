@@ -70,161 +70,82 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 ## 1. Cosa fare adesso, in ordine
 
 Un passo alla volta. Dopo ogni passo manda la foto a Claude e aspetta la risposta prima del
-passo dopo. Copilot sempre su **Ask**.
+passo dopo. Copilot sempre su **Ask** (Agent solo in `ingestion_v2`, sezione 7) e mai su dati o
+file EJ200.
 
 **Già fatto:** ✅ v2 in `develop`, pipeline verde, immagine nuova in ECR (9-12) · ✅ campione
-EJ200 di test a 400 PDF: RDR 324 · RN 70 · RI 6 (D-146) · ✅ guardiano della notte (Prompt N) ·
-✅ il giro fa tutti i 400 PDF, circa 75 $ (Prompt P) · ✅ guardiano salvato su
-`feature/ingestion-v2` (7.1, 10-12).
+EJ200 di test a 400 PDF (D-146) · ✅ guardiano della notte, salvato su `feature/ingestion-v2`
+(7.1, 10-12) · ✅ giro EJ200 di giorno su `ml.m5.xlarge` con `develop @ a5e00b7` (10-12 mattina:
+400 file, 18 $, pubblicato, 391 documenti) · ✅ secondo giro (10-12 pomeriggio: 700 file, 104,8 $,
+pubblicato) · ✅ controllo a mano di un DR (4.1): corretto il messaggio del limite al contrario
+(MG159) · ✅ EJ200 dal frontend in locale: i codici con i trattini ora si trovano (MG160), resta
+un solo Warning Task Code, vero (10-12).
 
-### Passo 1 · Il giro EJ200 di giorno, con una macchina più grande
+### Passo 1 · Chiudere il giro EJ200 su SageMaker
 
-Campione pronto: 400 PDF (RDR 324 · RN 70 · RI 6); un solo giro `ej200` li fa tutti e tre.
-Costa circa 60-90 $ (tetto del codice 300 $); con 4 worker circa 2-5 ore. Si usa il notebook di
-sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente guardiano.
-**Lancialo per primo la mattina**: mentre gira fai i passi 2 e 3.
-
-1. ✅ **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
-   **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
-   scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
-   **Update patch version**. Poi **Run space** → **Running** → **Open JupyterLab**.
-2. ✅ **Codice di `develop` con la pull** (10-12: `a5e00b7`, stash fatto). Terminal di SageMaker (si apre nella cartella home, va
-   bene così):
-
-```bash
-cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && git branch --show-current && git status --short && df -h ~ | tail -1
-```
-
-   *Deve uscire:* `develop`, la riga del disco con `Avail` almeno 5G e, da `git status`, i file
-   cambiati a mano su SageMaker. Visti il 10-12: ✅ `M batch.py` e `M 4_task-definition.json`
-   (civil), `?? test_qa_sagemaker.ipynb`; disco 20G libero. Il 10-12 c'è anche la copia di
-   sicurezza di prima in `~/ingestion_v2_prima`.
-
-   **2a. ✅ Cosa era cambiato in `batch.py`** (10-12: l'input `RM/manuali/` del campione civile,
-   D-140, già in `develop` dal 24-11; lo stash non perde niente):
-
-```bash
-git diff --stat && git diff ingestion_v2/src/ingestion/batch.py | head -40
-```
-
-   **2b. Mettere da parte i due file e fare la pull** (con `git stash` restano salvati e si
-   possono riprendere):
-
-```bash
-git stash push -m "sagemaker prima del 10-12" -- ingestion_v2/docs/allegati_deploy_qa/civil/4_task-definition.json ingestion_v2/src/ingestion/batch.py && git pull && git log --oneline -1 && ls ingestion_v2/avvio_sagemaker.ipynb && git stash list && grep -c SAMPLE_MANUALS ingestion_v2/src/ingestion/batch.py
-```
-
-   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12),
-   `ingestion_v2/avvio_sagemaker.ipynb`, la riga `stash@{0}: ... sagemaker prima del 10-12` e un
-   numero da 1 in su (il D-140 c'è anche nel codice nuovo).
-   **Mandami:** la foto di 2a e 2b. Solo il notebook copiato a mano non basta: lancia il
-   codice di `ingestion_v2`, che su SageMaker era di 20 giorni prima.
-
-   **Se la pull non va** (chiede utente o password, o dà errore): il codice con lo zip fatto da
-   git (dentro solo il codice salvato, niente `data/`, output, `.env` o `.venv`).
-
-   **a. Sul PC**, terminale di VS Code nella cartella `ingestion_v2`:
-
-```powershell
-git fetch --quiet origin develop; git -C (git rev-parse --show-toplevel) archive --format=zip -o "$HOME\Desktop\ingestion_v2.zip" origin/develop ingestion_v2; git log --oneline -1 origin/develop
-```
-
-   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12); sul Desktop
-   c'è `ingestion_v2.zip`.
-
-   **b. In JupyterLab:** barra a sinistra → **Upload** (freccia in su) → lo zip dal Desktop
-   (in una cartella qualsiasi: il comando dopo lo trova da solo).
-
-   **c. Terminal di SageMaker** (si apre nella cartella home, va bene così):
-
-```bash
-cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name ingestion_v2.zip | head -1)" && cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q "$Z" && ls ingestion_v2/avvio_sagemaker.ipynb && rm "$Z" && df -h ~ | tail -1
-```
-
-   *Deve uscire:* `ingestion_v2/avvio_sagemaker.ipynb` e la riga del disco con `Avail` almeno
-   5G. La copia di prima resta in `~/ingestion_v2_prima` (per tornare indietro). Sul PC cancella
-   lo zip dal Desktop.
-
-3. ✅ (10-12: `develop @ a5e00b7`, worker 4, tetto 300, versione pubblicata del 29-11, lucchetto
-   assente.) Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
-   una alla volta:
-   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2; «con modifiche locali» va
-     bene (il notebook stesso, cambiato nella cella 1, o lo zip);
-   - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
-     `INGESTION_RUN_WORKERS = 4`;
-   - cella 4: `Lucchetto: assente, si può lanciare.`
-4. ✅ (10-12: finito in circa 20 minuti, codice 0 «giro completo», 18 $, 1187 chiamate; 400
-   input, 0 falliti, 48 saltati, 3 doppi, 312 ok, 88 da rivedere, 68 markdown incompleti.)
-   **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
-   - va avanti (escono righe nuove);
-   - la memoria in basso (**Instance MEM**) resta sotto il 90%.
-
-   La cella 5 scrive poco (solo avvisi e il riepilogo alla fine). **Per vedere se va avanti**,
-   in un Terminal di SageMaker (File → New → Terminal); stampa solo conteggi, niente nomi di
+1. **Dimmi:** i 300 file in più del secondo giro (700 invece di 400) erano autorizzati? D-146
+   ne autorizza 400. Se sì, da chi: va scritta una decisione nuova in `stato.yaml`. Se no,
+   una riga al responsabile.
+2. **Cella 6 del secondo giro** (se il notebook ha ancora il giro del pomeriggio). *Deve
+   uscire:* `Indice: published`, `Versione nuova: sì`.
+3. **Perché 336 «da rivedere».** Terminal di SageMaker; stampa solo conteggi, niente nomi di
    file:
 
 ```bash
-cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && ps -eo etime,time,%cpu,%mem,args | grep "[i]ngestion.cli run" | cut -c1-80; .venv/bin/python - <<'EOF'
-import json, boto3, collections, datetime
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && .venv/bin/python - <<'PY'
+import json, boto3, collections
 td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
 env = {e["name"]: e["value"] for e in td["environment"]}
 b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
 s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
-oggi = datetime.datetime.now(datetime.timezone.utc).date()
-conta = collections.Counter()
-for page in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=p):
-    for o in page.get("Contents", []):
-        if o["LastModified"].date() == oggi:
-            conta[o["Key"][len(p):].split("/")[0]] += 1
-for k, v in sorted(conta.items()):
-    print(f"{v:5}  {k}")
-print("Scritti oggi:", sum(conta.values()), "alle", datetime.datetime.now().strftime("%H:%M"))
-EOF
+get = lambda k: json.loads(s3.get_object(Bucket=b, Key=p + k)["Body"].read())
+cur = get("knowledge/ej200/current.json"); base = "knowledge/ej200/" + cur["path"]
+cat = get(base + "catalog.json")
+cat = cat.get("publications", cat.get("documents", [])) if isinstance(cat, dict) else cat
+kind = {e["document_id"]: e.get("kind", "?") for e in cat}
+print("Voci nel catalogo:", len(cat), dict(collections.Counter(kind.values())))
+try:
+    unc = get(base + "uncertainty.json").get("catalog", [])
+except Exception as e:
+    unc = []; print("uncertainty.json:", type(e).__name__)
+c = collections.Counter((kind.get(u["document_id"], "?"), r) for u in unc for r in u.get("reasons", []))
+for (k, r), n in sorted(c.items()):
+    print(f"{n:5}  {k:4} {r}")
+print("Voci con almeno un motivo:", len(unc))
+PY
 ```
 
-   *Deve uscire:* una riga del processo (`etime` = da quanto gira, `time` = tempo di CPU usato)
-   e i file scritti oggi nell'output di test, cartella per cartella. Rilanciato dopo 10-15
-   minuti, `time` e «Scritti oggi» devono crescere. Se non c'è la riga del processo, il giro è
-   finito o morto: guarda la cella 5.
+   *Deve uscire:* le voci del catalogo per tipo, una riga per tipo e motivo con il numero (per
+   esempio `120 RN needs_review`), in fondo quante voci hanno un motivo.
+4. **Pulizia:** nel notebook **Edit → Clear All Outputs**, poi salva. **Stop** → Instance
+   `ml.t3.medium` → **Run space**. Una riga al responsabile: macchina più grande per un giorno,
+   per la grande ingestion EJ200.
 
-   Tieni aperta la scheda del browser e il PC acceso: se si chiude, il giro va avanti ma la
-   cella 5 perde le righe e il `run_id`, e la cella 6 non sa più quale giro guardare.
-   **Interrupt** (mai chiudere il kernel o lo spazio) se per 30 minuti non esce niente di nuovo,
-   se escono errori uno dopo l'altro o se la memoria passa il 90%: poi foto della sola barra in
-   basso a Claude. La cella 5 ha nomi di file EJ200: niente foto.
-5. ✅ (10-12: `published`, versione nuova sì, lucchetto assente, elenco completo; indice: 391
-   documenti, 4 conflitti, 0 non letti.) **Alla fine:** cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e
-   conteggi.
-6. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
-   al responsabile: macchina più grande per un giorno, per la grande ingestion EJ200 (D-146).
+- **Mandami:** la risposta del punto 1, la foto della **sola cella 6** e la foto del comando
+  del punto 3.
 
-- **Mandami:** la foto della **sola cella 6**. Prima di salvare il notebook: **Edit → Clear All
-  Outputs**.
-- **Se il giro si ferma a metà** (Interrupt o errore): rilanciato con le celle 4 e 5, salta i
-  file già fatti.
-- **Dopo:** `prova-ej200` sulle stampe (passo 5): i Warning del Task Code devono calare.
+### Passo 2 · Portare MG159 e MG160 in QA
 
-### Passo 2 · Accendere la v2 in QA (Force new deployment, mentre il giro va)
+Le correzioni del 10-12 sono sul PC (Aggiornare fatto) ma non ancora in `develop`.
 
-Console AWS, profilo **QA**, regione `eu-south-1`:
+1. **Salvare** (2.2), blocchi 1 e 2.
+2. **Merge su `develop`** (6.1).
+3. **Pipeline, ECR e Force new deployment** (6.2): pipeline verde, immagine nuova in ECR,
+   servizio con il task nuovo e nel log `Knowledge loaded in N s`. Il Force new deployment fa
+   caricare alla v2 anche la conoscenza EJ200 nuova di oggi.
 
-1. **Elastic Container Service** → **Clusters** → il cluster della cycle validation QA.
-2. Tab **Services** → il servizio della cycle validation → **Update**.
-3. Spunta **Force new deployment** → **Update** in fondo alla pagina.
-4. Tab **Tasks**: aspetta che il task nuovo sia **Running** e quello vecchio sparisca (5-10
-   minuti).
-5. Clicca il task nuovo → **Logs**: cerca `Knowledge loaded in N s`.
-
-- **Mandami:** la foto del servizio con il task nuovo e delle prime righe del log.
+- **Mandami:** la foto della parte finale di 2.2 e di 6.1, poi pipeline, ECR e servizio.
 
 ### Passo 3 · Prove dal frontend QA (dopo il passo 2)
 
 Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
-serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (deve dire
-«Modulo sbagliato»). Dettagli nella sezione 4.
+serial e condition dalla stampa o `-`), lo stesso **EJ200** provato in locale il 10-12, e un DR
+scegliendo MOS (deve dire «Modulo sbagliato»). Dettagli nella sezione 4. Guarda anche la
+**prima** validazione di una chat nuova: in locale perdeva le righe e girava all'infinito.
 
 - **Deve uscire:** risultati in meno di 10 minuti; nella colonna delle macchine targhe OK (in QA
-  Redshift si raggiunge).
+  Redshift si raggiunge); nell'EJ200 un solo Warning Task Code, come in locale.
+- **Se la prima validazione si blocca:** F12 → **Network** → la riga rossa o in attesa: foto.
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
 
 ### Passo 4 · Togliere la v1 da `develop` (solo dopo il passo 3 riuscito)
@@ -233,9 +154,10 @@ Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **
 
 - **Mandami:** la foto della parte finale.
 
-### Passo 5 · Dopo il giro EJ200: `prova-ej200` sulle stampe
+### Passo 5 · `prova-ej200` sulle stampe
 
-I Warning del Task Code devono calare. Claude dà il blocco quando il giro è finito.
+Con la conoscenza EJ200 nuova i Warning del Task Code devono calare. Claude dà il blocco dopo
+il passo 3.
 
 ### Passo 6 · Dopo, quando Claude lo dice
 
@@ -243,6 +165,7 @@ I Warning del Task Code devono calare. Claude dà il blocco quando il giro è fi
 - Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4); il guardiano (celle 8 e 9) per
   i giri di notte.
 - Grande ingestion civile (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task), poi sezione 5.
+
 
 ---
 
