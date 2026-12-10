@@ -84,7 +84,9 @@ Esito (cella 5): circa 20 minuti (non 2-5 ore), codice 0, indice `published`, 18
 75 $), 1187 chiamate; conteggi: input 400, falliti 0, saltati 48 (già fatti in giri prima), doppi 3,
 `status_ok` 312, `status_needs_review` 88, JSON completi 400, markdown completi 332 e incompleti 68.
 Da capire: cosa vuol dire «da rivedere» e «markdown incompleto» (forse RN scansionati) e se si
-rifanno; un avviso «model output outside schema». Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+rifanno; un avviso «model output outside schema». Cella 6: versione nuova pubblicata (prima quella
+del 29-11), indice con 391 documenti, 4 conflitti, 0 non letti; `tasks`, `tags`, `sheets`, `dr` a 0
+(campi del civile). Da capire: i 4 conflitti e i 9 documenti in meno (400 input, 391 nell'indice). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
 COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
 corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già

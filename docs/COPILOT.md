@@ -192,7 +192,8 @@ EOF
    **Interrupt** (mai chiudere il kernel o lo spazio) se per 30 minuti non esce niente di nuovo,
    se escono errori uno dopo l'altro o se la memoria passa il 90%: poi foto della sola barra in
    basso a Claude. La cella 5 ha nomi di file EJ200: niente foto.
-5. **Alla fine:** cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e
+5. ✅ (10-12: `published`, versione nuova sì, lucchetto assente, elenco completo; indice: 391
+   documenti, 4 conflitti, 0 non letti.) **Alla fine:** cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e
    conteggi.
 6. **Macchina piccola di nuovo:** **Stop** → Instance `ml.t3.medium` → **Run space**. Una riga
    al responsabile: macchina più grande per un giorno, per la grande ingestion EJ200 (D-146).
