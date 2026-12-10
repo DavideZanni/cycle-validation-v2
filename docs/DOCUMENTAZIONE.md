@@ -224,7 +224,9 @@ Dopo: ciclo senza operazioni = errore. DR senza serial number: si prende dalla s
 recommendation). Se la stampa non ha «S/N», dal numero del DR (MG161): il primo «D.R. CASE #…»
 citato dalle operazioni (di solito nella 005); le recommendation con quel numero nel campo
 `reference` (almeno 6 cifre; uno contiene l'altro, per la revisione) devono essere di un solo
-serial number, che vale come scritto; con più serial o nessuno il serial resta mancante.
+serial number, che vale come scritto; con più serial o nessuno il serial resta mancante, e il
+Warning lo dice (MG162): «il DR citato ha recommendation per N serial number diversi, scrivi
+quello del pezzo» oppure «il DR citato non ha recommendation nei dati DR».
 
 Il **ciclo estratto** (`domain/cycle.py`): codice, descrizione, motore, tipo di operazione,
 codice di riparazione, fonti (`manual`, `task`, `repair_code`, `issue`, `section`), operazioni

@@ -193,3 +193,37 @@ def test_a_dr_without_s_n_is_validated_with_the_serial_of_its_dr(tmp_path: Path)
     assert report.cycle.dr_record["serial_number"] == "AAAA1CCC"
     (row,) = [item for item in report.results if item.check is CheckName.DR_RECOMMENDATION]
     assert row.reason is not Reason.DR_NON_VERIFICATA
+
+
+# --- MG162: senza serial, il messaggio dice perché ----------------------------------------
+
+
+def _dr_kb(*recommendations: DrRecommendation) -> object:
+    from cycle_validation.kb.memory import IndexedKnowledgeBase
+
+    return IndexedKnowledgeBase("dr", documents=[PROCEDURE], dr_recommendations=recommendations)
+
+
+def _missing_serial_row(kb: object, *descriptions: str) -> str:
+    from cycle_validation.checks.dr_recommendation import check_dr_recommendation
+
+    (row,) = check_dr_recommendation(ctx(cycle(*descriptions), kb))
+    assert row.reason is Reason.DR_NON_VERIFICATA
+    return row.rationale
+
+
+def test_without_serial_the_message_says_how_many_pieces_the_dr_has() -> None:
+    kb = _dr_kb(_rec("AAAA1CCC", DR_A), _rec("BBBB2DDD", DR_A), _rec("CCCC3EEE", DR_A, (2,)))
+    text = _missing_serial_row(kb, f"SECONDO D.R. CASE #{DR_A}.")
+    assert text.startswith("Serial number non indicato: il DR citato ha recommendation per 3")
+    assert "scrivi quello del pezzo" in text
+
+
+def test_without_serial_the_message_says_the_dr_is_not_in_the_data() -> None:
+    kb = _dr_kb(_rec("AAAA1CCC", DR_B))
+    text = _missing_serial_row(kb, f"SECONDO D.R. CASE #{DR_A}.")
+    assert "il DR citato non ha recommendation nei dati DR" in text
+    # senza DR citato resta il messaggio di prima
+    assert _missing_serial_row(kb, "PULIRE").startswith(
+        "Serial number non indicato e non scritto nella stampa: recommendation DR non verificata"
+    )

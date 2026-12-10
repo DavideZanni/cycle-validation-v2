@@ -17,13 +17,18 @@ altri controlli proseguono e la recommendation si guarda a mano.
 """
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from cycle_validation.checks.base import CheckContext, guarded, make_result
 from cycle_validation.checks.uncertainty import describe
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Cycle
-from cycle_validation.kb.port import DocumentInfo, DrRecommendation, KnowledgeBase
+from cycle_validation.kb.port import (
+    DocumentInfo,
+    DrRecommendation,
+    KnowledgeBase,
+    dr_recommendations,
+)
 from cycle_validation.resolve.civil import resolve_document
 from cycle_validation.resolve.dr import (
     DrSelectors,
@@ -31,8 +36,10 @@ from cycle_validation.resolve.dr import (
     is_accept_as_is,
     is_reject,
     match_recommendations,
+    same_dr_number,
     without_conditions,
 )
+from cycle_validation.text import normalize_code
 
 CHECK = CheckName.DR_RECOMMENDATION
 
@@ -261,8 +268,45 @@ def dr_number_mismatches(ctx: CheckContext) -> dict[int, str]:
     return out
 
 
+def _serials_of_cited_dr(ctx: CheckContext) -> int | None:
+    """MG162: quanti serial number hanno recommendation del primo DR citato dalle operazioni
+    (None se il ciclo non cita un DR)."""
+    numbers = cycle_dr_numbers(ctx.cycle)
+    if not numbers:
+        return None
+    return len(
+        {
+            normalize_code(item.serial_number)
+            for item in dr_recommendations(ctx.kb)
+            if same_dr_number(numbers[0], item.reference)
+        }
+    )
+
+
+def _missing_serial_text(ctx: CheckContext) -> str | None:
+    """MG162: senza serial, il motivo detto con i dati del DR citato: più pezzi (va scritto
+    il serial) o nessuno (il DR non è nei dati)."""
+    count = _serials_of_cited_dr(ctx)
+    if count is not None and count > 1:
+        return (
+            f"Serial number non indicato: il DR citato ha recommendation per {count} serial "
+            "number diversi, scrivi quello del pezzo. Recommendation DR non verificata; gli "
+            "altri controlli proseguono senza la procedura DR come riferimento."
+        )
+    if count == 0:
+        return (
+            "Serial number non indicato e non scritto nella stampa; il DR citato non ha "
+            "recommendation nei dati DR. Recommendation DR non verificata, da guardare a mano; "
+            "gli altri controlli proseguono senza la procedura DR come riferimento."
+        )
+    return None
+
+
 def _check(ctx: CheckContext, target: Target) -> CheckResult:
     decision = _decide(ctx.kb, ctx.selectors)
+    no_serial = ctx.selectors is None or not ctx.selectors.serial_number
+    if no_serial and (text := _missing_serial_text(ctx)) is not None:
+        decision = replace(decision, text=text)
     # Controllo bloccante: un dubbio sui dati dell'indice non ferma il ciclo, si scrive.
     doubts = describe(sorted({reason for item in decision.shown for reason in item.uncertain}))
     evidence = [
