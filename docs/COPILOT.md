@@ -95,15 +95,28 @@ sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente 
 cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && git branch --show-current && git status --short && df -h ~ | tail -1
 ```
 
-   *Deve uscire:* `develop`, da `git status` niente (o solo un notebook) e la riga del disco con
-   `Avail` almeno 5G. Se escono altri file modificati: fermati, foto a Claude. Poi:
+   *Deve uscire:* `develop`, la riga del disco con `Avail` almeno 5G e, da `git status`, i file
+   cambiati a mano su SageMaker. Visti il 10-12: ✅ `M batch.py` e `M 4_task-definition.json`
+   (civil), `?? test_qa_sagemaker.ipynb`; disco 20G libero. Il 10-12 c'è anche la copia di
+   sicurezza di prima in `~/ingestion_v2_prima`.
+
+   **2a. Cosa era cambiato in `batch.py`** (lo guarda Claude, perché `develop` non perda niente;
+   il file della task definition no):
 
 ```bash
-git pull && git log --oneline -1 && ls ingestion_v2/avvio_sagemaker.ipynb
+git diff --stat && git diff ingestion_v2/src/ingestion/batch.py | head -40
 ```
 
-   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12) e
-   `ingestion_v2/avvio_sagemaker.ipynb`. Solo il notebook copiato a mano non basta: lancia il
+   **2b. Mettere da parte i due file e fare la pull** (con `git stash` restano salvati e si
+   possono riprendere):
+
+```bash
+git stash push -m "sagemaker prima del 10-12" -- ingestion_v2/docs/allegati_deploy_qa/civil/4_task-definition.json ingestion_v2/src/ingestion/batch.py && git pull && git log --oneline -1 && ls ingestion_v2/avvio_sagemaker.ipynb && git stash list
+```
+
+   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12),
+   `ingestion_v2/avvio_sagemaker.ipynb` e la riga `stash@{0}: ... sagemaker prima del 10-12`.
+   **Mandami:** la foto di 2a e 2b. Solo il notebook copiato a mano non basta: lancia il
    codice di `ingestion_v2`, che su SageMaker era di 20 giorni prima.
 
    **Se la pull non va** (chiede utente o password, o dà errore): il codice con lo zip fatto da
