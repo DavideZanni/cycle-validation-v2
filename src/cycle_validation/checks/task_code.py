@@ -106,20 +106,37 @@ def spm_note(not_in_spm: dict[str, str]) -> str:
 
 
 def _code_pattern(code: str) -> re.Pattern[str]:
-    """Il codice per intero: spazi e a capo ammessi tra i caratteri, ma non una lettera o una
-    cifra attaccata prima o dopo. `72-31-0` dentro `72-31-00` non è lo stesso codice."""
-    body = r"\s*".join(re.escape(char) for char in squash(code))
+    """Il codice per intero: spazi, a capo e trattini ammessi tra i caratteri (MG160: il ciclo
+    scrive attaccato un codice che il documento scrive con i trattini, o al contrario), ma non
+    una lettera o una cifra attaccata prima o dopo. `72-31-0` dentro `72-31-00` non è lo stesso
+    codice."""
+    chars = squash(code).replace("-", "") or squash(code)
+    body = r"[\s-]*".join(re.escape(char) for char in chars)
     return re.compile(rf"(?<![^\W_]){body}(?![^\W_])")
 
 
-def _find_in_text(code: str, documents: list[DocumentInfo]) -> Evidence | None:
+def _find_in_text(code: str, documents: list[DocumentInfo]) -> tuple[Evidence, str] | None:
+    """La prova e il codice come lo scrive il documento (senza spazi), o None."""
     pattern = _code_pattern(code)
     for document in documents:
         text = folded_text(document.path)
         match = pattern.search(text)
         if match is not None:
-            return evidence_at(document, text.count("\n", 0, match.start()) + 1)
+            line = text.count("\n", 0, match.start()) + 1
+            return evidence_at(document, line), squash(match.group(0))
     return None
+
+
+def _written_otherwise(found: dict[str, tuple[Evidence, str] | None]) -> str:
+    """MG160: la nota per i codici trovati scritti con i trattini in modo diverso dal ciclo."""
+    other = [
+        f"{code} (nel documento {written.upper()})"
+        for code, hit in found.items()
+        if hit is not None and (written := hit[1]) != squash(code)
+    ]
+    if not other:
+        return ""
+    return f" Scritti con i trattini in modo diverso dal documento: {', '.join(other)}."
 
 
 def _by_document(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
@@ -132,20 +149,21 @@ def _by_document(ctx: CheckContext, target: Target, operation: Operation) -> Che
             "Nessuno dei documenti citati dal ciclo è disponibile: codici non verificati.",
         )
     found = {code: _find_in_text(code, documents) for code in operation.task_codes}
-    missing = [code for code, evidence in found.items() if evidence is None]
+    missing = [code for code, hit in found.items() if hit is None]
+    note = _written_otherwise(found)
     if missing:
         return make_result(
             CHECK,
             target,
             Reason.EVIDENZA_NON_TROVATA,
-            f"Codici non trovati nel testo dei documenti citati: {', '.join(missing)}.",
+            f"Codici non trovati nel testo dei documenti citati: {', '.join(missing)}.{note}",
         )
     return make_result(
         CHECK,
         target,
         Reason.VERIFICATO,
-        "Tutti i codici citati compaiono nei documenti citati.",
-        evidence=[evidence for evidence in found.values() if evidence is not None],
+        f"Tutti i codici citati compaiono nei documenti citati.{note}",
+        evidence=[hit[0] for hit in found.values() if hit is not None],
     )
 
 

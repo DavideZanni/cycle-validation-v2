@@ -476,6 +476,9 @@ def test_codes_in_cited_documents(tmp_path: Path) -> None:
         ("DM-AA-0", Reason.EVIDENZA_NON_TROVATA),  # pezzo di un codice più lungo
         ("M-AA-01", Reason.EVIDENZA_NON_TROVATA),
         ("A-0", Reason.EVIDENZA_NON_TROVATA),
+        ("DMAA01", Reason.VERIFICATO),  # MG160: attaccato nel ciclo, con i trattini nel testo
+        ("DMAA0", Reason.EVIDENZA_NON_TROVATA),
+        ("MAA01", Reason.EVIDENZA_NON_TROVATA),
     ],
 )
 def test_a_code_is_found_whole_not_as_a_fragment_of_another(
@@ -489,6 +492,26 @@ def test_a_code_is_found_whole_not_as_a_fragment_of_another(
     )
     results = check_task_codes(_ctx(cycle, kb=_publications(tmp_path), profile_name="ej200"))
     assert _reasons(results) == [reason]
+
+
+def test_a_code_written_with_other_dashes_is_found_with_a_note(tmp_path: Path) -> None:
+    kb = _publications(tmp_path)
+    path = tmp_path / "RN-2.md"
+    path.write_text("<!-- page 1 -->\nModulo DMBB02 e modulo DM-CC-03.\n", "utf-8")
+    cycle = Cycle.model_validate(
+        {
+            "sources": [{"manual": "RN-2"}],
+            "operations": [
+                {"operation_number": "1", "task_codes": ["DM-BB-02", "DMCC03"]},
+                {"operation_number": "2", "task_codes": ["DM-CC-03"]},
+            ],
+        }
+    )
+    first, second = check_task_codes(_ctx(cycle, kb=kb, profile_name="ej200"))
+    assert _reasons([first, second]) == [Reason.VERIFICATO, Reason.VERIFICATO]
+    assert "DM-BB-02 (nel documento DMBB02)" in first.rationale
+    assert "DMCC03 (nel documento DM-CC-03)" in first.rationale
+    assert "trattini" not in second.rationale
 
 
 def test_a_code_broken_across_two_lines_is_found_with_its_line(tmp_path: Path) -> None:

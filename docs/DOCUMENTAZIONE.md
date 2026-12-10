@@ -321,7 +321,10 @@ In ordine:
    incompleto: c'è solo la sezione …, manca il numero del task» (MG123) e il Warning si
    mostra `[da guardare]`: è un errore della stampa, non un documento che manca (MG129).
 4. **EJ200:** ogni codice deve comparire intero nel testo delle pubblicazioni citate; se no
-   WARNING `EVIDENZA_NON_TROVATA`.
+   WARNING `EVIDENZA_NON_TROVATA`. Tra i caratteri del codice spazi, a capo e trattini non
+   contano (il ciclo scrive attaccato un codice che il documento scrive con i trattini, o al
+   contrario); il codice trovato scritto in modo diverso ha la nota «Scritti con i trattini in
+   modo diverso dal documento: … (nel documento …)» (MG160).
 
 **Come si trova un task nel testo** (`kb/task_text.py`, se l'indice non lo ha): una riga apre il
 task se comincia con il codice (tolti spazi, `#`, grassetto, `TASK` o `CIR`; ammessa una virgola
