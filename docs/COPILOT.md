@@ -84,47 +84,42 @@ Costa circa 60-90 $ (tetto del codice 300 $); con 4 worker circa 2-5 ore. Si usa
 sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente guardiano.
 **Lancialo per primo la mattina**: mentre gira fai i passi 2 e 3.
 
-1. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
+1. ✅ **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
    scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
    **Update patch version**. Poi **Run space** → **Running** → **Open JupyterLab**.
-2. **Terminal**, nella cartella del repository (quella che contiene `ingestion_v2`):
+2. **Codice di `develop`, a mano con lo zip** (niente pull). Lo zip lo fa git: dentro c'è solo
+   il codice salvato, niente `data/`, output, `.env` o `.venv`.
 
-```bash
-nproc; free -g | head -2; df -h ~ | tail -1; git status --short
-```
-
-   *Deve uscire:* `4` (o `8`), memoria `total` circa 15 (o 31), `Avail` almeno 5G e, da
-   `git status`, niente (o solo il notebook). Se c'è altro: fermati, foto a Claude. Poi:
-
-```bash
-git checkout develop && git pull && git log --oneline -1
-```
-
-   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12).
-
-   **Se la pull non va** (chiede utente o password, o dà errore), il codice si porta a mano, ma
-   con uno zip fatto da git: dentro c'è solo il codice salvato, niente `data/`, output o `.venv`.
-   Sul PC, terminale nella cartella `ingestion_v2`:
+   **a. Sul PC**, terminale di VS Code nella cartella `ingestion_v2`:
 
 ```powershell
 git fetch --quiet origin develop; git -C (git rev-parse --show-toplevel) archive --format=zip -o "$HOME\Desktop\ingestion_v2.zip" origin/develop ingestion_v2; git log --oneline -1 origin/develop
 ```
 
-   Poi in JupyterLab: barra a sinistra → **Upload** (freccia in su) → lo zip dal Desktop. Nel
-   Terminal, nella cartella del repository:
+   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12); sul Desktop
+   c'è `ingestion_v2.zip`.
+
+   **b. In JupyterLab:** barra a sinistra → **Upload** (freccia in su) → lo zip dal Desktop
+   (in una cartella qualsiasi: il comando dopo lo trova da solo).
+
+   **c. Terminal di SageMaker** (si apre nella cartella home, va bene così):
 
 ```bash
-cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q ~/ingestion_v2.zip && ls ingestion_v2/avvio_sagemaker.ipynb && rm ~/ingestion_v2.zip
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name ingestion_v2.zip | head -1)" && cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q "$Z" && ls ingestion_v2/avvio_sagemaker.ipynb && rm "$Z" && df -h ~ | tail -1
 ```
 
-   *Deve uscire:* il percorso del notebook. La copia di prima resta in `~/ingestion_v2_prima`
-   (i file solo di SageMaker, come le impostazioni locali, restano dove sono). Sul PC cancella
-   lo zip dal Desktop.
+   *Deve uscire:* `ingestion_v2/avvio_sagemaker.ipynb` e la riga del disco con `Avail` almeno
+   5G. La copia di prima resta in `~/ingestion_v2_prima` (per tornare indietro). Sul PC cancella
+   lo zip dal Desktop. Solo il notebook non basta: lancia il codice di `ingestion_v2`, che su
+   SageMaker era di 20 giorni prima.
+
+   (Con la pull, se va: `git pull && git log --oneline -1` nella stessa cartella, al posto di
+   a, b, c.)
+
 3. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
    una alla volta:
-   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2, **senza** «con modifiche
-     locali» (con lo zip invece c'è: va bene);
+   - cella 2: `Codice: develop @ <commit>` e «con modifiche locali» (con lo zip è normale);
    - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
      `INGESTION_RUN_WORKERS = 4`;
    - cella 4: `Lucchetto: assente, si può lanciare.`
