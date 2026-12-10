@@ -88,8 +88,26 @@ sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente 
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
    scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
    **Update patch version**. Poi **Run space** → **Running** → **Open JupyterLab**.
-2. **Codice di `develop`, a mano con lo zip** (niente pull). Lo zip lo fa git: dentro c'è solo
-   il codice salvato, niente `data/`, output, `.env` o `.venv`.
+2. **Codice di `develop` con la pull.** Terminal di SageMaker (si apre nella cartella home, va
+   bene così):
+
+```bash
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && git branch --show-current && git status --short && df -h ~ | tail -1
+```
+
+   *Deve uscire:* `develop`, da `git status` niente (o solo un notebook) e la riga del disco con
+   `Avail` almeno 5G. Se escono altri file modificati: fermati, foto a Claude. Poi:
+
+```bash
+git pull && git log --oneline -1 && ls ingestion_v2/avvio_sagemaker.ipynb
+```
+
+   *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12) e
+   `ingestion_v2/avvio_sagemaker.ipynb`. Solo il notebook copiato a mano non basta: lancia il
+   codice di `ingestion_v2`, che su SageMaker era di 20 giorni prima.
+
+   **Se la pull non va** (chiede utente o password, o dà errore): il codice con lo zip fatto da
+   git (dentro solo il codice salvato, niente `data/`, output, `.env` o `.venv`).
 
    **a. Sul PC**, terminale di VS Code nella cartella `ingestion_v2`:
 
@@ -111,15 +129,12 @@ cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name inges
 
    *Deve uscire:* `ingestion_v2/avvio_sagemaker.ipynb` e la riga del disco con `Avail` almeno
    5G. La copia di prima resta in `~/ingestion_v2_prima` (per tornare indietro). Sul PC cancella
-   lo zip dal Desktop. Solo il notebook non basta: lancia il codice di `ingestion_v2`, che su
-   SageMaker era di 20 giorni prima.
-
-   (Con la pull, se va: `git pull && git log --oneline -1` nella stessa cartella, al posto di
-   a, b, c.)
+   lo zip dal Desktop.
 
 3. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
    una alla volta:
-   - cella 2: `Codice: develop @ <commit>` e «con modifiche locali» (con lo zip è normale);
+   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2, **senza** «con modifiche
+     locali» (con lo zip invece c'è: va bene);
    - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
      `INGESTION_RUN_WORKERS = 4`;
    - cella 4: `Lucchetto: assente, si può lanciare.`
