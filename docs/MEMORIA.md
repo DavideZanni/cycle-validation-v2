@@ -106,9 +106,9 @@ nella task definition, nessun limite di documenti o tempo; stima circa 75 $.
 Funzionalità future (9-12, dal cliente): `FUNZIONALITA_FUTURE.md`. DT delle operazioni (docx non
 su S3): consigliata la lettura automatica dalla conoscenza, caricamento solo di riserva. Cicli da
 un RDR: la più importante; bozza con requisiti citati, codici scelti dal codice, validata dalla v2.
-Salvare fatto il 9-12 sera. Primo 6.1 fermo: nel ramo feature la v1 e tre documenti della
-radice sono cambiati o tolti. Ora 6.1 porta in `develop` solo la v2 e il buildspec; il resto
-resta com'è in `develop` (provato qui con git, anche con un conflitto sulla v1).
+Dal 10-12 notte l'utente lavora sulla v2 direttamente su `develop` (detto dall'utente): in
+COPILOT tolte la merge (vecchia 6.1) e la storia del ramo feature (vecchia 6.3); Salvare fa il
+push su `develop`, dopo aver unito quello che c'è di nuovo, e la pipeline parte da lì.
 Merge in `develop` fatta il 9-12 sera (228 file): domani pipeline verde e Force new deployment.
 Prompt M: decisione D-146 in `stato.yaml` (fino a 400 PDF EJ200 nel campione di test).
 Più di 400 file: un'autorizzazione nuova e più giri (tetto 300 $ e lucchetto 24 ore a giro).
@@ -195,8 +195,9 @@ Lasciati per dopo: comandi `review`/`rollback`/`publish`,
 
 Le regole sono in `CLAUDE.md`. In più:
 
-- **Repository aziendale:** la v2 in `app_cycle_validation_v2/`, ramo
-  `feature/cycle-validation-v2`; la v1 non si tocca. Commit e push solo dell'utente (COPILOT 2.2).
+- **Repository aziendale:** la v2 in `app_cycle_validation_v2/`, ramo `develop` (dal 10-12,
+  deciso dall'utente: niente più ramo feature né merge; il push di Salvare fa partire la
+  pipeline di QA); la v1 non si tocca. Commit e push solo dell'utente (COPILOT 2.2).
 - **Una correzione arriva sul PC:** Claude su `main` → Aggiornare (COPILOT 2.1) → prova → Salvare.
 - **Blocchi:** un blocco che può fare danni scrive `FERMO`; niente `Read-Host`; i valori veri si
   leggono dai file del PC (`data/pc.env`, `data/bucket.txt`). `test_copilot_blocks.py` li controlla.
@@ -291,8 +292,8 @@ Le regole sono in `CLAUDE.md`. In più:
   `DOCUMENTAZIONE.md`).
 - **Repository aziendale** (deciso 7-12): di `docs/` solo `DOCUMENTAZIONE.md`. COPILOT,
   MEMORIA, MIGLIORIE, i due confronti e la guida restano sul PC ma fuori da git (Salvare li
-  toglie con `git rm --cached`). Su `develop` la v2 arriva con merge **squash** (COPILOT 6.1);
-  dopo la prima, il ramo feature si rifà da `develop` per togliere la storia vecchia.
+  toglie con `git rm --cached`). Dal 10-12 si lavora direttamente su `develop` (prima: ramo
+  feature e merge squash).
 - **`GUIDA_STUDIO.pdf`** si rifà solo alla fine o quando l'utente la chiede.
 
 ## 8. Problemi già visti

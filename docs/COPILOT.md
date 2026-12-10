@@ -13,7 +13,7 @@ sono i repository aziendali. Ne servono due, in due repository diversi:
 
 | Cartella | Ramo | Sezioni |
 |---|---|---|
-| `app_cycle_validation_v2` (accanto a `app_cycle_validation` e `buildspec.yml`) | `feature/cycle-validation-v2` | 2-6 |
+| `app_cycle_validation_v2` (accanto a `app_cycle_validation` e `buildspec.yml`) | `develop` | 2-6 |
 | `ingestion_v2` (accanto a `indexing`) | `feature/ingestion-v2` | 7 |
 
 **Prima di ogni blocco entra nella cartella giusta** con uno di questi due blocchi (la trovano
@@ -33,15 +33,15 @@ $c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filt
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 con il ramo feature/ingestion-v2 trovate: " + $c.Count }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo feature/cycle-validation-v2` oppure `Sei in
-  ingestion_v2, ramo feature/ingestion-v2`.
-- **Se esce `Sei nella v2, ramo develop`:**
+- **Deve uscire:** `Sei nella v2, ramo develop` oppure `Sei in ingestion_v2, ramo
+  feature/ingestion-v2`.
+- **Se nella v2 esce un altro ramo** (per esempio `feature/cycle-validation-v2`):
 
 ```powershell
-git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit origin/develop; git push --quiet origin feature/cycle-validation-v2; git branch --show-current
+git fetch --quiet origin develop; git checkout --quiet develop; git merge --quiet --ff-only origin/develop; git branch --show-current
 ```
 
-  Deve uscire `feature/cycle-validation-v2`.
+  Deve uscire `develop`. Con un errore: foto a Claude.
 
 ### 0.2 Come si lancia un blocco
 
@@ -73,6 +73,9 @@ Un passo alla volta. Dopo ogni passo manda la foto a Claude e aspetta la rispost
 passo dopo. Copilot sempre su **Ask** (Agent solo in `ingestion_v2`, sezione 7) e mai su dati o
 file EJ200.
 
+**Dal 10-12 nella v2 lavori direttamente su `develop`:** Salvare (2.2) manda la v2 in QA. Niente
+più ramo feature e niente più merge.
+
 **Già fatto:** ✅ v2 in `develop`, pipeline verde, immagine nuova in ECR (9-12) · ✅ campione
 EJ200 di test a 400 PDF (D-146) · ✅ guardiano della notte, salvato su `feature/ingestion-v2`
 (7.1, 10-12) · ✅ giro EJ200 di giorno su `ml.m5.xlarge` con `develop @ a5e00b7` (10-12 mattina:
@@ -86,7 +89,21 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Prove dal frontend QA
+### Passo 1 · Portare in QA le ultime migliorie (MG161-MG167)
+
+Sono su `main` ma non ancora sul PC né in QA.
+
+1. **Aggiornare** (2.1).
+2. Una prova in **locale**: un MOS, il DR di prima (serial `-`) e lo stesso EJ200.
+   - **Deve uscire:** celle verdi con «Trovato in …, pag. N»; nel DR il numero del DR nella
+     riga DR e il Warning con quanti serial ha il DR; nell'EJ200 la colonna Scheda grigia (N/A).
+3. **Salvare** (2.2): commit e push su `develop`.
+4. **Pipeline e Force new deployment** (6.1).
+
+- **Mandami:** una foto per ciclo della prova in locale, poi la parte finale di Salvare e la
+  foto del task nuovo in ECS.
+
+### Passo 2 · Prove dal frontend QA
 
 Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
 serial e condition dalla stampa o `-`), lo stesso **EJ200** provato in locale il 10-12, e un DR
@@ -98,20 +115,19 @@ scegliendo MOS (deve dire «Modulo sbagliato»). Dettagli nella sezione 4. Guard
 - **Se la prima validazione si blocca:** F12 → **Network** → la riga rossa o in attesa: foto.
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
 
-### Passo 2 · Togliere la v1 da `develop` (solo dopo il passo 1 riuscito)
+### Passo 3 · Togliere la v1 da `develop` (solo dopo il passo 2 riuscito)
 
-Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **6.5**.
+Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **6.3**.
 
 - **Mandami:** la foto della parte finale.
 
-### Passo 3 · `prova-ej200` sulle stampe
+### Passo 4 · `prova-ej200` sulle stampe
 
 Con la conoscenza EJ200 nuova i Warning del Task Code devono calare. Claude dà il blocco dopo
-il passo 1.
+il passo 2.
 
-### Passo 4 · Dopo, quando Claude lo dice
+### Passo 5 · Dopo, quando Claude lo dice
 
-- Togliere la storia vecchia del ramo feature (6.3), dopo averlo detto al collega.
 - Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4); il guardiano (celle 8 e 9) per
   i giri di notte.
 - Grande ingestion civile (mancano M4, M5, M6; a M3 un capitolo; a M1 3 task), poi sezione 5.
@@ -155,8 +171,9 @@ commit preciso; il blocco poi la dimentica).
 
 ### 2.2 Salvare nel repository aziendale
 
-**Quando:** dopo un Aggiornare andato bene. Salva la v2 sul ramo `feature/cycle-validation-v2`
-(`develop` e `main` non cambiano; i dati aziendali restano fuori). Due blocchi: commit e push.
+**Quando:** dopo un Aggiornare andato bene. Salva la v2 sul ramo `develop` (i dati aziendali
+restano fuori; `main` non cambia). **Il push su `develop` fa partire la pipeline di QA:** dopo,
+6.1. Due blocchi: commit e push.
 Di `docs/` va nel repository aziendale **solo** `DOCUMENTAZIONE.md`: gli altri documenti
 (COPILOT, MEMORIA, MIGLIORIE, i confronti, la guida) restano sul PC, ma fuori da git.
 
@@ -176,24 +193,31 @@ git commit -m "v2: aggiornamento dal repository personale"
   `nothing to commit` va bene: lancia lo stesso il blocco 2.
 
 **Blocco 2: push** (controlla da solo ramo e file; se qualcosa non torna scrive `FERMO` e non
-manda niente; i file tolti non contano, conta quello che entra)
+manda niente; i file tolti non contano, conta quello che entra). Se intanto qualcuno ha
+mandato altro su `develop` (il collega), lo unisce prima del push.
 
 ```powershell
+git fetch --quiet origin develop
 $branch = git branch --show-current
-$fuori = git show --name-only --diff-filter=d --format= HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/DOCUMENTAZIONE\.md|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
-if ($branch -ne "feature/cycle-validation-v2") {
-  "FERMO: sei sul branch '$branch', non su feature/cycle-validation-v2. Niente push."
+$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/DOCUMENTAZIONE\.md|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
+if ($branch -ne "develop") {
+  "FERMO: sei sul branch '$branch', non su develop. Niente push."
 } elseif ($fuori) {
-  "FERMO: nell'ultimo commit ci sono file fuori dalle cartelle previste. Niente push:"; $fuori
+  "FERMO: nei tuoi commit ci sono file fuori dalle cartelle previste. Niente push:"; $fuori
 } else {
-  git push origin feature/cycle-validation-v2; git log --oneline -1; git status -sb | Select-Object -First 1
+  git merge --quiet --no-edit origin/develop
+  if ($LASTEXITCODE -ne 0) {
+    git merge --abort; "FERMO: su develop ci sono modifiche che si scontrano con le tue. Niente push."
+  } else {
+    git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
+  }
 }
 ```
 
-- **Deve uscire:** la riga del push, l'ultimo commit e
-  `## feature/cycle-validation-v2...origin/feature/cycle-validation-v2` **senza** `[ahead ...]`.
+- **Deve uscire:** la riga del push, l'ultimo commit e `## develop...origin/develop` **senza**
+  `[ahead ...]`. `Everything up-to-date` va bene (niente di nuovo: la pipeline non parte).
 - **Se esce `FERMO` o il push è rifiutato:** non insistere, niente `--force`: foto a Claude.
-- **Mandami:** la foto della parte finale.
+- **Mandami:** la foto della parte finale; poi 6.1.
 
 ---
 
@@ -396,61 +420,12 @@ $sosp | Select-Object -First 40 | ForEach-Object { "  {0} · righe {1}-{2} · {3
 ## 6. QA
 
 QA è l'ambiente di prova dell'azienda (ramo `develop`). Il push su `develop` fa partire la
-pipeline, che costruisce il Docker della v2. **Su `main` passa la produzione:** solo dopo una
+pipeline, che costruisce il Docker della v2: nella v2 lavori direttamente su `develop`, quindi
+ogni Salvare (2.2) con un commit nuovo la fa partire. **Su `main` passa la produzione:** solo dopo una
 prova QA riuscita. I comandi `controlla-qa` e `carico` (fatti il 9-12, `DOCUMENTAZIONE.md`
 14.3) si rilanciano solo se cambia il secret.
 
-### 6.1 Portare la v2 su `develop` (merge)
-
-Dopo Salvare (2.2), con il push fatto. Cartella `app_cycle_validation_v2`. Con un problema
-scrive `FERMO` e non cambia niente. Porta in `develop` **solo** la v2 e il buildspec, in un solo
-commit (merge **squash**); tutto il resto (la cartella della v1, i documenti nella radice) resta
-in `develop` com'è. Poi riporta `develop` nel ramo feature.
-
-```powershell
-git fetch --quiet origin develop feature/cycle-validation-v2
-$branch = git branch --show-current; $avanti = git rev-list --count origin/feature/cycle-validation-v2..HEAD
-$sporchi = git status --porcelain --untracked-files=no; $v2 = '^app_cycle_validation_v2/|^buildspec\.yml$'
-$cime = @(git diff --name-only origin/develop...origin/feature/cycle-validation-v2 | Where-Object { $_ -notmatch $v2 } | ForEach-Object { ":(top,literal)" + ($_ -split '/')[0] } | Sort-Object -Unique)
-if ($branch -ne "feature/cycle-validation-v2") {
-  "FERMO: sei sul branch '$branch'. Niente cambiato."
-} elseif ($avanti -ne "0") {
-  "FERMO: $avanti commit non ancora mandati: prima Salvare, blocco 2. Niente cambiato."
-} elseif ($sporchi) {
-  "FERMO: file modificati e non salvati: prima Salvare. Niente cambiato:"; $sporchi
-} else {
-  git checkout --quiet develop; git merge --quiet --ff-only origin/develop
-  if ($LASTEXITCODE -ne 0) {
-    git checkout --quiet feature/cycle-validation-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato."
-  } else {
-    git merge --squash origin/feature/cycle-validation-v2 | Out-Null
-    if ($cime) { git restore --source=origin/develop --staged --worktree -- @cime; "Restano come in develop: " + (($cime -replace '^:\(top,literal\)', '') -join ', ') }
-    $conflitti = git diff --name-only --diff-filter=U; $altro = git diff --cached --name-only | Where-Object { $_ -notmatch $v2 }
-    if ($conflitti -or $altro) {
-      git reset --quiet --merge; git checkout --quiet feature/cycle-validation-v2; "FERMO: conflitti nella v2 o file fuori dalla v2, merge annullata. Niente cambiato:"; $conflitti; $altro
-    } else {
-      git diff --cached --quiet
-      if ($LASTEXITCODE -eq 0) {
-        git checkout --quiet feature/cycle-validation-v2; "Niente da portare: develop ha già questa v2."
-      } else {
-        git diff --cached --stat | Select-Object -Last 1
-        git commit --quiet -m "v2: aggiornamento da feature/cycle-validation-v2"
-        git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
-        git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/cycle-validation-v2
-      }
-    }
-  }
-}
-```
-
-- **Deve uscire:** `Restano come in develop: …` (la cartella della v1 e i documenti della
-  radice), una riga `N files changed`, la riga del push verso `develop`, l'ultimo commit
-  (`v2: aggiornamento da feature/cycle-validation-v2`) e `## develop...origin/develop`
-  **senza** `[ahead ...]`. Alla fine il terminale è di nuovo su `feature/cycle-validation-v2`.
-- **Con `FERMO` o push rifiutato:** non insistere, niente `--force`: foto a Claude.
-- **Mandami:** la foto della parte finale.
-
-### 6.2 La pipeline e il nuovo deploy
+### 6.1 La pipeline e il nuovo deploy
 
 Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla in tre punti.
 
@@ -459,58 +434,25 @@ Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla
    check`: `No broken requirements found.`
 2. **ECR** (account **QA**): nel repository della cycle validation, **Images**, refresh. In cima
    un'immagine **nuova**, creata oggi, con i tag `latest` e il commit di `develop` (i 7
-   caratteri dell'ultima riga di 6.1). Finché in cima c'è ancora quella vecchia, la pipeline
+   caratteri dell'ultima riga di Salvare, 2.2). Finché in cima c'è ancora quella vecchia, la pipeline
    non ha finito o è ferma: guarda il punto 1.
 3. **ECS** (account **QA**): il buildspec non aggiorna il servizio (visto l'8-12). Cluster →
    servizio della cycle validation QA → **Update** → **Force new deployment**; aspetta che il
    task nuovo sia *Running* e quello vecchio sparisca. Nel log del task: `Knowledge loaded in N s`.
 
 - **Se un passo è rosso:** apri il log del passo e mandami la foto delle **ultime righe**
-  (niente secret: se ne vedi uno, coprilo). Non rifare la merge.
+  (niente secret: se ne vedi uno, coprilo). Non rifare Salvare.
 - **Mandami:** la foto della pipeline verde, dell'immagine nuova in ECR e del servizio con il
   task nuovo.
 
-### 6.3 Togliere la storia vecchia
-
-Una volta sola, dopo la prima merge squash riuscita (i commit
-vecchi del ramo feature hanno ancora COPILOT, MEMORIA e gli altri documenti). Solo quando il
-collega ha finito e lo sa: dopo deve riscaricare il ramo (`git fetch` e `git reset --hard
-origin/feature/cycle-validation-v2`). Il blocco controlla che la v2 su `develop` sia uguale a
-quella del ramo feature, poi rifà partire il ramo feature da `develop`. I file sul PC non cambiano.
-
-```powershell
-git fetch --quiet origin develop feature/cycle-validation-v2
-$branch = git branch --show-current; $avanti = git rev-list --count origin/feature/cycle-validation-v2..HEAD
-$sporchi = git status --porcelain --untracked-files=no
-git diff --quiet origin/develop origin/feature/cycle-validation-v2 -- . ../buildspec.yml; $uguali = $LASTEXITCODE -eq 0
-if ($branch -ne "feature/cycle-validation-v2") {
-  "FERMO: sei sul branch '$branch'. Niente cambiato."
-} elseif ($avanti -ne "0" -or $sporchi) {
-  "FERMO: ci sono commit non mandati o file non salvati: prima Salvare. Niente cambiato."
-} elseif (-not $uguali) {
-  "FERMO: la v2 su develop non è uguale a quella del ramo feature: prima 6.1. Niente cambiato."
-} else {
-  git push origin --delete feature/cycle-validation-v2
-  git checkout --quiet -B feature/cycle-validation-v2 origin/develop
-  git push -u origin feature/cycle-validation-v2; git log --oneline -1; git status -sb | Select-Object -First 1
-}
-```
-
-- **Deve uscire:** `[deleted] feature/cycle-validation-v2`, poi `[new branch]
-  feature/cycle-validation-v2`, l'ultimo commit uguale a quello di `develop` (`v2: aggiornamento
-  da feature/cycle-validation-v2`) e `## feature/cycle-validation-v2...origin/feature/cycle-validation-v2`
-  **senza** `[ahead ...]`.
-- **Se il server rifiuta la cancellazione** (ramo protetto): niente cambiato, foto a Claude.
-- **Mandami:** la foto della parte finale.
-
-### 6.4 Se la v2 in QA non parte
+### 6.2 Se la v2 in QA non parte
 
 Se non parte o dà errori su tutti i cicli: si torna alla v1 annullando su `develop` il commit
 della v2 (`git revert`, un commit nuovo: rimette il buildspec della v1; la v1 è ancora in
-`develop` finché non fai 6.5). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
+`develop` finché non fai 6.3). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
 della v2 nel secret possono restare.
 
-### 6.5 Togliere la v1 da `develop`
+### 6.3 Togliere la v1 da `develop`
 
 **Solo dopo** le prove dal frontend QA riuscite (sezione 4) e dopo averlo detto al collega: dopo, tornare alla v1
 vuol dire annullare due commit. Toglie da `develop` la cartella della v1 e due documenti della
@@ -519,38 +461,35 @@ resta. Si ferma se qualcosa fuori dalla v1 nomina ancora la sua cartella. Il pus
 la pipeline (stessa v2: niente Force new deployment).
 
 ```powershell
-git fetch --quiet origin develop feature/cycle-validation-v2
+git fetch --quiet origin develop
 $branch = git branch --show-current; $sporchi = git status --porcelain --untracked-files=no
 $usi = @(git grep -l -F "app_cycle_validation/" origin/develop -- ":/" ":(top,exclude)app_cycle_validation" ":(top,exclude)app_cycle_validation_v2" ":(top,exclude,literal)EJ200_INTEGRATION_PLAN.md" ":(top,exclude,literal)REFACTORING_GUIDELINES.md")
-if ($branch -ne "feature/cycle-validation-v2") {
-  "FERMO: sei sul branch '$branch'. Niente cambiato."
+if ($branch -ne "develop") {
+  "FERMO: sei sul branch '$branch', non su develop. Niente cambiato."
 } elseif ($sporchi) {
   "FERMO: file modificati e non salvati. Niente cambiato:"; $sporchi
 } elseif ($usi) {
   "FERMO: questi file nominano ancora la cartella della v1. Niente cambiato:"; $usi
 } else {
-  git checkout --quiet develop; git merge --quiet --ff-only origin/develop
+  git merge --quiet --ff-only origin/develop
   if ($LASTEXITCODE -ne 0) {
-    git checkout --quiet feature/cycle-validation-v2; "FERMO: develop sul PC ha commit che origin non ha. Niente cambiato."
+    "FERMO: develop sul PC ha commit non ancora mandati: prima Salvare. Niente cambiato."
   } else {
     git rm -r -q --ignore-unmatch -- ":(top)app_cycle_validation" ":(top,literal)EJ200_INTEGRATION_PLAN.md" ":(top,literal)REFACTORING_GUIDELINES.md"
     git diff --cached --stat | Select-Object -Last 1
     git commit --quiet -m "Tolta la v1: in QA gira la v2"
     git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
-    git checkout --quiet feature/cycle-validation-v2; git merge --quiet --no-edit develop; git push --quiet origin feature/cycle-validation-v2
-    "Ora sei su: " + (git branch --show-current)
   }
 }
 ```
 
 - **Deve uscire:** `N files changed, … deletions(-)`, la riga del push verso `develop`, il commit
-  `Tolta la v1: in QA gira la v2`, `## develop...origin/develop` senza `[ahead ...]` e
-  `Ora sei su: feature/cycle-validation-v2`.
+  `Tolta la v1: in QA gira la v2` e `## develop...origin/develop` senza `[ahead ...]`.
 - **Con `FERMO`:** niente cambiato, foto a Claude.
 - **Mandami:** la foto della parte finale.
 
 Civile ed EJ200 sono sempre accesi. Dopo una grande ingestion: nuovi puntatori nel secret e
-**Force new deployment** (6.2), senza Salvare.
+**Force new deployment** (6.1), senza Salvare.
 
 ---
 

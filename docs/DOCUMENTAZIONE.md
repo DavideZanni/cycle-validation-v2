@@ -112,11 +112,11 @@ Differenze dalla v1:
 | **Copilot** (PC, modalità **Ask**) | legge il codice, lancia prove | non cambia il codice, non legge `data/` (regola dell'organizzazione) |
 
 - **Repository personale** (pubblico): il codice, solo `main`.
-- **Repository aziendale**: la v2 in `app_cycle_validation_v2/` sul ramo
-  `feature/cycle-validation-v2`, accanto alla v1 (`app_cycle_validation/`). `develop` = QA,
-  `main` = produzione. Di `docs/` ci va solo `DOCUMENTAZIONE.md`; gli altri documenti stanno
-  solo nel repository personale (sul PC su disco, fuori da git). Su `develop` la v2 arriva con
-  una merge squash: un solo commit, senza la storia del ramo feature.
+- **Repository aziendale**: la v2 in `app_cycle_validation_v2/` sul ramo `develop` (QA),
+  accanto alla v1 (`app_cycle_validation/`); `main` = produzione. Si lavora direttamente su
+  `develop`: il push di Salvare fa partire la pipeline di QA. Di `docs/` ci va solo
+  `DOCUMENTAZIONE.md`; gli altri documenti stanno solo nel repository personale (sul PC su
+  disco, fuori da git).
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
 - **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14 (`.python-version` scritto da
@@ -1435,7 +1435,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
 - Prima di `develop`: `controlla-qa` (deve dire `PRONTO per develop`) e `carico` con alcuni
   cicli MOS, DR ed EJ200 insieme (tutti `succeeded`).
 - Civile ed EJ200 **sempre accesi tutti e due**, anche in QA.
-- La merge squash su `develop` (fatta dall'utente dal PC, con i controlli del blocco di COPILOT 6.1) porta QA sulla v2; su `main` anche la produzione: **prima una
+- Il push su `develop` (fatto dall'utente dal PC, con i controlli del blocco Salvare di COPILOT 2.2) porta QA sulla v2; su `main` anche la produzione: **prima una
   prova QA riuscita**.
 - Il Dockerfile del repository personale è generico (Python 3.14): in azienda vale quello di
   `qa`. Tutti e due copiano `requirements.txt` (non `pyproject.toml`), `app_backend.py`, `src`,
