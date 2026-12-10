@@ -407,6 +407,34 @@ guardare a mano: …» e i Warning `[da guardare]` o `[non controllabile]`.
 **Mandami:** l'intestazione dei risultati e le righe `Ciclo …`. Il tuo `[sso: …]` nelle righe va
 bene in foto, io non lo ripeto.
 
+### 4.1 Controllare a mano un DR
+
+Regole in `DOCUMENTAZIONE.md` 6.6.
+
+1. **Dalla stampa, prima di caricare:** il serial dopo «APPLY ON S/N», la condition se c'è, il
+   numero «D.R. CASE #», quante operazioni ci sono.
+2. **Dal documento del DR** (il PDF del DR, o la sua riga in `dr_recommendations.json`): per
+   quel serial e quella condition c'è `Repair`, `Reject` o `Accept as is`? Quali task e quale
+   procedura?
+3. **Frontend:** carica la stampa, «è un DR?» **sì**, serial e condition dalla stampa (o `-`).
+4. **Log:** `2/4 estratte N operazioni`, con serial sì/no e quante condition: N uguale alle
+   operazioni della stampa; poi `4/4 fine`.
+5. **Riga del DR** (in alto, sulla fonte con `DRCase` e `serialNumber`), deve dire quello del
+   punto 2:
+   - `Repair` → OK verde, e le operazioni sono controllate;
+   - `Reject` / `Accept as is` → Info azzurro «Riparazione non prevista dal DR», operazioni ferme;
+   - Error «nessuna corrispondenza» → serial o condition senza recommendation (il messaggio dice
+     con quali condition si ripara);
+   - Warning `DR_NON_VERIFICATA` → serial o condition mancanti.
+6. **Operazioni:** ogni Error e Warning si apre sul manuale (task citato, targa, scheda) e si
+   segna se è giusto; degli OK se ne guardano 2-3 a caso. Errore falso = Error su una riga
+   giusta; errore mancato = riga sbagliata con OK.
+7. **Prove in più (stesso DR):** serial con una cifra cambiata → Error «nessuna corrispondenza»;
+   serial `-` → si prende dalla stampa; scegliendo MOS → «Modulo sbagliato».
+
+- **Mandami:** l'intestazione, la riga del DR e le righe Error e Warning, più quello che hai
+  visto ai punti 2 e 6 (giusto / errore falso / errore mancato, con il numero dell'operazione).
+
 ---
 
 ## 5. Dopo una nuova ingestion
