@@ -27,6 +27,7 @@ from cycle_validation.kb.port import DocumentInfo, DrRecommendation, KnowledgeBa
 from cycle_validation.resolve.civil import resolve_document
 from cycle_validation.resolve.dr import (
     DrSelectors,
+    cited_dr_numbers,
     is_accept_as_is,
     is_reject,
     match_recommendations,
@@ -207,17 +208,6 @@ def dr_documents(
                 out.setdefault(document.key, document)
                 break
     return list(out.values())
-
-
-# Numero del DR scritto nella descrizione: «D.R. CASE #NNNNNNNN», «DR N. NNNNNNNN» (MG76).
-_CITED_DR = re.compile(
-    r"\bD\.?\s?R\.?\s*(?:CASE\s*)?(?:N\s*[°.]?\s*)?#?\s*(\d{6,})\b", re.IGNORECASE
-)
-
-
-def cited_dr_numbers(text: str) -> list[str]:
-    """I numeri di DR citati nel testo, nell'ordine."""
-    return _CITED_DR.findall(text or "")
 
 
 def cycle_dr_numbers(cycle: Cycle) -> list[str]:

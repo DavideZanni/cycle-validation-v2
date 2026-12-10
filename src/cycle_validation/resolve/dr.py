@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from cycle_validation.errors import CycleValidationError
 from cycle_validation.kb.port import DrRecommendation
-from cycle_validation.text import normalize_quote
+from cycle_validation.text import normalize_code, normalize_quote
 
 # Disposizioni del DR diverse da una riparazione. `Reject`: il pezzo si scarta. `Accept as is`:
 # il pezzo si accetta così com'è. In tutti e due i casi un ciclo di riparazione non dovrebbe
@@ -20,6 +20,12 @@ _INTEGER = re.compile(r"-?[0-9]+")
 # "S/N ......" e "S/N:" vuoto non contano.
 SERIAL_IN_TEXT = re.compile(
     r"\bS\s*/\s*N\b\.?\s*[:#]?\s*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{4,}[A-Z0-9])\b"
+)
+
+
+# Numero del DR scritto nella stampa: «D.R. CASE #NNNNNNNN», «DR N. NNNNNNNN» (MG76).
+CITED_DR = re.compile(
+    r"\bD\.?\s?R\.?\s*(?:CASE\s*)?(?:N\s*[°.]?\s*)?#?\s*(\d{6,})\b", re.IGNORECASE
 )
 
 
@@ -122,6 +128,46 @@ def with_serial_from_text(
     if selectors.serial_number:
         return selectors
     found = serial_in_text(text, known)
+    return DrSelectors(found, selectors.conditions) if found else selectors
+
+
+def cited_dr_numbers(text: str) -> list[str]:
+    """I numeri di DR citati nel testo, nell'ordine."""
+    return CITED_DR.findall(text or "")
+
+
+def same_dr_number(cited: str, reference: str | None) -> bool:
+    """Il numero citato è quello del campo `reference` di una recommendation, che può avere
+    altre cifre attorno (revisione): basta che uno contenga l'altro, con almeno 6 cifre."""
+    digits = re.sub(r"\D", "", reference or "")
+    return len(digits) >= 6 and (cited in digits or digits in cited)
+
+
+def serial_from_dr_number(
+    numbers: Sequence[str], recommendations: Sequence[DrRecommendation]
+) -> str | None:
+    """MG161: il serial number dal numero del DR citato dalle operazioni («D.R. CASE #…»),
+    quando la stampa non ha «S/N». Vale il primo numero citato (di solito nella 005), come in
+    MG76: le sue recommendation devono essere di un solo serial number, se no non si sceglie."""
+    if not numbers:
+        return None
+    serials = {
+        normalize_code(item.serial_number): item.serial_number
+        for item in recommendations
+        if same_dr_number(numbers[0], item.reference)
+    }
+    return next(iter(serials.values())) if len(serials) == 1 else None
+
+
+def with_serial_from_dr_number(
+    selectors: DrSelectors,
+    numbers: Sequence[str],
+    recommendations: Callable[[], Sequence[DrRecommendation]],
+) -> DrSelectors:
+    """Se il serial number manca ancora, lo prende dal numero del DR (MG161)."""
+    if selectors.serial_number or not numbers:
+        return selectors
+    found = serial_from_dr_number(numbers, recommendations())
     return DrSelectors(found, selectors.conditions) if found else selectors
 
 

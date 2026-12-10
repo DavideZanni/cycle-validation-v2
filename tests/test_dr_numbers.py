@@ -4,6 +4,7 @@ procedura del DR trovata anche senza serial number (MG50). Numeri inventati."""
 from pathlib import Path
 
 from kb_fixtures import memory_knowledge, profile
+from pdf_factory import synthetic_cycle_pdf
 
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.dr_recommendation import (
@@ -12,9 +13,14 @@ from cycle_validation.checks.dr_recommendation import (
     dr_documents,
     dr_number_mismatches,
 )
+from cycle_validation.domain.check import CheckName, Reason
 from cycle_validation.domain.cycle import Cycle, Operation
-from cycle_validation.kb.port import DocumentInfo, DrRecommendation
-from cycle_validation.resolve.dr import DrSelectors
+from cycle_validation.kb.port import DocumentInfo, DrRecommendation, dr_recommendations
+from cycle_validation.resolve.dr import (
+    DrSelectors,
+    serial_from_dr_number,
+    with_serial_from_dr_number,
+)
 from cycle_validation.services.machines import StaticMachineRegistry
 
 # numeri di DR inventati, scritti in due pezzi (nel diff niente numeri di 6 o più cifre)
@@ -101,3 +107,89 @@ def test_without_serial_the_procedure_comes_from_the_number_in_the_print() -> No
     assert dr_documents(Kb(), None, c) == [PROCEDURE]  # type: ignore[arg-type]
     assert dr_documents(Kb(), None) == []  # type: ignore[arg-type]
     assert dr_documents(Kb(), None, cycle(f"D.R. CASE #{DR_C}")) == []  # type: ignore[arg-type]
+
+
+# --- MG161: il serial number dal numero del DR, se la stampa non ha «S/N» ----------------
+
+
+def _rec(
+    serial: str, reference: str | None, conditions: tuple[int, ...] = (1,)
+) -> DrRecommendation:
+    return DrRecommendation(
+        serial_number=serial, conditions=conditions, procedure="Repair", reference=reference
+    )
+
+
+def test_the_serial_comes_from_the_recommendations_of_the_cited_dr() -> None:
+    recommendations = [
+        _rec("AAAA1CCC", DR_A, (1,)),
+        _rec("AAAA1CCC", f"DR {DR_A}-01", (2,)),  # con la revisione attorno
+        _rec("BBBB2DDD", DR_B),
+    ]
+    assert serial_from_dr_number([DR_A, DR_B], recommendations) == "AAAA1CCC"
+    assert serial_from_dr_number([DR_B], recommendations) == "BBBB2DDD"
+
+
+def test_no_serial_when_the_dr_has_more_serials_or_none() -> None:
+    two = [_rec("AAAA1CCC", DR_A), _rec("BBBB2DDD", DR_A)]
+    assert serial_from_dr_number([DR_A], two) is None
+    assert serial_from_dr_number([DR_C], two) is None
+    assert serial_from_dr_number([], two) is None
+    # un riferimento con poche cifre non basta per dire che è lo stesso DR
+    assert serial_from_dr_number([DR_A], [_rec("AAAA1CCC", "DR-01")]) is None
+
+
+def test_a_serial_given_or_found_with_s_n_is_kept() -> None:
+    def never() -> list[DrRecommendation]:
+        raise AssertionError("non serve leggere le recommendation")
+
+    given = DrSelectors("CCCC3EEE", (1,))
+    assert with_serial_from_dr_number(given, [DR_A], never) is given
+    empty = DrSelectors(None, (1,))
+    assert with_serial_from_dr_number(empty, [], never) is empty
+    found = with_serial_from_dr_number(empty, [DR_A], lambda: [_rec("AAAA1CCC", DR_A)])
+    assert found == DrSelectors("AAAA1CCC", (1,))
+
+
+def test_the_knowledge_lists_all_recommendations() -> None:
+    kb = memory_knowledge()
+    assert len(dr_recommendations(kb)) == kb.stats()["recommendation_dr"] == 3
+    assert dr_recommendations(object()) == []
+
+
+def test_a_dr_without_s_n_is_validated_with_the_serial_of_its_dr(tmp_path: Path) -> None:
+    from support import example_cycle, make_deps
+
+    from cycle_validation.kb.memory import IndexedKnowledgeBase
+    from cycle_validation.pipeline import RunRequest, run_validation
+
+    base = memory_knowledge()
+    kb = IndexedKnowledgeBase(
+        "dr-numero",
+        documents=[PROCEDURE],
+        dr_recommendations=[
+            _rec("AAAA1CCC", DR_A),
+            _rec("BBBB2DDD", DR_B),
+        ],
+        machine_tags=base.machine_tags(),
+    )
+    example = example_cycle()
+    operation = example.operations[1]
+    operation = operation.model_copy(
+        update={
+            "task_codes": [],
+            "process_sheet": None,
+            "operation_description": f"{operation.operation_description} D.R. CASE #{DR_A}.",
+        }
+    )
+    c = example.model_copy(update={"sources": [], "operations": [operation]})
+    path = tmp_path / "dr.json"
+    path.write_text(c.model_dump_json(), encoding="utf-8")
+    deps, _ = make_deps("dr", cycle_path=path)
+    deps = type(deps)(**{**deps.__dict__, "kb": kb})
+    pdf = synthetic_cycle_pdf(c)
+    report = run_validation(RunRequest(pdf_bytes=pdf, selectors=DrSelectors(None, ())), deps)
+    assert report.cycle.dr_record is not None
+    assert report.cycle.dr_record["serial_number"] == "AAAA1CCC"
+    (row,) = [item for item in report.results if item.check is CheckName.DR_RECOMMENDATION]
+    assert row.reason is not Reason.DR_NON_VERIFICATA

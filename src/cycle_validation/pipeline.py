@@ -13,7 +13,7 @@ from typing import Any
 from cycle_validation import __version__
 from cycle_validation.agent.session import AgentSession
 from cycle_validation.checks.base import CheckContext
-from cycle_validation.checks.dr_recommendation import check_dr_recommendation
+from cycle_validation.checks.dr_recommendation import check_dr_recommendation, cycle_dr_numbers
 from cycle_validation.checks.languages import italian_only
 from cycle_validation.checks.machine_tag import check_machine_tags
 from cycle_validation.checks.operation import check_operations
@@ -30,10 +30,15 @@ from cycle_validation.extract.integrity import IntegrityOutcome, check_extractio
 from cycle_validation.ingest.document import read_document, read_document_bytes
 from cycle_validation.ingest.pdf import PdfDocument, check_required_text
 from cycle_validation.ingest.transcribe import PageTranscriber
-from cycle_validation.kb.port import KnowledgeBase
+from cycle_validation.kb.port import KnowledgeBase, dr_recommendations
 from cycle_validation.module_kind import check_module_kind
 from cycle_validation.report.builder import build_report, write_outputs
-from cycle_validation.resolve.dr import DrSelectors, SelectorError, with_serial_from_text
+from cycle_validation.resolve.dr import (
+    DrSelectors,
+    SelectorError,
+    with_serial_from_dr_number,
+    with_serial_from_text,
+)
 from cycle_validation.services.machines import MachineRegistry
 from cycle_validation.verdict.consolidate import (
     apply_integrity,
@@ -223,6 +228,10 @@ async def arun_validation(
         kb = deps.kb
         selectors = with_serial_from_text(
             selectors, pdf.text, lambda serial: bool(kb.find_dr_recommendations(serial))
+        )
+        # MG161: niente «S/N» nella stampa: il serial delle recommendation del DR citato
+        selectors = with_serial_from_dr_number(
+            selectors, cycle_dr_numbers(cycle), lambda: dr_recommendations(kb)
         )
         record = {**(cycle.dr_record or {}), **_selector_fields(selectors)}
         cycle = cycle.model_copy(update={"dr_record": record})

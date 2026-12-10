@@ -33,7 +33,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cycle_validation.checks.base import CheckContext
-from cycle_validation.checks.dr_recommendation import cited_dr_numbers
 from cycle_validation.checks.languages import (
     LANGUAGE_SEPARATOR,
     _language,
@@ -47,6 +46,7 @@ from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
 from cycle_validation.ingest.pdf import PdfDocument, PdfPage
 from cycle_validation.kb.port import KnowledgeBase
+from cycle_validation.resolve.dr import cited_dr_numbers
 from cycle_validation.services.machines import StaticMachineRegistry
 
 PRINTS = Path("docs/CONFRONTO_V1_14_CICLI.md")

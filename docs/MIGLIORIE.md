@@ -59,6 +59,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG158 | `ej200-scegli`: i 300-400 file EJ200 più importanti per la grande ingestion, scelti dai metadati S3 (posti divisi prima per tipo) e copiati nel campione di test; `ej200-aggiungi` per i soli RN ed EF; macchine non raggiungibili con un messaggio loro (9-12) |
 | MG159 | Error «limite al contrario» tra le lingue: le due frasi prima, fino al numero, perché la cella (120 caratteri) le tagliava e restava solo «(italiano contro inglese)» (prova di un DR, 060, 10-12) |
 | MG160 | EJ200: codici del ciclo cercati nei documenti citati senza contare i trattini (scritti attaccati nel ciclo, con i trattini nei documenti: 9 Warning falsi su 13 in una prova dal frontend, 10-12), con una nota quando la forma è diversa |
+| MG161 | DR senza «S/N» nella stampa: il serial dalle recommendation del primo «D.R. CASE #» citato, se sono di un solo serial (idea dell'utente, 10-12: nelle stampe capitano tutti e due i casi) |
 
 ## Scartate
 

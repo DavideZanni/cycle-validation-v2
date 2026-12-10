@@ -180,6 +180,10 @@ class IndexedKnowledgeBase:
     def find_dr_recommendations(self, serial_number: str) -> list[DrRecommendation]:
         return list(self._dr.get(normalize_code(serial_number), ()))
 
+    def dr_recommendations(self) -> list[DrRecommendation]:
+        """Tutte le recommendation DR (MG161: il serial dal numero del DR)."""
+        return [entry for items in self._dr.values() for entry in items]
+
     def uncertain_counts(self) -> dict[str, int]:
         """Voci con almeno un motivo di incertezza dall'indice (per `kb-check`)."""
         return {

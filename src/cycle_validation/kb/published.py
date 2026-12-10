@@ -30,6 +30,7 @@ from cycle_validation.kb.port import (
     MachineTagEntry,
     ProcessSheetEntry,
     TaskLocation,
+    dr_recommendations,
     process_sheets,
 )
 from cycle_validation.kb.snapshot import sync_snapshot
@@ -212,6 +213,9 @@ class PublishedKnowledgeBase:
 
     def find_dr_recommendations(self, serial_number: str) -> list[DrRecommendation]:
         return self.current().find_dr_recommendations(serial_number)
+
+    def dr_recommendations(self) -> list[DrRecommendation]:
+        return dr_recommendations(self.current())
 
     def stats(self) -> dict[str, int]:
         return self.current().stats()

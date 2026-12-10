@@ -221,7 +221,10 @@ In più:
 
 Dopo: ciclo senza operazioni = errore. DR senza serial number: si prende dalla stampa
 («APPLY ON S/N …», almeno 6 caratteri con una cifra; con più serial vale quello che ha
-recommendation).
+recommendation). Se la stampa non ha «S/N», dal numero del DR (MG161): il primo «D.R. CASE #…»
+citato dalle operazioni (di solito nella 005); le recommendation con quel numero nel campo
+`reference` (almeno 6 cifre; uno contiene l'altro, per la revisione) devono essere di un solo
+serial number, che vale come scritto; con più serial o nessuno il serial resta mancante.
 
 Il **ciclo estratto** (`domain/cycle.py`): codice, descrizione, motore, tipo di operazione,
 codice di riparazione, fonti (`manual`, `task`, `repair_code`, `issue`, `section`), operazioni
@@ -550,7 +553,7 @@ Solo DR, **bloccante**, regole della v1.
 
 | Situazione | Esito | Gli altri controlli |
 |---|---|---|
-| nessun serial number (né dato, o dato come `-`, né nella stampa) | WARNING `DR_NON_VERIFICATA` | vanno avanti; la procedura DR si cerca col numero «D.R. CASE #» della stampa |
+| nessun serial number (né dato, o dato come `-`, né nella stampa, né dal numero del DR) | WARNING `DR_NON_VERIFICATA` | vanno avanti; la procedura DR si cerca col numero «D.R. CASE #» della stampa |
 | nessuna recommendation per il serial | ERRATO `DR_NESSUNA_CORRISPONDENZA` | fermi |
 | più recommendation e una senza condition | WARNING `RIFERIMENTO_AMBIGUO` | fermi |
 | una sola recommendation | vale per qualunque condition | |
@@ -1579,6 +1582,7 @@ qualità dell'ingestion.
 | DR: `Accept as is`, `Use as is`, `Reject` riconosciuti per nome | un'altra parola passa come riparazione |
 | DR: `Reject` e `Accept as is` = ERRATO e ciclo fermo | un `Accept as is` con sole ispezioni esce ERRATO |
 | DR: serial non indicato = quello dopo `APPLY ON S/N` | un altro numero dopo `S/N` preso per serial |
+| DR: senza `S/N`, il serial dell'unico pezzo con recommendation del primo DR citato | se il primo DR citato è sbagliato, il serial di un altro pezzo |
 | DR: condition non data e recommendation diverse = WARNING, avanti con le `Repair` | un pezzo da scartare passa con un WARNING |
 | DR: nessuna recommendation = ERRATO | dati DR incompleti danno ERRATO |
 | scheda con famiglia del motore non riconosciuta = CORRETTO con nota | passa una scheda di un'altra famiglia |

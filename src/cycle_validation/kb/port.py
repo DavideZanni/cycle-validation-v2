@@ -89,6 +89,12 @@ def process_sheets(kb: object) -> list[ProcessSheetEntry]:
     return list(method()) if callable(method) else []
 
 
+def dr_recommendations(kb: object) -> list[DrRecommendation]:
+    """Tutte le recommendation DR, se la conoscenza sa elencarle (EJ200 e i doppi dei test no)."""
+    method = getattr(kb, "dr_recommendations", None)
+    return list(method()) if callable(method) else []
+
+
 class KnowledgeBase(Protocol):
     """Ogni metodo può sollevare SourceUnavailableError se la sorgente non risponde."""
 
