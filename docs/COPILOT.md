@@ -88,7 +88,7 @@ sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente 
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
    scheda grafica inutile), **Storage (GB)** `20`. **Non** cliccare **Update image** né
    **Update patch version**. Poi **Run space** → **Running** → **Open JupyterLab**.
-2. **Codice di `develop` con la pull.** Terminal di SageMaker (si apre nella cartella home, va
+2. ✅ **Codice di `develop` con la pull** (10-12: `a5e00b7`, stash fatto). Terminal di SageMaker (si apre nella cartella home, va
    bene così):
 
 ```bash
@@ -147,8 +147,8 @@ cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name inges
 
 3. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
    una alla volta:
-   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2, **senza** «con modifiche
-     locali» (con lo zip invece c'è: va bene);
+   - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2; «con modifiche locali» va
+     bene (il notebook stesso, cambiato nella cella 1, o lo zip);
    - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
      `INGESTION_RUN_WORKERS = 4`;
    - cella 4: `Lucchetto: assente, si può lanciare.`
