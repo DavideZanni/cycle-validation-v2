@@ -86,7 +86,11 @@ Esito (cella 5): circa 20 minuti (non 2-5 ore), codice 0, indice `published`, 18
 Da capire: cosa vuol dire «da rivedere» e «markdown incompleto» (forse RN scansionati) e se si
 rifanno; un avviso «model output outside schema». Cella 6: versione nuova pubblicata (prima quella
 del 29-11), indice con 391 documenti, 4 conflitti, 0 non letti; `tasks`, `tags`, `sheets`, `dr` a 0
-(campi del civile). Da capire: i 4 conflitti e i 9 documenti in meno (400 input, 391 nell'indice). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+(campi del civile). Da capire: i 4 conflitti e i 9 documenti in meno (400 input, 391 nell'indice).
+Secondo giro del 10-12 (pomeriggio), lanciato dall'utente: **700 input** (300 in più nel campione:
+D-146 ne autorizza 400, da chiarire), 397 saltati, 1 fallito, 3 doppi, 363 ok, **336 da rivedere**,
+markdown completi 383 e incompleti 316, 104,8 $, 6195 chiamate, codice 1 «giro incompleto» ma
+indice `published`. I nuovi 300 escono quasi tutti «da rivedere»: capire i motivi (solo conteggi). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
 COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
 corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già
