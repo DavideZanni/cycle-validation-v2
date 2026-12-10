@@ -157,6 +157,34 @@ cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name inges
    - va avanti (escono righe nuove);
    - la memoria in basso (**Instance MEM**) resta sotto il 90%.
 
+   La cella 5 scrive poco (solo avvisi e il riepilogo alla fine). **Per vedere se va avanti**,
+   in un Terminal di SageMaker (File → New → Terminal); stampa solo conteggi, niente nomi di
+   file:
+
+```bash
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && ps -eo etime,time,%cpu,%mem,args | grep "[i]ngestion.cli run" | cut -c1-80; .venv/bin/python - <<'EOF'
+import json, boto3, collections, datetime
+td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
+env = {e["name"]: e["value"] for e in td["environment"]}
+b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
+s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
+oggi = datetime.datetime.now(datetime.timezone.utc).date()
+conta = collections.Counter()
+for page in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=p):
+    for o in page.get("Contents", []):
+        if o["LastModified"].date() == oggi:
+            conta[o["Key"][len(p):].split("/")[0]] += 1
+for k, v in sorted(conta.items()):
+    print(f"{v:5}  {k}")
+print("Scritti oggi:", sum(conta.values()), "alle", datetime.datetime.now().strftime("%H:%M"))
+EOF
+```
+
+   *Deve uscire:* una riga del processo (`etime` = da quanto gira, `time` = tempo di CPU usato)
+   e i file scritti oggi nell'output di test, cartella per cartella. Rilanciato dopo 10-15
+   minuti, `time` e «Scritti oggi» devono crescere. Se non c'è la riga del processo, il giro è
+   finito o morto: guarda la cella 5.
+
    Tieni aperta la scheda del browser e il PC acceso: se si chiude, il giro va avanti ma la
    cella 5 perde le righe e il `run_id`, e la cella 6 non sa più quale giro guardare.
    **Interrupt** (mai chiudere il kernel o lo spazio) se per 30 minuti non esce niente di nuovo,
