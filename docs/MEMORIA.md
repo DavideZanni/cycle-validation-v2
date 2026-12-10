@@ -79,7 +79,12 @@ Prompt N fatto (10-12 notte): `notte.py`, `src/ingestion/night.py`, celle 8 Nott
 (uno solo su Linux: si lancia su SageMaker), suite verde; salvato su `feature/ingestion-v2` (7.1, 10-12 mattina). Giro EJ200 del 10-12: SageMaker
 `ml.m5.xlarge` (4 CPU, 15 GB, 20 GB di disco), pull di `develop` (`a5e00b7`; due file cambiati a
 mano, `batch.py` col D-140 già in `develop` e la task definition civil, messi in `git stash`),
-versione EJ200 pubblicata prima del giro: quella del 29-11 (per tornare indietro). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+versione EJ200 pubblicata prima del giro: quella del 29-11 (per tornare indietro).
+Esito (cella 5): circa 20 minuti (non 2-5 ore), codice 0, indice `published`, 18 $ (stima era
+75 $), 1187 chiamate; conteggi: input 400, falliti 0, saltati 48 (già fatti in giri prima), doppi 3,
+`status_ok` 312, `status_needs_review` 88, JSON completi 400, markdown completi 332 e incompleti 68.
+Da capire: cosa vuol dire «da rivedere» e «markdown incompleto» (forse RN scansionati) e se si
+rifanno; un avviso «model output outside schema». Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
 COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
 corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già

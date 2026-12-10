@@ -153,7 +153,9 @@ cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name inges
    - cella 3: stampa le impostazioni, bucket compreso: **niente foto**; controlla solo
      `INGESTION_RUN_WORKERS = 4`;
    - cella 4: `Lucchetto: assente, si può lanciare.`
-4. **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
+4. ✅ (10-12: finito in circa 20 minuti, codice 0 «giro completo», 18 $, 1187 chiamate; 400
+   input, 0 falliti, 48 saltati, 3 doppi, 312 ok, 88 da rivedere, 68 markdown incompleti.)
+   **Cella 5** (il giro). Resta vicino e guarda ogni 30-60 minuti:
    - va avanti (escono righe nuove);
    - la memoria in basso (**Instance MEM**) resta sotto il 90%.
 
