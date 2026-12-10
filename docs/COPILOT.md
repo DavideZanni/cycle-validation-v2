@@ -79,64 +79,14 @@ EJ200 di test a 400 PDF (D-146) · ✅ guardiano della notte, salvato su `featur
 400 file, 18 $, pubblicato, 391 documenti) · ✅ secondo giro (10-12 pomeriggio: 700 file, 104,8 $,
 pubblicato) · ✅ controllo a mano di un DR (4.1): corretto il messaggio del limite al contrario
 (MG159) · ✅ EJ200 dal frontend in locale: i codici con i trattini ora si trovano (MG160), resta
-un solo Warning Task Code, vero (10-12).
+un solo Warning Task Code, vero (10-12) · ✅ giro chiuso (cella 6, motivi dei «da
+rivedere», notebook pulito, macchina piccola) e MG159-MG160 in QA: Salvare, merge su `develop`,
+pipeline, Force new deployment (10-12, detto dall'utente).
 
-### Passo 1 · Chiudere il giro EJ200 su SageMaker
+**Da mandare a Claude:** se i 300 file in più (700 invece dei 400 di D-146) erano autorizzati;
+le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-1. **Dimmi:** i 300 file in più del secondo giro (700 invece di 400) erano autorizzati? D-146
-   ne autorizza 400. Se sì, da chi: va scritta una decisione nuova in `stato.yaml`. Se no,
-   una riga al responsabile.
-2. **Cella 6 del secondo giro** (se il notebook ha ancora il giro del pomeriggio). *Deve
-   uscire:* `Indice: published`, `Versione nuova: sì`.
-3. **Perché 336 «da rivedere».** Terminal di SageMaker; stampa solo conteggi, niente nomi di
-   file:
-
-```bash
-cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && .venv/bin/python - <<'PY'
-import json, boto3, collections
-td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
-env = {e["name"]: e["value"] for e in td["environment"]}
-b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
-s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
-get = lambda k: json.loads(s3.get_object(Bucket=b, Key=p + k)["Body"].read())
-cur = get("knowledge/ej200/current.json"); base = "knowledge/ej200/" + cur["path"]
-cat = get(base + "catalog.json")
-cat = cat.get("publications", cat.get("documents", [])) if isinstance(cat, dict) else cat
-kind = {e["document_id"]: e.get("kind", "?") for e in cat}
-print("Voci nel catalogo:", len(cat), dict(collections.Counter(kind.values())))
-try:
-    unc = get(base + "uncertainty.json").get("catalog", [])
-except Exception as e:
-    unc = []; print("uncertainty.json:", type(e).__name__)
-c = collections.Counter((kind.get(u["document_id"], "?"), r) for u in unc for r in u.get("reasons", []))
-for (k, r), n in sorted(c.items()):
-    print(f"{n:5}  {k:4} {r}")
-print("Voci con almeno un motivo:", len(unc))
-PY
-```
-
-   *Deve uscire:* le voci del catalogo per tipo, una riga per tipo e motivo con il numero (per
-   esempio `120 RN needs_review`), in fondo quante voci hanno un motivo.
-4. **Pulizia:** nel notebook **Edit → Clear All Outputs**, poi salva. **Stop** → Instance
-   `ml.t3.medium` → **Run space**. Una riga al responsabile: macchina più grande per un giorno,
-   per la grande ingestion EJ200.
-
-- **Mandami:** la risposta del punto 1, la foto della **sola cella 6** e la foto del comando
-  del punto 3.
-
-### Passo 2 · Portare MG159 e MG160 in QA
-
-Le correzioni del 10-12 sono sul PC (Aggiornare fatto) ma non ancora in `develop`.
-
-1. **Salvare** (2.2), blocchi 1 e 2.
-2. **Merge su `develop`** (6.1).
-3. **Pipeline, ECR e Force new deployment** (6.2): pipeline verde, immagine nuova in ECR,
-   servizio con il task nuovo e nel log `Knowledge loaded in N s`. Il Force new deployment fa
-   caricare alla v2 anche la conoscenza EJ200 nuova di oggi.
-
-- **Mandami:** la foto della parte finale di 2.2 e di 6.1, poi pipeline, ECR e servizio.
-
-### Passo 3 · Prove dal frontend QA (dopo il passo 2)
+### Passo 1 · Prove dal frontend QA
 
 Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
 serial e condition dalla stampa o `-`), lo stesso **EJ200** provato in locale il 10-12, e un DR
@@ -148,18 +98,18 @@ scegliendo MOS (deve dire «Modulo sbagliato»). Dettagli nella sezione 4. Guard
 - **Se la prima validazione si blocca:** F12 → **Network** → la riga rossa o in attesa: foto.
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
 
-### Passo 4 · Togliere la v1 da `develop` (solo dopo il passo 3 riuscito)
+### Passo 2 · Togliere la v1 da `develop` (solo dopo il passo 1 riuscito)
 
 Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **6.5**.
 
 - **Mandami:** la foto della parte finale.
 
-### Passo 5 · `prova-ej200` sulle stampe
+### Passo 3 · `prova-ej200` sulle stampe
 
 Con la conoscenza EJ200 nuova i Warning del Task Code devono calare. Claude dà il blocco dopo
-il passo 3.
+il passo 1.
 
-### Passo 6 · Dopo, quando Claude lo dice
+### Passo 4 · Dopo, quando Claude lo dice
 
 - Togliere la storia vecchia del ramo feature (6.3), dopo averlo detto al collega.
 - Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4); il guardiano (celle 8 e 9) per
