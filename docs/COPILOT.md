@@ -74,23 +74,15 @@ passo dopo. Copilot sempre su **Ask**.
 
 **Già fatto:** ✅ v2 in `develop`, pipeline verde, immagine nuova in ECR (9-12) · ✅ campione
 EJ200 di test a 400 PDF: RDR 324 · RN 70 · RI 6 (D-146) · ✅ guardiano della notte (Prompt N) ·
-✅ il giro fa tutti i 400 PDF, circa 75 $ (Prompt P).
+✅ il giro fa tutti i 400 PDF, circa 75 $ (Prompt P) · ✅ guardiano salvato su
+`feature/ingestion-v2` (7.1, 10-12).
 
-### Passo 1 · Stanotte: salvare il guardiano
-
-Copilot su **Ask**, con **Allow all** spento. Poi **7.1**, blocco 1 e blocco 2.
-
-- **Deve uscire:** nel blocco 1 i file del guardiano (`notte.py`, `night.py`, i test, il
-  notebook, `.gitignore`…) e niente `data/`, output o PDF; nel blocco 2 la riga del push senza
-  `[ahead ...]`.
-- **Mandami:** la foto della fine.
-
-### Passo 2 · Il giro EJ200 di giorno, con una macchina più grande
+### Passo 1 · Il giro EJ200 di giorno, con una macchina più grande
 
 Campione pronto: 400 PDF (RDR 324 · RN 70 · RI 6); un solo giro `ej200` li fa tutti e tre.
 Costa circa 60-90 $ (tetto del codice 300 $); con 4 worker circa 2-5 ore. Si usa il notebook di
 sempre (celle 1-6) con il codice di `develop`; ci sei tu davanti, quindi niente guardiano.
-**Lancialo per primo la mattina**: mentre gira fai i passi 3 e 4.
+**Lancialo per primo la mattina**: mentre gira fai i passi 2 e 3.
 
 1. **Macchina più grande.** SageMaker Studio → **JupyterLab** → lo spazio → **Stop**; quando dice
    **Stopped**: **Instance** `ml.m5.xlarge` (se non c'è: `ml.m5.2xlarge`; mai `g4dn`, ha una
@@ -154,9 +146,9 @@ cp -r ingestion_v2 ~/ingestion_v2_prima && unzip -o -q ~/ingestion_v2.zip && ls 
   Outputs**.
 - **Se il giro si ferma a metà** (Interrupt o errore): rilanciato con le celle 4 e 5, salta i
   file già fatti.
-- **Dopo:** `prova-ej200` sulle stampe (passo 6): i Warning del Task Code devono calare.
+- **Dopo:** `prova-ej200` sulle stampe (passo 5): i Warning del Task Code devono calare.
 
-### Passo 3 · Accendere la v2 in QA (Force new deployment, mentre il giro va)
+### Passo 2 · Accendere la v2 in QA (Force new deployment, mentre il giro va)
 
 Console AWS, profilo **QA**, regione `eu-south-1`:
 
@@ -169,7 +161,7 @@ Console AWS, profilo **QA**, regione `eu-south-1`:
 
 - **Mandami:** la foto del servizio con il task nuovo e delle prime righe del log.
 
-### Passo 4 · Prove dal frontend QA (dopo il passo 3)
+### Passo 3 · Prove dal frontend QA (dopo il passo 2)
 
 Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
 serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (deve dire
@@ -179,17 +171,17 @@ serial e condition dalla stampa o `-`), un **EJ200**, e un DR scegliendo MOS (de
   Redshift si raggiunge).
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
 
-### Passo 5 · Togliere la v1 da `develop` (solo dopo il passo 4 riuscito)
+### Passo 4 · Togliere la v1 da `develop` (solo dopo il passo 3 riuscito)
 
 Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **6.5**.
 
 - **Mandami:** la foto della parte finale.
 
-### Passo 6 · Dopo il giro EJ200: `prova-ej200` sulle stampe
+### Passo 5 · Dopo il giro EJ200: `prova-ej200` sulle stampe
 
 I Warning del Task Code devono calare. Claude dà il blocco quando il giro è finito.
 
-### Passo 7 · Dopo, quando Claude lo dice
+### Passo 6 · Dopo, quando Claude lo dice
 
 - Togliere la storia vecchia del ramo feature (6.3), dopo averlo detto al collega.
 - Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4); il guardiano (celle 8 e 9) per
