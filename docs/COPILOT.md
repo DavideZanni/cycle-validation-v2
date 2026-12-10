@@ -411,6 +411,38 @@ bene in foto, io non lo ripeto.
 
 Regole in `DOCUMENTAZIONE.md` 6.6.
 
+**Trovare il documento giusto (DR, manuale, versione, pagina).** I codici si leggono dalla
+stampa e si scrivono solo nel terminale. Dove sono nella stampa: numero del DR dopo
+«D.R. CASE #» (operazione NOTE e raccordatura); manuale del motore dopo «OEM:» nell'ultima pagina
+con operazioni; task SPM dopo «SP.ORIG.» (nella riga «SCHEDA :» o da solo). Il blocco chiede un
+codice alla volta (Invio vuoto per finire) e dice in quale documento della conoscenza sta:
+tipo, codice, versione, titolo, pagine, righe e il file `.md` (si apre in VS Code, Ctrl+G e la
+riga). Gratis.
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+$man = (Get-Content "$v/manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json).documents
+while (($t = Read-Host "Codice (Invio vuoto per finire)")) {
+  $hits = Get-ChildItem "$v/documents" -File | Select-String -SimpleMatch $t
+  if (-not $hits) { "  non è nella conoscenza"; continue }
+  $hits | Group-Object Path | ForEach-Object {
+    $leaf = Split-Path $_.Name -Leaf
+    $d = $man | Where-Object { (Split-Path $_.file -Leaf) -eq $leaf } | Select-Object -First 1
+    $marks = @(Select-String -Path $_.Name -Pattern '<!-- page (\d+) -->')
+    $pages = foreach ($h in $_.Group) { $m = $marks | Where-Object LineNumber -le $h.LineNumber | Select-Object -Last 1; if ($m) { $m.Matches[0].Groups[1].Value } }
+    "  {0} · {1} · versione {2} · {3}" -f $d.kind, $d.code, $d.version, $d.title
+    "    pagine {0} · righe {1} · {2}" -f (($pages | Sort-Object -Unique) -join ", "), (($_.Group.LineNumber | Select-Object -First 8) -join ", "), $_.Name
+  }
+}
+```
+
+- **Deve uscire:** per ogni codice una o più righe `tipo · codice · versione · titolo` e sotto
+  pagine, righe e file; oppure `non è nella conoscenza`. Il PDF da aprire è quello con quel
+  codice e quella versione (le altre versioni non contano). A Claude solo «trovato in N
+  documenti, tipo …» o «non c'è», senza codici.
+
 1. **Dalla stampa, prima di caricare:** il serial dopo «APPLY ON S/N», la condition se c'è, il
    numero «D.R. CASE #», quante operazioni ci sono.
 2. **Dal documento del DR** (il PDF del DR, o la sua riga in `dr_recommendations.json`): per
