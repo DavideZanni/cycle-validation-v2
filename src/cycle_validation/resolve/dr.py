@@ -29,6 +29,12 @@ CITED_DR = re.compile(
 )
 
 
+# MG166: da dove viene il serial number usato (in `RunMeta.selectors["serial_source"]`)
+SERIAL_GIVEN = "frontend"
+SERIAL_FROM_PRINT = "stampa"
+SERIAL_FROM_DR = "numero del DR"
+
+
 # MG132: il frontend non fa partire il DR con i campi vuoti. Questi valori al posto del serial
 # number o della condition valgono «non indicato» (il serial si cerca nella stampa).
 EMPTY_SELECTOR = frozenset({"-", "--", "0", "x", "na", "n/a", "nd", "n.d."})

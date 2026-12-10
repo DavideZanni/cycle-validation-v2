@@ -92,7 +92,8 @@ def report(errors: list[PipelineError] | None = None, blocked: bool = False) -> 
 
 def test_feedback_prefixes() -> None:
     ok = RESULTS[0]
-    assert feedback_text(ok) == "No errors found."
+    # MG163: l'OK dice dove ha trovato il dato
+    assert feedback_text(ok) == "No errors found. Trovato in M1, pag. 3."
     assert feedback_text(RESULTS[2]) == "Error found: Macchina non attiva. TM-1 non attiva"
     assert feedback_text(RESULTS[1]) == (
         "Warning: [non controllabile] Non è nella conoscenza: controllo non possibile. T2 assente"
@@ -100,7 +101,7 @@ def test_feedback_prefixes() -> None:
     # campo assente: `N/A` esatto (grigio nel frontend, come nella v1)
     assert feedback_text(RESULTS[3]) == "N/A"
     excluded = res(CheckName.PROCESS_SHEET, op(0), Reason.NON_VERIFICATO_PER_PROFILO, "EJ200")
-    assert feedback_text(excluded) == "N/A - Non si controlla per questo tipo di ciclo. EJ200"
+    assert feedback_text(excluded) == "N/A"  # MG164: scheda EJ200, N/A grigio
     blocked = res(CheckName.TASK_CODE, op(0), Reason.BLOCCATO_A_MONTE, "DR")
     assert feedback_text(blocked) == "N/A"
     assert feedback_text(None) == "N/A"
@@ -122,7 +123,7 @@ def test_payload_has_every_key() -> None:
     assert payload["engineModel"] == "GENX-1B"
     source = payload["sources"][0]
     assert set(source) >= {"repairCode", "manual", "task", "sourceFeedback"}
-    assert source["sourceFeedback"] == "No errors found."
+    assert source["sourceFeedback"] == "No errors found. Trovato in M1, pag. 3."
     first, second = payload["operations"]
     assert set(first) >= {
         "operationNumber",
@@ -290,7 +291,7 @@ def test_dr_outcome_gets_its_own_row_when_no_source_cites_the_dr() -> None:
     assert first["sourceFeedback"] == (
         "Error found: Nessuna recommendation DR per questo pezzo. Motivo DR"
     )
-    assert "DRCase" not in second and second["sourceFeedback"] == "No errors found."
+    assert "DRCase" not in second and second["sourceFeedback"].startswith("No errors found.")
 
 
 def test_payload_sheet_has_the_tab_number_the_frontend_shows() -> None:
@@ -383,7 +384,7 @@ def test_ej200_payload_has_the_columns_of_the_results_table() -> None:
         "operationFeedback": "N/A",
         "targaCRespFeedback": "N/A",
         "taskCodeFeedback": "N/A",
-        "schedaFeedback": "N/A - Non si controlla per questo tipo di ciclo. Schede EJ200 non verificate.",
+        "schedaFeedback": "N/A",
     }
 
 
@@ -426,3 +427,89 @@ def test_warnings_are_split_in_two_kinds() -> None:
         1,
         1,
     )
+
+
+# --- MG163-MG167: testi più utili nel frontend (10-12) -------------------------------------
+
+
+def test_the_ok_says_where_at_most_two_documents() -> None:
+    pages = [Evidence(document_key=f"M{n}", page=n) for n in (1, 2, 3)] + [
+        Evidence(document_key="M1", page=1),  # la stessa pagina conta una volta
+        Evidence(document_key="M9"),  # senza pagina non si scrive
+    ]
+    ok = make_result(CheckName.TASK_CODE, op(0), Reason.VERIFICATO, "ok", evidence=pages)
+    assert feedback_text(ok) == "No errors found. Trovato in M1, pag. 1; M2, pag. 2 e altri."
+    bare = make_result(CheckName.TASK_CODE, op(0), Reason.VERIFICATO, "ok")
+    assert feedback_text(bare) == "No errors found."
+
+
+def _payload_with(results: list[CheckResult], cycle: Cycle = CYCLE, **selectors: object) -> dict:  # type: ignore[type-arg]
+    meta = META.model_copy(update={"selectors": selectors}) if selectors else META
+    built = build_report(meta, cycle, results, timings_ms={}, pipeline_errors=[], blocked=False)
+    return build_legacy_payload(built)
+
+
+def test_the_same_long_warning_is_written_once_per_column() -> None:
+    cycle = CYCLE.model_copy(
+        update={
+            "operations": [
+                Operation(operation_number=f"0{n}0", operation_description="Pulire")
+                for n in (1, 2, 3)
+            ]
+        }
+    )
+    down = "Redshift non raggiungibile"
+    results = [
+        make_result(
+            CheckName.MACHINE_TAG, Target.operation(i, operation), Reason.ERRORE_TECNICO, down
+        )
+        for i, operation in enumerate(cycle.operations)
+    ]
+    first, second, third = (
+        row["targaCRespFeedback"] for row in _payload_with(results, cycle)["operations"]
+    )
+    assert first.startswith("Warning: [non controllabile] Elenco delle macchine attive")
+    assert second == third == "Warning: [non controllabile] Come l'operazione 010."
+
+
+def test_a_short_or_different_warning_is_not_shortened() -> None:
+    results = [
+        res(CheckName.TASK_CODE, op(0), Reason.FONTE_ASSENTE, "T2 assente"),
+        res(CheckName.TASK_CODE, op(1), Reason.FONTE_ASSENTE, "T3 assente"),
+    ]
+    first, second = (row["taskCodeFeedback"] for row in _payload_with(results)["operations"])
+    assert "T2" in first and "T3" in second
+
+
+def test_the_dr_row_shows_the_cited_dr_number_and_where_the_serial_comes_from() -> None:
+    number = "9100" + "0001"
+    cycle = CYCLE.model_copy(
+        update={
+            "sources": [],
+            "operations": [
+                Operation(
+                    operation_number="005", operation_description=f"SECONDO D.R. CASE #{number}."
+                )
+            ],
+        }
+    )
+    dr = make_result(CheckName.DR_RECOMMENDATION, Target.cycle(), Reason.DR_NON_VERIFICATA, "x")
+    (row,) = _payload_with([dr], cycle)["sources"]
+    assert row["DRCase"] == number
+    found = make_result(
+        CheckName.DR_RECOMMENDATION,
+        Target.cycle(),
+        Reason.VERIFICATO,
+        "Repair",
+        evidence=[Evidence(document_key=number, quote="Repair")],
+    )
+    for source, said in (("stampa", "preso dalla stampa"), ("numero del DR", "preso dal DR")):
+        (row,) = _payload_with([found], cycle, serial_number="AAAA1CCC", serial_source=source)[
+            "sources"
+        ]
+        assert row["sourceFeedback"].startswith("No errors found.")
+        assert f"Serial AAAA1CCC {said}" in row["sourceFeedback"]
+    (row,) = _payload_with([found], cycle, serial_number="AAAA1CCC", serial_source="frontend")[
+        "sources"
+    ]
+    assert "Serial" not in row["sourceFeedback"]

@@ -325,8 +325,11 @@ In ordine:
    `FONTE_ASSENTE`; se il codice è la sola sezione (`70-00-00`), la cella dice «Task code
    incompleto: c'è solo la sezione …, manca il numero del task» (MG123) e il Warning si
    mostra `[da guardare]`: è un errore della stampa, non un documento che manca (MG129).
+   Se nessuno dei manuali citati dall'operazione è nella conoscenza, la cella dice «Manuale non
+   ancora caricato nella conoscenza (…): task non controllati.» (MG165), non «task non trovati».
 4. **EJ200:** ogni codice deve comparire intero nel testo delle pubblicazioni citate; se no
-   WARNING `EVIDENZA_NON_TROVATA`. Tra i caratteri del codice spazi, a capo e trattini non
+   WARNING `EVIDENZA_NON_TROVATA`: nella cella «Codici non trovati nei documenti citati:
+   controllare a mano. Codici … (cercati in …).» con i documenti letti (MG164). Tra i caratteri del codice spazi, a capo e trattini non
    contano (il ciclo scrive attaccato un codice che il documento scrive con i trattini, o al
    contrario); il codice trovato scritto in modo diverso ha la nota «Scritti con i trattini in
    modo diverso dal documento: … (nel documento …)» (MG160).
@@ -1012,11 +1015,18 @@ tecnici diversi»). La riga del DR fermo va per prima, così si vede sempre. Nel
 restano `stage`, `target`, `message`.
 
 - `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`; l'esito DR va nella
-  riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima;
-  due avvisi sulla stessa riga: prima il più grave, poi l'altro, con ` | `.
+  riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima
+  con `DRCase` = la recommendation trovata o, senza, il primo numero «D.R. CASE #» citato dalle
+  operazioni (prima «DR», MG166); due avvisi sulla stessa riga: prima il più grave, poi l'altro,
+  con ` | `. Se il serial non l'ha scritto l'utente, il testo DR finisce con «Serial … preso
+  dalla stampa (S/N).» o «Serial … preso dal DR citato (un solo pezzo).» (MG166:
+  `RunMeta.selectors["serial_source"]` = `frontend`, `stampa` o `numero del DR`).
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
   `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class` = la lettera dopo lo SP.ORIG., come «A», o vuoto) e i feedback
-  `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`.
+  `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`. Lo stesso
+  Warning di almeno 60 caratteri nella stessa colonna (macchine non raggiungibili, manuale non
+  caricato) si scrive intero la prima volta; nelle righe dopo «Warning: [tipo] Come l'operazione
+  010.» (MG167).
 - `operationDescription`: la descrizione con ` / ` tra italiano e inglese, fino a circa 150
   caratteri (`short_description`, `DESCRIPTION_MAX`): si ferma a una fine di frase o al cambio
   di lingua dopo metà, altrimenti a fine parola, e finisce con ` …`. I controlli e il report
@@ -1024,10 +1034,10 @@ restano `stage`, `target`, `message`.
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.`, oppure `No errors found. Da guardare a mano: …` (MG101, MG102) | OK verde |
+| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» se le prove hanno la pagina (al massimo due documenti, poi «e altri»: MG163), poi `Da guardare a mano: …` se c'è (MG101, MG102) | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] <messaggio>` o `Warning: [non controllabile] <messaggio>` | Warning giallo |
-| N/A per campo assente o blocco DR | `N/A` | grigio |
+| N/A per campo assente, blocco DR o scheda EJ200 (MG164) | `N/A` | grigio |
 | altro N/A | `N/A - <messaggio>` | Info azzurro |
 
 **Il messaggio** (`report/messages.py`) è corto, in italiano, e ha al massimo tre parti:

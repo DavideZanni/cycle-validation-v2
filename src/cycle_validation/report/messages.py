@@ -11,6 +11,7 @@ import re
 
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
+    MANUAL_NOT_LOADED_LEAD,
     OUT_OF_SCOPE_REFUSED,
     SIMILAR_LEAD,
     CheckName,
@@ -75,6 +76,10 @@ _BY_CHECK: dict[tuple[Reason, CheckName], str] = {
     (Reason.CONTROLLO_SPENTO, CheckName.MACHINE_TAG): "Macchine attive non disponibili qui.",
     (Reason.ERRORE_TECNICO, CheckName.MACHINE_TAG): (
         "Elenco delle macchine attive non raggiungibile (Redshift): riprovare più tardi."
+    ),
+    # MG164: EJ200, i codici si cercano nei documenti citati, non in un manuale
+    (Reason.EVIDENZA_NON_TROVATA, CheckName.TASK_CODE): (
+        "Codici non trovati nei documenti citati: controllare a mano."
     ),
 }
 # Solo il titolo: il dettaglio è tecnico o ripete il titolo
@@ -206,8 +211,12 @@ def proof(result: CheckResult) -> str:
 
 def message(result: CheckResult) -> str:
     """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
-    if result.reason is Reason.FONTE_ASSENTE and result.rationale.startswith(INCOMPLETE_TASK_LEAD):
-        return fit(result.rationale)  # il task c'è, ma scritto a metà: non manca la conoscenza
+    if result.reason is Reason.FONTE_ASSENTE and result.rationale.startswith(
+        (INCOMPLETE_TASK_LEAD, MANUAL_NOT_LOADED_LEAD)
+    ):
+        # il task c'è ma scritto a metà, o il manuale non è ancora caricato (MG165): la frase
+        # dice già cosa succede, senza il titolo generico
+        return fit(result.rationale)
     if out_of_scope_refused(result):
         headline = OUT_OF_SCOPE_HEADLINE
     else:

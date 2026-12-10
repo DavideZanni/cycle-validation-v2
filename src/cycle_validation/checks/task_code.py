@@ -16,6 +16,7 @@ import re
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
+    MANUAL_NOT_LOADED_LEAD,
     CheckName,
     CheckResult,
     Evidence,
@@ -84,7 +85,10 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
                 f"{INCOMPLETE_TASK_LEAD} c'è solo la sezione {', '.join(sections)}, manca il "
                 "numero del task."
             )
-        if others:
+        if others and manuals and not any(ctx.kb.find_manuals(manual) for manual in manuals):
+            # MG165: il manuale non è ancora nella conoscenza, il task non è sbagliato
+            parts.append(f"{MANUAL_NOT_LOADED_LEAD} ({', '.join(manuals)}): task non controllati.")
+        elif others:
             parts.append(f"Task code non trovati nei manuali citati: {', '.join(others)}.")
         return make_result(CHECK, target, Reason.FONTE_ASSENTE, " ".join(parts))
     return make_result(
@@ -152,11 +156,13 @@ def _by_document(ctx: CheckContext, target: Target, operation: Operation) -> Che
     missing = [code for code, hit in found.items() if hit is None]
     note = _written_otherwise(found)
     if missing:
+        # MG164: quali codici e in quali documenti si sono cercati
+        searched = ", ".join(dict.fromkeys(item.code or item.key for item in documents))
         return make_result(
             CHECK,
             target,
             Reason.EVIDENZA_NON_TROVATA,
-            f"Codici non trovati nel testo dei documenti citati: {', '.join(missing)}.{note}",
+            f"Codici {', '.join(missing)} (cercati in {searched}).{note}",
         )
     return make_result(
         CHECK,

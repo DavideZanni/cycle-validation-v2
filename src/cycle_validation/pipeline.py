@@ -34,6 +34,9 @@ from cycle_validation.kb.port import KnowledgeBase, dr_recommendations
 from cycle_validation.module_kind import check_module_kind
 from cycle_validation.report.builder import build_report, write_outputs
 from cycle_validation.resolve.dr import (
+    SERIAL_FROM_DR,
+    SERIAL_FROM_PRINT,
+    SERIAL_GIVEN,
     DrSelectors,
     SelectorError,
     with_serial_from_dr_number,
@@ -192,6 +195,7 @@ async def arun_validation(
             f"Il profilo {profile.name} non è attivo: {profile.disabled_reason or 'disabilitato'}."
         )
     selectors = _check_selectors(profile, request.selectors)
+    serial_source: str | None = None  # MG166: da dove viene il serial (frontend, stampa, DR)
     # Conoscenza che si aggiorna da sola (puntatore): la versione si fissa qui e vale per
     # tutta la validazione, anche se a metà ne viene pubblicata una nuova.
     current = getattr(type(deps.kb), "current", None)
@@ -226,13 +230,21 @@ async def arun_validation(
         # serial number non indicato: si prende dalla stampa ("APPLY ON S/N ...")
         # più serial number nella stampa: vale quello che ha recommendation nei dati DR
         kb = deps.kb
+        given = selectors.serial_number
         selectors = with_serial_from_text(
             selectors, pdf.text, lambda serial: bool(kb.find_dr_recommendations(serial))
         )
+        from_text = selectors.serial_number
         # MG161: niente «S/N» nella stampa: il serial delle recommendation del DR citato
         selectors = with_serial_from_dr_number(
             selectors, cycle_dr_numbers(cycle), lambda: dr_recommendations(kb)
         )
+        if given:
+            serial_source = SERIAL_GIVEN
+        elif from_text:
+            serial_source = SERIAL_FROM_PRINT
+        elif selectors.serial_number:
+            serial_source = SERIAL_FROM_DR
         record = {**(cycle.dr_record or {}), **_selector_fields(selectors)}
         cycle = cycle.model_copy(update={"dr_record": record})
     if deps.settings.agent.italian_only:
@@ -335,7 +347,11 @@ async def arun_validation(
         pdf_name=pdf.name,
         pdf_sha256=pdf.sha256,
         profile=profile.name,
-        selectors=_selector_fields(selectors) if selectors is not None else {},
+        selectors=(
+            {**_selector_fields(selectors), "serial_source": serial_source}
+            if selectors is not None
+            else {}
+        ),
         knowledge_version=deps.kb.version,
         model=deps.settings.agent.model,
         prompt_version=deps.prompt_version,

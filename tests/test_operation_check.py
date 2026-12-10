@@ -912,7 +912,8 @@ def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     result, _ = decide_operation(job_for(op()), _outcome(output), SETTINGS)
     assert (result.verdict, result.reason) == (Verdict.CORRETTO, Reason.VERIFICATO)
     assert feedback_text(result) == (
-        "No errors found. Da guardare a mano: provini P/N e raggio massimo 0,5 mm."
+        "No errors found. Trovato in MAN-DEMO-72, pag. 1. Da guardare a mano: provini P/N e "
+        "raggio massimo 0,5 mm."
     )
     # senza citazione ritrovata resta WARNING, come sempre
     result, _ = decide_operation(job_for(op()), _outcome({**output, "citations": []}), SETTINGS)
@@ -920,7 +921,7 @@ def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     # niente da guardare: l'OK di sempre
     plain = {**output, "unchecked": ""}
     result, _ = decide_operation(job_for(op()), _outcome(plain), SETTINGS)
-    assert feedback_text(result) == "No errors found."
+    assert feedback_text(result) == "No errors found. Trovato in MAN-DEMO-72, pag. 1."
 
 
 def test_a_reference_to_a_note_row_or_a_missing_operation_is_to_be_checked() -> None:

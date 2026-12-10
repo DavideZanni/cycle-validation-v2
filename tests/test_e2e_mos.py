@@ -70,7 +70,9 @@ def test_mos_end_to_end(pdf: Path, tmp_path: Path) -> None:
 
     payload = json.loads((run_dir / "payload.json").read_text(encoding="utf-8"))
     assert payload["operations"][2]["targaCRespFeedback"].startswith("Error found:")
-    assert payload["operations"][0]["operationFeedback"] == "No errors found."
+    assert payload["operations"][0]["operationFeedback"] == (
+        "No errors found. Trovato in MAN-DEMO-72, pag. 1."
+    )
     assert payload["sources"][2]["sourceFeedback"].startswith("Warning:")
     assert payload["cycle_errors_count"] == 3
     assert (run_dir / "report.md").read_text(encoding="utf-8").startswith("# Validazione")

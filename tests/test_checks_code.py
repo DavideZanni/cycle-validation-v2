@@ -1255,3 +1255,52 @@ def test_every_reason_of_the_ingestion_has_an_italian_label() -> None:
     ]
     for code in codes:
         assert code not in describe([code])
+
+
+# --- MG165: manuale non ancora caricato, MG164: codici EJ200 nei documenti cercati -------------
+
+
+def test_a_manual_not_loaded_is_said_plainly() -> None:
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    cycle = Cycle.model_validate(
+        {
+            "sources": [{"manual": "MAN-NON-CARICATO"}],
+            "operations": [{"operation_number": "010", "task_codes": ["72-99-00-100-001"]}],
+        }
+    )
+    (result,) = check_task_codes(_ctx(cycle))
+    assert result.reason is Reason.FONTE_ASSENTE
+    assert feedback_text(result) == (
+        "Warning: [non controllabile] Manuale non ancora caricato nella conoscenza "
+        "(MAN-NON-CARICATO): task non controllati."
+    )
+
+
+def test_a_missing_task_in_a_loaded_manual_keeps_its_message() -> None:
+    cycle = Cycle.model_validate(
+        {
+            "sources": [{"manual": "MAN-DEMO-72"}],
+            "operations": [{"operation_number": "010", "task_codes": ["75-99-00-100-001"]}],
+        }
+    )
+    (result,) = check_task_codes(_ctx(cycle))
+    assert "non ancora caricato" not in result.rationale
+
+
+def test_ej200_codes_not_found_say_where_they_were_searched(tmp_path: Path) -> None:
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    cycle = Cycle.model_validate(
+        {
+            "sources": [{"manual": "RN-1"}],
+            "operations": [{"operation_number": "1", "task_codes": ["DM-ZZ-99"]}],
+        }
+    )
+    (result,) = check_task_codes(_ctx(cycle, kb=_publications(tmp_path), profile_name="ej200"))
+    text = feedback_text(result)
+    assert text.startswith(
+        "Warning: [non controllabile] Codici non trovati nei documenti citati: controllare a mano."
+    )
+    assert "DM-ZZ-99 (cercati in RN-1)" in text
+    assert "manuale" not in text

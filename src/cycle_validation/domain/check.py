@@ -294,6 +294,9 @@ SIMILAR_LEAD = "Forse intendevi"
 # Task code con la sola sezione (`70-00-00`): la cella dice «incompleto», non «non è nella
 # conoscenza» (come la v1, ciclo «errori da kaizen» del 4-12).
 INCOMPLETE_TASK_LEAD = "Task code incompleto:"
+# MG165: il manuale citato non è ancora nella conoscenza: il task non è sbagliato, non si
+# controlla (MOS e DR con M4, M5, M6 che mancano).
+MANUAL_NOT_LOADED_LEAD = "Manuale non ancora caricato nella conoscenza"
 
 
 def out_of_scope_refused(result: CheckResult) -> bool:
@@ -315,6 +318,7 @@ def incomplete_task_only(result: CheckResult) -> bool:
         result.reason is Reason.FONTE_ASSENTE
         and result.rationale.startswith(INCOMPLETE_TASK_LEAD)
         and "non trovati" not in result.rationale
+        and MANUAL_NOT_LOADED_LEAD not in result.rationale
     )
 
 

@@ -13,6 +13,7 @@ Come il frontend legge i testi (risposta di Copilot sul codice del frontend, 22-
   testo, o di un oggetto solo `message`; al massimo 3 righe, poi «+N more — see raw JSON».
 """
 
+import re
 from typing import Any
 
 from cycle_validation.domain.check import (
@@ -28,6 +29,7 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import PipelineError, Report
 from cycle_validation.report.messages import detail, fit, message, short_description
+from cycle_validation.resolve.dr import SERIAL_FROM_DR, SERIAL_FROM_PRINT, cited_dr_numbers
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -98,18 +100,47 @@ def _dr_choice(result: CheckResult | None) -> bool:
     )
 
 
+# MG163: nell'OK, dove si è trovato il dato (al massimo due documenti)
+_WHERE_MAX = 2
+
+
+def where_found(result: CheckResult) -> str:
+    """MG163: «Trovato in <documento>, pag. N.» dalle prove con la pagina, o vuoto."""
+    places = list(
+        dict.fromkeys(
+            f"{item.document_key}, pag. {item.page}"
+            for item in result.evidence
+            if item.document_key and item.page is not None
+        )
+    )
+    if not places:
+        return ""
+    more = " e altri" if len(places) > _WHERE_MAX else ""
+    return f"Trovato in {'; '.join(places[:_WHERE_MAX])}{more}."
+
+
 def feedback_text(result: CheckResult | None) -> str:
     """Traduce un esito tipizzato nelle stringhe a prefisso del sistema attuale, con il
     messaggio corto (`messages.message`): il testo intero resta nel report."""
     if result is None or result.reason in _PLAIN_NA:
         return "N/A"
+    if (
+        result.reason is Reason.NON_VERIFICATO_PER_PROFILO
+        and result.check is CheckName.PROCESS_SHEET
+    ):
+        return "N/A"  # MG164: EJ200, le schede non si controllano: N/A grigio, senza testo
     if _dr_choice(result):
         return f"{DR_CHOICE_LEAD} {detail(result)}"
     match result.verdict:
         case Verdict.CORRETTO:
-            # MG101: l'OK con i dettagli che il manuale non nomina
+            # MG101: l'OK con i dettagli che il manuale non nomina; MG163: dove l'ha trovato
+            parts = ["No errors found."]
+            if where := where_found(result):
+                parts.append(where)
             note = result.rationale.partition(MANUAL_CHECK)[2]
-            return f"No errors found. {MANUAL_CHECK}{fit(note)}" if note else "No errors found."
+            if note:
+                parts.append(f"{MANUAL_CHECK}{fit(note)}")
+            return " ".join(parts)
         case Verdict.ERRATO:
             return f"Error found: {message(result)}"
         case Verdict.WARNING:
@@ -165,6 +196,44 @@ def _scheda(operation_sheet: Any, ej200: bool) -> dict[str, Any] | None:
     return sheet
 
 
+def _serial_note(serial: object, source: object) -> str:
+    """MG166: da dove viene il serial, se non l'ha scritto l'utente."""
+    if not serial:
+        return ""
+    if source == SERIAL_FROM_PRINT:
+        return f" Serial {serial} preso dalla stampa (S/N)."
+    if source == SERIAL_FROM_DR:
+        return f" Serial {serial} preso dal DR citato (un solo pezzo)."
+    return ""
+
+
+# MG167: le colonne delle operazioni e il prefisso del Warning, che resta per il bollino
+_OPERATION_FEEDBACK = (
+    "operationFeedback",
+    "targaCRespFeedback",
+    "taskCodeFeedback",
+    "schedaFeedback",
+)
+_WARNING_PREFIX = re.compile(r"^Warning: \[[^\]]+\]")
+_REPEAT_MIN = 60
+
+
+def _shorten_repeats(operations: list[dict[str, Any]]) -> None:
+    """MG167: lo stesso Warning lungo nella stessa colonna (macchine non raggiungibili,
+    manuale non caricato) si scrive intero la prima volta; dopo «Come l'operazione 010.»."""
+    for key in _OPERATION_FEEDBACK:
+        first: dict[str, str] = {}
+        for index, row in enumerate(operations):
+            text = row[key]
+            prefix = _WARNING_PREFIX.match(text)
+            if prefix is None or len(text) < _REPEAT_MIN:
+                continue
+            if text in first:
+                row[key] = f"{prefix.group(0)} Come l'operazione {first[text]}."
+            else:
+                first[text] = row["operationNumber"] or str(index + 1)
+
+
 def build_legacy_payload(report: Report) -> dict[str, Any]:
     """Il JSON per il frontend, nel formato della v1: una riga per operazione."""
     found = _index(report)
@@ -189,9 +258,18 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     dr = result(CheckName.DR_RECOMMENDATION, TargetKind.CYCLE, None)
     if dr is not None:
         serial = report.meta.selectors.get("serial_number")
+        serial_note = _serial_note(serial, report.meta.selectors.get("serial_source"))
         at = _dr_source_index(cycle.sources, dr)
         if at is None:
-            reference = next((item.document_key for item in dr.evidence), None) or "DR"
+            # MG166: senza recommendation, il numero del DR citato dalla stampa invece di «DR»
+            cited = [
+                number
+                for operation in cycle.operations
+                for number in cited_dr_numbers(operation.operation_description)
+            ]
+            reference = next((item.document_key for item in dr.evidence), None) or next(
+                iter(cited), "DR"
+            )
             sources.insert(
                 0,
                 {
@@ -201,14 +279,16 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                     "serialNumber": serial,
                     "task": None,
                     "section": None,
-                    "sourceFeedback": feedback_text(dr),
+                    "sourceFeedback": feedback_text(dr) + serial_note,
                 },
             )
         else:
             row = sources[at]
             row["DRCase"] = row["manual"]
             row["serialNumber"] = serial
-            row["sourceFeedback"] = _merged(dr, result(CheckName.SOURCE, TargetKind.SOURCE, at))
+            row["sourceFeedback"] = (
+                _merged(dr, result(CheckName.SOURCE, TargetKind.SOURCE, at)) + serial_note
+            )
 
     ej200 = "EJ200" in normalize_code(cycle.engine_model or "")
     operations: list[dict[str, Any]] = []
@@ -228,6 +308,7 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                 "schedaFeedback": feedback(CheckName.PROCESS_SHEET, kind, index),
             }
         )
+    _shorten_repeats(operations)
     errors = report.counts.errato - (1 if _dr_choice(dr) else 0)
     applicable = report.counts.total - report.counts.non_applicabile
     payload: dict[str, Any] = {

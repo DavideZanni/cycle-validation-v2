@@ -191,6 +191,7 @@ def test_a_dr_without_s_n_is_validated_with_the_serial_of_its_dr(tmp_path: Path)
     report = run_validation(RunRequest(pdf_bytes=pdf, selectors=DrSelectors(None, ())), deps)
     assert report.cycle.dr_record is not None
     assert report.cycle.dr_record["serial_number"] == "AAAA1CCC"
+    assert report.meta.selectors["serial_source"] == "numero del DR"  # MG166
     (row,) = [item for item in report.results if item.check is CheckName.DR_RECOMMENDATION]
     assert row.reason is not Reason.DR_NON_VERIFICATA
 

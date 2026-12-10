@@ -550,11 +550,8 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
         "No er",
         "Error",
     ]
-    # scheda presente: «N/A - motivo», azzurro «Info» come «N/A, non verificato per EJ200»
-    # della v1; scheda assente: `N/A` grigio
-    assert [op["schedaFeedback"][:5] for op in ops] == [
-        "N/A" if op["scheda"] is None else "N/A -" for op in ops
-    ]
+    # MG164: scheda presente o no, `N/A` grigio (le schede EJ200 non si controllano)
+    assert [op["schedaFeedback"] for op in ops] == ["N/A" for op in ops]
     assert payload["cycle_errors_count"] == 2
     assert payload["cycle_status"] == "completo"
     assert payload["_pipeline_errors"] == []
