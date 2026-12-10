@@ -100,8 +100,8 @@ cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && git branch --show-curre
    (civil), `?? test_qa_sagemaker.ipynb`; disco 20G libero. Il 10-12 c'è anche la copia di
    sicurezza di prima in `~/ingestion_v2_prima`.
 
-   **2a. Cosa era cambiato in `batch.py`** (lo guarda Claude, perché `develop` non perda niente;
-   il file della task definition no):
+   **2a. ✅ Cosa era cambiato in `batch.py`** (10-12: l'input `RM/manuali/` del campione civile,
+   D-140, già in `develop` dal 24-11; lo stash non perde niente):
 
 ```bash
 git diff --stat && git diff ingestion_v2/src/ingestion/batch.py | head -40
@@ -111,11 +111,12 @@ git diff --stat && git diff ingestion_v2/src/ingestion/batch.py | head -40
    possono riprendere):
 
 ```bash
-git stash push -m "sagemaker prima del 10-12" -- ingestion_v2/docs/allegati_deploy_qa/civil/4_task-definition.json ingestion_v2/src/ingestion/batch.py && git pull && git log --oneline -1 && ls ingestion_v2/avvio_sagemaker.ipynb && git stash list
+git stash push -m "sagemaker prima del 10-12" -- ingestion_v2/docs/allegati_deploy_qa/civil/4_task-definition.json ingestion_v2/src/ingestion/batch.py && git pull && git log --oneline -1 && ls ingestion_v2/avvio_sagemaker.ipynb && git stash list && grep -c SAMPLE_MANUALS ingestion_v2/src/ingestion/batch.py
 ```
 
    *Deve uscire:* l'ultimo commit di `develop` (quello dell'ingestion del 9-12),
-   `ingestion_v2/avvio_sagemaker.ipynb` e la riga `stash@{0}: ... sagemaker prima del 10-12`.
+   `ingestion_v2/avvio_sagemaker.ipynb`, la riga `stash@{0}: ... sagemaker prima del 10-12` e un
+   numero da 1 in su (il D-140 c'è anche nel codice nuovo).
    **Mandami:** la foto di 2a e 2b. Solo il notebook copiato a mano non basta: lancia il
    codice di `ingestion_v2`, che su SageMaker era di 20 giorni prima.
 
