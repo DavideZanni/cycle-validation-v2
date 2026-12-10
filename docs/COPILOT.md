@@ -145,7 +145,8 @@ cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")" && Z="$(find ~ -name inges
    5G. La copia di prima resta in `~/ingestion_v2_prima` (per tornare indietro). Sul PC cancella
    lo zip dal Desktop.
 
-3. Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
+3. ✅ (10-12: `develop @ a5e00b7`, worker 4, tetto 300, versione pubblicata del 29-11, lucchetto
+   assente.) Apri `avvio_sagemaker.ipynb`. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 4`. Celle 1, 2, 3, 4
    una alla volta:
    - cella 2: `Codice: develop @ <commit>`, lo stesso del punto 2; «con modifiche locali» va
      bene (il notebook stesso, cambiato nella cella 1, o lo zip);

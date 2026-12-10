@@ -76,7 +76,10 @@ per tempo, blocco, giro in tondo, costo (tetto notte 120 $), errori, disco o mem
 `FERMATO` e non riparte da solo; pubblica solo se finito con al massimo il 10% di falliti.
 Rischio: lo spegnimento automatico dello spazio SageMaker lascia il lucchetto 24 ore.
 Prompt N fatto (10-12 notte): `notte.py`, `src/ingestion/night.py`, celle 8 Notte e 9 Stato, 50 test
-(uno solo su Linux: si lancia su SageMaker), suite verde; salvato su `feature/ingestion-v2` (7.1, 10-12 mattina). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+(uno solo su Linux: si lancia su SageMaker), suite verde; salvato su `feature/ingestion-v2` (7.1, 10-12 mattina). Giro EJ200 del 10-12: SageMaker
+`ml.m5.xlarge` (4 CPU, 15 GB, 20 GB di disco), pull di `develop` (`a5e00b7`; due file cambiati a
+mano, `batch.py` col D-140 già in `develop` e la task definition civil, messi in `git stash`),
+versione EJ200 pubblicata prima del giro: quella del 29-11 (per tornare indietro). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
 COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
 corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già
