@@ -83,8 +83,8 @@ un solo Warning Task Code, vero (10-12) · ✅ giro chiuso (cella 6, motivi dei 
 rivedere», notebook pulito, macchina piccola) e MG159-MG160 in QA: Salvare, merge su `develop`,
 pipeline, Force new deployment (10-12, detto dall'utente).
 
-**Da mandare a Claude:** se i 300 file in più (700 invece dei 400 di D-146) erano autorizzati;
-le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
+**Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
+(10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
 ### Passo 1 · Prove dal frontend QA
 

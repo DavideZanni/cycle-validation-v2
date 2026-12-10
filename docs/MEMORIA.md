@@ -96,7 +96,9 @@ quando la forma è diversa; la nota a schermo non si vede nelle celle OK, da dec
 dopo «Da guardare a mano»). Dopo: un solo Warning, vero. Copilot su Agent aveva letto dati EJ200:
 ricordato di rimetterlo su Ask. Piano (COPILOT 1): chiudere il giro, Salvare + 6.1 + 6.2 per
 portare MG159-MG160 in QA, prove QA, togliere la v1. Giro chiuso e MG159-MG160 in QA il 10-12 sera (detto dall'utente,
-senza foto): mancano la risposta sui 700 file, la cella 6 e i motivi dei «da rivedere». Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
+senza foto): i 300 file in più erano autorizzati (detto dall'utente,
+10-12; da scrivere in `stato.yaml` come decisione dopo D-146); mancano la cella 6 e i motivi dei
+«da rivedere». Prove QA fatte insieme, una validazione alla volta (chiesto dall'utente). Notebook di giorno: celle 1-6; la cella 3 stampa le impostazioni (bucket compreso: niente foto).
 COPILOT ripulito il 10-12 notte (chiesto dall'utente): sezione 1 con i soli passi da fare, 7.5
 corta (fatti e un blocco per scegliere altri file), tolta la vecchia 6.3 (ripeteva la sezione 4).
 Prompt P (10-12 notte): il giro fa tutti i 400 PDF; tetto 300 $ (stime prenotate), 4 worker già
