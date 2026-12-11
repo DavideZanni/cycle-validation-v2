@@ -20,6 +20,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | 11-12 | `f355dc3c` (con errori messi, n. 14 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 5 | 6 su 8 come Error, 1 come Warning | 0 | 2 | 1 errore vero (030 task), 1 falso (050 scheda); ne perde 7 su 8 | 050 «cricche» e 030 «rugosità» corrette (MG181), da rivedere in QA |
 | 11-12 | stadio 6 B1 (stampa nuova, senza impronta) | MOS, pale LPT stadio 6, riporti del lock del shroud | B1 | 0 | — (stampa giusta, da confermare) | 0 | 8 righe | 0 errori, 5 Warning | 080 scheda falsa e messaggio della fonte corretti (MG182), da rivedere in QA |
 | 11-12 | `737dec71` (DR, stampa giusta con l'errore vero noto della 060) | DR, pale LPT stadio 7 | A6 | 1 | 1 su 1 (060) | 0 | 4 | — | serial non scelto: 2 pale con la condition 2 (MG183 giusto) |
+| 11-12 | EJ200 A3 (stampa nuova, senza impronta) | EJ200 | A3 | 0 | — (sembra giusta) | 0 | 4 | — | 050 senza risposta del modello: da rifare; 080 Warning «non basta» |
 
 ## 2. I cicli
 
@@ -315,6 +316,37 @@ Le prove del Passo 1 di `COPILOT.md`, dopo Aggiornare, Salvare e la pipeline.
    «il ciclo cita …» (MG184).
 2. **040 e 060 di `04ecaabe`:** Warning che cambiano da una prova all'altra (MG130, messo da
    parte).
+
+### EJ200 A3 · stampa nuova · 11-12
+
+**Stampa:** EJ200 di prova, 13 operazioni, una RDR citata (issue 01). Nome del file senza
+«errori» e i limiti della raccordatura uguali tra la 020 e la 040: sembra giusta. Solo esiti,
+controlli e numeri di operazione (regola EJ200).
+
+| Op. | v2 (QA, «Completed with Errors» per la 050, 0 Error) | Giusto? |
+|---|---|---|
+| Fonte | Warning «issue diversa: il ciclo cita la 01, c'è la 02, più recente» | ✅ da guardare: cosa cambia nella 02 |
+| 005 | OK | ✅ |
+| 010 | N/A «prelievo e identificazione» (MG180) | ✅ |
+| 015 | N/A (presa in carico) | ✅ |
+| 020, 030, 035, 040, 060 | OK, task OK; schede N/A grigio (EJ200) | ✅ |
+| 050 | Warning «errore tecnico: riprovare»; in cima «il modello non ha risposto in tempo» | ➖ non controllata: rifare la validazione |
+| 070 | OK; Task Code Warning «codici non trovati nei documenti citati» | ✅ i codici SP.ORIG. non sono nelle RDR (MG89) |
+| 080 | Warning «il manuale non basta»: controllo visivo della marcatura della 070 | ➖ come la 035 di `e9b74c84`: un controllo dell'operazione prima, senza limiti suoi |
+| 090 | N/A (DT) | ✅ |
+| 095 | N/A (collaudo finale) | ✅ |
+
+**Da rivedere:**
+1. **050:** il modello non ha risposto entro il tempo: rifare la validazione (prima volta che
+   capita in QA). Il titolo diventa «Completed with Errors» anche con 0 Error: è voluto, il
+   ciclo non è stato controllato tutto.
+2. **080:** «controllo visivo della … eseguita in OP.N» senza limiti suoi: potrebbe diventare
+   N/A dal codice, come il collaudo finale. Da decidere con l'utente.
+
+**Da controllare a mano:** fonte (che cosa cambia la issue 02 della RDR); 020 e 040 i limiti
+della raccordatura nella RDR; 030, 035, 050, 060 le schede `PG …` nell'elenco delle schede;
+050 l'attacco chimico (la v2 non l'ha controllato); 070 la marcatura nel documento dei codici
+SP.ORIG.
 
 ## 3. Documenti che mancano
 

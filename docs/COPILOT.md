@@ -319,6 +319,44 @@ $d = Get-Date -Format "yyyyMMdd-HHmm"; "piccolo", "grande" | ForEach-Object { if
 New-Item -ItemType Directory -Force runs/prove-grande | Out-Null; Copy-Item "runs/archivio-$d-grande/cicli.txt" runs/prove-grande/cicli.txt; Get-ChildItem runs -Directory | Select-Object Name
 ```
 
+### 3.4 Controllare un ciclo a mano
+
+**Quando:** per guardare a mano i Warning e gli Error di un ciclo provato dal frontend.
+Costa 0 $ (niente modello).
+
+**Ciclo civile (MOS o DR).** Il programma scrive il foglio di analisi: per ogni operazione
+descrizione, targa, task, scheda (con «nella conoscenza: sì/no»), cosa fa la v2 e i link ai
+testi dei manuali (Ctrl+clic apre il manuale alla riga). Nella seconda riga metti il percorso
+della stampa (in Esplora file: tasto destro sul PDF, «Copia come percorso»).
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$pdf = "C:\percorso\della\stampa.pdf"
+$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+New-Item -ItemType Directory -Force runs/analisi | Out-Null; $out = "runs/analisi/" + [IO.Path]::GetFileNameWithoutExtension($pdf.Trim('"')) + ".md"
+uv run cycle-validation leggi $pdf.Trim('"') --testi $v --analisi $out; code $out
+```
+
+- **Deve uscire:** il nome della stampa e la riga con il percorso del foglio, che si apre in VS
+  Code. Il foglio ha i codici veri: resta in `runs/`, non si manda a nessuno.
+- Poi, per ogni riga del frontend con Warning o Error:
+  1. nel foglio vai a «Operazione N» e leggi la descrizione intera (nel frontend è corta);
+  2. Ctrl+clic sul testo del manuale e confronta numeri, limiti, divieti, materiali e classi;
+  3. task «NON trovati»: cercali con Ctrl+Shift+F nella cartella `documents` della conoscenza;
+  4. scheda: guarda «nella conoscenza» e il trattamento; il codice accanto (SP.ORIG) deve
+     essere quello della scheda;
+  5. DT, checklist del collaudo finale, presa in carico: niente da confrontare nei manuali.
+- **Mandami:** solo cosa hai trovato, per numero di operazione (giusto, sbagliato, da capire).
+  Niente foto del foglio.
+
+**Ciclo EJ200.** Niente foglio: la conoscenza EJ200 non si copia sul PC. Apri la stampa e i
+documenti citati (RDR, RN, EF) da dove li consulti di solito, senza salvarli sul PC; poi per
+ogni riga del frontend con Warning o Error fai i passi 1, 2, 4 e 5 qui sopra, con il documento
+citato al posto del manuale. Le schede `PG …` la v2 non le controlla (N/A grigio): guardale tu
+nell'elenco delle schede. I codici SP.ORIG. non sono nelle RDR: si guardano nel loro documento.
+**Mandami** come sopra: solo numeri di operazione e giusto, sbagliato o da capire.
+
 ---
 
 ## 4. Prove dal frontend
