@@ -68,7 +68,7 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
             CHECK,
             target,
             Reason.TASK_INESISTENTE,
-            f"Task code che non esistono nel manuale, codice probabilmente sbagliato: {detail}.",
+            f"Task code non nel manuale, probabilmente sbagliato: {detail}.",
         )
     not_in_spm = {
         code: header
@@ -106,9 +106,11 @@ def _wrong_detail(code: str, siblings: list[str], cited: str | None) -> str:
     task della stessa famiglia che il manuale ha."""
     if cited is None:
         return f"{code} (nel manuale ci sono {', '.join(siblings[:5])})"
+    # MG184 (QA, 11-12): «il ciclo cita …» prima della parentesi, perché la cella (120
+    # caratteri) si ferma alla parentesi e prima la tagliava via
     others = [sibling for sibling in siblings if sibling != cited][:4]
-    tail = f"; nel manuale ci sono anche {', '.join(others)}" if others else ""
-    return f"{code} (il ciclo cita {cited}{tail})"
+    tail = f" (nel manuale ci sono anche {', '.join(others)})" if others else ""
+    return f"{code}; il ciclo cita {cited}{tail}"
 
 
 def spm_note(not_in_spm: dict[str, str]) -> str:

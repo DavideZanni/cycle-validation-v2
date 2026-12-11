@@ -320,8 +320,9 @@ In ordine:
    nessuna, in tutte); il capitolo 70 prima nell'SPM. Tutti trovati: CORRETTO. Un codice
    completo che non c'è da nessuna parte mentre ci sono i fratelli della stessa famiglia:
    ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli; se il ciclo stesso, in testata o
-   nelle fonti come la nota 005, cita uno dei fratelli, lo scrive per primo: «il ciclo cita …»,
-   MG177), ma solo se il task della fonte
+   nelle fonti come la nota 005, cita uno dei fratelli, lo scrive per primo: «Task code non nel manuale, probabilmente
+   sbagliato: …; il ciclo cita … (nel manuale ci sono anche …)», MG177; prima della parentesi,
+   perché nella cella resti, MG184), ma solo se il task della fonte
    (il REPAIR della testata) è nella conoscenza: se manca, il manuale c'è solo in parte e il
    codice può stare proprio nel file che manca, quindi WARNING `FONTE_ASSENTE` «nella conoscenza
    solo in parte» (MG142). Un codice del capitolo 70 senza fratelli è ERRATO `TASK_INESISTENTE`

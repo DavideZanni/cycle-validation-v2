@@ -89,28 +89,24 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Portare in QA le correzioni MG177, MG178, MG180, MG181, MG182 e MG183
+### Passo 1 · Portare in QA la correzione MG184
 
-✅ MG161-MG167 sono in QA (11-12: nelle celle verdi «Trovato in …, pag. N»). Ora MG177,
-MG178, MG180, MG181, MG182 e MG183, dai cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, non sul PC.
+✅ MG177-MG183 sono in QA (11-12 pomeriggio: prove 1-6 giuste, `VALIDAZIONI_QA.md`). Ora
+MG184: nella 025 dell'A3 la cella tagliava «il ciclo cita …» alla parentesi. È su `main`, non
+sul PC.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
 3. **Pipeline e Force new deployment** (6.1).
-4. Rifai in QA queste 7 prove, in quest'ordine (le prime 5 sono le più importanti).
+4. Rifai in QA:
 
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
-   | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error (025 numeri, 025 Task Code, 040); 060 N/A «collaudo finale e controllo dei documenti»; nel Task Code della 025 «il ciclo cita …» |
-   | 2 | «A1 errori» (`3896…`) | sempre 6 Error; 005 N/A «Nota con le fonti del ciclo»; nella 050 «Numeri diversi (… 4 → 2) e limite al contrario (…)» |
-   | 3 | «A1 stadio 7 con errori» (`f355dc3c`) | nella 030 «Numeri diversi (…) e l'italiano dice «diverso», l'inglese «uguale»»; nella 050 «Punto dell'elenco diverso tra italiano e inglese» con «punto 1: valori solo in inglese (0.015)» |
-   | 4 | «stadio 6 B1» (stampa nuova) | scheda della 080 N/A (non più «manca la scheda… THERMAL SPRAY»); nelle fonti «non è in nessun file del manuale …»; sempre «Validation Passed» |
-   | 5 | un ciclo DR senza «S/N» nella stampa, il cui DR ha più pale: serial vuoto, solo la condition (MG183) | se una sola pala ha quella condition, nella riga DR il suo serial «dal numero del DR»; se più pale, Warning «… N con la condition …, scrivi quello del pezzo» |
-   | 6 | «A1 stadio 7» stampa giusta (`04ecaabe`) | sempre «Validation Passed», 0 Error; 005 N/A «Nota con le fonti del ciclo»; 075 N/A «collaudo finale» |
-   | 7 | «stadio 5 A1» (stampa nuova) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
+   | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.» |
+   | 2 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
 
-- **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS e, per ogni prova,
-  l'intestazione del risultato e le righe nominate in *Deve uscire* (della prova 5 la riga DR).
+- **Mandami:** la parte finale di Salvare, l'intestazione dei due risultati, la riga 025
+  dell'A3 e la riga 010 dello stadio 5.
 
 ### Passo 2 · Cella corta, finestra intera (frontend)
 

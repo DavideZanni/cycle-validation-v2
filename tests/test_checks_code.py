@@ -1259,9 +1259,13 @@ def test_a_wrong_code_names_first_the_task_the_cycle_cites(tmp_path: Path) -> No
 
     [code] = check_task_codes(_ctx(cycle("70-42-00-350-029"), kb=kb))
     assert code.reason is Reason.TASK_INESISTENTE
-    assert "70-42-00-350-070 (il ciclo cita 70-42-00-350-029; nel manuale ci sono anche" in (
+    assert "70-42-00-350-070; il ciclo cita 70-42-00-350-029 (nel manuale ci sono anche" in (
         code.rationale
     )
+    # MG184: nella cella corta resta «il ciclo cita …» (prima si fermava alla parentesi)
+    from cycle_validation.report.messages import detail
+
+    assert detail(code).endswith("70-42-00-350-070; il ciclo cita 70-42-00-350-029.")
     # il ciclo non cita nessun task della famiglia: l'elenco di prima
     [plain] = check_task_codes(_ctx(cycle(None), kb=kb))
     assert "(nel manuale ci sono 70-42-00-350-002" in plain.rationale

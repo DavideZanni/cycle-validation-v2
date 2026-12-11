@@ -19,6 +19,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | 11-12 | `04ecaabe` (stampa giusta, n. 1 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 0 | — (nessun errore) | 0 | 1 | 1 errore falso (040 scheda), Warning falso sulla 010 | 040 Warning che cambia da una prova all'altra (MG130) |
 | 11-12 | `f355dc3c` (con errori messi, n. 14 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 5 | 6 su 8 come Error, 1 come Warning | 0 | 2 | 1 errore vero (030 task), 1 falso (050 scheda); ne perde 7 su 8 | 050 «cricche» e 030 «rugosità» corrette (MG181), da rivedere in QA |
 | 11-12 | stadio 6 B1 (stampa nuova, senza impronta) | MOS, pale LPT stadio 6, riporti del lock del shroud | B1 | 0 | — (stampa giusta, da confermare) | 0 | 8 righe | 0 errori, 5 Warning | 080 scheda falsa e messaggio della fonte corretti (MG182), da rivedere in QA |
+| 11-12 | `737dec71` (DR, stampa giusta con l'errore vero noto della 060) | DR, pale LPT stadio 7 | A6 | 1 | 1 su 1 (060) | 0 | 4 | — | serial non scelto: 2 pale con la condition 2 (MG183 giusto) |
 
 ## 2. I cicli
 
@@ -280,6 +281,40 @@ con un avviso inutile sulla scheda della 040.
 | 080, 120 | sabbiatura e spruzzatura al plasma, tempo massimo tra le due | SPM, capitolo 70-49 |
 | 120 | la scheda della metallizzazione e la 110 citata | elenco delle schede; chi ha fatto il ciclo |
 | 060, 140 | quote e controlli dei task `…220-265`, `…220-267`, `…200-268` | manuale motore stadio 6 |
+
+### Riprova in QA con MG177-MG183 · 11-12 pomeriggio
+
+Le prove del Passo 1 di `COPILOT.md`, dopo Aggiornare, Salvare e la pipeline.
+
+| # | Ciclo | Doveva uscire | È uscito | Giusto? |
+|:-:|---|---|---|---|
+| 1 | `e9b74c84` A3 errori | 3 Error; 060 N/A collaudo finale; 025 Task Code «il ciclo cita …» | 3 Error (025 numeri, 025 Task Code, 040); 060 N/A «collaudo finale e controllo dei documenti»; nella 025 la cella si ferma a «…350-070.» | ✅, tranne «il ciclo cita»: c'è nel testo ma la cella lo tagliava alla parentesi (corretto con MG184) |
+| 2 | `3896…` A1 errori | 6 Error; 005 N/A nota; 050 numeri e limite al contrario | 6 Error (010, 030, 040 ×2, 050 ×2); 005 N/A «Nota con le fonti del ciclo»; 050 «Numeri diversi (4 → 2) e limite al contrario («MINORI DI 0,38» contro «INDICATIONS over 0.38»)»; 075 N/A collaudo finale | ✅ |
+| 3 | `f355dc3c` A1 stadio 7 con errori | 030 numeri e «diverso»/«uguale»; 050 punto dell'elenco | 5 Error; 030 «Numeri diversi (30 → 10, 0,5 → 1,5) e l'italiano dice «diverso», l'inglese «uguale»»; 050 Warning «Punto dell'elenco diverso… punto 1: valori solo in inglese (0.015)»; 005 e 075 N/A | ✅ (060 Warning «non basta»: MG130, messo da parte) |
+| 4 | stadio 6 B1 | 080 scheda N/A; fonti «in nessun file del manuale» | «Validation Passed»; 080 scheda N/A; fonti «non è in nessun file del manuale … nella conoscenza»; in più 010 N/A «prelievo e identificazione» (MG180) | ✅ |
+| 5 | `737dec71` DR, S/N vuoto, condition 2 | serial dal DR se una sola pala ha la condition 2, se no Warning | Warning «il DR citato ha recommendation per 3 serial number diversi, 2 con la condition 2» | ✅ due pale hanno la condition 2: giusto non scegliere |
+| 6 | `04ecaabe` A1 stadio 7 giusta | «Validation Passed»; 005 e 075 N/A | «Validation Passed», 0 Error; 005 e 075 N/A; 040 Warning «Class I non compare nei documenti forniti (classi da A a H)»; 060 Warning «non basta» | ✅ (040 e 060: Warning che cambiano, MG130) |
+| 7 | stadio 5 A1 | 010 N/A | non ancora fatta | — |
+
+**Il ciclo DR `737dec71`** (prova 5; è la stampa giusta da cui vengono `22f586bb` e `8951…`):
+1 Error sulla 060, l'errore vero noto («lente con ingrandimento superiore a 4X» in italiano,
+«magnification not to exceed 4X» in inglese: vale l'inglese). Gli altri:
+- fonti: DR Warning (serial non scelto, vedi sopra); manuale OK;
+- 005 OK (trovato nella procedura del DR); 020 N/A; 040 e 050 OK, scheda della 050 OK;
+- 010 Warning «il manuale non tratta questa operazione, ma la descrizione ha un limite: da
+  guardare»: il «limite» è «profondità massima dei difetti» da scrivere (in `22f586bb` è
+  l'errore noto «minimo» contro «massimo»); targa ZC/454 Warning «attiva ma non nei dati delle
+  targhe»;
+- 030 Task Code Warning «incompleto: c'è solo la sezione 70-42-00» (è la stampa);
+- 060 scheda Warning: il task accanto alla scheda non è nella conoscenza;
+- 080 N/A (DT), 090 N/A (collaudo finale).
+
+**Da rivedere:**
+1. ✅ **025 dell'A3:** la frase diventa «Task code non nel manuale, probabilmente sbagliato:
+   …350-070; il ciclo cita …350-029 (nel manuale ci sono anche …)»: nella cella resta fino a
+   «il ciclo cita …» (MG184).
+2. **040 e 060 di `04ecaabe`:** Warning che cambiano da una prova all'altra (MG130, messo da
+   parte).
 
 ## 3. Documenti che mancano
 
