@@ -72,13 +72,14 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 Un passo alla volta: dopo ogni passo manda la foto a Claude e aspetta la risposta. Nella v2
 lavori direttamente su `develop`: Salvare (2.2) manda la v2 in QA.
 
-### Passo 1 · Portare in QA MG184-MG187
+### Passo 1 · Portare in QA MG184-MG188
 
 MG177-MG183 sono già in QA. MG184: nella 025 dell'A3 la cella tagliava «il ciclo cita …» alla parentesi. MG185: nella
 colonna Reference delle fonti la sigla del tipo davanti al codice. MG186: «controllo visivo
 della … eseguita in OP.N» non dà più «il manuale non basta» ma N/A. MG187: EJ200, nella
-colonna Task Code i codici con i trattini del documento. MG186 è già salvato su `develop`;
-MG187 è su `main`, non sul PC: rifai Aggiornare e Salvare.
+colonna Task Code i codici con i trattini del documento. MG188: EJ200, anche i codici **non
+trovati** prendono i trattini, con la forma dei codici trovati nello stesso ciclo (la 070).
+MG188 è su `main`, non sul PC: rifai Aggiornare e Salvare.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
@@ -88,13 +89,31 @@ MG187 è su `main`, non sul PC: rifai Aggiornare e Salvare.
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
    | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo visivo del lavoro dell'operazione 25, senza limiti suoi» |
-   | 2 | il ciclo EJ200 A3 di oggi | nelle fonti, colonna Reference, «RDR · » e il codice; la 050 con un esito vero (non «il modello non ha risposto in tempo»); la 080 N/A «Controllo visivo del lavoro dell'operazione 70 (o 070), senza limiti suoi»; nella colonna Task Code i codici con i trattini, come nella RDR (quelli non trovati restano attaccati) |
+   | 2 | il ciclo EJ200 A3 di oggi | ✅ 11-12: 050 con un esito vero, 080 N/A, codici con i trattini. Ancora da vedere: nelle fonti, colonna Reference, «RDR · »; nella 070 **tutti e due** i codici con i trattini (MG188) |
    | 3 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
 
 - Nella prova 1 guarda anche le fonti: **deve uscire** «SPM · » davanti al codice dell'SPM e,
   davanti a quello del manuale motore, la sua sigla (quella delle cartelle di S3).
 - **Mandami:** la parte finale di Salvare, l'intestazione dei tre risultati, le fonti dell'A3 e
-  dell'EJ200, le righe 025 e 035 dell'A3, le righe 050 e 080 dell'EJ200 e la riga 010 dello stadio 5.
+  dell'EJ200, le righe 025 e 035 dell'A3, la riga 070 dell'EJ200 e la riga 010 dello stadio 5.
+
+### Passo 1b · Il trattino sotto la scheda (domanda a Copilot)
+
+Nella colonna Scheda, sotto il codice (`PG 300`), il frontend scrive un `–`. Nei cicli civili lì
+c'è il codice SP.ORIG. della scheda; negli EJ200 la v2 manda quel campo vuoto. Prima di
+toglierlo o riempirlo bisogna sapere cosa fa il frontend. Copilot su **Ask**, con la cartella
+del frontend aperta, incolla:
+
+```text
+Nel frontend Cycle Validation, tabella Operations, colonna Scheda: cosa viene scritto sotto il
+codice della scheda (campo scheda.tabNumber)? Da quali campi dell'oggetto scheda (task, class,
+sp_orig, altri) e cosa mostra quando il campo è null, quando manca del tutto e quando è una
+stringa vuota? Rispondi con il nome del file, le righe e il codice che lo disegna. Non
+modificare niente.
+```
+
+- **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
+- **Mandami:** la foto della risposta di Copilot.
 
 ### Passo 2 · Prove dal frontend QA, un ciclo alla volta
 

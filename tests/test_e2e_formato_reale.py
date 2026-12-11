@@ -508,9 +508,10 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
     assert [cited[i] for i in (0, 1, 2, 6)] == [None, None, None, None]
     first, missing = cited[3].split(", ")
     assert first == "X1Y-0000-0001-Z000ZZ"
-    assert missing.startswith("X1Y") and "-" not in missing  # non è nella RDR: come la stampa
+    # MG188: non è nella RDR, ma prende i trattini dei trovati con la stessa forma
+    assert missing == "X1Y-0000-0009-Z000ZZ"
     assert cited[4] == "X1Y-0000-0002-Z000ZZ"
-    assert cited[5].startswith("X1Y") and "-" not in cited[5]
+    assert cited[5] == "X1Y-0000-0003-Z000ZZ"
     # si cercano nel testo della RDR citata: trovato solo quello della 030
     # senza task code: `N/A` esatto, grigio nel frontend come nella v1
     assert [op["taskCodeFeedback"][:5] for op in ops] == [

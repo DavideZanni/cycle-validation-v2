@@ -1411,3 +1411,19 @@ def test_an_ej200_code_is_shown_as_the_document_writes_it() -> None:
     assert written_like_the_document("X1Y0000" + "0002Z000ZZ", found) == ("X1Y-0000-0002-Z000ZZ")
     assert written_like_the_document("X1Y0000" + "0009Z000ZZ", found) == "X1Y0000" + "0009Z000ZZ"
     assert written_like_the_document("X1Y0000" + "0002Z000ZZ", []) == "X1Y0000" + "0002Z000ZZ"
+
+
+def test_an_ej200_code_not_found_takes_the_dashes_of_the_found_ones() -> None:
+    """MG188: stessa forma (cifre e lettere negli stessi posti) dei codici trovati."""
+    from cycle_validation.checks.task_code import dashed_like_others
+
+    found = ["X1-A-7B-40-0C-01A-650A-D", "X1-A-7B-20-0C-01A-653A-D"]
+    assert dashed_like_others("X1A7B100C01A691AD", found) == "X1-A-7B-10-0C-01A-691A-D"
+    assert dashed_like_others("x1a7b100c01a691ad", found) == "X1-A-7B-10-0C-01A-691A-D"
+    # forma diversa, nessun trovato o già con i trattini: com'è
+    assert dashed_like_others("X1A7B100C0A691AD", found) == "X1A7B100C0A691AD"
+    assert dashed_like_others("X1A7B100C01A691AD", []) == "X1A7B100C01A691AD"
+    assert dashed_like_others("X1-A7B100C01A691AD", found) == "X1-A7B100C01A691AD"
+    # due forme diverse per la stessa sequenza: non si sceglie
+    two = ["X1-A-7B-40-0C-01A-650A-D", "X1A-7B-40-0C-01A-650A-D"]
+    assert dashed_like_others("X1A7B100C01A691AD", two) == "X1A7B100C01A691AD"

@@ -156,6 +156,32 @@ def written_like_the_document(code: str, evidence: Sequence[Evidence]) -> str:
     return code
 
 
+def _kinds(text: str) -> str:
+    """La forma di un codice: ogni cifra diventa 9, ogni lettera A."""
+    return "".join("9" if char.isdigit() else "A" if char.isalpha() else char for char in text)
+
+
+def dashed_like_others(code: str, written: Sequence[str]) -> str:
+    """MG188: un codice EJ200 non trovato, scritto attaccato, con i trattini dei codici trovati
+    nello stesso ciclo che hanno la sua stessa forma (cifre e lettere negli stessi posti), così
+    si copia e si cerca come gli altri. Se nessuna forma o più forme diverse: com'è."""
+    plain = squash(code).upper()
+    if "-" in plain or not plain:
+        return code
+    sizes = {
+        tuple(len(part) for part in other.split("-"))
+        for other in written
+        if "-" in other and _kinds(other.replace("-", "")) == _kinds(plain)
+    }
+    if len(sizes) != 1:
+        return code
+    parts, start = [], 0
+    for size in sizes.pop():
+        parts.append(plain[start : start + size])
+        start += size
+    return "-".join(parts)
+
+
 def _written_otherwise(found: dict[str, tuple[Evidence, str] | None]) -> str:
     """MG160: la nota per i codici trovati scritti con i trattini in modo diverso dal ciclo."""
     other = [

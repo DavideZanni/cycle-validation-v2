@@ -95,7 +95,9 @@ accorciati (`…350-029`).
   veri mai scritti. Note: fbd143b3 (13 operazioni), 6e57f7ae (10), una da 26 (3 fonti assenti).
 - Descrizioni solo in italiano; fonti RDR, RN, EF (sigla nella colonna Reference, MG185);
   schede `PG …` non controllate (N/A grigio); codici SP.ORIG. che non sono nelle RDR (MG89);
-  codici scritti attaccati nella stampa e con i trattini nei documenti (MG160, MG187).
+  codici scritti attaccati nella stampa e con i trattini nei documenti (MG160, MG187; i non
+  trovati con la forma dei trovati, MG188). Sotto la scheda il frontend scrive «–» (campo
+  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT passo 1b.
 
 ## 6. Regole del programma decise
 
@@ -137,8 +139,8 @@ accorciati (`…350-029`).
 
 ## 8. Migliorie
 
-Fatte: MG01-MG187 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
-**Da vedere in QA (11-12):** MG184-MG187 (COPILOT passo 1), MG179 (testo intero delle celle:
+Fatte: MG01-MG188 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
+**Da vedere in QA (11-12):** MG184-MG188 (COPILOT passo 1), MG179 (testo intero delle celle:
 serve una modifica del frontend, oggi non prevista).
 
 **Da fare, in ordine** (importanza 5 = serve per la produzione … 1 = forse):
@@ -156,6 +158,12 @@ serve una modifica del frontend, oggi non prevista).
 | — | riga DR Case: nella colonna Task i task che il DR cita (proposta dell'11-12) | 3 | se l'utente vuole |
 | MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | messa da parte |
 | MG70 | cicli veri con esito atteso riga per riga | 2 | in QA |
+| MG189 | EJ200: codici non trovati nel documento citato (la 070 dell'A3) cercati in tutto il catalogo; dire dove sono, sempre Warning da guardare | 3 | in QA |
+| MG190 | EJ200: al modello solo le parti della pubblicazione con i codici dell'operazione, non il documento intero (meno costo, meno «non ha risposto in tempo») | 3 | in QA |
+| MG191 | EJ200: «Trovato in …, pag. 4» uguale su tutte le righe; dire il punto del documento (titolo del paragrafo o codice vicino) | 2 | in QA |
+| MG192 | «presa in carico da perizia» N/A dal codice, come MG180 (oggi lo dice il modello con una sessione) | 2 | in QA |
+| MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» controllato dal codice invece di «Da guardare a mano» | 2 | dopo MG57 |
+| MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede, se il cliente dice che sono le stesse dei civili (domanda 5.6) | 2 | dopo il 14-12 |
 | MG62 | `kb-check` nell'ingestion: una conoscenza rotta non si pubblica | 4 | dopo la produzione |
 | MG89 | codici SP.ORIG. EJ200 (0 su 11 nelle RDR): trovarli o non controllarli | 3 | dopo la produzione |
 | MG94 | regole proposte dal modello, provate a 0 $ con `eval rigioca` | 3 | dopo la produzione |
@@ -206,7 +214,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 11-12 | stadio 6 B1, stampa nuova giusta | B1 | 0 | — | 0 | 0, 5 Warning | — |
 | 11-12 | `737dec71` DR, S/N vuoto, cond. 2 | A6 | 1 | 1 su 1 (060) | 0 | — | serial non scelto: 2 pale con la cond. 2 (giusto) |
 | 11-12 | DR st.7, S/N dato, cond. 2 | A9 | 1 | 060 (lente «superiore a 4X», il DR dice «not to exceed») | 0 | — | 010 Warning «non basta» |
-| 11-12 | EJ200 A3, stampa nuova | A3 | 0 | — | 0 | — | 050 senza risposta del modello: rifare; 080 ora N/A (MG186) |
+| 11-12 | EJ200 A3, stampa nuova | A3 | 0 | — | 0 | — | rifatta in QA: 050 OK, 080 N/A (MG186), codici con i trattini (MG187); la 070 Warning: 2 codici non nella RDR (MG188, MG189) |
 | 11-12 | EJ200, seconda stampa | — | — | — | — | — | foto solo fino alla 060: mancano le righe dopo e la parte destra |
 
 **Da controllare a mano** (dove guardare; COPILOT 3.1):

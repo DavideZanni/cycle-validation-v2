@@ -1072,7 +1072,7 @@ restano `stage`, `target`, `message`.
   dalla stampa (S/N).» o «Serial … preso dal DR citato (un solo pezzo).» (MG166:
   `RunMeta.selectors["serial_source"]` = `frontend`, `stampa` o `numero del DR`).
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
-  `taskCodeCited` (EJ200: i codici trovati come li scrive il documento, MG187), `scheda` (`tabNumber`, `task` = SP.ORIG., `class` = la lettera dopo lo SP.ORIG., come «A», o vuoto) e i feedback
+  `taskCodeCited` (EJ200: i codici trovati come li scrive il documento, MG187; quelli non trovati, scritti attaccati, con i trattini dei codici trovati nello stesso ciclo che hanno la stessa forma, cioè cifre e lettere negli stessi posti; con nessuna forma o più forme diverse restano come nella stampa, MG188), `scheda` (`tabNumber`, `task` = SP.ORIG., `class` = la lettera dopo lo SP.ORIG., come «A», o vuoto) e i feedback
   `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`. Lo stesso
   Warning di almeno 60 caratteri nella stessa colonna (macchine non raggiungibili, manuale non
   caricato) si scrive intero la prima volta; nelle righe dopo «Warning: [tipo] Come l'operazione
