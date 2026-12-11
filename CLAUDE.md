@@ -44,6 +44,9 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   per errore, solo impronte e numeri di operazione; Claude lo aggiorna dopo ogni campagna.
   E `FUNZIONALITA_FUTURE.md` (chiesto dall'utente il 9-12): le funzionalità future (documenti DT
   delle operazioni, cicli creati da un RDR), con strade, fasi e domande per il cliente.
+  E `VALIDAZIONI_QA.md` (chiesto dall'utente l'11-12): il registro dei cicli provati in QA
+  (esito v2 e v1, cosa rivedere, casi particolari) e i documenti che mancano; Claude aggiunge
+  un ciclo a ogni giro di foto.
   E `GUIDA_STUDIO.pdf` (chiesto dall'utente il 28-11): la guida allo studio in PDF, fatta
   dall'artifact «Guida di studio Cycle Validation». È l'unico file che l'utente usa per
   studiare: deve ripetere tutta `DOCUMENTAZIONE.md`. Dal 30-11 sera (deciso dall'utente) la
