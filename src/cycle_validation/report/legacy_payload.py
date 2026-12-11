@@ -16,6 +16,7 @@ Come il frontend legge i testi (risposta di Copilot sul codice del frontend, 22-
 import re
 from typing import Any
 
+from cycle_validation.checks.task_code import written_like_the_document
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
     CheckName,
@@ -309,13 +310,18 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     operations: list[dict[str, Any]] = []
     for index, operation in enumerate(cycle.operations):
         kind = TargetKind.OPERATION
+        codes = operation.task_codes
+        checked = result(CheckName.TASK_CODE, kind, index) if ej200 else None
+        if checked is not None:
+            # MG187: EJ200, i codici come li scrive il documento, per ritrovarli copiandoli
+            codes = [written_like_the_document(code, checked.evidence) for code in codes]
         operations.append(
             {
                 "operationNumber": operation.operation_number,
                 "repairCode": operation.repair_code,
                 "operationDescription": short_description(operation.operation_description),
                 "targaCResp": operation.machine_tag,
-                "taskCodeCited": ", ".join(operation.task_codes) or None,
+                "taskCodeCited": ", ".join(codes) or None,
                 "scheda": _scheda(operation.process_sheet, ej200),
                 "operationFeedback": feedback(CheckName.OPERATION_DESCRIPTION, kind, index),
                 "targaCRespFeedback": feedback(CheckName.MACHINE_TAG, kind, index),

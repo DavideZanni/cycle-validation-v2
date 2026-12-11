@@ -401,7 +401,8 @@ RDR_TEXT = "\n".join(
         "RDR EJ00020L - Housing",
         "Rimuovere i difetti mediante raccordatura manuale locale.",
         "Profondita' massima di raccordatura 0.31 mm; raggio minimo 6 mm.",
-        "Lavare il componente secondo scheda processo (data module X1Y00000002Z000ZZ).",
+        "Raccordatura: data module X1Y-0000-0001-Z000ZZ.",
+        "Lavare il componente secondo scheda processo (data module X1Y-0000-0002-Z000ZZ).",
         "Controllo visivo con lente 10x delle aree riparate.",
     ]
 )
@@ -501,16 +502,15 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
     ]
     assert ops[3]["operationDescription"].endswith("RACCORDATURA 0.50MM;")
     assert ops[5]["operationDescription"].startswith("COLLAUDO VISIVO")  # la data non entra
-    # i codici dopo SP.ORIG. e SP.FIAT sono i task code dell'operazione (SP.FIAT vuoto: niente)
-    assert [op["taskCodeCited"] for op in ops] == [
-        None,
-        None,
-        None,
-        "X1Y00000001Z000ZZ, X1Y00000009Z000ZZ",
-        "X1Y00000002Z000ZZ",
-        "X1Y00000003Z000ZZ",
-        None,
-    ]
+    # i codici dopo SP.ORIG. e SP.FIAT sono i task code dell'operazione (SP.FIAT vuoto: niente);
+    # MG187: quelli trovati nella RDR scritti come nel documento, con i suoi trattini
+    cited = [op["taskCodeCited"] for op in ops]
+    assert [cited[i] for i in (0, 1, 2, 6)] == [None, None, None, None]
+    first, missing = cited[3].split(", ")
+    assert first == "X1Y-0000-0001-Z000ZZ"
+    assert missing.startswith("X1Y") and "-" not in missing  # non è nella RDR: come la stampa
+    assert cited[4] == "X1Y-0000-0002-Z000ZZ"
+    assert cited[5].startswith("X1Y") and "-" not in cited[5]
     # si cercano nel testo della RDR citata: trovato solo quello della 030
     # senza task code: `N/A` esatto, grigio nel frontend come nella v1
     assert [op["taskCodeFeedback"][:5] for op in ops] == [

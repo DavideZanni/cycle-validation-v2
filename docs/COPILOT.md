@@ -89,12 +89,14 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Portare in QA MG184, MG185 e MG186
+### Passo 1 · Portare in QA MG184-MG187
 
 ✅ MG177-MG183 sono in QA (11-12 pomeriggio: prove 1-6 giuste, `VALIDAZIONI_QA.md`). Ora
 MG184: nella 025 dell'A3 la cella tagliava «il ciclo cita …» alla parentesi. MG185: nella
 colonna Reference delle fonti la sigla del tipo davanti al codice. MG186: «controllo visivo
-della … eseguita in OP.N» non dà più «il manuale non basta» ma N/A. Sono su `main`, non sul PC.
+della … eseguita in OP.N» non dà più «il manuale non basta» ma N/A. MG187: EJ200, nella
+colonna Task Code i codici con i trattini del documento. MG186 è già salvato su `develop`;
+MG187 è su `main`, non sul PC: rifai Aggiornare e Salvare.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
@@ -104,7 +106,7 @@ della … eseguita in OP.N» non dà più «il manuale non basta» ma N/A. Sono 
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
    | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo visivo del lavoro dell'operazione 25, senza limiti suoi» |
-   | 2 | il ciclo EJ200 A3 di oggi | nelle fonti, colonna Reference, «RDR · » e il codice; la 050 con un esito vero (non «il modello non ha risposto in tempo»); la 080 N/A «Controllo visivo del lavoro dell'operazione 70 (o 070), senza limiti suoi» |
+   | 2 | il ciclo EJ200 A3 di oggi | nelle fonti, colonna Reference, «RDR · » e il codice; la 050 con un esito vero (non «il modello non ha risposto in tempo»); la 080 N/A «Controllo visivo del lavoro dell'operazione 70 (o 070), senza limiti suoi»; nella colonna Task Code i codici con i trattini, come nella RDR (quelli non trovati restano attaccati) |
    | 3 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
 
 - Nella prova 1 guarda anche le fonti: **deve uscire** «SPM · » davanti al codice dell'SPM e,

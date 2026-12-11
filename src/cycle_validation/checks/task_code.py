@@ -12,6 +12,7 @@ liquidi penetranti, pulizia) è un altro processo e non si confronta.
 """
 
 import re
+from collections.abc import Sequence
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
 from cycle_validation.domain.check import (
@@ -37,7 +38,7 @@ from cycle_validation.resolve.civil import (
     spm_code_not_in_spm,
     wrong_code_siblings,
 )
-from cycle_validation.text import normalize_code, squash
+from cycle_validation.text import normalize_code, normalize_quote, squash
 
 CHECK = CheckName.TASK_CODE
 
@@ -144,6 +145,17 @@ def _find_in_text(code: str, documents: list[DocumentInfo]) -> tuple[Evidence, s
     return None
 
 
+def written_like_the_document(code: str, evidence: Sequence[Evidence]) -> str:
+    """MG187: il codice come lo scrive il documento dove si è trovato (con i suoi trattini), da
+    copiare per ritrovarlo; il codice della stampa se non è nelle prove."""
+    pattern = _code_pattern(code)
+    for item in evidence:
+        match = pattern.search(normalize_quote(item.quote))
+        if match is not None:
+            return squash(match.group(0)).upper()
+    return code
+
+
 def _written_otherwise(found: dict[str, tuple[Evidence, str] | None]) -> str:
     """MG160: la nota per i codici trovati scritti con i trattini in modo diverso dal ciclo."""
     other = [
@@ -176,6 +188,7 @@ def _by_document(ctx: CheckContext, target: Target, operation: Operation) -> Che
             target,
             Reason.EVIDENZA_NON_TROVATA,
             f"Codici {', '.join(missing)} (cercati in {searched}).{note}",
+            evidence=[hit[0] for hit in found.values() if hit is not None],  # MG187
         )
     return make_result(
         CHECK,

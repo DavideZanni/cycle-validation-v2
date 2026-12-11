@@ -339,7 +339,9 @@ In ordine:
    controllare a mano. Codici … (cercati in …).» con i documenti letti (MG164). Tra i caratteri del codice spazi, a capo e trattini non
    contano (il ciclo scrive attaccato un codice che il documento scrive con i trattini, o al
    contrario); il codice trovato scritto in modo diverso ha la nota «Scritti con i trattini in
-   modo diverso dal documento: … (nel documento …)» (MG160).
+   modo diverso dal documento: … (nel documento …)» (MG160). Nella colonna Task Code del
+  frontend i codici trovati si scrivono come li scrive il documento, con i suoi trattini, così
+  si copiano e si ritrovano nel documento; quelli non trovati restano come la stampa (MG187).
 
 **Come si trova un task nel testo** (`kb/task_text.py`, se l'indice non lo ha): una riga apre il
 task se comincia con il codice (tolti spazi, `#`, grassetto, `TASK` o `CIR`; ammessa una virgola
@@ -1071,7 +1073,7 @@ restano `stage`, `target`, `message`.
   dalla stampa (S/N).» o «Serial … preso dal DR citato (un solo pezzo).» (MG166:
   `RunMeta.selectors["serial_source"]` = `frontend`, `stampa` o `numero del DR`).
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
-  `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class` = la lettera dopo lo SP.ORIG., come «A», o vuoto) e i feedback
+  `taskCodeCited` (EJ200: i codici trovati come li scrive il documento, MG187), `scheda` (`tabNumber`, `task` = SP.ORIG., `class` = la lettera dopo lo SP.ORIG., come «A», o vuoto) e i feedback
   `operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`. Lo stesso
   Warning di almeno 60 caratteri nella stessa colonna (macchine non raggiungibili, manuale non
   caricato) si scrive intero la prima volta; nelle righe dopo «Warning: [tipo] Come l'operazione

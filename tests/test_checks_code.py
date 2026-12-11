@@ -1399,3 +1399,15 @@ def test_the_kind_of_a_source_comes_from_the_knowledge_or_from_the_print(tmp_pat
     assert with_kind("RDREJ00099X", "RDR") == "RDREJ00099X"  # la sigla è già nel codice
     assert with_kind("M9", None) == "M9"
     assert with_kind("DR-1", "DR_PROC") == "DR-1"  # la riga del DR dice già «DR Case»
+
+
+def test_an_ej200_code_is_shown_as_the_document_writes_it() -> None:
+    """MG187 (QA, 11-12): nella colonna Task Code il codice con i trattini del documento, per
+    ritrovarlo copiandolo; se il documento non lo ha, come la stampa."""
+    from cycle_validation.checks.task_code import written_like_the_document
+    from cycle_validation.domain.check import Evidence
+
+    found = [Evidence(document_key="RDR", quote="Lavare (data module X1Y-0000-0002-Z000ZZ).")]
+    assert written_like_the_document("X1Y0000" + "0002Z000ZZ", found) == ("X1Y-0000-0002-Z000ZZ")
+    assert written_like_the_document("X1Y0000" + "0009Z000ZZ", found) == "X1Y0000" + "0009Z000ZZ"
+    assert written_like_the_document("X1Y0000" + "0002Z000ZZ", []) == "X1Y0000" + "0002Z000ZZ"
