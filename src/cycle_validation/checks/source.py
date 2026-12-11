@@ -63,7 +63,10 @@ def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult
             CHECK,
             target,
             Reason.FONTE_ASSENTE,
-            f"Il task {source.task} non è stato trovato nel manuale {document.key}.",
+            # MG182 (QA, 11-12): il manuale, non il suo file più recente, che può essere di
+            # un'altra sezione (stadio 6 cercato, nome del file dello stadio 7)
+            f"Il task {source.task} non è in nessun file del manuale {source.manual} nella "
+            "conoscenza.",
         )
     return make_result(
         CHECK,

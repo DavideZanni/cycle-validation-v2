@@ -18,6 +18,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | 11-12 | `3896…` (n. 5 di CONFRONTO, con errori messi) | MOS, pale LPT stadio 6 | A1 | 6 | 7 su 7 (uno senza motivo scritto) | 0 | 2 | 4 errori, 0 falsi, perde 010 e 050 | 005 e 050 corrette (MG178), da rivedere in QA |
 | 11-12 | `04ecaabe` (stampa giusta, n. 1 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 0 | — (nessun errore) | 0 | 1 | 1 errore falso (040 scheda), Warning falso sulla 010 | 040 Warning che cambia da una prova all'altra (MG130) |
 | 11-12 | `f355dc3c` (con errori messi, n. 14 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 5 | 6 su 8 come Error, 1 come Warning | 0 | 2 | 1 errore vero (030 task), 1 falso (050 scheda); ne perde 7 su 8 | 050 «cricche» e 030 «rugosità» corrette (MG181), da rivedere in QA |
+| 11-12 | stadio 6 B1 (stampa nuova, senza impronta) | MOS, pale LPT stadio 6, riporti del lock del shroud | B1 | 0 | — (stampa giusta, da confermare) | 0 | 8 righe | 0 errori, 5 Warning | 080 scheda falsa e messaggio della fonte corretti (MG182), da rivedere in QA |
 
 ## 2. I cicli
 
@@ -234,6 +235,52 @@ stampa provata il 7-12 (allora 040 OK e 060 Warning).
 | 050 | 0,38 mm, niente indicazioni lineari o passanti, ingrandimento fino a 4X; scheda del penetrante locale classe D | manuale motore, ispezione `…200-801`; SPM `…230-002` |
 | 070 | la preservazione | DT della 070 (non è nella conoscenza) |
 
+### Stadio 6 B1 · MOS B1, rimozione e rifacimento dei riporti · 11-12
+
+**Stampa:** nuova (data 19-02-2026), nome del file senza «errori»: la prendo come giusta.
+Fonti: manuale motore stadio 6, REPAIR 001 (`…300-801`), e SPM. v2 QA ancora senza MG177-MG182.
+
+| Op. | v2 (QA, «Validation Passed») | v1 (produzione, «Validation Passed») | Giusto? |
+|---|---|---|---|
+| Fonti | **Warning** «task `…300-801` non nella conoscenza», ma nominava un file dello stadio 7 | OK | ✅ il REPAIR 001 manca davvero; ➖ il messaggio confondeva (MG182) |
+| 005 NOTE | N/A «già segnalato»; task Warning | OK | ✅ |
+| 010 identificazione | N/A (il modello) | OK | ✅ (con MG180 N/A dal codice se senza limiti) |
+| 020 | N/A | OK | ✅ |
+| 030 water jet | **Warning** «il manuale non basta»; scheda Info (esclusa per regola) | Warning | ✅ manca il REPAIR 001 |
+| 032 | **Warning** «il manuale non basta» (niente Z-notch nei testi) | Warning | ✅ manca il REPAIR 001 |
+| 040 | OK; scheda OK | OK; scheda Warning «`…110-034` più preciso di 70-24-01 classe I» | ✅ v2; ➖ v1 avviso inutile |
+| 050 | OK; scheda OK | OK | ✅ |
+| 060 | N/A «già segnalato»; task Warning `…220-267` non nella conoscenza | Warning | ✅ |
+| 070 | OK | OK | ✅ |
+| 080 sabbiatura | OK, task OK; scheda **Warning** «manca la scheda… THERMAL SPRAY» | OK | ❌ v2 falso: la nota «time between grit blast and thermal spray» parla dell'operazione dopo (MG182) |
+| 090 | OK | OK | ✅ |
+| 120 metallizzazione | **Warning** rimando «OPERATION OF 110» (il ciclo non ha la 110); task Warning `…340-031` non nella conoscenza; scheda Warning «metallizzazione senza scheda» | Warning sul rimando | ✅ tutti e tre: la stampa dice «secondo la scheda di processo» senza riga SCHEDA |
+| 130 | OK | OK | ✅ |
+| 140 | N/A «già segnalato»; task Warning `…220-265`, `…200-268` non nella conoscenza | OK | ✅ |
+| 150 | N/A (DT) | OK | ✅ |
+| 155 collaudo finale | N/A | OK | ✅ |
+
+**Esito:** la v2 passa il ciclo, nessun falso errore; i Warning sono quasi tutti onesti
+(manca il REPAIR 001 dello stadio 6). Uno falso: la scheda della 080. La v1 passa anche lei,
+con un avviso inutile sulla scheda della 040.
+
+**Da rivedere:**
+1. ✅ **080:** la nota sul tempo fino alla metallizzazione non chiede più la scheda (MG182).
+2. ✅ **Fonti:** il messaggio dice «non è in nessun file del manuale …» invece del nome di un
+   file dello stadio 7 (MG182).
+3. **120:** il rimando alla 110 è giusto (anche la v1 lo dice): la stampa va corretta o la 110
+   è un'alternativa scritta altrove. Da chiedere a chi ha fatto il ciclo.
+4. **030 e 032:** tornano OK solo quando il REPAIR 001 dello stadio 6 sarà nella conoscenza.
+
+**Da controllare a mano** (dove guardare):
+
+| Op. | Cosa | Dove |
+|---|---|---|
+| 030, 032 | water jet, Z-notch e rimozione del T800 | manuale motore stadio 6, REPAIR 001 (`…300-801`), non nella conoscenza |
+| 080, 120 | sabbiatura e spruzzatura al plasma, tempo massimo tra le due | SPM, capitolo 70-49 |
+| 120 | la scheda della metallizzazione e la 110 citata | elenco delle schede; chi ha fatto il ciclo |
+| 060, 140 | quote e controlli dei task `…220-265`, `…220-267`, `…200-268` | manuale motore stadio 6 |
+
 ## 3. Documenti che mancano
 
 Da cercare e, se serve, ingestionare. Si aggiunge una riga quando un ciclo li cita e la v2 non
@@ -243,9 +290,10 @@ li trova.
 |---|---|---|---|
 | M4, M5, M6 | piano della grande ingestion (MG73) | «Manuale non ancora caricato» | da ingestionare |
 | M3: un capitolo; M1: 3 task | piano della grande ingestion | task non trovati | da ingestionare |
-| Manuale motore pale stadio 6: REPAIR 001 (sezione 31) | cicli stadio 6 (7-12) | il task sembra inesistente (MG142) | da cercare |
+| Manuale motore pale stadio 6: REPAIR 001 (sezione 31) | cicli stadio 6 (7-12), stadio 6 B1 (11-12) | il task sembra inesistente (MG142) | da cercare |
 | Manuale motore stadio 5: testo del subtask `…220-001` (ispezione con lente 10X) | stadio 5 A1, 060 | Warning «c'è solo il titolo del subtask» | da cercare e reingestionare |
 | Dettagli tecnici delle operazioni (documenti dell'officina allegati al ciclo) | stadio 5 A1, 010 | non controllabili | non sono manuali: restano a mano |
+| Manuale motore stadio 6: task `…220-265`, `…220-267`, `…200-268`; SPM `…340-031` | stadio 6 B1, 060, 120 e 140 | Warning «non nella conoscenza» | da cercare |
 | Documento della classe dell'acido | 2 errori noti non trovati (`V1_CONTRO_V2.md`) | errore non visto | da cercare |
 | DT delle operazioni (docx, non su S3) | `e9b74c84` 050, `3896…` 070, stadio 5 A1 070, `04ecaabe` 070 | N/A «niente da confrontare» | funzionalità futura (`FUNZIONALITA_FUTURE.md` 1) |
 | Modulo checklist del collaudo finale | `e9b74c84` 060 | Warning invece di N/A | non serve: è un modulo di qualità |

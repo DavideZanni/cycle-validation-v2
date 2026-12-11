@@ -93,7 +93,8 @@ def test_source_task_missing_in_existing_manual() -> None:
     )
     result = check_sources(_ctx(cycle))[0]
     assert result.reason is Reason.FONTE_ASSENTE
-    assert "MAN-DEMO-75" in result.rationale
+    # MG182: il messaggio nomina il manuale, non il suo file più recente
+    assert "nessun file del manuale MD75" in result.rationale
 
 
 def test_a_task_code_with_only_the_section_is_called_incomplete() -> None:
@@ -320,6 +321,25 @@ def test_an_inspection_with_a_caution_in_front_does_not_ask_for_a_sheet() -> Non
     )
     # un processo vero resta tale anche con l'avvertenza davanti
     assert special_process("ATTENZIONE: APPLICARE IL RIVESTIMENTO / APPLY THE COATING")
+
+
+def test_the_note_on_the_time_to_the_next_operation_does_not_ask_for_a_sheet() -> None:
+    """MG182 (QA, 11-12, 080 di un ciclo B1 stadio 6): la sabbiatura con la nota «time between
+    grit blast and thermal spray must not exceed two hours» non è la spruzzatura termica. La
+    metallizzazione con la stessa nota resta un processo speciale."""
+    assert (
+        special_process(
+            "ESEGUIRE LA SABBIATURA DELLE DUE AREE NOTA:ESEGUIRE LA SUCCESSIVA OPERAZIONE DI "
+            "PLASMA ENTRO DUE ORE / GRIT BLAST THE TWO SURFACES NOTE: TIME BETWEEN GRIT BLAST "
+            "AND THERMAL SPRAY MUST NOT EXCEED TWO HOURS"
+        )
+        is None
+    )
+    assert special_process(
+        "ESEGUIRE IL RIPORTO DI METALLIZZAZIONE SECONDO LA SCHEDA DI PROCESSO. NOTA: ENTRO DUE "
+        "ORE / THERMAL SPRAY COAT. NOTE: TIME BETWEEN GRIT BLAST AND THERMAL SPRAY MUST NOT "
+        "EXCEED TWO HOURS"
+    )
 
 
 def test_thermal_spray_or_a_reference_to_the_sheet_asks_for_a_sheet() -> None:

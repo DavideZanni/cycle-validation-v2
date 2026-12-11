@@ -297,7 +297,7 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`):
 | segnato come incompleto nell'indice | CORRETTO con la nota «segnato come incompleto»: l'etichetta esce anche su documenti buoni; dove manca davvero un task lo dicono gli altri controlli (`PUBBLICAZIONE_PARZIALE` non si dà più) |
 | issue citata diversa dalla disponibile (EJ200: ne esiste una più recente) | WARNING `VERSIONE_DIVERSA` |
 | voce incerta nell'indice | WARNING `DATO_INCERTO` |
-| MOS e DR, task citato che il manuale non ha (con la sola sezione basta la sezione) | WARNING `FONTE_ASSENTE` |
+| MOS e DR, task citato che il manuale non ha (con la sola sezione basta la sezione) | WARNING `FONTE_ASSENTE` «Il task … non è in nessun file del manuale … nella conoscenza.»: nomina il manuale, non il suo file più recente, che può essere di un'altra sezione (MG182) |
 | tutto c'è | CORRETTO |
 
 Si sceglie la pubblicazione più recente; EJ200 confronta con la issue citata.
@@ -384,6 +384,9 @@ responsabile.
   - nella riga con targa `NOTE` (è una nota sul ciclo, non un'operazione);
   - in una frase di precauzione o di divieto («non danneggiare i riporti», «pay attention»,
     «penetrant inspection is not required»);
+  - nella nota sul tempo fino all'operazione dopo («time between grit blast and thermal spray
+    must not exceed two hours», «tempo tra … e la successiva operazione»): nomina il processo
+    dell'operazione dopo, non di questa (MG182);
   - per rivestimento e lubrificante secco, se l'operazione comincia con un controllo
     («ispezione visiva dell'area rivestita», «collaudo»), anche con un'avvertenza davanti
     («ATTENZIONE:», «CAUTION:»: MG144). Attacco chimico e liquidi penetranti contano anche in

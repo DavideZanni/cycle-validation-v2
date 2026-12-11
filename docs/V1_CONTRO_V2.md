@@ -146,6 +146,8 @@ della 030, MG148), «cricche» della 050 come Warning vago, «rugosità» non de
 MG181 «cricche» ha il suo avviso e «rugosità» sta nella frase dei numeri (`VALIDAZIONI_QA.md`).
 Stessa stampa giusta in QA (11-12): v2 «Validation Passed» (040 Warning che cambia, MG130); v1
 1 errore falso (040 scheda) e un Warning falso sulla 010.
+Stadio 6 B1, stampa nuova giusta (QA, 11-12): tutte e due «Validation Passed»; v2 un Warning
+falso (080 scheda, corretto da MG182), v1 un avviso inutile (040 scheda).
 
 Stessa stampa senza errori (7-12): v2 «Validation Passed», solo 060 Warning «il manuale non
 basta»; v1 1 Error falso sulla 040 (scheda: «…110-033 non esiste», ma l'SPM della raccordatura

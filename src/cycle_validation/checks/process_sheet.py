@@ -96,7 +96,10 @@ _INSPECTION = re.compile(
 # danneggiare i coatings», «penetrant inspection is not required»
 _PRECAUTION = re.compile(
     r"danneggi\w*|damag\w*|attenzione|attention|evitar\w*|avoid\w*|not\s+required"
-    r"|not\s+necessary|non\s+(?:è\s+|sono\s+)?(?:richiest|necessari)\w*",
+    r"|not\s+necessary|non\s+(?:è\s+|sono\s+)?(?:richiest|necessari)\w*"
+    # MG182 (QA, 11-12): la nota sul tempo fino all'operazione dopo («time between grit blast
+    # and thermal spray must not exceed two hours») nomina il processo dell'operazione dopo
+    r"|time\s+between|tempo\s+(?:tra|fra)|successiv\w*\s+operazion\w*|next\s+operation",
     re.IGNORECASE,
 )
 _SENTENCE = re.compile(r"(?<=[.!?;])\s+")
