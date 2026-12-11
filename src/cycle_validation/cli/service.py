@@ -23,14 +23,14 @@ from typing import Annotated, Any
 
 import typer
 
-from cycle_validation.cli.common import app, fail, fingerprint_of
+from cycle_validation.cli.common import app, aws_error, fail, fingerprint_of
 from cycle_validation.config import load_profile
+from cycle_validation.deploy import SECRET_FILE
 from cycle_validation.errors import CycleValidationError
 from cycle_validation.ingest.pdf import read_pdf_bytes
 
 DOCKERFILE = Path("Dockerfile")
 BUILDSPEC = Path("../buildspec.yml")
-QA_FILE = Path("data/cv-env-secret.json")
 # Gunicorn chiude una richiesta dopo 600 s (`--timeout 600` nel Dockerfile).
 REQUEST_LIMIT_S = 600
 _COPY = re.compile(r"^\s*COPY\s+(?:--\S+\s+)*(.+)$", re.IGNORECASE)
@@ -41,13 +41,6 @@ def _boto3() -> Any:
     import boto3
 
     return boto3
-
-
-def _aws_error(error: Exception) -> str:
-    """Solo il codice dell'errore AWS: il messaggio può contenere ARN e numero di account."""
-    response = getattr(error, "response", None)
-    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
-    return code or type(error).__name__
 
 
 def _secret_name(dockerfile: Path) -> str:
@@ -62,7 +55,7 @@ def _read_secret(client: Any, name: str, what: str) -> dict[str, Any]:
     try:
         values = json.loads(client.get_secret_value(SecretId=name)["SecretString"])
     except Exception as error:
-        raise CycleValidationError(f"{what}: non leggibile ({_aws_error(error)}).") from error
+        raise CycleValidationError(f"{what}: non leggibile ({aws_error(error)}).") from error
     if not isinstance(values, dict):
         raise CycleValidationError(f"{what}: non è un oggetto JSON {{NOME: valore}}.")
     return values
@@ -164,8 +157,8 @@ def check_qa(
         raise fail(error) from error
 
     qa_file = None
-    if QA_FILE.is_file():
-        qa_file = json.loads(QA_FILE.read_text(encoding="utf-8"))
+    if Path(SECRET_FILE).is_file():
+        qa_file = json.loads(Path(SECRET_FILE).read_text(encoding="utf-8"))
     review = review_secret(values, qa_file)
     typer.echo(
         f"2. Secret di ambiente: {len(values)} chiavi; " + ("OK" if review.ok else "DA SISTEMARE")
@@ -207,7 +200,7 @@ def check_qa(
             if not counts["cv"] and not counts["all"]:
                 problems.append("permissions.json: nessun utente con cv.")
         except Exception as error:
-            typer.echo(f"4. permissions.json non letto dal PC ({_aws_error(error)}).")
+            typer.echo(f"4. permissions.json non letto dal PC ({aws_error(error)}).")
 
     # 5. conoscenza: quella che il servizio scarica all'avvio
     _check_knowledge(s3, env, problems)
@@ -249,7 +242,7 @@ def _check_knowledge(s3: Any, env: Mapping[str, str], problems: list[str]) -> No
                 + "."
             )
         except Exception as error:
-            message = str(error) if isinstance(error, CycleValidationError) else _aws_error(error)
+            message = str(error) if isinstance(error, CycleValidationError) else aws_error(error)
             typer.echo(f"5. Conoscenza civile NON letta: {message}")
             problems.append("Conoscenza civile non letta: il servizio non partirebbe.")
     ej200_pointer = env.get("EJ200_KNOWLEDGE_POINTER")
@@ -259,7 +252,7 @@ def _check_knowledge(s3: Any, env: Mapping[str, str], problems: list[str]) -> No
             entries = catalog.entries()
             typer.echo(f"   Conoscenza EJ200: catalogo con {len(entries)} documenti (testi no).")
         except Exception as error:
-            message = str(error) if isinstance(error, CycleValidationError) else _aws_error(error)
+            message = str(error) if isinstance(error, CycleValidationError) else aws_error(error)
             typer.echo(f"   Conoscenza EJ200 NON letta: {message}")
             problems.append("Conoscenza EJ200 non letta: in QA EJ200 resterebbe spento.")
 
@@ -471,28 +464,29 @@ def load_test(
 
     recorder = _CostRecorder()
     before = dict(os.environ)
-    with tempfile.TemporaryDirectory() as workdir:
-        try:
-            env = local_environment(os.environ, macchine, impostazioni, Path(workdir))
-            region = regione or (env.get("REGION_NAME") or "").strip() or None
-            client = _boto3().client("secretsmanager", region_name=region)
-            imported = bootstrap_environment(client, name, env)
-            # la libreria di accesso legge os.environ: l'ambiente di prova vale per il processo
-            os.environ.update(env)
-            config = load_app_config(env)
-            started = time.perf_counter()
-            services = backend.build_services(config, env)
-            application = backend.create_app(
-                services, token_validator=_LocalUser(), permissions=_AllowAll(), cloudwatch=recorder
+    try:
+        with tempfile.TemporaryDirectory() as workdir:
+            try:
+                env = local_environment(os.environ, macchine, impostazioni, Path(workdir))
+                region = regione or (env.get("REGION_NAME") or "").strip() or None
+                client = _boto3().client("secretsmanager", region_name=region)
+                imported = bootstrap_environment(client, name, env)
+                # la libreria di accesso legge os.environ: l'ambiente di prova vale per il processo
+                os.environ.update(env)
+                config = load_app_config(env)
+                started = time.perf_counter()
+                services = backend.build_services(config, env)
+                application = backend.create_app(
+                    services,
+                    token_validator=_LocalUser(),
+                    permissions=_AllowAll(),
+                    cloudwatch=recorder,
+                )
+            except CycleValidationError as error:
+                raise fail(error) from error
+            typer.echo(
+                f"Secret: {len(imported)} chiavi; tetto {config.max_workers} validazioni insieme."
             )
-        except CycleValidationError as error:
-            os.environ.clear()
-            os.environ.update(before)
-            raise fail(error) from error
-        typer.echo(
-            f"Secret: {len(imported)} chiavi; tetto {config.max_workers} validazioni insieme."
-        )
-        try:
             with TestClient(application) as http:
                 startup = time.perf_counter() - started
                 typer.echo(f"Avvio (conoscenza compresa): {startup:.1f} s.")
@@ -503,9 +497,9 @@ def load_test(
                 with ThreadPoolExecutor(workers) as pool:
                     results = list(pool.map(lambda job: _send(http, job[0], job[1], job[2]), jobs))
                 _wait(lambda: len(recorder.costs) >= sum(r.status_code == 200 for r, _ in results))
-        finally:
-            os.environ.clear()
-            os.environ.update(before)
+    finally:
+        os.environ.clear()
+        os.environ.update(before)
 
     _report(jobs, results, recorder.costs, startup, config.max_workers)
 

@@ -181,18 +181,21 @@ def _sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE_END.split(text) if part.strip()]
 
 
-def _model_sentence(text: str) -> str:
-    """La prima frase che dice cosa ha trovato il modello (salta «Ho confrontato…»)."""
+def _useful_sentences(text: str) -> list[str]:
+    """Le frasi su cosa ha trovato il modello, senza quelle su come ha lavorato («Ho
+    confrontato…»); tutte, se sono solo di quel tipo."""
     sentences = _sentences(text)
-    useful = [item for item in sentences if not _PROCEDURAL.match(item)]
-    return (useful or sentences or [""])[0]
+    return [item for item in sentences if not _PROCEDURAL.match(item)] or sentences
+
+
+def _model_sentence(text: str) -> str:
+    """La prima frase che dice cosa ha trovato il modello."""
+    return (_useful_sentences(text) or [""])[0]
 
 
 def _model_text(text: str) -> str:
-    """MG179: tutto quello che il modello ha trovato, senza le frasi su come ha lavorato."""
-    sentences = _sentences(text)
-    useful = [item for item in sentences if not _PROCEDURAL.match(item)]
-    return " ".join(useful or sentences)
+    """MG179: tutto quello che il modello ha trovato."""
+    return " ".join(_useful_sentences(text))
 
 
 def detail(result: CheckResult) -> str:

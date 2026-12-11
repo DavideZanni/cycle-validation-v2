@@ -162,35 +162,49 @@ def _up_to_value(phrase: str) -> str:
     return match.group(0) if match else phrase
 
 
-def _language_difference(operation: Operation) -> str | None:
-    """Un limite al contrario (MG75), «massimo» contro «minimo» (MG81), il materiale base (MG136) o un'azione diversa (MG47) tra le due lingue, trovati dal
-    codice: la spiegazione dell'ERRATO, None se le lingue sono d'accordo."""
-    description = operation.operation_description
+def _first_difference(description: str) -> tuple[str, list[tuple[str, str]]] | None:
+    """La prima differenza tra le lingue che il codice vede, con le coppie (italiano, inglese):
+    un limite al contrario (MG75), «massimo» contro «minimo» (MG81), il materiale base (MG136)
+    o un'azione diversa (MG47). None se le lingue sono d'accordo su queste cose."""
     if limits := limit_mismatches(description):
+        return "limite", limits
+    if extremes := extreme_mismatch(description):
+        return "estremo", [extremes]
+    if materials := material_mismatch(description):
+        return "materiale", [materials]
+    if verbs := action_mismatches(description):
+        return "azione", verbs
+    return None
+
+
+def _language_difference(operation: Operation) -> str | None:
+    """La spiegazione dell'ERRATO per la prima differenza tra le lingue, None se non ce n'è."""
+    found = _first_difference(operation.operation_description)
+    if found is None:
+        return None
+    kind, pairs = found
+    (italian, english), *_ = pairs
+    if kind == "limite":
         # Le frasi per prime: il frontend mostra al massimo una frase di 120 caratteri e
         # prima le tagliava via (prova di un DR, 10-12).
-        pairs = "; ".join(
-            f"italiano «{_up_to_value(a)}» contro inglese «{_up_to_value(b)}»" for a, b in limits
+        said = "; ".join(
+            f"italiano «{_up_to_value(a)}» contro inglese «{_up_to_value(b)}»" for a, b in pairs
         )
-        return f"Limite al contrario: {pairs}. Una delle due lingue è sbagliata."
-    if extremes := extreme_mismatch(description):
+        return f"Limite al contrario: {said}. Una delle due lingue è sbagliata."
+    if kind == "estremo":
         return (
-            "La descrizione italiana dice «"
-            f"{extremes[0]}» e quella inglese «{extremes[1]}» sulla stessa grandezza: una delle "
-            "due è sbagliata."
+            f"La descrizione italiana dice «{italian}» e quella inglese «{english}» sulla stessa "
+            "grandezza: una delle due è sbagliata."
         )
-    if materials := material_mismatch(description):
+    if kind == "materiale":
         return (
-            f"La descrizione italiana dice materiale base «{materials[0]}» e quella inglese "
-            f"«{materials[1]}»: una delle due è sbagliata."
+            f"La descrizione italiana dice materiale base «{italian}» e quella inglese "
+            f"«{english}»: una delle due è sbagliata."
         )
-    if verbs := action_mismatches(description):
-        italian, english = verbs[0]
-        return (
-            "La descrizione italiana e quella inglese chiedono un'azione diversa (solo in "
-            f"italiano: {italian}; solo in inglese: {english}): una delle due è sbagliata."
-        )
-    return None
+    return (
+        "La descrizione italiana e quella inglese chiedono un'azione diversa (solo in "
+        f"italiano: {italian}; solo in inglese: {english}): una delle due è sbagliata."
+    )
 
 
 def _last_words(phrase: str, words: int = 3) -> str:
@@ -201,18 +215,19 @@ def _also_different(operation: Operation) -> str | None:
     """MG178: con i numeri diversi tra le lingue, l'altra differenza che il codice vede, in
     breve: la cella mostra una frase sola (QA, 11-12: «minori di» contro «over» non si vedeva)."""
     description = operation.operation_description
-    if limits := limit_mismatches(description):
-        italian, english = limits[0]
+    found = _first_difference(description)
+    if found is None:
+        # MG181 (QA, 11-12): «rugosità … differenti» contro «maintain … roughness» (MG150) si
+        # perdeva dopo i numeri, perché la cella mostra una frase sola
+        return opposite_phrase(description)
+    kind, ((italian, english), *_) = found
+    if kind == "limite":
         return f"limite al contrario («{_last_words(italian)}» contro «{_last_words(english)}»)"
-    if extremes := extreme_mismatch(description):
-        return f"«{extremes[0]}» contro «{extremes[1]}»"
-    if materials := material_mismatch(description):
-        return f"materiale base diverso («{materials[0]}» contro «{materials[1]}»)"
-    if verbs := action_mismatches(description):
-        return f"azione diversa ({verbs[0][0]} contro {verbs[0][1]})"
-    # MG181 (QA, 11-12): «rugosità … differenti» contro «maintain … roughness» (MG150) si
-    # perdeva dopo i numeri, perché la cella mostra una frase sola
-    return opposite_phrase(description)
+    if kind == "estremo":
+        return f"«{italian}» contro «{english}»"
+    if kind == "materiale":
+        return f"materiale base diverso («{italian}» contro «{english}»)"
+    return f"azione diversa ({italian} contro {english})"
 
 
 def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
@@ -433,6 +448,18 @@ def is_note_with_sources(cycle: Cycle, operation: Operation) -> bool:
     )
 
 
+def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
+    """MG177, MG178, MG180: la nota della riga senza niente da confrontare (N/A prima del
+    modello), None per le altre."""
+    if is_note_with_sources(cycle, operation):
+        return NOTE_SOURCES_NOTE
+    if is_final_inspection(operation):
+        return FINAL_INSPECTION_NOTE
+    if is_identification(operation):
+        return IDENTIFICATION_NOTE
+    return None
+
+
 def _has_inspection(locations: Sequence[TaskLocation]) -> bool:
     return any(is_inspection_task(item.task) for item in locations)
 
@@ -519,14 +546,8 @@ def plan_operation_checks(
         if difference := _language_difference(operation):
             immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference))
             continue
-        if is_note_with_sources(ctx.cycle, operation):
-            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, NOTE_SOURCES_NOTE))
-            continue
-        if is_final_inspection(operation):
-            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, FINAL_INSPECTION_NOTE))
-            continue
-        if is_identification(operation):
-            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, IDENTIFICATION_NOTE))
+        if nothing := _nothing_to_compare(ctx.cycle, operation):
+            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, nothing))
             continue
         try:
             locations = _locations(ctx, operation, settings.inline_max_lines)
@@ -536,9 +557,12 @@ def plan_operation_checks(
                 make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
             )
             continue
-        # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare
-        compare = settings.compare_without_task and (
-            _source_has_text(ctx, operation) or _has_dr_procedure(locations)
+        # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare.
+        # Calcolato solo se servono: _source_has_text può leggere tutto il manuale.
+        compare = (
+            missing_tasks
+            and settings.compare_without_task
+            and (_has_dr_procedure(locations) or _source_has_text(ctx, operation))
         )
         if missing_tasks and (not compare or not locations):
             immediate.append(
@@ -1124,7 +1148,8 @@ def _with_points(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRes
         description = operation.operation_description or ""
         found = point_mismatches(description)
         opposite = opposite_phrase(description)
-        said = number_mismatches(description) and _also_different(operation) == opposite
+        # con i numeri diversi la frase opposta è già detta se non c'è un'altra differenza
+        said = number_mismatches(description) and _first_difference(description) is None
         if opposite is not None and not said:  # già detta con i numeri (MG181)
             found.append(opposite)  # MG150
         if not found:

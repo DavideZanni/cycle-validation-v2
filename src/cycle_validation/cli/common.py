@@ -42,6 +42,13 @@ def make_session(settings: AgentSettings, transcripts_dir: Path | None) -> Agent
     return make_agent_session(settings, transcripts_dir)
 
 
+def aws_error(error: Exception) -> str:
+    """Solo il codice dell'errore AWS: il messaggio può contenere ARN e numero di account."""
+    response = getattr(error, "response", None)
+    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    return code or type(error).__name__
+
+
 def fail(error: Exception) -> typer.Exit:
     """Scrive l'errore e chiude il comando con codice 1."""
     typer.echo(f"Errore: {error}")

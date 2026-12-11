@@ -11,10 +11,7 @@ from typing import Annotated, Any
 
 import typer
 
-from cycle_validation.cli.common import (
-    app,
-    fail,
-)
+from cycle_validation.cli.common import app, aws_error, fail
 from cycle_validation.config import load_settings
 from cycle_validation.errors import CycleValidationError
 
@@ -24,13 +21,6 @@ def _aws_client(service: str, region: str | None) -> Any:
     import boto3
 
     return boto3.client(service, region_name=region)
-
-
-def _aws_error(error: Exception) -> str:
-    """Solo il codice dell'errore AWS: il messaggio può contenere ARN e numero di account."""
-    response = getattr(error, "response", None)
-    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
-    return code or type(error).__name__
 
 
 def _field_names(values: dict[str, Any]) -> str:
@@ -415,7 +405,7 @@ def export_machines(
             reply = secrets.get_secret_value(SecretId=name)
             values = json.loads(reply["SecretString"])
         except Exception as error:  # qualunque errore AWS diventa un messaggio corto
-            raise fail(CycleValidationError(f"{what} non letto: {_aws_error(error)}.")) from error
+            raise fail(CycleValidationError(f"{what} non letto: {aws_error(error)}.")) from error
         if not isinstance(values, dict):
             raise fail(CycleValidationError(f"{what}: non è un elenco di campi."))
         values["__arn__"] = reply.get("ARN", name)
@@ -482,7 +472,7 @@ def export_machines(
             client = _aws_client("redshift", host_region(host) or regione)
             database = cluster_database(client, str(cluster))
         except Exception as error:
-            typer.echo(f"Database del cluster non letto: {_aws_error(error)}.")
+            typer.echo(f"Database del cluster non letto: {aws_error(error)}.")
         else:
             typer.echo("Database del cluster: " + ("trovato." if database else "NON trovato."))
     if indirizzo:
@@ -532,7 +522,7 @@ def export_machines(
     except CycleValidationError as error:
         raise fail(error) from error
     except Exception as error:
-        raise fail(CycleValidationError(f"Redshift non letto: {_aws_error(error)}.")) from error
+        raise fail(CycleValidationError(f"Redshift non letto: {aws_error(error)}.")) from error
     if not tags:
         raise fail(CycleValidationError("La query non ha restituito nessuna macchina attiva."))
     out.parent.mkdir(parents=True, exist_ok=True)

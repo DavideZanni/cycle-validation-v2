@@ -33,13 +33,12 @@ from cycle_validation.resolve.civil import resolve_document
 from cycle_validation.resolve.dr import (
     DrSelectors,
     cited_dr_numbers,
+    dr_number_serials,
     is_accept_as_is,
     is_reject,
     match_recommendations,
-    same_dr_number,
     without_conditions,
 )
-from cycle_validation.text import normalize_code
 
 CHECK = CheckName.DR_RECOMMENDATION
 
@@ -274,15 +273,9 @@ def _serials_of_cited_dr(ctx: CheckContext) -> tuple[int, int] | None:
     numbers = cycle_dr_numbers(ctx.cycle)
     if not numbers:
         return None
-    cited = [
-        item for item in dr_recommendations(ctx.kb) if same_dr_number(numbers[0], item.reference)
-    ]
     conditions = ctx.selectors.conditions if ctx.selectors is not None else ()
-    with_condition = match_recommendations(cited, conditions) if conditions else cited
-    return (
-        len({normalize_code(item.serial_number) for item in cited}),
-        len({normalize_code(item.serial_number) for item in with_condition}),
-    )
+    every, with_condition = dr_number_serials(numbers[0], dr_recommendations(ctx.kb), conditions)
+    return len(every), len(with_condition)
 
 
 def _missing_serial_text(ctx: CheckContext) -> str | None:

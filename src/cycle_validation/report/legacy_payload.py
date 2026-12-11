@@ -16,6 +16,7 @@ Come il frontend legge i testi (risposta di Copilot sul codice del frontend, 22-
 import re
 from typing import Any
 
+from cycle_validation.checks.dr_recommendation import cycle_dr_numbers
 from cycle_validation.checks.task_code import dashed_like_others, written_like_the_document
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
@@ -30,7 +31,7 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import PipelineError, Report
 from cycle_validation.report.messages import detail, fit, message, short_description
-from cycle_validation.resolve.dr import SERIAL_FROM_DR, SERIAL_FROM_PRINT, cited_dr_numbers
+from cycle_validation.resolve.dr import SERIAL_FROM_DR, SERIAL_FROM_PRINT
 from cycle_validation.text import normalize_code
 
 # Esiti che la v1 mostra come `N/A` grigio senza testo: il campo non c'è, oppure il controllo
@@ -277,13 +278,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         at = _dr_source_index(cycle.sources, dr)
         if at is None:
             # MG166: senza recommendation, il numero del DR citato dalla stampa invece di «DR»
-            cited = [
-                number
-                for operation in cycle.operations
-                for number in cited_dr_numbers(operation.operation_description)
-            ]
             reference = next((item.document_key for item in dr.evidence), None) or next(
-                iter(cited), "DR"
+                iter(cycle_dr_numbers(cycle)), "DR"
             )
             sources.insert(
                 0,

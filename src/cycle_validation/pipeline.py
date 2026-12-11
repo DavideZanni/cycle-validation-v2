@@ -106,7 +106,7 @@ def _no_progress(message: str) -> None:
 def _verdicts(results: Iterable[CheckResult]) -> str:
     """«CORRETTO 12, WARNING 3, ERRATO 1, NON_APPLICABILE 2»: gli esiti in ordine fisso."""
     counts = Counter(result.verdict for result in results)
-    return ", ".join(f"{verdict.value} {counts[verdict]}" for verdict in Verdict) or "nessuno"
+    return ", ".join(f"{verdict.value} {counts[verdict]}" for verdict in Verdict)
 
 
 def _where(result: CheckResult) -> str:

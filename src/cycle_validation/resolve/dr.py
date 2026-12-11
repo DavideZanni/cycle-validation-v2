@@ -161,11 +161,19 @@ def serial_from_dr_number(
     condition (qualunque sia la recommendation, anche Reject): se ne resta uno, è quello."""
     if not numbers:
         return None
-    cited = [item for item in recommendations if same_dr_number(numbers[0], item.reference)]
-    serials = _serials(cited)
-    if len(serials) > 1 and conditions:
-        serials = _serials(match_recommendations(cited, conditions))
+    every, with_condition = dr_number_serials(numbers[0], recommendations, conditions)
+    serials = with_condition if len(every) > 1 else every
     return next(iter(serials.values())) if len(serials) == 1 else None
+
+
+def dr_number_serials(
+    number: str, recommendations: Sequence[DrRecommendation], conditions: Sequence[int] = ()
+) -> tuple[dict[str, str], dict[str, str]]:
+    """I serial number (normalizzato → come scritto) con recommendation del DR `number`, e
+    quelli tra loro con la condition indicata (senza condition, gli stessi)."""
+    cited = [item for item in recommendations if same_dr_number(number, item.reference)]
+    with_condition = match_recommendations(cited, conditions) if conditions else cited
+    return _serials(cited), _serials(with_condition)
 
 
 def _serials(recommendations: Sequence[DrRecommendation]) -> dict[str, str]:

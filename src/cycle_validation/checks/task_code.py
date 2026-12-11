@@ -58,7 +58,8 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
     }
     if wrong and len(partial) == len(wrong):
         notes = [f"Task code non trovati: {', '.join(wrong)}."]
-        notes += [partial_manual_note(partial[code], wrong[code]) for code in wrong][:1]
+        first = next(iter(wrong))
+        notes.append(partial_manual_note(partial[first], wrong[first]))
         return make_result(CHECK, target, Reason.FONTE_ASSENTE, " ".join(notes))
     if wrong:
         detail = "; ".join(

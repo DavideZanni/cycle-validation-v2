@@ -65,12 +65,13 @@ class ResultCache:
                 self._items.popitem(last=False)
 
 
-def _fingerprint(request: RunRequest) -> str:
-    """Le prime 8 cifre dell'impronta del file: riconoscono il caricamento nei log senza il
-    nome del file (che può contenere codici veri)."""
-    if request.pdf_bytes is not None:
-        return hashlib.sha256(request.pdf_bytes).hexdigest()[:8]
-    return uuid.uuid4().hex[:8]
+def _digest(request: RunRequest) -> str | None:
+    """L'impronta del file (None per un PDF da file), calcolata una volta sola: le prime 8
+    cifre riconoscono il caricamento nei log senza il nome del file (che può contenere codici
+    veri) e tutta entra nella chiave dei risultati già calcolati."""
+    if request.pdf_bytes is None:
+        return None
+    return hashlib.sha256(request.pdf_bytes).hexdigest()
 
 
 _QUOTED = re.compile(r"«[^»]*»")
@@ -164,16 +165,18 @@ class PipelineRunner:
         with self._lock:
             return dict(self._broken)
 
-    def _key(self, profile: str, request: RunRequest, deps: Dependencies) -> tuple[str, ...] | None:
+    def _key(
+        self, profile: str, request: RunRequest, deps: Dependencies, digest: str | None
+    ) -> tuple[str, ...] | None:
         """La chiave del risultato: None se la richiesta non si può riusare (PDF da file)."""
-        if request.pdf_bytes is None:
+        if digest is None:
             return None
         current = getattr(type(deps.kb), "current", None)
         kb = deps.kb.current() if callable(current) else deps.kb  # type: ignore[attr-defined]
         selectors = request.selectors
         return (
             profile,
-            hashlib.sha256(request.pdf_bytes).hexdigest(),
+            digest,
             repr(selectors.serial_number if selectors else None),
             repr(list(selectors.conditions) if selectors else None),
             ",".join(sorted(str(c) for c in request.skip_checks)),
@@ -192,7 +195,8 @@ class PipelineRunner:
         FALLITA con il motivo)."""
         self._check_available(profile)  # profilo spento: lo dice già il gestore degli errori
         began = perf_counter()
-        tag = await asyncio.to_thread(_fingerprint, request)
+        digest = await asyncio.to_thread(_digest, request)
+        tag = digest[:8] if digest is not None else uuid.uuid4().hex[:8]
 
         def progress(message: str) -> None:
             logger.info("Ciclo %s: %s", tag, message)
@@ -204,7 +208,7 @@ class PipelineRunner:
             f"0/4 caricamento ricevuto ({profile}{size}); altre validazioni in corso: {others}"
         )
         try:
-            return await self._run(profile, request, began, progress)
+            return await self._run(profile, request, began, progress, digest)
         except BaseException as exc:
             logger.warning(
                 "Ciclo %s: FALLITA dopo %.1f s: %s",
@@ -215,10 +219,15 @@ class PipelineRunner:
             raise
 
     async def _run(
-        self, profile: str, request: RunRequest, began: float, progress: Progress
+        self,
+        profile: str,
+        request: RunRequest,
+        began: float,
+        progress: Progress,
+        digest: str | None,
     ) -> Report:
         deps = self._deps_for(profile)
-        key = await asyncio.to_thread(self._key, profile, request, deps)
+        key = await asyncio.to_thread(self._key, profile, request, deps, digest)
         saved = self._cache.get(key) if key is not None else None
         if saved is not None:
             # MG58: stesso PDF, stessa richiesta e stessa conoscenza. Stessi esiti; il run è
