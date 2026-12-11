@@ -18,7 +18,7 @@ from cycle_validation.checks.languages import italian_only
 from cycle_validation.checks.machine_tag import check_machine_tags
 from cycle_validation.checks.operation import check_operations
 from cycle_validation.checks.process_sheet import check_process_sheets
-from cycle_validation.checks.source import check_sources
+from cycle_validation.checks.source import check_sources, source_kind
 from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.config import ModuleCheckSettings, ProfileConfig, Settings
 from cycle_validation.domain.check import CheckName, CheckResult, TargetKind, Usage, Verdict
@@ -352,6 +352,7 @@ async def arun_validation(
             if selectors is not None
             else {}
         ),
+        source_kinds=[source_kind(cycle, source, deps.kb) for source in cycle.sources],
         knowledge_version=deps.kb.version,
         model=deps.settings.agent.model,
         prompt_version=deps.prompt_version,

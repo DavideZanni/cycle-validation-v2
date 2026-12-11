@@ -1050,7 +1050,13 @@ non ha risposto in tempo. Rifare la validazione o guardare a mano.» (anche «ha
 tecnici diversi»). La riga del DR fermo va per prima, così si vede sempre. Nel report e nei log
 restano `stage`, `target`, `message`.
 
-- `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`; l'esito DR va nella
+- `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`. In `manual` (colonna
+  Reference) la sigla del tipo davanti al codice, «RDR · …», «SPM · …» (MG185: il frontend
+  scrive sempre «Manual» nella colonna Type e non si può cambiare): il `kind` dei documenti della
+  conoscenza con quel nome, se è uno solo (viene dall'ingestion, cioè dalle cartelle di S3);
+  se la conoscenza non ha il documento, la sigla RDR, RN o EF scritta nella stampa davanti al
+  codice; se no il codice com'è. La riga del DR resta senza sigla (dice già «DR Case»). Le
+  sigle stanno anche nel report (`meta.source_kinds`). L'esito DR va nella
   riga della fonte che cita il DR (con `DRCase`, `serialNumber`), altrimenti in una riga in cima
   con `DRCase` = la recommendation trovata o, senza, il primo numero «D.R. CASE #» citato dalle
   operazioni (prima «DR», MG166); due avvisi sulla stessa riga: prima il più grave, poi l'altro,

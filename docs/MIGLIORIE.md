@@ -66,6 +66,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG165 | MOS e DR: manuale citato non nella conoscenza = «Manuale non ancora caricato nella conoscenza», non «task non trovati» |
 | MG166 | Riga DR: numero del DR citato al posto di «DR»; da dove viene il serial (stampa o DR citato) |
 | MG167 | Lo stesso Warning lungo nella stessa colonna scritto una volta, poi «Come l'operazione 010.» |
+| MG185 | Chiesta dall'utente l'11-12: nella colonna Reference delle fonti la sigla del tipo davanti al codice («RDR · …», «SPM · …»), dal `kind` della conoscenza o dalla stampa; il frontend non si tocca |
 | MG184 | Visto in QA l'11-12 (`e9b74c84`, 025): «il ciclo cita …» (MG177) c'era nel testo ma la cella lo tagliava alla parentesi; ora viene prima: «…; il ciclo cita … (nel manuale ci sono anche …)» |
 | MG183 | Chiesta dall'utente l'11-12: DR senza «S/N» con più serial e la condition indicata: vale il solo serial che ha quella condition (qualunque sia la recommendation, anche Reject); il Warning dice quanti serial hanno la condition |
 | MG182 | Visto in QA l'11-12 (stadio 6 B1): la nota «time between grit blast and thermal spray» non chiede più la scheda della metallizzazione alla sabbiatura; il task non trovato dice «in nessun file del manuale …», non il nome di un file di un'altra sezione |

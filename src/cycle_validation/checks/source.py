@@ -1,12 +1,14 @@
 """Controllo `source`: manuale (o pubblicazione) e task citati esistono nella conoscenza."""
 
+import re
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
 from cycle_validation.checks.uncertainty import document_note
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
-from cycle_validation.domain.cycle import Source
-from cycle_validation.kb.port import DocumentInfo
+from cycle_validation.domain.cycle import Cycle, Source
+from cycle_validation.errors import CycleValidationError
+from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.civil import (
     cited_section,
     resolve_document,
@@ -103,3 +105,31 @@ def check_sources(ctx: CheckContext) -> list[CheckResult]:
         target = Target.source(index, source)
         results.append(guarded(CHECK, target, partial(_check_one, ctx, target, source)))
     return results
+
+
+# MG185: la sigla del tipo scritta nella stampa davanti al codice («RDR EJ…»), per i
+# documenti che la conoscenza non ha
+_KIND_IN_PRINT = r"\b(RDR|RN|EF)[\s.:#-]*"
+
+
+def source_kind(cycle: Cycle, source: Source, kb: KnowledgeBase) -> str | None:
+    """MG185 (chiesto dall'utente l'11-12): la sigla del tipo della fonte (SPM, RDR, RN, EF…),
+    da scrivere nella colonna Reference del frontend accanto al codice. Il `kind` dei documenti
+    della conoscenza con quel nome (viene dall'ingestion, dalle cartelle di S3), se è uno solo;
+    se la conoscenza non ha il documento, la sigla scritta nella stampa davanti al codice.
+    None se non si sa: la riga resta come prima."""
+    try:
+        kinds = {
+            document.kind.strip().upper()
+            for document in kb.find_manuals(source.manual)
+            if document.kind and document.kind.strip()
+        }
+    except CycleValidationError:
+        kinds = set()
+    if len(kinds) == 1:
+        return kinds.pop()
+    if kinds:
+        return None
+    text = " ".join(op.operation_description or "" for op in cycle.operations)
+    found = re.search(_KIND_IN_PRINT + re.escape(source.manual), text, re.IGNORECASE)
+    return found[1].upper() if found else None

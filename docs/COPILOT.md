@@ -89,11 +89,11 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Portare in QA la correzione MG184
+### Passo 1 · Portare in QA MG184 e MG185
 
 ✅ MG177-MG183 sono in QA (11-12 pomeriggio: prove 1-6 giuste, `VALIDAZIONI_QA.md`). Ora
-MG184: nella 025 dell'A3 la cella tagliava «il ciclo cita …» alla parentesi. È su `main`, non
-sul PC.
+MG184: nella 025 dell'A3 la cella tagliava «il ciclo cita …» alla parentesi. MG185: nella
+colonna Reference delle fonti la sigla del tipo davanti al codice. Sono su `main`, non sul PC.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
@@ -103,10 +103,13 @@ sul PC.
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
    | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.» |
-   | 2 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
+   | 2 | il ciclo EJ200 A3 di oggi | nelle fonti, colonna Reference, «RDR · » e il codice; la 050 con un esito vero (non «il modello non ha risposto in tempo») |
+   | 3 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
 
-- **Mandami:** la parte finale di Salvare, l'intestazione dei due risultati, la riga 025
-  dell'A3 e la riga 010 dello stadio 5.
+- Nella prova 1 guarda anche le fonti: **deve uscire** «SPM · » davanti al codice dell'SPM e,
+  davanti a quello del manuale motore, la sua sigla (quella delle cartelle di S3).
+- **Mandami:** la parte finale di Salvare, l'intestazione dei tre risultati, le fonti dell'A3 e
+  dell'EJ200, la riga 025 dell'A3, la riga 050 dell'EJ200 e la riga 010 dello stadio 5.
 
 ### Passo 2 · Cella corta, finestra intera (frontend)
 

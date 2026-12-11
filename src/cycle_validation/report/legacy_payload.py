@@ -182,6 +182,19 @@ def _dr_source_index(sources: list[Source], dr: CheckResult) -> int | None:
     return None
 
 
+# Tipi che non si scrivono: la procedura del DR ha già «DR Case» nella colonna Type
+_KIND_NOT_SHOWN = frozenset({"DR_PROC"})
+
+
+def with_kind(manual: str, kind: str | None) -> str:
+    """MG185: «RDR · codice» nella colonna Reference (il frontend scrive sempre «Manual» nella
+    colonna Type e non si può cambiare). Senza sigla, o se il codice comincia già con lei, il
+    codice com'è."""
+    if not kind or kind in _KIND_NOT_SHOWN or normalize_code(manual).startswith(kind):
+        return manual
+    return f"{kind} · {manual}"
+
+
 def _scheda(operation_sheet: Any, ej200: bool) -> dict[str, Any] | None:
     """La scheda con i campi che il frontend mostra, riempiti come nella v1 (risposta di
     Copilot C13): `tabNumber` è il codice; `task` è il codice dopo «SP.ORIG.» della riga
@@ -245,10 +258,11 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     def feedback(check: CheckName, kind: TargetKind, index: int | None) -> str:
         return feedback_text(result(check, kind, index))
 
+    kinds = report.meta.source_kinds
     sources: list[dict[str, Any]] = [
         {
             "repairCode": source.repair_code,
-            "manual": source.manual,
+            "manual": with_kind(source.manual, kinds[index] if index < len(kinds) else None),
             "task": source.task,
             "section": source.section,
             "sourceFeedback": feedback(CheckName.SOURCE, TargetKind.SOURCE, index),
@@ -284,7 +298,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
             )
         else:
             row = sources[at]
-            row["DRCase"] = row["manual"]
+            # la riga del DR ha già «DR Case» nella colonna Type: il codice senza sigla
+            row["DRCase"] = row["manual"] = cycle.sources[at].manual
             row["serialNumber"] = serial
             row["sourceFeedback"] = (
                 _merged(dr, result(CheckName.SOURCE, TargetKind.SOURCE, at)) + serial_note

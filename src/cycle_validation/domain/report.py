@@ -39,6 +39,8 @@ class RunMeta(_Strict):
     pdf_sha256: str
     profile: str
     selectors: dict[str, Any] = Field(default_factory=dict)
+    # MG185: la sigla del tipo di ogni fonte, nello stesso ordine (None se non si sa)
+    source_kinds: list[str | None] = Field(default_factory=list)
     knowledge_version: str
     model: str
     prompt_version: str

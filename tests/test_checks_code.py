@@ -1365,3 +1365,37 @@ def test_ej200_codes_not_found_say_where_they_were_searched(tmp_path: Path) -> N
     )
     assert "DM-ZZ-99 (cercati in RN-1)" in text
     assert "manuale" not in text
+
+
+# --- MG185: la sigla del tipo della fonte nella colonna Reference ---------------------------
+
+
+def test_the_kind_of_a_source_comes_from_the_knowledge_or_from_the_print(tmp_path: Path) -> None:
+    from cycle_validation.checks.source import source_kind
+    from cycle_validation.report.legacy_payload import with_kind
+
+    path = tmp_path / "spm.md"
+    path.write_text("TASK 70-42-00-350-002 Blending\n")
+    spm = DocumentInfo(key="SPM_X", path=path, code="SPM-X", kind="spm", version="1")
+    kb = IndexedKnowledgeBase("t", documents=[spm])
+
+    def cycle(text: str, manual: str) -> Cycle:
+        return Cycle.model_validate(
+            {
+                "sources": [{"manual": manual}],
+                "operations": [{"operation_number": "005", "operation_description": text}],
+            }
+        )
+
+    known = cycle("RIPARARE", "SPM-X")
+    assert source_kind(known, known.sources[0], kb) == "SPM"
+    # non nella conoscenza: la sigla scritta nella stampa davanti al codice
+    printed = cycle("IN ACCORDO ALLA RDR EJ00099X-01 (RIF.)", "EJ00099X-01")
+    assert source_kind(printed, printed.sources[0], kb) == "RDR"
+    unknown = cycle("RIPARARE", "M9")
+    assert source_kind(unknown, unknown.sources[0], kb) is None
+
+    assert with_kind("EJ00099X-01", "RDR") == "RDR · EJ00099X-01"
+    assert with_kind("RDREJ00099X", "RDR") == "RDREJ00099X"  # la sigla è già nel codice
+    assert with_kind("M9", None) == "M9"
+    assert with_kind("DR-1", "DR_PROC") == "DR-1"  # la riga del DR dice già «DR Case»

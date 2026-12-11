@@ -525,7 +525,8 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
 
     # fonte: la RDR citata con la issue 01; nel catalogo c'è la 02, quindi un avviso. Il
     # confronto delle operazioni si fa comunque sulla issue citata (op 020 sotto).
-    assert [s["manual"] for s in payload["sources"]] == ["EJ00020L-01"]
+    # MG185: la sigla del tipo (dal catalogo) davanti al codice, nella colonna Reference
+    assert [s["manual"] for s in payload["sources"]] == ["RDR · EJ00020L-01"]
     assert [s["section"] for s in payload["sources"]] == ["PAR. 2.1"]
     [feedback] = [s["sourceFeedback"] for s in payload["sources"]]
     assert feedback.startswith("Warning:")
