@@ -14,6 +14,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | Data | Impronta | Tipo | Rip. | Errori v2 | Errori veri trovati | Falsi errori | Warning v2 | v1 | Da rivedere |
 |---|---|---|---|:-:|:-:|:-:|:-:|---|---|
 | 11-12 | `e9b74c84` (con errori messi) | MOS, pale LPT stadio 6 | A3 | 3 | 3 su 3 | 0 | 2 | 4 errori, 1 falso | 060 e 025 corrette (MG177), da rivedere in QA |
+| 11-12 | stadio 5 A1 (stampa nuova, senza impronta) | MOS, pale LPT stadio 5 | A1 | 0 | — (stampa vera, da confermare) | 0 | 2 | 2 errori sulle schede: 040 quasi certo falso, 050 da guardare | 010 Warning inutile; 060 manuale con il solo titolo del subtask |
 | 11-12 | `3896…` (n. 5 di CONFRONTO, con errori messi) | MOS, pale LPT stadio 6 | A1 | 6 | 7 su 7 (uno senza motivo scritto) | 0 | 2 | 4 errori, 0 falsi, perde 010 e 050 | 005 e 050 corrette (MG178), da rivedere in QA |
 
 ## 2. I cicli
@@ -109,6 +110,47 @@ i limiti della 010 e la 050 (numero e parola). Macchine e schede funzionano in Q
 | 060 | lente 10X e rimozione completa dei difetti della 010 | manuale motore, ispezione `…200-801` |
 | 070 | la preservazione | DT della 070 (non è nella conoscenza) |
 
+### Stadio 5 · MOS A1, raccordatura e rimozione metallo in rilievo · 11-12
+
+**Stampa:** nuova (non è tra le 14), stadio 5; il nome del file non dice «errori»: si tratta
+come giusta finché l'utente non dice il contrario. Fonti: SPM (`…350-002`, anche in testata) e
+manuale motore (citato nella 060, subtask `…220-001`). v2 ancora senza MG177-MG178.
+
+| Op. | v2 (QA, «Validation Passed») | v1 (produzione, 2 errori) | Giusto? |
+|---|---|---|---|
+| Fonti | SPM OK «Trovato in …»; manuale motore OK (senza task) | solo l'SPM | ✅ |
+| 005 NOTE | OK, task OK | — | ✅ (con MG178 sarà N/A «Nota con le fonti») |
+| 010 prelievo e identificazione | Warning «il testo non dice nulla sul prelievo e identificazione» | OK | ➖ avviso inutile: niente da confrontare |
+| 020 presa in carico | N/A | OK | ✅ |
+| 030 raccordatura | OK, «Da guardare a mano» | Warning (raccordatura a mano 0,05 mm più profonda dopo quella a macchina) | ✅ da guardare a mano |
+| 040 attacco acido | OK; task e scheda OK («Trovato in SPM, pag. 1») | Task Code Warning e Scheda **Error** «il task non esiste, è `70-24-01` classe I» | ✅ v2: il task c'è nell'SPM (la v1 conosce solo la sezione) |
+| 050 FPI locale | OK; scheda OK | Scheda **Error** «la scheda è di un altro task (`…230-001`)» | ❓ da guardare a mano |
+| 060 ispezione 10X | Warning «il testo di riferimento contiene solo il titolo del subtask `…220-001`» | OK | ➖ manca il testo nella conoscenza |
+| 070 preservazione | N/A (DT) | OK | ✅ |
+| 075 collaudo finale | N/A (il modello) | OK | ✅ |
+
+**Esito:** la v2 passa il ciclo senza errori, con 2 Warning. La v1 dà 2 errori sulle schede:
+quello della 040 è quasi certamente falso (il task `…110-033` c'è nell'SPM, la v2 lo trova
+a pagina 1); quello della 050 va guardato a mano.
+
+**Da rivedere:**
+1. **010:** «prelievo e identificazione della pala» con i soli rimandi ai dettagli tecnici,
+   senza limiti: il modello dice «non basta». Idea: come il collaudo finale (MG177), N/A dal
+   codice quando non ci sono limiti né divieti (lo stesso Warning nella 010 di `e9b74c84`).
+2. **060:** nella conoscenza il subtask `…220-001` del manuale motore dello stadio 5 ha solo
+   il titolo e una nota: va nei documenti che mancano.
+
+**Da controllare a mano** (dove guardare):
+
+| Op. | Cosa | Dove |
+|---|---|---|
+| 010 | i dettagli tecnici delle op. 45-60 del ciclo di riparazione citato | dettagli tecnici del ciclo citato (documento dell'officina, non nella conoscenza) |
+| 030 | la raccordatura a mano circa 0,05 mm più profonda dopo quella a macchina | SPM `…350-002` |
+| 040 | il task `…110-033` per il gamma TiAl, classe I, e la scheda dell'attacco acido | SPM `…110-033` (pag. 1); elenco delle schede |
+| 050 | la scheda del penetrante: è per il task locale `…230-002` classe D o per `…230-001`? (la v1 dice che è sbagliata) | elenco delle schede; SPM `…230-001` e `…230-002` |
+| 060 | lente 10X e limiti di accettabilità | manuale motore, stadio 5, subtask `…220-001` (nella conoscenza c'è solo il titolo) |
+| 070 | la preservazione | DT della 070 (non è nella conoscenza) |
+
 ## 3. Documenti che mancano
 
 Da cercare e, se serve, ingestionare. Si aggiunge una riga quando un ciclo li cita e la v2 non
@@ -119,8 +161,10 @@ li trova.
 | M4, M5, M6 | piano della grande ingestion (MG73) | «Manuale non ancora caricato» | da ingestionare |
 | M3: un capitolo; M1: 3 task | piano della grande ingestion | task non trovati | da ingestionare |
 | Manuale motore pale stadio 6: REPAIR 001 (sezione 31) | cicli stadio 6 (7-12) | il task sembra inesistente (MG142) | da cercare |
+| Manuale motore stadio 5: testo del subtask `…220-001` (ispezione con lente 10X) | stadio 5 A1, 060 | Warning «c'è solo il titolo del subtask» | da cercare e reingestionare |
+| Dettagli tecnici delle operazioni (documenti dell'officina allegati al ciclo) | stadio 5 A1, 010 | non controllabili | non sono manuali: restano a mano |
 | Documento della classe dell'acido | 2 errori noti non trovati (`V1_CONTRO_V2.md`) | errore non visto | da cercare |
-| DT delle operazioni (docx, non su S3) | `e9b74c84` 050, `3896…` 070 | N/A «niente da confrontare» | funzionalità futura (`FUNZIONALITA_FUTURE.md` 1) |
+| DT delle operazioni (docx, non su S3) | `e9b74c84` 050, `3896…` 070, stadio 5 A1 070 | N/A «niente da confrontare» | funzionalità futura (`FUNZIONALITA_FUTURE.md` 1) |
 | Modulo checklist del collaudo finale | `e9b74c84` 060 | Warning invece di N/A | non serve: è un modulo di qualità |
 
 ## 4. Casi particolari
