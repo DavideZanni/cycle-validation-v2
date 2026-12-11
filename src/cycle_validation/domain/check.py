@@ -297,6 +297,8 @@ INCOMPLETE_TASK_LEAD = "Task code incompleto:"
 # MG165: il manuale citato non è ancora nella conoscenza: il task non è sbagliato, non si
 # controlla (MOS e DR con M4, M5, M6 che mancano).
 MANUAL_NOT_LOADED_LEAD = "Manuale non ancora caricato nella conoscenza"
+# MG178: la riga NOTE con le sole fonti del ciclo: niente da confrontare, la frase resta sola.
+NOTE_SOURCES_LEAD = "Nota con le fonti del ciclo"
 
 
 def out_of_scope_refused(result: CheckResult) -> bool:

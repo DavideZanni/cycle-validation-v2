@@ -12,6 +12,7 @@ import re
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
     MANUAL_NOT_LOADED_LEAD,
+    NOTE_SOURCES_LEAD,
     OUT_OF_SCOPE_REFUSED,
     SIMILAR_LEAD,
     CheckName,
@@ -211,9 +212,10 @@ def proof(result: CheckResult) -> str:
 
 def message(result: CheckResult) -> str:
     """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
-    if result.reason is Reason.FONTE_ASSENTE and result.rationale.startswith(
-        (INCOMPLETE_TASK_LEAD, MANUAL_NOT_LOADED_LEAD)
-    ):
+    if (
+        result.reason is Reason.FONTE_ASSENTE
+        and result.rationale.startswith((INCOMPLETE_TASK_LEAD, MANUAL_NOT_LOADED_LEAD))
+    ) or (result.reason is Reason.FUORI_TEMA and result.rationale.startswith(NOTE_SOURCES_LEAD)):
         # il task c'è ma scritto a metà, o il manuale non è ancora caricato (MG165): la frase
         # dice già cosa succede, senza il titolo generico
         return fit(result.rationale)

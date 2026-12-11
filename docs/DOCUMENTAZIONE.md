@@ -432,10 +432,14 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 3. **le due lingue, dal codice** (`checks/languages.py`):
    ERRATO `INCOERENZA_LINGUE` se nello stesso punto italiano e inglese hanno
    - **numeri diversi** (una sostituzione; non contano un numero in una lingua sola, le
-     conversioni mm ↔ in al 2% e °C ↔ °F ±1, una conversione scritta in una lingua sola);
+     conversioni mm ↔ in al 2% e °C ↔ °F ±1, una conversione scritta in una lingua sola). Se
+     c'è anche una delle differenze sotto, la stessa frase dice tutte e due, in breve: «Numeri
+     diversi (italiano → inglese: 4 → 2) e limite al contrario («…» contro «…»)» (MG178);
    - **codici diversi** (cifre con `/` o di 5 cifre e più, confrontati come elenco);
    - **lo stesso numero con il limite al contrario** («superiore a 4X» contro «not to exceed
-     4X»; contano le parole prima del numero; il messaggio mette prima le due frasi, fino al
+     4X»; contano le parole prima del numero, «minori», «maggiori» comprese; un valore
+     convertito tra parentesi, «OVER 0.015 INCH (0.38 MM)», ha il limite del valore prima
+     della parentesi (MG178); il messaggio mette prima le due frasi, fino al
      numero: «Limite al contrario: italiano «…» contro inglese «…».», così la cella non le
      taglia);
    - **«massimo» contro «minimo»**, anche senza numero (una parola sola per lingua; «5 MIN»
@@ -533,6 +537,12 @@ liquidi penetranti), se si trova (MG127, `sheet_task_locations`).
   («collaudo finale», «final inspection», «general visual inspection») e i documenti o la
   checklist è subito N/A `FUORI_TEMA` «collaudo finale e controllo dei documenti». Sulle 14
   stampe è sempre e solo l'ultima operazione (12 stampe su 14), mai una con un errore noto.
+- **Riga NOTE con le sole fonti** (MG178): la riga NOTE corta (fino a 200 caratteri) che dice
+  «lavorazione secondo / I.A.W.: task …», con tutti i task tra le fonti del ciclo e senza
+  limiti né divieti, non va al modello: N/A `FUORI_TEMA` «Nota con le fonti del ciclo: niente
+  da confrontare, i task li controlla la colonna Task Code». Sulle 14 stampe: 7 note; le
+  NOTE lunghe (lubrificante secco) e quella con un task che non è tra le fonti (un errore
+  noto) vanno ancora al modello.
 - **Dettagli d'officina e valori** (MG101, MG102): una nota dice al modello che i dettagli
   dell'officina che il manuale non nomina (provini e P/N, moduli, zone da proteggere, collaudo)
   e i valori, limiti o divieti che il manuale non scrive non bastano per `non_verificabile`. Se

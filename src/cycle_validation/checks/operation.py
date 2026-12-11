@@ -71,6 +71,7 @@ from cycle_validation.checks.references import wrong_references
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
+    NOTE_SOURCES_LEAD,
     OUT_OF_SCOPE_REFUSED,
     CheckName,
     CheckResult,
@@ -83,7 +84,7 @@ from cycle_validation.domain.check import (
     WarningKind,
     warning_kind,
 )
-from cycle_validation.domain.cycle import Operation
+from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import PipelineError
 from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.port import DocumentInfo, TaskLocation
@@ -102,6 +103,7 @@ from cycle_validation.resolve.civil import (
     sheet_task_locations,
     whole_document,
 )
+from cycle_validation.text import normalize_code
 from cycle_validation.verdict.citations import verify_citation
 
 CHECK = CheckName.OPERATION_DESCRIPTION
@@ -190,6 +192,26 @@ def _language_difference(operation: Operation) -> str | None:
             "La descrizione italiana e quella inglese chiedono un'azione diversa (solo in "
             f"italiano: {italian}; solo in inglese: {english}): una delle due è sbagliata."
         )
+    return None
+
+
+def _last_words(phrase: str, words: int = 3) -> str:
+    return " ".join(_up_to_value(phrase).split()[-words:])
+
+
+def _also_different(operation: Operation) -> str | None:
+    """MG178: con i numeri diversi tra le lingue, l'altra differenza che il codice vede, in
+    breve: la cella mostra una frase sola (QA, 11-12: «minori di» contro «over» non si vedeva)."""
+    description = operation.operation_description
+    if limits := limit_mismatches(description):
+        italian, english = limits[0]
+        return f"limite al contrario («{_last_words(italian)}» contro «{_last_words(english)}»)"
+    if extremes := extreme_mismatch(description):
+        return f"«{extremes[0]}» contro «{extremes[1]}»"
+    if materials := material_mismatch(description):
+        return f"materiale base diverso («{materials[0]}» contro «{materials[1]}»)"
+    if verbs := action_mismatches(description):
+        return f"azione diversa ({verbs[0][0]} contro {verbs[0][1]})"
     return None
 
 
@@ -304,6 +326,29 @@ def is_final_inspection(operation: Operation) -> bool:
     )
 
 
+# MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
+# modello a volte dava «verifiche in disaccordo» (QA, 11-12); i task li controlla il Task Code.
+_ACCORDING_TO = re.compile(r"\bsecondo\b|\bi\.\s*a\.\s*w\.|\baccording\s+to\b", re.IGNORECASE)
+_NOTE_SOURCES_MAX = 200
+NOTE_SOURCES_NOTE = (
+    f"{NOTE_SOURCES_LEAD}: niente da confrontare, i task li controlla la colonna Task Code."
+)
+
+
+def is_note_with_sources(cycle: Cycle, operation: Operation) -> bool:
+    """La riga NOTE corta che rimanda solo ai task delle fonti del ciclo, senza limiti."""
+    text = operation.operation_description or ""
+    sources = {normalize_code(source.task) for source in cycle.sources if source.task}
+    return (
+        operation.note_row
+        and bool(operation.task_codes)
+        and all(normalize_code(code) in sources for code in operation.task_codes)
+        and len(text) <= _NOTE_SOURCES_MAX
+        and _ACCORDING_TO.search(text) is not None
+        and not _has_rule(operation)
+    )
+
+
 def _has_inspection(locations: Sequence[TaskLocation]) -> bool:
     return any(is_inspection_task(item.task) for item in locations)
 
@@ -374,21 +419,24 @@ def plan_operation_checks(
         if mismatches := number_mismatches(operation.operation_description):
             # una delle due lingue è sbagliata: si vede senza manuale e senza modello
             pairs = ", ".join(f"{a} → {b}" for a, b in mismatches)
-            immediate.append(
-                make_result(
-                    CHECK,
-                    target,
-                    Reason.INCOERENZA_LINGUE,
-                    "La descrizione italiana e quella inglese non dicono gli stessi numeri "
-                    f"(italiano → inglese: {pairs}): una delle due è sbagliata.",
-                )
+            also = _also_different(operation)
+            text = (
+                f"Numeri diversi (italiano → inglese: {pairs}) e {also}: una delle due lingue "
+                "è sbagliata."
+                if also
+                else "La descrizione italiana e quella inglese non dicono gli stessi numeri "
+                f"(italiano → inglese: {pairs}): una delle due è sbagliata."
             )
+            immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, text))
             continue
         if index in other_dr:
             immediate.append(make_result(CHECK, target, Reason.DR_DIVERSO, other_dr[index]))
             continue
         if difference := _language_difference(operation):
             immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference))
+            continue
+        if is_note_with_sources(ctx.cycle, operation):
+            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, NOTE_SOURCES_NOTE))
             continue
         if is_final_inspection(operation):
             immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, FINAL_INSPECTION_NOTE))

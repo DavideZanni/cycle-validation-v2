@@ -317,3 +317,44 @@ def test_the_final_inspection_is_not_applicable_without_the_model() -> None:
     [last] = [r for r in immediate if r.target.index == len(cycle.operations) - 1]
     assert last.reason is Reason.FUORI_TEMA and last.verdict is Verdict.NON_APPLICABILE
     assert all(job.index != len(cycle.operations) - 1 for job in jobs)
+
+
+def test_the_note_with_only_the_sources_does_not_go_to_the_model() -> None:
+    """MG178 (11-12, QA): la riga NOTE «raccordatura secondo: task …» dava a volte «verifiche
+    in disaccordo». Ora N/A dal codice, con una frase sua nella cella; le NOTE lunghe o con un
+    task che non è delle fonti (298bc28e 005, errore noto) vanno ancora al modello."""
+    from cycle_validation.checks.operation import is_note_with_sources
+    from cycle_validation.report.messages import message
+
+    notes = {
+        fingerprint[:4]
+        for fingerprint, cycle in _cycles().items()
+        for op in cycle.operations
+        if is_note_with_sources(cycle, op)
+    }
+    assert notes == {"04ec", "2d72", "3896", "4e64", "5ff1", "e9b7", "f355"}
+    settings = load_settings(None).agent
+    cycle = _cycles()["e9b74c84"]
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+    _, immediate = plan_operation_checks(ctx, settings, "s")
+    [note] = [r for r in immediate if r.target.index == 0]
+    assert note.reason is Reason.FUORI_TEMA
+    assert message(note).startswith("Nota con le fonti del ciclo: niente da confrontare")
+
+
+def test_numbers_and_a_reversed_limit_are_said_together() -> None:
+    """MG178 (11-12, QA): nella 050 della stampa A1 dello stadio 6 l'inglese cambia un numero
+    (4X → 2X) e dice «over» dove l'italiano dice «minori di» (con il valore convertito tra
+    parentesi). La cella mostra una frase sola: tutte e due le cose stanno lì."""
+    from cycle_validation.report.messages import message
+
+    settings = load_settings(None).agent
+    [fingerprint] = [key for key in _cycles() if key.startswith("3896")]
+    cycle = _cycles()[fingerprint]
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+    _, immediate = plan_operation_checks(ctx, settings, "s")
+    index = next(i for i, op in enumerate(cycle.operations) if op.operation_number == "050")
+    [found] = [r for r in immediate if r.target.index == index]
+    assert found.reason is Reason.INCOERENZA_LINGUE
+    shown = message(found)
+    assert "4 → 2" in shown and "limite al contrario" in shown and "MINORI DI 0,38" in shown

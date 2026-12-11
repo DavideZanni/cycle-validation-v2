@@ -14,7 +14,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | Data | Impronta | Tipo | Rip. | Errori v2 | Errori veri trovati | Falsi errori | Warning v2 | v1 | Da rivedere |
 |---|---|---|---|:-:|:-:|:-:|:-:|---|---|
 | 11-12 | `e9b74c84` (con errori messi) | MOS, pale LPT stadio 6 | A3 | 3 | 3 su 3 | 0 | 2 | 4 errori, 1 falso | 060 e 025 corrette (MG177), da rivedere in QA |
-| 11-12 | `3896…` (n. 5 di CONFRONTO, con errori messi) | MOS, pale LPT stadio 6 | A1 | 6 | 7 su 7 (uno senza motivo scritto) | 0 | 2 | 4 errori, 0 falsi, perde 010 e 050 | 005 Warning inutile; 050 non dice «over» |
+| 11-12 | `3896…` (n. 5 di CONFRONTO, con errori messi) | MOS, pale LPT stadio 6 | A1 | 6 | 7 su 7 (uno senza motivo scritto) | 0 | 2 | 4 errori, 0 falsi, perde 010 e 050 | 005 e 050 corrette (MG178), da rivedere in QA |
 
 ## 2. I cicli
 
@@ -86,13 +86,13 @@ volta la v2 era ancora senza MG177.
 rossa, ma il motivo dice solo il numero), nessun falso errore. La v1 oggi ne segna 4 su 7: perde
 i limiti della 010 e la 050 (numero e parola). Macchine e schede funzionano in QA.
 
-**Da rivedere:**
-1. **005 (NOTE):** la riga con le sole fonti («raccordatura secondo: task …») va al modello e
-   a volte esce «verifiche in disaccordo». Idea: la riga NOTE con solo le fonti non si manda al
-   modello (i task li controlla già il Task Code).
-2. **050:** quando i numeri sono diversi la v2 si ferma lì e non dice che anche il limite è al
-   contrario («minori di» contro «over»). Idea: nel motivo aggiungere anche il limite al
-   contrario, se c'è.
+**Da rivedere** (tutte e due corrette l'11-12, MG178; da rivedere in QA):
+1. ✅ **005 (NOTE):** la riga con le sole fonti andava al modello e a volte usciva «verifiche
+   in disaccordo». Ora N/A dal codice: «Nota con le fonti del ciclo: niente da confrontare».
+2. ✅ **050:** ora una frase dice tutte e due: «Numeri diversi (4 → 2) e limite al contrario
+   («MINORI DI 0,38» contro «over 0.38»)».
+3. **060:** la frase del Warning si taglia a metà («… né i…»), nella cella e nella finestra
+   nera: il frontend mostra lo stesso testo nei due posti (vedi la risposta di Claude dell'11-12).
 
 **Da controllare a mano** (dove guardare):
 

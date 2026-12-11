@@ -326,7 +326,7 @@ _NEGATION = {
 _LIMIT_DOWN = {
     "it": re.compile(
         r"\b(?:non\s+(?:superiore|oltre|più\s+di|maggiore)\w*|al\s+massimo|massim[oaie]|"
-        r"inferior[ei]|sotto|meno\s+di|minore|fino\s+a|sino(?:\s+a)?|max)\b",
+        r"inferior[ei]|sotto|meno\s+di|minor[ei]|fino\s+a|sino(?:\s+a)?|max)\b",
         re.IGNORECASE,
     ),
     "en": re.compile(
@@ -337,7 +337,7 @@ _LIMIT_DOWN = {
 }
 _LIMIT_UP = {
     "it": re.compile(
-        r"\b(?:almeno|minim[oaie]|superior[ei]|oltre|sopra|più\s+di|maggiore|min)\b",
+        r"\b(?:almeno|minim[oaie]|superior[ei]|oltre|sopra|più\s+di|maggior[ei]|min)\b",
         re.IGNORECASE,
     ),
     "en": re.compile(
@@ -409,6 +409,9 @@ def strict_difference(kind: str, italian: str, english: str) -> bool:
 # il modello, 3-4 volte su 6. Conta solo la frase in cui sta il numero, e solo le parole prima.
 # Sulle 14 stampe della v1: le 060 di 22f586bb, 895167b9, 737dec71, nessun falso errore.
 _CLAUSE_END = re.compile(r"[.;:](?=\s)|\s-\s|\(|\)")
+# MG178: il valore convertito tra parentesi («OVER 0.015 INCH (0.38 MM)») ha il limite del
+# valore prima della parentesi.
+_CONVERTED = re.compile(r"\d[\d.,]*\s*[^\W\d_]{1,6}\.?\s*\(\s*$")
 
 
 def _limited_values(text: str, language: str) -> dict[Decimal, list[tuple[str, str]]]:
@@ -421,6 +424,9 @@ def _limited_values(text: str, language: str) -> dict[Decimal, list[tuple[str, s
         if text[match.end() : match.end() + 1] == ")":
             continue  # numero di un elenco: «5) NEL CASO...»
         before = text[max(0, match.start() - 45) : match.start()]
+        converted = _CONVERTED.search(before)
+        if converted is not None:
+            before = before[: converted.start()]
         clause = _CLAUSE_END.split(before)[-1]
         direction = limit_direction(clause, language)
         if direction is None:
