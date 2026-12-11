@@ -43,14 +43,14 @@ def without_false_chapter_70(tasks: Iterable[TaskLocation]) -> list[TaskLocation
     wrong_ones = sorted((t for t in kept if id(t) in false), key=lambda t: t.line_start)
     kept = [t for t in kept if id(t) not in false]
     # (documento, ultima riga) → posizione: un dizionario invece di un giro su tutti i task
-    ending: dict[tuple[str, int], int | None] = {}
-    for index, task in enumerate(kept):
-        ending.setdefault((task.document.key, task.line_end), index)
+    ending: dict[tuple[str, int], int] = {}
+    for position, task in enumerate(kept):
+        ending.setdefault((task.document.key, task.line_end), position)
     for wrong in wrong_ones:
-        index = ending.pop((wrong.document.key, wrong.line_start - 1), None)
-        if index is not None:
-            kept[index] = kept[index].model_copy(update={"line_end": wrong.line_end})
-            ending.setdefault((wrong.document.key, wrong.line_end), index)
+        found = ending.pop((wrong.document.key, wrong.line_start - 1), None)
+        if found is not None:
+            kept[found] = kept[found].model_copy(update={"line_end": wrong.line_end})
+            ending.setdefault((wrong.document.key, wrong.line_end), found)
     return kept
 
 
