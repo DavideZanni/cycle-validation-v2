@@ -97,26 +97,20 @@ MG178, MG180, MG181, MG182 e MG183, dai cicli provati in QA (`VALIDAZIONI_QA.md`
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
 3. **Pipeline e Force new deployment** (6.1).
-4. Rifai in QA i due cicli «A3 errori» e «A1 errori».
-   - **Deve uscire:** nell'A3 sempre 3 Error (025 numeri, 025 Task Code, 040), la 060 N/A
-     «collaudo finale e controllo dei documenti», nel Task Code della 025 «il ciclo cita …»;
-     nell'A1 sempre 6 Error, la 005 N/A «Nota con le fonti del ciclo», nella 050 «Numeri
-     diversi (… 4 → 2) e limite al contrario (…)».
-   - Rifai anche «A1 stadio 7 con errori»: **deve uscire** nella 030 «Numeri diversi (…) e
-     l'italiano dice «diverso», l'inglese «uguale»»; nella 050 «Punto dell'elenco diverso tra
-     italiano e inglese» con «punto 1: valori solo in inglese (0.015)».
-   - Rifai anche lo «stadio 6 B1»: **deve uscire** la scheda della 080 N/A (non più «manca la
-     scheda… THERMAL SPRAY») e nelle fonti «non è in nessun file del manuale …».
-   - MG183 (DR): carica un ciclo DR senza «S/N» nella stampa, il cui DR ha più pale, con il
-     serial vuoto e solo la condition. **Deve uscire:** se una sola pala ha quella condition,
-     nella riga DR il suo serial («dal numero del DR»); se più pale, il Warning «… N con la
-     condition …, scrivi quello del pezzo».
-   - Se vuoi, rifai anche lo stadio 5 A1: **deve uscire** la 010 N/A «prelievo e
-     identificazione del pezzo» se non ha limiti né elenco dei P/N.
+4. Rifai in QA queste 7 prove, in quest'ordine (le prime 5 sono le più importanti).
 
-- **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS, dei cicli A3 e A1 le
-  righe 005, 025, 050 e l'ultima, delle altre prove le righe indicate in *Deve uscire* e, del
-  ciclo DR, la riga DR.
+   | # | Ciclo | Deve uscire |
+   |:-:|---|---|
+   | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error (025 numeri, 025 Task Code, 040); 060 N/A «collaudo finale e controllo dei documenti»; nel Task Code della 025 «il ciclo cita …» |
+   | 2 | «A1 errori» (`3896…`) | sempre 6 Error; 005 N/A «Nota con le fonti del ciclo»; nella 050 «Numeri diversi (… 4 → 2) e limite al contrario (…)» |
+   | 3 | «A1 stadio 7 con errori» (`f355dc3c`) | nella 030 «Numeri diversi (…) e l'italiano dice «diverso», l'inglese «uguale»»; nella 050 «Punto dell'elenco diverso tra italiano e inglese» con «punto 1: valori solo in inglese (0.015)» |
+   | 4 | «stadio 6 B1» (stampa nuova) | scheda della 080 N/A (non più «manca la scheda… THERMAL SPRAY»); nelle fonti «non è in nessun file del manuale …»; sempre «Validation Passed» |
+   | 5 | un ciclo DR senza «S/N» nella stampa, il cui DR ha più pale: serial vuoto, solo la condition (MG183) | se una sola pala ha quella condition, nella riga DR il suo serial «dal numero del DR»; se più pale, Warning «… N con la condition …, scrivi quello del pezzo» |
+   | 6 | «A1 stadio 7» stampa giusta (`04ecaabe`) | sempre «Validation Passed», 0 Error; 005 N/A «Nota con le fonti del ciclo»; 075 N/A «collaudo finale» |
+   | 7 | «stadio 5 A1» (stampa nuova) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
+
+- **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS e, per ogni prova,
+  l'intestazione del risultato e le righe nominate in *Deve uscire* (della prova 5 la riga DR).
 
 ### Passo 2 · Cella corta, finestra intera (frontend)
 
