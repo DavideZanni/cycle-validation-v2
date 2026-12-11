@@ -32,26 +32,18 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   git; errori noti per impronta e numero di operazione; metriche). Codici veri mai scritti.
 - Prima di ogni commit: `uv run pytest -q`, `uv run ruff check .`, `uv run ruff format --check .`,
   `uv run mypy` (controlla `src` e `app_backend.py`).
-- Si scrive in italiano, in modo molto semplice. In `docs/` restano quattro file:
-  `DOCUMENTAZIONE.md` (com'è fatto e come funziona oggi tutto il progetto, anche installare,
-  configurare e avviare il servizio; niente date né storia), `COPILOT.md` (lavoro sul PC e
-  domande aperte), `MEMORIA.md` (i fatti da sapere, corta), `MIGLIORIE.md` (una riga per
-  miglioria: da fare in ordine, fatte, scartate). Documenti corti, precisi e diretti (deciso
-  dall'utente il 30-11). Niente file
-  nuovi in `docs/` senza motivo: si aggiunge a uno di questi. In più c'è
-  `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. E
-  `V1_CONTRO_V2.md` (chiesto dall'utente il 27-11): v1 contro v2 aspetto per aspetto ed errore
-  per errore, solo impronte e numeri di operazione; Claude lo aggiorna dopo ogni campagna.
-  E `FUNZIONALITA_FUTURE.md` (chiesto dall'utente il 9-12): le funzionalità future (documenti DT
-  delle operazioni, cicli creati da un RDR), con strade, fasi e domande per il cliente.
-  E `VALIDAZIONI_QA.md` (chiesto dall'utente l'11-12): il registro dei cicli provati in QA
-  (esito v2 e v1, cosa rivedere, casi particolari) e i documenti che mancano; Claude aggiunge
-  un ciclo a ogni giro di foto.
-  E `GUIDA_STUDIO.pdf` (chiesto dall'utente il 28-11): la guida allo studio in PDF, fatta
-  dall'artifact «Guida di studio Cycle Validation». È l'unico file che l'utente usa per
-  studiare: deve ripetere tutta `DOCUMENTAZIONE.md`. Dal 30-11 sera (deciso dall'utente) la
-  guida (artifact e PDF) si rifà **solo alla fine o quando l'utente la chiede**; nel frattempo
-  si aggiornano solo i file `.md`.
+- Si scrive in italiano, in modo molto semplice. In `docs/` (deciso dall'utente l'11-12: solo
+  l'indispensabile) restano: `DOCUMENTAZIONE.md` (com'è fatto e come funziona oggi tutto il
+  progetto, anche installare, configurare e avviare il servizio; niente date né storia),
+  `COPILOT.md` (lavoro sul PC: solo i passi da fare), `MEMORIA.md` (in un solo file i fatti da
+  sapere, le migliorie da fare, la v1 contro la v2 e il registro delle validazioni in QA, con i
+  documenti che mancano: Claude aggiunge un ciclo a ogni giro di foto),
+  `FUNZIONALITA_FUTURE.md` (documenti DT delle operazioni, cicli creati da un RDR), e
+  `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. Documenti corti,
+  precisi e diretti. Niente file nuovi in `docs/`: si aggiunge a uno di questi.
+  E `GUIDA_STUDIO.pdf`: la guida allo studio, fatta dall'artifact «Guida di studio Cycle
+  Validation»; corta, solo l'indispensabile di `DOCUMENTAZIONE.md` (11-12). Si rifà **solo
+  alla fine o quando l'utente la chiede**; nel frattempo si aggiornano solo i file `.md`.
 - `app_backend.py`: dal 7-12 era del collega e Claude non lo modificava. Il 9-12 l'utente ha
   deciso di tornare alle rotte che funzionano col frontend («Le rotte nuove non funzionano torna
   a quelle funzionanti»): Claude lo cura di nuovo e Aggiornare lo copia. Le rotte del frontend

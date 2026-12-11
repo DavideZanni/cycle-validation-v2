@@ -179,7 +179,7 @@ def prepare_qa(
             if not v1.is_dir():
                 raise CycleValidationError(
                     f"La cartella della v1 non c'è ({v1}): il buildspec resta sulla v2. Per "
-                    "tornare indietro si annulla il commit della v2 su develop (COPILOT 6.5)."
+                    "tornare indietro si annulla il commit della v2 su develop (COPILOT 4.2)."
                 )
             back, count = switch_buildspec(spec, to_v2=False)
             if count:

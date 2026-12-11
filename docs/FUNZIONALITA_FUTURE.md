@@ -199,7 +199,7 @@ il controllo dei codici è a 0 $.
 
 Cosa cambia per chi usa il frontend, rispetto alla v1 (il discorso di un minuto è nella
 sezione 5). Solo cose già fatte; i numeri vengono
-da `V1_CONTRO_V2.md`.
+da `MEMORIA.md` (sezione 9).
 
 **Risultati più affidabili**
 - 0 falsi errori sulle 14 stampe giuste (la v1 ne dava 6).

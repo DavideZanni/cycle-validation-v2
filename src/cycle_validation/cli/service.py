@@ -54,7 +54,7 @@ def _secret_name(dockerfile: Path) -> str:
     from cycle_validation.deploy import read_written
 
     if not dockerfile.is_file():
-        raise CycleValidationError(f"Non c'è {dockerfile}: prima `qa` (COPILOT 6).")
+        raise CycleValidationError(f"Non c'è {dockerfile}: prima `qa` (COPILOT 4).")
     return read_written(dockerfile.read_text(encoding="utf-8"))[3]
 
 

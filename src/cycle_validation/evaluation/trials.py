@@ -665,7 +665,7 @@ def _render_proposal(proposal: Proposal) -> list[str]:
         "|---|---|",
         *(f"| {label} | {_cell(text or '-')} |" for label, text in rows),
         "",
-        "La decisione (si tiene o no) è nel riepilogo; le considerazioni in `docs/MIGLIORIE.md`.",
+        "La decisione (si tiene o no) è nel riepilogo; le considerazioni in `docs/MEMORIA.md`.",
         "",
     ]
 
@@ -1264,7 +1264,7 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
         "## Le proposte e la decisione",
         "",
         "Cosa voleva provare ogni variante (dal suo file in `eval/varianti/`) accanto a quello "
-        "che è successo. Le considerazioni si scrivono in `docs/MIGLIORIE.md`.",
+        "che è successo. Le considerazioni si scrivono in `docs/MEMORIA.md`.",
         "",
         "| Variante | Cosa cambia | Perché (ipotesi) | Cosa ci si aspetta | Decisione |",
         "|---|---|---|---|---|",

@@ -31,11 +31,9 @@ Documenti (in `docs/`, scritti in modo semplice):
   (pipeline, controlli, esiti, conoscenza, servizio, comandi, prove, pubblicazione);
 - `docs/COPILOT.md`: il file per lavorare sul PC aziendale: cosa fare adesso, i comandi da
   lanciare, le domande per Copilot e per chi conosce i cicli;
-- `docs/MEMORIA.md`: i fatti da sapere: dove siamo, PC, servizi, regole, problemi già visti,
-  decisioni prese (la storia completa è nella cronologia di git);
-- `docs/MIGLIORIE.md`: le migliorie: da fare (in ordine), fatte, scartate;
-- `docs/V1_CONTRO_V2.md`: v1 contro v2, aspetto per aspetto, e i cancelli per QA, EJ200 e
-  produzione;
+- `docs/MEMORIA.md`: in un solo file i fatti da sapere, le migliorie da fare, la v1 contro la
+  v2 e le validazioni in QA (la storia è nella cronologia di git);
+- `docs/FUNZIONALITA_FUTURE.md`: le funzionalità future chieste dal cliente;
 - `docs/GUIDA_STUDIO.pdf`: la guida allo studio (si rifà alla fine o su richiesta);
 - `docs/CONFRONTO_V1_14_CICLI.md`: la v1 sui 14 cicli noti (un dato, non si modifica).
 

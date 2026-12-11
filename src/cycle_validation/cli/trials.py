@@ -608,11 +608,11 @@ class _CampaignSet:
 
 
 def _campaign_sets(runs: Path, known_file: Path) -> dict[str, _CampaignSet]:
-    """I due insiemi come li fa la prova a mano (COPILOT 3.2): il grande è la lista di `eval scegli`; il
+    """I due insiemi come li fa la prova a mano (`eval prova`): il grande è la lista di `eval scegli`; il
     piccolo sono i cicli noti di quella lista, le copie cieche e il gruppo nascosto."""
     big_list = runs / "prove-grande" / "cicli.txt"
     if not big_list.is_file():
-        raise CycleValidationError(f"Manca {big_list}: prima la scelta dei cicli (COPILOT 3.1).")
+        raise CycleValidationError(f"Manca {big_list}: prima la scelta dei cicli (`eval scegli`).")
     known = load_known_errors(known_file)
     big = _list_entries([big_list])
     noted: list[tuple[Path, Path | None]] = [

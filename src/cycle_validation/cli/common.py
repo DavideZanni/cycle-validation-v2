@@ -169,12 +169,12 @@ KNOWLEDGE_SNAPSHOTS = Path("eval/casi/aziendali/conoscenza")
 
 
 def latest_knowledge(root: Path = KNOWLEDGE_SNAPSHOTS) -> Path:
-    """La versione pubblicata della conoscenza civile nell'ultima fotografia (COPILOT sezione 5 A),
+    """La versione pubblicata della conoscenza civile nell'ultima fotografia (comando `eval fotografia`),
     come la trovano i blocchi PowerShell: `.../knowledge/civil/current.json` → `path`."""
     snapshots = sorted(p for p in root.glob("foto-*") if p.is_dir()) if root.is_dir() else []
     if not snapshots:
         raise CycleValidationError(
-            f"Nessuna fotografia della conoscenza in {root} (COPILOT sezione 5 A)."
+            f"Nessuna fotografia della conoscenza in {root} (comando `eval fotografia`)."
         )
     pointers = sorted(snapshots[-1].rglob("current.json"))
     civil = [p for p in pointers if p.parent.name == "civil"] or pointers

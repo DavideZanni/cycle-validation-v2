@@ -101,7 +101,7 @@ cicli:
     giusto: true
     di: f355dc3c
     # P7 (26-11): il «4 volte» è giusto (manuale del motore), l'ERRATO della v2 qui è un falso
-    # errore. Resta in attesa finché non c'è `fonte_ispezione` (MIGLIORIE 7.3): poi si toglie
+    # errore. Resta in attesa finché non c'è `fonte_ispezione` (MG73): poi si toglie
     # da qui e un ERRATO conta come falso errore
     # P10 (27-11, Copilot): la 030 è un errore vero della stampa, «larghezza» in italiano contro
     # «length» in inglese (più avanti l'italiano dice «semi-lunghezza»: sbaglia l'italiano). Si

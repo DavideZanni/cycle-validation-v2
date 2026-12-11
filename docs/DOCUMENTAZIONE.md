@@ -8,9 +8,7 @@ Gli altri documenti in `docs/`:
 | File | A cosa serve |
 |---|---|
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
-| `MEMORIA.md` | fatti da ricordare: PC, servizi, regole, problemi già visti, decisioni |
-| `MIGLIORIE.md` | le migliorie (MG01…), fatte e da fare |
-| `V1_CONTRO_V2.md` | v1 contro v2 e i cancelli per QA, EJ200 e produzione |
+| `MEMORIA.md` | in un solo file: i fatti da sapere, le migliorie da fare, la v1 contro la v2 e le validazioni in QA |
 | `FUNZIONALITA_FUTURE.md` | le funzionalità future: i documenti DT delle operazioni e i cicli creati da un RDR |
 | `CONFRONTO_V1_14_CICLI.md` | la v1 sui 14 cicli con errori noti e il testo delle stampe, **con i codici veri** (permesso dal responsabile); è un dato, non si modifica |
 | `GUIDA_STUDIO.pdf` | la guida allo studio: ripete questo file in forma da studiare |
@@ -1111,7 +1109,8 @@ restano `stage`, `target`, `message`.
 locale) non si accorcia niente: il perché è tutto il testo (dal modello tutte le frasi su cosa
 ha trovato, senza quelle su come ha lavorato) e la frase del manuale è intera. Serve quando il
 frontend mostra nella cella solo le prime righe e il testo intero nella finestra che si apre
-passando sopra (COPILOT 1, passo 2). Senza la variabile tutto resta come sopra.
+passando sopra (serve una modifica del frontend, oggi non prevista). Senza la variabile tutto
+resta come sopra.
 
 Il WARNING del fuori tema prudente (MG45: il modello dice «fuori tema» ma la descrizione ha un
 divieto o un limite) ha un titolo suo (MG99): «Il manuale non tratta questa operazione, ma la
@@ -1458,7 +1457,7 @@ vuota o con Ctrl+C, e scrive sempre `runs/campagna.md`.
 
 **Come si scelgono le migliorie:** non dagli errori noti mancati, ma dai tipi «modello» trovati
 peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni decisione stanno in
-`MIGLIORIE.md`.
+`MEMORIA.md`.
 
 ---
 
@@ -1489,7 +1488,7 @@ peggio nella tabella «Errori mai visti, per tipo». Le considerazioni su ogni d
   codice stanno nella cartella della v2. La cartella della v1 si può togliere anche da
   `develop`; `controlla-qa` lo verifica (buildspec senza la cartella della v1, Dockerfile che
   copia solo file della v2, `.whl` in `vendor/`). Senza la v1 si torna indietro solo annullando
-  il commit della v2 (COPILOT 6.4).
+  il commit della v2 (COPILOT 4.2).
 - Prima di `develop`: `controlla-qa` (deve dire `PRONTO per develop`) e `carico` con alcuni
   cicli MOS, DR ed EJ200 insieme (tutti `succeeded`).
 - Civile ed EJ200 **sempre accesi tutti e due**, anche in QA.

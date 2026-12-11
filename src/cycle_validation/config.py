@@ -19,7 +19,7 @@ class _Strict(BaseModel):
 
 
 # Impostazioni tolte dal codice: le prove sono finite e ognuna è diventata codice fisso (sempre
-# accesa) oppure è stata scartata (docs/MIGLIORIE.md). Un `data/settings.yaml` vecchio sul PC
+# accesa) oppure è stata scartata (docs/MEMORIA.md). Un `data/settings.yaml` vecchio sul PC
 # può ancora averle: si ignorano invece di fermare l'avvio, con un avviso nel log.
 RETIRED_AGENT_KEYS = frozenset(
     {

@@ -236,7 +236,7 @@ def render_campaign(
     lines += _warning_ops_section(chosen)
     lines += [
         "Dettagli di ogni insieme: `riepilogo.md` nella sua cartella. Le considerazioni le scrive "
-        "Claude in `docs/MIGLIORIE.md`.",
+        "Claude in `docs/MEMORIA.md`.",
         "",
     ]
     return "\n".join(lines)
