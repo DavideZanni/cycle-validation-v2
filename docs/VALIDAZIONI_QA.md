@@ -190,7 +190,7 @@ detta; 0 falsi. v1 1 su 8 (il task della 030) e 1 errore falso (scheda della 050
 2. ✅ **030:** «rugosità differenti» contro «maintain roughness» (MG150) era scritta dopo i
    numeri e la cella la tagliava. Ora la stessa frase: «Numeri diversi (…) e l'italiano dice
    «diverso», l'inglese «uguale»».
-3. **060:** «il manuale non basta» che cambia da una prova all'altra (MG130, da decidere).
+3. **060:** «il manuale non basta» che cambia da una prova all'altra (MG130, messo da parte l'11-12).
 
 **Da controllare a mano** (dove guardare): come `04ecaabe` (stessi documenti). In più: classe
 dell'etchant per il gamma TiAl (I, non A) nell'SPM `…110-033`; task della raccordatura
@@ -223,7 +223,7 @@ stampa provata il 7-12 (allora 040 OK e 060 Warning).
 **Da rivedere:**
 1. **040:** lo stesso modello, sulla stessa stampa, dà OK il 7-12 e oggi «il manuale non
    basta», e nella stessa frase dice che il testo tratta l'attacco a tampone. È il caso MG130
-   (rifare una volta la verifica prima del Warning): da decidere con l'utente.
+   (rifare una volta la verifica prima del Warning): messo da parte (11-12), ci si pensa dopo.
 
 **Da controllare a mano** (dove guardare):
 
