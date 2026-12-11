@@ -365,14 +365,13 @@ def checked_earlier_operation(operation: Operation) -> str | None:
     senza task citati, altri numeri, limiti né divieti."""
     text = operation.operation_description or ""
     found = _EARLIER_CHECK.search(text)
-    if operation.task_codes or found is None or re.search(r"\d", _OP_REF.sub(" ", text)):
+    if (
+        operation.task_codes
+        or found is None
+        or re.search(r"\d", _OP_REF.sub(" ", text))
+        or _has_rule(operation)
+    ):
         return None
-    parts = language_parts(text) or (text, text)
-    for part, language in zip(parts, ("it", "en"), strict=True):
-        if limit_direction(part, language) is not None:
-            return None
-        if has_negation(without_precautions(part), language):
-            return None
     return found["n"] or found["en"]
 
 
@@ -408,13 +407,7 @@ def is_identification(operation: Operation) -> bool:
         or _APPLICABLE_ONLY.search(text) is not None
     ):
         return False
-    parts = language_parts(text) or (text, text)
-    for part, language in zip(parts, ("it", "en"), strict=True):
-        if limit_direction(part, language) is not None:
-            return False
-        if has_negation(without_precautions(_CONDITION.sub(r"\1", part)), language):
-            return False
-    return True
+    return not _has_rule(operation, condition=_CONDITION)
 
 
 # MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
@@ -781,13 +774,16 @@ def _failure(
     return result, PipelineError(stage=STAGE, target=job.target.label, message=detail)
 
 
-def _has_rule(operation: Operation) -> bool:
+def _has_rule(operation: Operation, condition: re.Pattern[str] | None = None) -> bool:
     """La descrizione ha una negazione, un divieto o un limite, in una delle due lingue. Il
-    «non» delle frasi di precauzione non conta (MG100: «non danneggiare la pala»)."""
+    «non» delle frasi di precauzione non conta (MG100: «non danneggiare la pala»), né quello
+    di una condizione del ciclo, se `condition` la riconosce (MG180: «se non c'è …»)."""
     text = operation.operation_description or ""
     parts = language_parts(text) or (text, text)
     return any(
-        has_negation(without_precautions(part), language)
+        has_negation(
+            without_precautions(condition.sub(r"\1", part) if condition else part), language
+        )
         or limit_direction(part, language) is not None
         for part, language in zip(parts, ("it", "en"), strict=True)
     )
