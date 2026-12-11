@@ -197,7 +197,8 @@ il controllo dei codici è a 0 $.
 
 ## 4. Migliorie da mostrare al cliente
 
-Cosa cambia per chi usa il frontend, rispetto alla v1. Solo cose già fatte; i numeri vengono
+Cosa cambia per chi usa il frontend, rispetto alla v1 (il discorso di un minuto è nella
+sezione 5). Solo cose già fatte; i numeri vengono
 da `V1_CONTRO_V2.md`.
 
 **Risultati più affidabili**
@@ -240,3 +241,35 @@ da `V1_CONTRO_V2.md`.
 - Avvisi per ciclo: 2-3 (v1: 1-2), ma ognuno dice cosa guardare.
 - Classe dell'acido: manca un documento, arriva con la grande ingestion.
 - EJ200: ancora da provare in QA.
+
+## 5. Presentazione in un minuto: cosa cambia dalla v1 alla v2
+
+**Il discorso** (circa 10 righe da dire)
+
+La v2 controlla i cicli in un altro modo. Nella v1 un modello riceveva pezzi di manuale scelti
+per somiglianza e scriveva un giudizio: la risposta dipendeva da quali pezzi arrivavano. Nella
+v2 il lavoro è diviso in due. Quello che si decide con una regola lo fa il programma, sempre
+uguale: codici dei task, macchine, schede, numeri e limiti tra italiano e inglese. Il resto lo
+fa un agente: apre il task citato dal ciclo, se il testo è lungo ci cerca dentro da solo, e
+risponde su misura per quell'operazione e per l'errore che trova. Dice cosa non torna, cita la
+frase del manuale e dice cosa guardare a mano. Il programma poi ricontrolla che quella frase
+sia davvero nel manuale: senza prova non c'è OK. E un errore dell'agente viene chiesto di nuovo
+prima di diventare Error. Il risultato: 0 falsi errori sulle 14 stampe giuste (la v1 ne dava
+6), più errori trovati, 14 secondi e un centesimo per ciclo. In QA, su una stampa con 7 errori
+messi apposta: la v2 li segna tutti e 7, la v1 4.
+
+**Le migliorie, una per riga**
+- **Agente sul manuale giusto:** legge il task citato, cerca da solo nel documento, risposta
+  adatta all'operazione e all'errore.
+- **Prova controllata:** ogni OK ed Error con la frase del manuale, documento e pagina,
+  ricontrollata dal programma.
+- **Regole fisse dal programma:** task, macchine, schede, numeri: stessa risposta ogni volta,
+  anche una cifra sbagliata si vede.
+- **Italiano e inglese confrontati:** numeri, limiti, frasi al contrario (la v1 guardava
+  l'inglese).
+- **Errori confermati:** l'agente rifà la verifica prima di dare Error: 0 falsi errori.
+- **Onesta quando non sa:** «non controllabile», «da guardare a mano», «manuale non ancora
+  caricato», invece di un OK.
+- **DR:** legge tutte le stampe DR (14 su 14, la v1 10), trova da sola il serial.
+- **EJ200:** gestito con i suoi documenti; i testi si cancellano a fine validazione.
+- **Veloce ed economica:** circa 14 secondi e 1 centesimo di dollaro per ciclo.
