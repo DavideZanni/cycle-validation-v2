@@ -336,10 +336,12 @@ Le regole sono in `CLAUDE.md`. In più:
   DR citato (MG161, 10-12: capitano tutti e due i casi), solo se quel DR ha un solo serial. Un DR
   può coprire più pale (visto il 10-12: 6 recommendation, più serial): allora il serial lo scrive
   l'utente e il Warning dice quanti serial ha il DR (MG162).
+  Con più serial e la condition data, vale il solo serial che ha quella condition, qualunque
+  sia la recommendation (MG183, 11-12): mai «quello da riparare», se no il controllo passa sempre.
 - Frontend più chiaro (deciso dall'utente il 10-12, il frontend non si tocca): MG163-MG167 (dove è
   stato trovato il dato, EJ200 codici e schede, manuale non caricato, riga DR, Warning ripetuti).
   Non fatta: le note nelle celle OK fuori da «Da guardare a mano» (la B).
-- DR, condition: i casi (difetti) numerati del DR; per ogni serial il DR dà a ognuna una
+- DR, condition (spiegato all'utente l'11-12: non sono Repair/Accept/Reject): i casi (difetti) numerati del DR; per ogni serial il DR dà a ognuna una
   recommendation (`Repair`, `Accept as is`, `Reject`). La condition sceglie solo quale vale; se
   due condition hanno la stessa `Repair`, il ciclo si controlla uguale (visto il 4-12: 1 e 3).
 - Processo speciale senza scheda: avviso «Scheda mancante», mai ERRATO.

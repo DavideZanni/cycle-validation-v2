@@ -89,10 +89,10 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Portare in QA le correzioni MG177, MG178, MG180, MG181 e MG182
+### Passo 1 · Portare in QA le correzioni MG177, MG178, MG180, MG181, MG182 e MG183
 
 ✅ MG161-MG167 sono in QA (11-12: nelle celle verdi «Trovato in …, pag. N»). Ora MG177,
-MG178, MG180, MG181 e MG182, dai cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, non sul PC.
+MG178, MG180, MG181, MG182 e MG183, dai cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, non sul PC.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
@@ -107,11 +107,16 @@ MG178, MG180, MG181 e MG182, dai cicli provati in QA (`VALIDAZIONI_QA.md`): sono
      italiano e inglese» con «punto 1: valori solo in inglese (0.015)».
    - Rifai anche lo «stadio 6 B1»: **deve uscire** la scheda della 080 N/A (non più «manca la
      scheda… THERMAL SPRAY») e nelle fonti «non è in nessun file del manuale …».
+   - MG183 (DR): carica un ciclo DR senza «S/N» nella stampa, il cui DR ha più pale, con il
+     serial vuoto e solo la condition. **Deve uscire:** se una sola pala ha quella condition,
+     nella riga DR il suo serial («dal numero del DR»); se più pale, il Warning «… N con la
+     condition …, scrivi quello del pezzo».
    - Se vuoi, rifai anche lo stadio 5 A1: **deve uscire** la 010 N/A «prelievo e
      identificazione del pezzo» se non ha limiti né elenco dei P/N.
 
-- **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS e, dei due cicli, le
-  righe 005, 025, 050 e l'ultima.
+- **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS, dei cicli A3 e A1 le
+  righe 005, 025, 050 e l'ultima, delle altre prove le righe indicate in *Deve uscire* e, del
+  ciclo DR, la riga DR.
 
 ### Passo 2 · Cella corta, finestra intera (frontend)
 

@@ -268,30 +268,44 @@ def dr_number_mismatches(ctx: CheckContext) -> dict[int, str]:
     return out
 
 
-def _serials_of_cited_dr(ctx: CheckContext) -> int | None:
-    """MG162: quanti serial number hanno recommendation del primo DR citato dalle operazioni
-    (None se il ciclo non cita un DR)."""
+def _serials_of_cited_dr(ctx: CheckContext) -> tuple[int, int] | None:
+    """MG162: quanti serial number hanno recommendation del primo DR citato dalle operazioni,
+    e quanti di questi con la condition indicata (MG183). None se il ciclo non cita un DR."""
     numbers = cycle_dr_numbers(ctx.cycle)
     if not numbers:
         return None
-    return len(
-        {
-            normalize_code(item.serial_number)
-            for item in dr_recommendations(ctx.kb)
-            if same_dr_number(numbers[0], item.reference)
-        }
+    cited = [
+        item for item in dr_recommendations(ctx.kb) if same_dr_number(numbers[0], item.reference)
+    ]
+    conditions = ctx.selectors.conditions if ctx.selectors is not None else ()
+    with_condition = match_recommendations(cited, conditions) if conditions else cited
+    return (
+        len({normalize_code(item.serial_number) for item in cited}),
+        len({normalize_code(item.serial_number) for item in with_condition}),
     )
 
 
 def _missing_serial_text(ctx: CheckContext) -> str | None:
     """MG162: senza serial, il motivo detto con i dati del DR citato: più pezzi (va scritto
-    il serial) o nessuno (il DR non è nei dati)."""
-    count = _serials_of_cited_dr(ctx)
-    if count is not None and count > 1:
+    il serial) o nessuno (il DR non è nei dati). MG183: con la condition, quanti pezzi hanno
+    quella condition."""
+    counts = _serials_of_cited_dr(ctx)
+    if counts is None:
+        return None
+    count, with_condition = counts
+    if count > 1:
+        conditions = ctx.selectors.conditions if ctx.selectors is not None else ()
+        named = ", ".join(str(value) for value in conditions)
+        if not conditions:
+            which = ""
+        elif with_condition == 0:
+            which = f", nessuno con la condition {named}"
+        else:
+            which = f", {with_condition} con la condition {named}"
         return (
             f"Serial number non indicato: il DR citato ha recommendation per {count} serial "
-            "number diversi, scrivi quello del pezzo. Recommendation DR non verificata; gli "
-            "altri controlli proseguono senza la procedura DR come riferimento."
+            f"number diversi{which}, scrivi quello del pezzo. Recommendation DR non "
+            "verificata; gli altri controlli proseguono senza la procedura DR come riferimento."
         )
     if count == 0:
         return (

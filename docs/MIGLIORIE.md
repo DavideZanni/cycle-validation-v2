@@ -66,6 +66,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG165 | MOS e DR: manuale citato non nella conoscenza = «Manuale non ancora caricato nella conoscenza», non «task non trovati» |
 | MG166 | Riga DR: numero del DR citato al posto di «DR»; da dove viene il serial (stampa o DR citato) |
 | MG167 | Lo stesso Warning lungo nella stessa colonna scritto una volta, poi «Come l'operazione 010.» |
+| MG183 | Chiesta dall'utente l'11-12: DR senza «S/N» con più serial e la condition indicata: vale il solo serial che ha quella condition (qualunque sia la recommendation, anche Reject); il Warning dice quanti serial hanno la condition |
 | MG182 | Visto in QA l'11-12 (stadio 6 B1): la nota «time between grit blast and thermal spray» non chiede più la scheda della metallizzazione alla sabbiatura; il task non trovato dice «in nessun file del manuale …», non il nome di un file di un'altra sezione |
 | MG181 | Visto in QA l'11-12 (`f355dc3c`, A1 stadio 7 con errori): i punti «1)SONO» e «(1)INDICATIONS» senza spazio non si leggevano, quindi MG149 non scattava mai sulle stampe vere (ora la 050 «sono ammesse cricche» dà l'avviso); «diverso» contro «uguale» detto nella stessa frase dei numeri; la frase del codice prima dell'avviso del modello, che resta dopo |
 | MG180 | Visto in QA l'11-12 (stadio 5 A1, `e9b74c84`): prelievo e identificazione del pezzo senza limiti, task né P/N ammessi N/A dal codice, senza modello (era Warning «il manuale non basta»); con i limiti o i P/N resta al modello |

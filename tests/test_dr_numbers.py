@@ -228,3 +228,64 @@ def test_without_serial_the_message_says_the_dr_is_not_in_the_data() -> None:
     assert _missing_serial_row(kb, "PULIRE").startswith(
         "Serial number non indicato e non scritto nella stampa: recommendation DR non verificata"
     )
+
+
+# --- MG183: con più serial, la condition sceglie il pezzo ----------------------------------
+
+
+def _reject(serial: str, conditions: tuple[int, ...]) -> DrRecommendation:
+    return DrRecommendation(
+        serial_number=serial, conditions=conditions, procedure="Reject", reference=DR_A
+    )
+
+
+def test_the_condition_chooses_the_serial_when_only_one_piece_has_it() -> None:
+    three = [
+        _rec("AAAA1CCC", DR_A, (1,)),
+        _rec("BBBB2DDD", DR_A, (2,)),
+        _rec("CCCC3EEE", DR_A, (2, 3)),
+    ]
+    assert serial_from_dr_number([DR_A], three, (1,)) == "AAAA1CCC"
+    # due pezzi con la condition 2, nessuno con la 4: non si sceglie
+    assert serial_from_dr_number([DR_A], three, (2,)) is None
+    assert serial_from_dr_number([DR_A], three, (4,)) is None
+    # senza condition come prima
+    assert serial_from_dr_number([DR_A], three) is None
+    empty = DrSelectors(None, (3,))
+    assert with_serial_from_dr_number(empty, [DR_A], lambda: three) == DrSelectors("CCCC3EEE", (3,))
+
+
+def test_the_condition_chooses_the_piece_even_when_the_dr_says_reject() -> None:
+    """Il pezzo si sceglie dal difetto, non da «quello da riparare»: se il DR dice di
+    scartarlo, il controllo lo dice ancora."""
+    from cycle_validation.checks.dr_recommendation import check_dr_recommendation
+
+    recommendations = [_rec("AAAA1CCC", DR_A, (1,)), _reject("BBBB2DDD", (2,))]
+    serial = serial_from_dr_number([DR_A], recommendations, (2,))
+    assert serial == "BBBB2DDD"
+    kb = _dr_kb(*recommendations)
+    c = cycle(f"SECONDO D.R. CASE #{DR_A}.")
+    context = CheckContext(
+        c, kb, StaticMachineRegistry([]), profile("dr"), DrSelectors(serial, (2,))
+    )  # type: ignore[arg-type]
+    (row,) = check_dr_recommendation(context)
+    assert row.reason is Reason.DR_NON_APPLICABILE
+
+
+def test_without_serial_the_message_says_how_many_pieces_have_the_condition() -> None:
+    from cycle_validation.checks.dr_recommendation import check_dr_recommendation
+
+    kb = _dr_kb(
+        _rec("AAAA1CCC", DR_A, (1,)), _rec("BBBB2DDD", DR_A, (1,)), _rec("CCCC3EEE", DR_A, (2,))
+    )
+    c = cycle(f"SECONDO D.R. CASE #{DR_A}.")
+    for conditions, said in (
+        ((1,), "3 serial number diversi, 2 con la condition 1,"),
+        ((5,), "3 serial number diversi, nessuno con la condition 5,"),
+    ):
+        context = CheckContext(
+            c, kb, StaticMachineRegistry([]), profile("dr"), DrSelectors(None, conditions)
+        )  # type: ignore[arg-type]
+        (row,) = check_dr_recommendation(context)
+        assert row.reason is Reason.DR_NON_VERIFICATA
+        assert said in row.rationale

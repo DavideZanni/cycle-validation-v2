@@ -150,19 +150,26 @@ def same_dr_number(cited: str, reference: str | None) -> bool:
 
 
 def serial_from_dr_number(
-    numbers: Sequence[str], recommendations: Sequence[DrRecommendation]
+    numbers: Sequence[str],
+    recommendations: Sequence[DrRecommendation],
+    conditions: Sequence[int] = (),
 ) -> str | None:
     """MG161: il serial number dal numero del DR citato dalle operazioni («D.R. CASE #…»),
     quando la stampa non ha «S/N». Vale il primo numero citato (di solito nella 005), come in
-    MG76: le sue recommendation devono essere di un solo serial number, se no non si sceglie."""
+    MG76: le sue recommendation devono essere di un solo serial number, se no non si sceglie.
+    MG183: con più serial number e la condition indicata, si tengono i serial che hanno quella
+    condition (qualunque sia la recommendation, anche Reject): se ne resta uno, è quello."""
     if not numbers:
         return None
-    serials = {
-        normalize_code(item.serial_number): item.serial_number
-        for item in recommendations
-        if same_dr_number(numbers[0], item.reference)
-    }
+    cited = [item for item in recommendations if same_dr_number(numbers[0], item.reference)]
+    serials = _serials(cited)
+    if len(serials) > 1 and conditions:
+        serials = _serials(match_recommendations(cited, conditions))
     return next(iter(serials.values())) if len(serials) == 1 else None
+
+
+def _serials(recommendations: Sequence[DrRecommendation]) -> dict[str, str]:
+    return {normalize_code(item.serial_number): item.serial_number for item in recommendations}
 
 
 def with_serial_from_dr_number(
@@ -173,7 +180,7 @@ def with_serial_from_dr_number(
     """Se il serial number manca ancora, lo prende dal numero del DR (MG161)."""
     if selectors.serial_number or not numbers:
         return selectors
-    found = serial_from_dr_number(numbers, recommendations())
+    found = serial_from_dr_number(numbers, recommendations(), selectors.conditions)
     return DrSelectors(found, selectors.conditions) if found else selectors
 
 
