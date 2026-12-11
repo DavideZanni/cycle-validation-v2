@@ -16,6 +16,8 @@ accorciati (`…350-029`).
   manuale». Dove il manuale non basta, la v2 lo dice invece di scrivere OK.
 - **Dopo:** grande ingestion civile (MG73), produzione. Funzionalità future (DT delle
   operazioni, cicli da un RDR): `FUNZIONALITA_FUTURE.md`.
+- **Lunedì 14-12 primo incontro con il cliente:** domande in `DOMANDE_PER_IL_CLIENTE.md`; le
+  risposte cambiano le regole (sezione 6).
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; il frontend non si modifica (si cambia solo il testo che manda la v2); una miglioria
   che costa più del 10% di tempo per ciclo si tiene solo se trova errori in più; nel frontend

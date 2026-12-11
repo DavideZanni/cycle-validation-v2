@@ -34,6 +34,7 @@ Documenti (in `docs/`, scritti in modo semplice):
 - `docs/MEMORIA.md`: in un solo file i fatti da sapere, le migliorie da fare, la v1 contro la
   v2 e le validazioni in QA (la storia è nella cronologia di git);
 - `docs/FUNZIONALITA_FUTURE.md`: le funzionalità future chieste dal cliente;
+- `docs/DOMANDE_PER_IL_CLIENTE.md`: le domande per il cliente nate dalle validazioni;
 - `docs/GUIDA_STUDIO.pdf`: la guida allo studio (si rifà alla fine o su richiesta);
 - `docs/CONFRONTO_V1_14_CICLI.md`: la v1 sui 14 cicli noti (un dato, non si modifica).
 

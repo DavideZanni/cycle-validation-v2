@@ -9,6 +9,7 @@ Gli altri documenti in `docs/`:
 |---|---|
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
 | `MEMORIA.md` | in un solo file: i fatti da sapere, le migliorie da fare, la v1 contro la v2 e le validazioni in QA |
+| `DOMANDE_PER_IL_CLIENTE.md` | le domande per il cliente nate dalle validazioni, con esempi e risposte |
 | `FUNZIONALITA_FUTURE.md` | le funzionalità future: i documenti DT delle operazioni e i cicli creati da un RDR |
 | `CONFRONTO_V1_14_CICLI.md` | la v1 sui 14 cicli con errori noti e il testo delle stampe, **con i codici veri** (permesso dal responsabile); è un dato, non si modifica |
 | `GUIDA_STUDIO.pdf` | la guida allo studio: ripete questo file in forma da studiare |

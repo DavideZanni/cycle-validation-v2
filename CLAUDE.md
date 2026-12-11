@@ -38,7 +38,10 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   `COPILOT.md` (lavoro sul PC: solo i passi da fare), `MEMORIA.md` (in un solo file i fatti da
   sapere, le migliorie da fare, la v1 contro la v2 e il registro delle validazioni in QA, con i
   documenti che mancano: Claude aggiunge un ciclo a ogni giro di foto),
-  `FUNZIONALITA_FUTURE.md` (documenti DT delle operazioni, cicli creati da un RDR), e
+  `FUNZIONALITA_FUTURE.md` (documenti DT delle operazioni, cicli creati da un RDR),
+  `DOMANDE_PER_IL_CLIENTE.md` (chiesto dall'utente l'11-12: le domande specifiche nate dalle
+  validazioni, scritte per un cliente non tecnico, con esempio e perché; Claude ci aggiunge i
+  dubbi nuovi e vi scrive le risposte), e
   `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. Documenti corti,
   precisi e diretti. Niente file nuovi in `docs/`: si aggiunge a uno di questi.
   E `GUIDA_STUDIO.pdf`: la guida allo studio, fatta dall'artifact «Guida di studio Cycle
