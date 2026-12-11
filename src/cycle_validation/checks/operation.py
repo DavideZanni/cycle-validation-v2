@@ -343,6 +343,62 @@ IDENTIFICATION_NOTE = (
 )
 
 
+# MG186: «controllo visivo della marcatura eseguita in OP.70» (EJ200 080, QA 11-12) ricontrolla
+# il lavoro di un'altra operazione, senza limiti suoi: il modello diceva «il manuale non basta».
+# Solo quel «non basta» diventa N/A: un ERRATO del modello o un errore tra le lingue restano.
+_EARLIER_CHECK = re.compile(
+    r"\b(?:controllo|collaudo)\s+visiv[oa]\s+(?:del|dello|della|dei|degli|delle)\b[^.]{0,120}?"
+    r"\b(?:eseguit|effettuat)\w*\s+(?:in|nella|nell')\s*op(?:erazione)?\.?\s*(?P<n>\d{1,3})\b"
+    r"|\bvisual\s+(?:inspection|check)\s+of\s+the\b[^.]{0,120}?"
+    r"\b(?:performed|carried\s+out|done)\s+(?:in|at)\s+op(?:eration)?\.?\s*(?P<en>\d{1,3})\b",
+    re.IGNORECASE,
+)
+_OP_REF = re.compile(r"\bop(?:erazione|eration)?\.?\s*\d{1,3}\b", re.IGNORECASE)
+EARLIER_CHECK_NOTE = (
+    "Niente da confrontare: controllo visivo del lavoro dell'operazione {n}, senza limiti suoi; "
+    "il lavoro si controlla sull'operazione {n}."
+)
+
+
+def checked_earlier_operation(operation: Operation) -> str | None:
+    """Il numero dell'operazione ricontrollata da un «controllo visivo … eseguito in OP.N»,
+    senza task citati, altri numeri, limiti né divieti."""
+    text = operation.operation_description or ""
+    found = _EARLIER_CHECK.search(text)
+    if operation.task_codes or found is None or re.search(r"\d", _OP_REF.sub(" ", text)):
+        return None
+    parts = language_parts(text) or (text, text)
+    for part, language in zip(parts, ("it", "en"), strict=True):
+        if limit_direction(part, language) is not None:
+            return None
+        if has_negation(without_precautions(part), language):
+            return None
+    return found["n"] or found["en"]
+
+
+def _with_earlier_check(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG186: il «non basta» del modello su un controllo visivo di un'altra operazione."""
+    merged: list[CheckResult] = []
+    for result in results:
+        index = result.target.index
+        number = None
+        if index is not None and result.reason is Reason.EVIDENZA_NON_TROVATA:
+            number = checked_earlier_operation(ctx.cycle.operations[index])
+        if number is None:
+            merged.append(result)
+            continue
+        merged.append(
+            make_result(
+                CHECK,
+                result.target,
+                Reason.FUORI_TEMA,
+                EARLIER_CHECK_NOTE.format(n=number),
+                usage=result.usage,
+            )
+        )
+    return merged
+
+
 def is_identification(operation: Operation) -> bool:
     """Il prelievo e l'identificazione del pezzo, senza task citati, limiti, divieti né P/N."""
     text = operation.operation_description or ""
@@ -1045,6 +1101,7 @@ async def check_operations(
     results += [result for result, _ in decided]
     if language_jobs:
         results = _with_languages(results, different, language_usage)
+    results = _with_earlier_check(ctx, results)
     results = _with_references(ctx, results)
     results = _with_points(ctx, results)
     results.sort(key=lambda item: item.target.index or 0)

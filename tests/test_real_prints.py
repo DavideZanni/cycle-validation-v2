@@ -417,3 +417,19 @@ def test_numbers_and_a_reversed_limit_are_said_together() -> None:
     assert found.reason is Reason.INCOERENZA_LINGUE
     shown = message(found)
     assert "4 → 2" in shown and "limite al contrario" in shown and "MINORI DI 0,38" in shown
+
+
+def test_the_visual_check_of_an_earlier_operation_keeps_the_known_errors() -> None:
+    """MG186: sulle 14 stampe il «controllo visivo … effettuata in OP.25» sono solo le tre 035.
+    Quella di 298b è un errore noto: la trova il codice tra le lingue (MG47) prima del modello,
+    e MG186 cambia solo il «non basta» del modello."""
+    from cycle_validation.checks.operation import _language_difference, checked_earlier_operation
+
+    hits = {
+        (fingerprint[:4], op.operation_number): op
+        for fingerprint, cycle in _cycles().items()
+        for op in cycle.operations
+        if checked_earlier_operation(op)
+    }
+    assert set(hits) == {("298b", "035"), ("4e64", "035"), ("e9b7", "035")}
+    assert _language_difference(hits["298b", "035"])

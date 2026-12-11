@@ -332,7 +332,7 @@ controlli e numeri di operazione (regola EJ200).
 | 020, 030, 035, 040, 060 | OK, task OK; schede N/A grigio (EJ200) | ✅ |
 | 050 | Warning «errore tecnico: riprovare»; in cima «il modello non ha risposto in tempo» | ➖ non controllata: rifare la validazione |
 | 070 | OK; Task Code Warning «codici non trovati nei documenti citati» | ✅ i codici SP.ORIG. non sono nelle RDR (MG89) |
-| 080 | Warning «il manuale non basta»: controllo visivo della marcatura della 070 | ➖ come la 035 di `e9b74c84`: un controllo dell'operazione prima, senza limiti suoi |
+| 080 | Warning «il manuale non basta»: controllo visivo della marcatura della 070 | ➖ come la 035 di `e9b74c84`: un controllo dell'operazione prima, senza limiti suoi (ora N/A, MG186) |
 | 090 | N/A (DT) | ✅ |
 | 095 | N/A (collaudo finale) | ✅ |
 
@@ -340,8 +340,8 @@ controlli e numeri di operazione (regola EJ200).
 1. **050:** il modello non ha risposto entro il tempo: rifare la validazione (prima volta che
    capita in QA). Il titolo diventa «Completed with Errors» anche con 0 Error: è voluto, il
    ciclo non è stato controllato tutto.
-2. **080:** «controllo visivo della … eseguita in OP.N» senza limiti suoi: potrebbe diventare
-   N/A dal codice, come il collaudo finale. Da decidere con l'utente.
+2. ✅ **080:** «controllo visivo della … eseguita in OP.N» senza limiti suoi: deciso
+   dall'utente l'11-12, il «non basta» del modello ora diventa N/A (MG186).
 
 **Da controllare a mano:** fonte (che cosa cambia la issue 02 della RDR); 020 e 040 i limiti
 della raccordatura nella RDR; 030, 035, 050, 060 le schede `PG …` nell'elenco delle schede;

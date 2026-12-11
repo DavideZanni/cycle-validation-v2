@@ -988,6 +988,47 @@ def test_the_code_note_goes_first_after_a_model_warning() -> None:
     assert merged.rationale.endswith("Il resto del controllo: Disaccordo.")
 
 
+def test_a_visual_check_of_an_earlier_operation_is_not_applicable() -> None:
+    """MG186 (QA, 11-12): «controllo visivo della marcatura eseguita in OP.70» (EJ200 080) non
+    ha limiti suoi. Il «non basta» del modello diventa N/A; un ERRATO resta com'è."""
+    from cycle_validation.checks.base import make_result
+    from cycle_validation.checks.operation import (
+        CHECK,
+        _with_earlier_check,
+        checked_earlier_operation,
+    )
+    from cycle_validation.domain.check import Target
+
+    marking = op("CONTROLLO VISIVO DELLA MARCATURA ESEGUITA IN OP.70", [])
+    assert checked_earlier_operation(marking) == "70"
+    english = op(
+        "COLLAUDO VISIVO DELLE AREE RACCORDATE EFFETTUATA IN OP.25. / "
+        "VISUAL INSPECTION OF THE BLENDED AREAS PERFORMED IN OP.25.",
+        [],
+    )
+    assert checked_earlier_operation(english) == "25"
+    for text in (
+        "CONTROLLO VISIVO. VERIFICARE CHE SIA STATO RIMOSSO IL METALLO IN OP.10",
+        "CONTROLLO VISIVO DELLA MARCATURA ESEGUITA IN OP.70: ALTEZZA MAX 2 MM",
+        "CONTROLLO VISIVO DELLA MARCATURA ESEGUITA IN OP.70. NON SONO AMMESSE CRICCHE",
+        "ESEGUIRE CONTROLLO VISIVO DELLE AREE RIPARATE",
+    ):
+        assert checked_earlier_operation(op(text, [])) is None, text
+    cited = marking.model_copy(update={"task_codes": ["72-00-00-200-001"]})
+    assert checked_earlier_operation(cited) is None
+
+    marking = marking.model_copy(update={"operation_number": "080"})
+    context = ctx([marking])
+    target = Target.operation(0, marking)
+    unsure = make_result(CHECK, target, Reason.EVIDENZA_NON_TROVATA, "Non basta.")
+    [merged] = _with_earlier_check(context, [unsure])
+    assert merged.reason is Reason.FUORI_TEMA and merged.verdict is Verdict.NON_APPLICABILE
+    assert merged.rationale.startswith("Niente da confrontare: controllo visivo del lavoro")
+    assert "operazione 70" in merged.rationale
+    wrong = make_result(CHECK, target, Reason.INCOERENZA_LINGUE, "Lingue.")
+    assert _with_earlier_check(context, [wrong]) == [wrong]
+
+
 def test_a_reference_to_a_cleaning_section_gives_its_text(tmp_path: Path) -> None:
     """MG122: «RIFERIMENTO ESM 72-00-01, CLEANING 001» senza la parola TASK (090 e 130 del
     ciclo «errori da kaizen»): il modello riceve la pulizia del manuale."""

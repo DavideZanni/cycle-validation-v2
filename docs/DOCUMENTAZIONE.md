@@ -563,6 +563,13 @@ liquidi penetranti), se si trova (MG127, `sheet_task_locations`).
   metallo in rilievo, annullare le op. …» è una condizione del ciclo e non conta come divieto.
   Sulle 14 stampe: 6 operazioni, mai una con un errore noto; le 010 con i limiti delle
   raccordature o con i P/N vanno ancora al modello.
+- **Controllo visivo di un'altra operazione** (MG186): «controllo visivo della … eseguita in
+  OP.N» (o «effettuata», «visual inspection of the … performed in op. N»), senza task citati,
+  senza altri numeri, senza limiti e senza divieti, va al modello come le altre. Se il modello
+  dice «il manuale non basta», l'esito diventa N/A `FUORI_TEMA` «controllo visivo del lavoro
+  dell'operazione N, senza limiti suoi; il lavoro si controlla sull'operazione N». Un Error
+  del modello o tra le lingue resta com'è. Sulle 14 stampe: le tre 035 «collaudo eventuale»;
+  quella con un errore noto la trova prima il confronto tra le lingue.
 - **Dettagli d'officina e valori** (MG101, MG102): una nota dice al modello che i dettagli
   dell'officina che il manuale non nomina (provini e P/N, moduli, zone da proteggere, collaudo)
   e i valori, limiti o divieti che il manuale non scrive non bastano per `non_verificabile`. Se
