@@ -17,6 +17,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | 11-12 | stadio 5 A1 (stampa nuova, senza impronta) | MOS, pale LPT stadio 5 | A1 | 0 | — (stampa vera, da confermare) | 0 | 2 | 2 errori sulle schede: 040 quasi certo falso, 050 da guardare | 010 Warning inutile; 060 manuale con il solo titolo del subtask |
 | 11-12 | `3896…` (n. 5 di CONFRONTO, con errori messi) | MOS, pale LPT stadio 6 | A1 | 6 | 7 su 7 (uno senza motivo scritto) | 0 | 2 | 4 errori, 0 falsi, perde 010 e 050 | 005 e 050 corrette (MG178), da rivedere in QA |
 | 11-12 | `04ecaabe` (stampa giusta, n. 1 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 0 | — (nessun errore) | 0 | 1 | 1 errore falso (040 scheda), Warning falso sulla 010 | 040 Warning che cambia da una prova all'altra (MG130) |
+| 11-12 | `f355dc3c` (con errori messi, n. 14 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 5 | 6 su 8 come Error, 1 come Warning | 0 | 2 | 1 errore vero (030 task), 1 falso (050 scheda); ne perde 7 su 8 | 050 «cricche» e 030 «rugosità» corrette (MG181), da rivedere in QA |
 
 ## 2. I cicli
 
@@ -153,6 +154,47 @@ a pagina 1); quello della 050 va guardato a mano.
 | 050 | la scheda del penetrante: è per il task locale `…230-002` classe D o per `…230-001`? (la v1 dice che è sbagliata) | elenco delle schede; SPM `…230-001` e `…230-002` |
 | 060 | lente 10X e limiti di accettabilità | manuale motore, stadio 5, subtask `…220-001` (nella conoscenza c'è solo il titolo) |
 | 070 | la preservazione | DT della 070 (non è nella conoscenza) |
+
+### f355dc3c · MOS A1, raccordatura (blending), con errori · 11-12
+
+**Stampa:** la n. 14 di `CONFRONTO_V1_14_CICLI.md`: è `04ecaabe` con 8 errori messi (gli
+stessi del 7-12, `V1_CONTRO_V2.md`): 010 limiti 8/10/7 in italiano, 4/2/2 in inglese; 030 «30
+volte» e «0,5 volte» contro «10 times» e «1.5X», «rugosità … differenti» contro «maintain …
+roughness», SP.ORIG. `…60-00-350-005` al posto di `…42-00-350-002`; 040 etchant classe A in
+italiano, classe I in inglese; 050 «1) sono ammesse cricche» contro «(1) indications less than
+0.015 inch … need not be evaluated», targa diversa nella pagina dopo. v2 senza MG177-MG180.
+
+| Op. | v2 (QA, 5 errori) | v1 (produzione, 2 errori) | Giusto? |
+|---|---|---|---|
+| Fonti | OK | OK | ✅ |
+| 005 NOTE | OK | — | ✅ (con MG178 N/A) |
+| 010 limiti | **Error** numeri diversi (8 → 4, 10 → 2, 7 → 2) | Warning «limiti non nei manuali» | ✅ v2; la v1 lo perde |
+| 020 presa in carico | N/A | OK | ✅ |
+| 030 raccordatura | **Error** numeri diversi (30 → 10, 0,5 → 1,5); Task Code **Error** «il task non esiste nell'SPM; la testata cita `…350-002`» (MG148, il 7-12 era Warning) | Warning (spaziatura «non nei manuali»); Task Code Error con il task giusto | ✅ tutti e due il task; ✅ v2 i numeri; ❌ tutti e due «rugosità differenti» (non nella cella) |
+| 040 attacco chimico | **Error** «l'SPM `…110-033` dice classe A = leghe di magnesio» | OK | ✅ v2; la v1 lo perde |
+| 050 FPI locale | Warning «verifiche in disaccordo» (il modello); Macchine **Error** due targhe diverse | OK; Scheda **Error** falso (scheda «non specifica») | ➖ v2 «cricche» solo come avviso vago (il 7-12 OK); ✅ targhe; ❌ v1 |
+| 060 ispezione 10X | Warning «il manuale non basta» | OK | ➖ avviso che cambia (MG130) |
+| 070 preservazione | N/A | OK | ✅ |
+| 075 collaudo finale | N/A (il modello) | OK | ✅ |
+
+**Esito:** v2 6 errori su 8 come Error, «cricche» come Warning vago, «rugosità differenti» non
+detta; 0 falsi. v1 1 su 8 (il task della 030) e 1 errore falso (scheda della 050). Meglio del
+7-12 (5 su 8): ora anche il task della 030 è Error.
+
+**Da rivedere** (corrette l'11-12, MG181; da rivedere in QA):
+1. ✅ **050:** il controllo dei punti dell'elenco (MG149) non leggeva «1)SONO» e
+   «(1)INDICATIONS» senza spazio, quindi sulle stampe vere non scattava mai. Ora sì: «punto 1:
+   valori solo in inglese (0.015)», e la frase del codice viene prima di «verifiche in
+   disaccordo». Resta Warning, come deciso per MG149.
+2. ✅ **030:** «rugosità differenti» contro «maintain roughness» (MG150) era scritta dopo i
+   numeri e la cella la tagliava. Ora la stessa frase: «Numeri diversi (…) e l'italiano dice
+   «diverso», l'inglese «uguale»».
+3. **060:** «il manuale non basta» che cambia da una prova all'altra (MG130, da decidere).
+
+**Da controllare a mano** (dove guardare): come `04ecaabe` (stessi documenti). In più: classe
+dell'etchant per il gamma TiAl (I, non A) nell'SPM `…110-033`; task della raccordatura
+`…350-002` (non `…60-00-350-005`) nell'SPM; quale targa è giusta per la 050 (tabella delle
+macchine).
 
 ### 04ecaabe · MOS A1, raccordatura (blending), stampa giusta · 11-12
 

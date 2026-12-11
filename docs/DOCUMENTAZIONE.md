@@ -434,7 +434,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
    - **numeri diversi** (una sostituzione; non contano un numero in una lingua sola, le
      conversioni mm ↔ in al 2% e °C ↔ °F ±1, una conversione scritta in una lingua sola). Se
      c'è anche una delle differenze sotto, la stessa frase dice tutte e due, in breve: «Numeri
-     diversi (italiano → inglese: 4 → 2) e limite al contrario («…» contro «…»)» (MG178);
+     diversi (italiano → inglese: 4 → 2) e limite al contrario («…» contro «…»)» (MG178); anche
+     «diverso» contro «uguale» (MG150) entra in questa frase (MG181);
    - **codici diversi** (cifre con `/` o di 5 cifre e più, confrontati come elenco);
    - **lo stesso numero con il limite al contrario** («superiore a 4X» contro «not to exceed
      4X»; contano le parole prima del numero, «minori», «maggiori» comprese; un valore
@@ -473,19 +474,22 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 **Rimandi a un'altra operazione** (MG124, `checks/references.py`, senza modello): ogni «op.10»,
 «OP. 10», «operazione 70», «operation 20» della descrizione deve essere un'operazione del ciclo
 che non sia una riga NOTE (si confrontano i numeri: «op.10» = 010). Se no, WARNING «da
-guardare» `RIMANDO_DA_GUARDARE` al posto di un OK o di un avviso «non controllabile» (che resta
-scritto dopo); a un ERRATO o a un altro avviso «da guardare» si aggiunge in coda («Inoltre: …»).
+guardare» `RIMANDO_DA_GUARDARE` al posto di un OK, di un avviso «non controllabile» o di un
+altro avviso, che resta scritto dopo («Il resto del controllo: …»; MG181: la cella mostra una
+frase sola, e quella del codice è più precisa); a un ERRATO si aggiunge in coda («Inoltre: …»).
 Il rimando alla stessa operazione non conta. Vale anche «operation of 110», «operazione di 110»
 (MG146). Non conta un rimando a un altro ciclo: «OP. 45-50 DEL CICLO <codice>», «OP. 45 OF THE
 ROUTER <codice>» (MG151). Non nei cicli EJ200 (riferimento a documenti interi).
 
 **Punti dell'elenco tra le lingue** (MG149, `point_mismatches` in `checks/languages.py`, senza
-modello): i punti numerati «1)», «(1)» (solo in sequenza 1, 2, 3…) si confrontano con quelli con
+modello): i punti numerati «1)», «(1)» (solo in sequenza 1, 2, 3…; anche senza lo spazio dopo,
+«1)SONO», «(1)INDICATIONS», come nelle stampe vere, MG181) si confrontano con quelli con
 lo stesso numero dell'altra lingua. Valori (tolte le conversioni mm/pollici e °C/°F) in un punto
 di una lingua sola, oppure «ammesso/consentito/allowed/permitted» senza negazione da una parte e
 una negazione dall'altra: WARNING «da guardare» `LINGUE_DA_GUARDARE`, che si unisce agli altri
-esiti come i rimandi. Sulle 14 stampe nessun avviso (test). Diventa ERRATO solo dopo una
-campagna senza falsi. Con lo stesso avviso (MG150, `opposite_phrase`): una lingua dice
+esiti come i rimandi. Sulle 14 stampe un solo avviso, sull'errore noto della 050 di f355dc3c
+(«1)sono ammesse cricche» contro «(1)indications less than 0.015 inch…»; test). Diventa ERRATO
+solo dopo una campagna senza falsi. Con lo stesso avviso (MG150, `opposite_phrase`): una lingua dice
 «differenti/diverse da» e l'altra «same/maintain/equivalent/similar/match» (o «uguali/stesse/
 simili» contro «different»), senza la parola «diverso» anche lei; sulle 14 stampe scatta solo
 su un errore noto.

@@ -966,6 +966,28 @@ def test_a_reference_is_added_to_an_error_without_hiding_it() -> None:
     assert merged[0].rationale.startswith("Lingue. Inoltre: La descrizione rimanda a «op.50»")
 
 
+def test_the_code_note_goes_first_after_a_model_warning() -> None:
+    """MG181 (QA, 11-12): dopo un avviso del modello («verifiche in disaccordo») la frase del
+    codice viene prima, perché la cella ne mostra una sola; l'avviso del modello resta dopo."""
+    from cycle_validation.checks.base import make_result
+    from cycle_validation.checks.operation import CHECK, _with_points
+    from cycle_validation.domain.check import Target
+
+    text = (
+        "LIMITI: 1)SONO AMMESSE CRICCHE 2) NON SONO AMMESSE INDICAZIONI PASSANTI / LIMITS: "
+        "(1)INDICATIONS LESS THAN 0.015 INCH ARE NOT EVALUATED. (2) NO THROUGH INDICATIONS."
+    )
+    operation = op(text).model_copy(update={"operation_number": "050"})
+    context = ctx([operation])
+    doubt = make_result(
+        CHECK, Target.operation(0, operation), Reason.GIUDIZIO_INSTABILE, "Disaccordo."
+    )
+    [merged] = _with_points(context, [doubt])
+    assert merged.reason is Reason.LINGUE_DA_GUARDARE
+    assert merged.rationale.startswith("Italiano e inglese, punto 1: valori solo in inglese")
+    assert merged.rationale.endswith("Il resto del controllo: Disaccordo.")
+
+
 def test_a_reference_to_a_cleaning_section_gives_its_text(tmp_path: Path) -> None:
     """MG122: «RIFERIMENTO ESM 72-00-01, CLEANING 001» senza la parola TASK (090 e 130 del
     ciclo «errori da kaizen»): il modello riceve la pulizia del manuale."""

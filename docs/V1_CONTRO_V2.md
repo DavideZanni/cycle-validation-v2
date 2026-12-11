@@ -140,7 +140,12 @@ confrontando la stampa con il testo originale in `CONFRONTO_V1_14_CICLI.md`.
 | 050: targa diversa nella pagina dopo | OK ❌ | Error ✅ |
 | Falsi Error | 050 scheda: «il codice d'origine non esiste» (è lo stesso dell'originale) | nessuno |
 
-Conto: v1 1 su 8 e 1 falso; v2 5 su 8 detti come Error, 1 come Warning, 0 falsi.
+Conto (7-12): v1 1 su 8 e 1 falso; v2 5 su 8 detti come Error, 1 come Warning, 0 falsi.
+In QA (11-12, è `f355dc3c`): v1 uguale (1 su 8, 1 falso); v2 6 su 8 come Error (anche il task
+della 030, MG148), «cricche» della 050 come Warning vago, «rugosità» non detta, 0 falsi. Dopo
+MG181 «cricche» ha il suo avviso e «rugosità» sta nella frase dei numeri (`VALIDAZIONI_QA.md`).
+Stessa stampa giusta in QA (11-12): v2 «Validation Passed» (040 Warning che cambia, MG130); v1
+1 errore falso (040 scheda) e un Warning falso sulla 010.
 
 Stessa stampa senza errori (7-12): v2 «Validation Passed», solo 060 Warning «il manuale non
 basta»; v1 1 Error falso sulla 040 (scheda: «…110-033 non esiste», ma l'SPM della raccordatura

@@ -81,8 +81,6 @@ from cycle_validation.domain.check import (
     TargetKind,
     Usage,
     Verdict,
-    WarningKind,
-    warning_kind,
 )
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import PipelineError
@@ -212,7 +210,9 @@ def _also_different(operation: Operation) -> str | None:
         return f"materiale base diverso («{materials[0]}» contro «{materials[1]}»)"
     if verbs := action_mismatches(description):
         return f"azione diversa ({verbs[0][0]} contro {verbs[0][1]})"
-    return None
+    # MG181 (QA, 11-12): «rugosità … differenti» contro «maintain … roughness» (MG150) si
+    # perdeva dopo i numeri, perché la cella mostra una frase sola
+    return opposite_phrase(description)
 
 
 def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
@@ -1070,7 +1070,9 @@ def _with_points(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRes
     def note(operation: Operation) -> str | None:
         description = operation.operation_description or ""
         found = point_mismatches(description)
-        if (opposite := opposite_phrase(description)) is not None:
+        opposite = opposite_phrase(description)
+        said = number_mismatches(description) and _also_different(operation) == opposite
+        if opposite is not None and not said:  # già detta con i numeri (MG181)
             found.append(opposite)  # MG150
         if not found:
             return None
@@ -1085,8 +1087,10 @@ def _with_note(
     note: Callable[[Operation], str | None],
     reason: Reason,
 ) -> list[CheckResult]:
-    """Un avviso del codice sull'operazione. Si aggiunge a un ERRATO o a un avviso da guardare;
-    prende il posto di un OK o di un «non controllabile» (`reason`), che resta scritto dopo."""
+    """Un avviso del codice sull'operazione. Si aggiunge a un ERRATO; prende il posto di un OK,
+    di un «non controllabile» o di un altro avviso (`reason`), che resta scritto dopo. MG181
+    (QA, 11-12): dopo un avviso del modello («verifiche in disaccordo») la frase del codice, più
+    precisa, si perdeva perché la cella mostra una frase sola."""
     merged: list[CheckResult] = []
     for result in results:
         index = result.target.index
@@ -1094,10 +1098,7 @@ def _with_note(
         if text is None:
             merged.append(result)
             continue
-        if (
-            result.verdict is Verdict.ERRATO
-            or warning_kind(result.reason) is WarningKind.DA_GUARDARE
-        ):
+        if result.verdict is Verdict.ERRATO:
             merged.append(
                 result.model_copy(update={"rationale": f"{result.rationale} Inoltre: {text}"})
             )

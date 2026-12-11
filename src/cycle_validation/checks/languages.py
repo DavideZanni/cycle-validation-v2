@@ -658,7 +658,8 @@ def action_mismatches(description: str) -> list[tuple[str, str]]:
 # l'italiano «1) sono ammesse cricche» contro l'inglese «(1) indications less than 0.015 inch
 # (0.38 mm) … need not be evaluated» passava OK. È un avviso da guardare, non un ERRATO.
 
-_POINT = re.compile(r"(?:^|(?<=[\s(]))\(?(?P<n>\d{1,2})\)(?=\s)")
+# «1)SONO» e «(1)INDICATIONS»: nelle stampe vere dopo la parentesi a volte non c'è lo spazio
+_POINT = re.compile(r"(?:^|(?<=[\s(]))\(?(?P<n>\d{1,2})\)(?=\s|[^\W\d_])")
 _ALLOWED = {
     "it": re.compile(r"\bammess\w*|\bconsentit\w*|\baccettabil\w*", re.IGNORECASE),
     "en": re.compile(r"\b(?:allowed|permitted|acceptable|accepted)\b", re.IGNORECASE),

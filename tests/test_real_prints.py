@@ -286,15 +286,37 @@ def test_an_empty_sheet_row_is_a_warning_that_says_so() -> None:
     assert "riga SCHEDA" in found.rationale and "vuoto" in found.rationale
 
 
-def test_no_list_point_warning_on_the_fourteen_prints() -> None:
-    """MG149 (7-12): il confronto punto per punto tra le lingue non dà avvisi sulle stampe (5
-    operazioni hanno elenchi numerati in tutte e due le lingue)."""
+def test_the_list_point_warning_only_on_a_known_error() -> None:
+    """MG149 (7-12) e MG181 (11-12, QA): il confronto punto per punto tra le lingue. Nelle stampe
+    vere dopo la parentesi a volte manca lo spazio («1)SONO», «(1)INDICATIONS»): ora i punti si
+    leggono anche così. Sulle 14 stampe un solo avviso, sull'errore noto della 050 di f355dc3c
+    («sono ammesse cricche» contro «indications less than 0.015 inch»)."""
     from cycle_validation.checks.languages import point_mismatches
 
-    for fingerprint, cycle in _cycles().items():
-        for operation in cycle.operations:
-            found = point_mismatches(operation.operation_description or "")
-            assert found == [], (fingerprint, operation.operation_number)
+    found = {
+        (fingerprint[:8], operation.operation_number): point_mismatches(
+            operation.operation_description or ""
+        )
+        for fingerprint, cycle in _cycles().items()
+        for operation in cycle.operations
+    }
+    assert {key: value for key, value in found.items() if value} == {
+        ("f355dc3c", "050"): ["punto 1: valori solo in inglese (0.015)"]
+    }
+
+
+def test_numbers_and_the_opposite_phrase_are_said_together() -> None:
+    """MG181 (QA, 11-12): nella 030 di f355dc3c i numeri diversi e «rugosità … differenti»
+    contro «maintain … roughness» stanno nella stessa frase (la cella ne mostra una sola)."""
+    settings = load_settings(None).agent
+    cycle = _cycles()["f355dc3c"]
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+    _, immediate = plan_operation_checks(ctx, settings, "s")
+    index = next(i for i, op in enumerate(cycle.operations) if op.operation_number == "030")
+    [result] = [r for r in immediate if r.target.index == index]
+    assert result.reason is Reason.INCOERENZA_LINGUE
+    assert result.rationale.startswith("Numeri diversi (italiano → inglese: 30 → 10, 0,5 → 1,5)")
+    assert "l'italiano dice «diverso», l'inglese «uguale»" in result.rationale
 
 
 def test_the_final_inspection_is_not_applicable_without_the_model() -> None:
