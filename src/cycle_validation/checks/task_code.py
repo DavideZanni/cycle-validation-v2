@@ -29,6 +29,7 @@ from cycle_validation.kb.port import DocumentInfo
 from cycle_validation.resolve.civil import (
     cited_documents,
     cited_section,
+    cited_sibling,
     manuals_for_operation,
     missing_source_tasks,
     partial_manual_note,
@@ -60,7 +61,7 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
         return make_result(CHECK, target, Reason.FONTE_ASSENTE, " ".join(notes))
     if wrong:
         detail = "; ".join(
-            f"{code} (nel manuale ci sono {', '.join(siblings[:5])})"
+            _wrong_detail(code, siblings, cited_sibling(ctx.cycle, operation, siblings))
             for code, siblings in wrong.items()
         )
         return make_result(
@@ -98,6 +99,16 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
         "Tutti i task code citati sono presenti nei manuali citati.",
         evidence=[evidence_at(item.document, item.line_start) for item in refs.found],
     )
+
+
+def _wrong_detail(code: str, siblings: list[str], cited: str | None) -> str:
+    """MG177: il codice sbagliato; prima il task giusto che il ciclo stesso cita, poi gli altri
+    task della stessa famiglia che il manuale ha."""
+    if cited is None:
+        return f"{code} (nel manuale ci sono {', '.join(siblings[:5])})"
+    others = [sibling for sibling in siblings if sibling != cited][:4]
+    tail = f"; nel manuale ci sono anche {', '.join(others)}" if others else ""
+    return f"{code} (il ciclo cita {cited}{tail})"
 
 
 def spm_note(not_in_spm: dict[str, str]) -> str:

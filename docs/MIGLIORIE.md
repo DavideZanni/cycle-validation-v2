@@ -66,6 +66,7 @@ la produzione … 1 forse. Come si prova: `DOCUMENTAZIONE.md` 15.2; la storia è
 | MG165 | MOS e DR: manuale citato non nella conoscenza = «Manuale non ancora caricato nella conoscenza», non «task non trovati» |
 | MG166 | Riga DR: numero del DR citato al posto di «DR»; da dove viene il serial (stampa o DR citato) |
 | MG167 | Lo stesso Warning lungo nella stessa colonna scritto una volta, poi «Come l'operazione 010.» |
+| MG177 | Visto in QA l'11-12 (`e9b74c84`): collaudo finale con checklist e documenti N/A dal codice, senza modello (era Warning «il manuale non basta»); task code sbagliato con il task che il ciclo stesso cita scritto per primo («il ciclo cita …», come la v1) |
 
 ## Scartate
 

@@ -278,6 +278,32 @@ def is_inspection(operation: Operation) -> bool:
     return _INSPECTION.search(operation.operation_description or "") is not None
 
 
+# MG177: il collaudo finale con il controllo dei documenti (la checklist di qualità). Non è nei
+# manuali: niente da confrontare, N/A dal codice senza modello (il modello a volte diceva «il
+# manuale non basta»).
+_FINAL_INSPECTION = re.compile(
+    r"collaudo\s+finale|final\s+inspection|general\s+visual\s+inspection"
+    r"|visual\s+inspection\s+general\w*",
+    re.IGNORECASE,
+)
+_DOCUMENTS = re.compile(r"documenta\w*|documental\w*|checklist", re.IGNORECASE)
+FINAL_INSPECTION_NOTE = (
+    "Niente da confrontare: collaudo finale e controllo dei documenti, si fa con la checklist "
+    "di qualità, non con i manuali."
+)
+
+
+def is_final_inspection(operation: Operation) -> bool:
+    """Il collaudo finale con il controllo dei documenti, senza task citati né limiti."""
+    text = operation.operation_description or ""
+    return (
+        not operation.task_codes
+        and _FINAL_INSPECTION.search(text) is not None
+        and _DOCUMENTS.search(text) is not None
+        and not _has_rule(operation)
+    )
+
+
 def _has_inspection(locations: Sequence[TaskLocation]) -> bool:
     return any(is_inspection_task(item.task) for item in locations)
 
@@ -363,6 +389,9 @@ def plan_operation_checks(
             continue
         if difference := _language_difference(operation):
             immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference))
+            continue
+        if is_final_inspection(operation):
+            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, FINAL_INSPECTION_NOTE))
             continue
         try:
             locations = _locations(ctx, operation, settings.inline_max_lines)

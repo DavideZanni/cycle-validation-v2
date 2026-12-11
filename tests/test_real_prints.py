@@ -295,3 +295,25 @@ def test_no_list_point_warning_on_the_fourteen_prints() -> None:
         for operation in cycle.operations:
             found = point_mismatches(operation.operation_description or "")
             assert found == [], (fingerprint, operation.operation_number)
+
+
+def test_the_final_inspection_is_not_applicable_without_the_model() -> None:
+    """MG177 (11-12, e9b74c84 060): il collaudo finale con la checklist di qualità è N/A dal
+    codice. Sulle 14 stampe è solo l'ultima operazione, e mai un'operazione con un errore
+    noto."""
+    from cycle_validation.checks.operation import is_final_inspection
+
+    known = load_known_errors(ROOT / "eval" / "errori-noti.yaml").cicli
+    settings = load_settings(None).agent
+    for fingerprint, cycle in _cycles().items():
+        final = [op.operation_number for op in cycle.operations if is_final_inspection(op)]
+        assert final in ([], [cycle.operations[-1].operation_number]), fingerprint
+        entry = known.get(fingerprint)
+        errors = set(entry.errori) if entry is not None else set()
+        assert not set(final) & errors, fingerprint
+    cycle = _cycles()["e9b74c84"]
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+    jobs, immediate = plan_operation_checks(ctx, settings, "s")
+    [last] = [r for r in immediate if r.target.index == len(cycle.operations) - 1]
+    assert last.reason is Reason.FUORI_TEMA and last.verdict is Verdict.NON_APPLICABILE
+    assert all(job.index != len(cycle.operations) - 1 for job in jobs)

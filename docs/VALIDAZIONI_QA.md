@@ -13,7 +13,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 
 | Data | Impronta | Tipo | Rip. | Errori v2 | Errori veri trovati | Falsi errori | Warning v2 | v1 | Da rivedere |
 |---|---|---|---|:-:|:-:|:-:|:-:|---|---|
-| 11-12 | `e9b74c84` (con errori messi) | MOS, pale LPT stadio 6 | A3 | 3 | 3 su 3 | 0 | 2 | 4 errori, 1 falso | 060 da N/A; task giusto nel messaggio della 025 |
+| 11-12 | `e9b74c84` (con errori messi) | MOS, pale LPT stadio 6 | A3 | 3 | 3 su 3 | 0 | 2 | 4 errori, 1 falso | 060 e 025 corrette (MG177), da rivedere in QA |
 
 ## 2. I cicli
 
@@ -40,12 +40,11 @@ tra le lingue (500 in italiano, 60 in inglese) e SP.ORIG. `…350-070` invece di
 **Esito:** la v2 trova i 3 errori veri, nessun falso errore. Macchine tutte OK (Redshift in QA
 funziona), schede N/A (nessuna scheda nel ciclo).
 
-**Da rivedere:**
-1. **060:** collaudo finale con checklist: il modello a volte risponde «non basta» invece di
-   «fuori tema» (come MG130). Idea: riconoscerlo dal codice e dare N/A senza modello.
-2. **025, task code:** la v1 dice il task giusto (quello della testata), la v2 elenca i task
-   vicini e la frase si taglia. Idea: se la testata cita un task della stessa sezione e
-   funzione, scriverlo per primo: «la testata cita `…350-029`».
+**Da rivedere** (tutte e due corrette l'11-12, MG177; da rivedere in QA rifacendo il ciclo):
+1. ✅ **060:** collaudo finale con checklist: il modello a volte rispondeva «non basta»
+   invece di «fuori tema» (come MG130). Ora il codice lo riconosce: N/A senza modello.
+2. ✅ **025, task code:** la v1 diceva il task giusto, la v2 elencava solo i task vicini e la
+   frase si tagliava. Ora: «…350-070 (il ciclo cita …350-029; nel manuale ci sono anche …)».
 
 **Da controllare a mano** (dove guardare):
 

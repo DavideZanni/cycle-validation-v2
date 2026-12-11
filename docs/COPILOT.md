@@ -89,19 +89,20 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Portare in QA le ultime migliorie (MG161-MG167)
+### Passo 1 · Portare in QA la correzione MG177
 
-Sono su `main` ma non ancora sul PC né in QA.
+✅ MG161-MG167 sono in QA (11-12: nelle celle verdi «Trovato in …, pag. N»). Ora MG177, dal
+primo ciclo provato in QA (`e9b74c84`, `VALIDAZIONI_QA.md`): è su `main`, non sul PC.
 
 1. **Aggiornare** (2.1).
-2. Una prova in **locale**: un MOS, il DR di prima (serial `-`) e lo stesso EJ200.
-   - **Deve uscire:** celle verdi con «Trovato in …, pag. N»; nel DR il numero del DR nella
-     riga DR e il Warning con quanti serial ha il DR; nell'EJ200 la colonna Scheda grigia (N/A).
-3. **Salvare** (2.2): commit e push su `develop`.
-4. **Pipeline e Force new deployment** (6.1).
+2. **Salvare** (2.2): commit e push su `develop`.
+3. **Pipeline e Force new deployment** (6.1).
+4. Rifai in QA lo stesso ciclo «A3 errori».
+   - **Deve uscire:** sempre 3 Error (025 numeri, 025 Task Code, 040); la 060 N/A grigia
+     «collaudo finale e controllo dei documenti»; nel Task Code della 025 «il ciclo cita …»
+     con il codice della nota 005.
 
-- **Mandami:** una foto per ciclo della prova in locale, poi la parte finale di Salvare e la
-  foto del task nuovo in ECS.
+- **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS e le righe 025 e 060.
 
 ### Passo 2 · Prove dal frontend QA
 
@@ -114,6 +115,9 @@ scegliendo MOS (deve dire «Modulo sbagliato»). Dettagli nella sezione 4. Guard
   Redshift si raggiunge); nell'EJ200 un solo Warning Task Code, come in locale.
 - **Se la prima validazione si blocca:** F12 → **Network** → la riga rossa o in attesa: foto.
 - **Mandami:** l'intestazione dei risultati e le righe con Error o Warning.
+- **Fatti:** ✅ `e9b74c84` «A3 errori» (11-12: 3 errori veri su 3, nessun falso). Ogni ciclo
+  provato va nel registro `VALIDAZIONI_QA.md`: per ognuno manda le foto della stampa, del
+  risultato v2 e, se c'è, della v1.
 
 ### Passo 3 · Togliere la v1 da `develop` (solo dopo il passo 2 riuscito)
 

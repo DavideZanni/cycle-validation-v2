@@ -228,6 +228,19 @@ def header_task_codes(cycle: Cycle, operation: Operation) -> list[str]:
     )
 
 
+def cited_sibling(cycle: Cycle, operation: Operation, siblings: Sequence[str]) -> str | None:
+    """MG177: tra i task della stessa famiglia che il manuale ha, quello che il ciclo stesso
+    cita (testata o fonti, come la nota 005): è quasi certamente il codice giusto."""
+    cited = header_task_codes(cycle, operation) + [
+        source.task for source in linked_sources(cycle, operation) if source.task
+    ]
+    found = set(siblings)
+    for task in cited:
+        if normalize_code(task) in found:
+            return normalize_code(task)
+    return None
+
+
 _SPM_FULL = re.compile(r"^(?P<section>70-\d{2}-\d{2})-(?P<function>\d{3})-\d{3}$")
 
 

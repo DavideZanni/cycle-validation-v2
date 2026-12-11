@@ -315,7 +315,9 @@ In ordine:
 3. **MOS e DR:** ogni task si cerca nei manuali delle fonti con lo stesso repair code (se
    nessuna, in tutte); il capitolo 70 prima nell'SPM. Tutti trovati: CORRETTO. Un codice
    completo che non c'è da nessuna parte mentre ci sono i fratelli della stessa famiglia:
-   ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli), ma solo se il task della fonte
+   ERRATO `TASK_INESISTENTE` (il messaggio elenca i fratelli; se il ciclo stesso, in testata o
+   nelle fonti come la nota 005, cita uno dei fratelli, lo scrive per primo: «il ciclo cita …»,
+   MG177), ma solo se il task della fonte
    (il REPAIR della testata) è nella conoscenza: se manca, il manuale c'è solo in parte e il
    codice può stare proprio nel file che manca, quindi WARNING `FONTE_ASSENTE` «nella conoscenza
    solo in parte» (MG142). Un codice del capitolo 70 senza fratelli è ERRATO `TASK_INESISTENTE`
@@ -526,7 +528,11 @@ liquidi penetranti), se si trova (MG127, `sheet_task_locations`).
 - **Collaudo finale** (MG138): nella nota del fuori tema il modello legge che il collaudo
   finale con lista di controllo o modulo e la verifica dei documenti non sono l'ispezione dei
   difetti del manuale: `fuori_tema` (N/A), non «il manuale non basta». Con un limite o un
-  divieto nella descrizione resta il fuori tema prudente.
+  divieto nella descrizione resta il fuori tema prudente. Dal codice, senza modello (MG177):
+  un'operazione senza task citati, senza limiti né divieti, che nomina il collaudo finale
+  («collaudo finale», «final inspection», «general visual inspection») e i documenti o la
+  checklist è subito N/A `FUORI_TEMA` «collaudo finale e controllo dei documenti». Sulle 14
+  stampe è sempre e solo l'ultima operazione (12 stampe su 14), mai una con un errore noto.
 - **Dettagli d'officina e valori** (MG101, MG102): una nota dice al modello che i dettagli
   dell'officina che il manuale non nomina (provini e P/N, moduli, zone da proteggere, collaudo)
   e i valori, limiti o divieti che il manuale non scrive non bastano per `non_verificabile`. Se

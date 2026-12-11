@@ -1210,6 +1210,43 @@ def test_a_chapter_70_code_whose_section_the_spm_lacks_is_errato(tmp_path: Path)
     assert no_header.reason is Reason.FONTE_ASSENTE
 
 
+def test_a_wrong_code_names_first_the_task_the_cycle_cites(tmp_path: Path) -> None:
+    """MG177 (11-12, 025): SP.ORIG …350-070, che l'SPM non ha, mentre la nota 005 cita
+    …350-029 (le fonti, la testata è vuota). La v1 dice il task giusto: ora anche la v2."""
+    path = tmp_path / "spm.md"
+    path.write_text(
+        "TASK 70-42-00-350-002 Blending\n1. a\nTASK 70-42-00-350-029 High metal\n2. b\n"
+        "TASK 70-42-00-350-038 High metal rotating parts\n3. c\n"
+    )
+    spm = DocumentInfo(key="SPM_X", path=path, code="SPM-X", kind="SPM")
+    kb = IndexedKnowledgeBase("t", documents=[spm], process_sheets=SHEETS)
+
+    def cycle(source_task: str | None) -> Cycle:
+        return Cycle.model_validate(
+            {
+                "engine_model": "GENX-1B",
+                "header_tasks": {},
+                "sources": [{"manual": "SPM-X", "task": source_task}],
+                "operations": [
+                    {
+                        "operation_number": "025",
+                        "operation_description": ETCH,
+                        "task_codes": ["70-42-00-350-070"],
+                    }
+                ],
+            }
+        )
+
+    [code] = check_task_codes(_ctx(cycle("70-42-00-350-029"), kb=kb))
+    assert code.reason is Reason.TASK_INESISTENTE
+    assert "70-42-00-350-070 (il ciclo cita 70-42-00-350-029; nel manuale ci sono anche" in (
+        code.rationale
+    )
+    # il ciclo non cita nessun task della famiglia: l'elenco di prima
+    [plain] = check_task_codes(_ctx(cycle(None), kb=kb))
+    assert "(nel manuale ci sono 70-42-00-350-002" in plain.rationale
+
+
 # Motivi dell'ingestion attuale (tabella del prompt E, 8-12).
 
 
