@@ -326,6 +326,41 @@ def is_final_inspection(operation: Operation) -> bool:
     )
 
 
+# MG180: il prelievo e l'identificazione del pezzo (P/N, S/N, difetti segnati con la matita,
+# cartella delle foto). Senza limiti, senza task citati e senza elenco dei P/N ammessi non c'è
+# niente da confrontare con i manuali: il modello diceva «il manuale non basta» (QA, 11-12).
+# Il «se non c'è metallo in rilievo, annullare le op. …» è una condizione del ciclo, non un
+# divieto.
+_IDENTIFICATION = re.compile(
+    r"prelievo\s+ed?\s+identificazione|identification\s+of\s+the\s+(?:blade|part)",
+    re.IGNORECASE,
+)
+_APPLICABLE_ONLY = re.compile(r"applicabile\s+solo|applicable\s+only", re.IGNORECASE)
+_CONDITION = re.compile(r"\b(se|if\s+there)\s+(?:non\b|isn'?t\b|is\s+not\b)", re.IGNORECASE)
+IDENTIFICATION_NOTE = (
+    "Niente da confrontare: prelievo e identificazione del pezzo, senza limiti né task citati; "
+    "non è nei manuali."
+)
+
+
+def is_identification(operation: Operation) -> bool:
+    """Il prelievo e l'identificazione del pezzo, senza task citati, limiti, divieti né P/N."""
+    text = operation.operation_description or ""
+    if (
+        operation.task_codes
+        or _IDENTIFICATION.search(text) is None
+        or _APPLICABLE_ONLY.search(text) is not None
+    ):
+        return False
+    parts = language_parts(text) or (text, text)
+    for part, language in zip(parts, ("it", "en"), strict=True):
+        if limit_direction(part, language) is not None:
+            return False
+        if has_negation(without_precautions(_CONDITION.sub(r"\1", part)), language):
+            return False
+    return True
+
+
 # MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
 # modello a volte dava «verifiche in disaccordo» (QA, 11-12); i task li controlla il Task Code.
 _ACCORDING_TO = re.compile(r"\bsecondo\b|\bi\.\s*a\.\s*w\.|\baccording\s+to\b", re.IGNORECASE)
@@ -440,6 +475,9 @@ def plan_operation_checks(
             continue
         if is_final_inspection(operation):
             immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, FINAL_INSPECTION_NOTE))
+            continue
+        if is_identification(operation):
+            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, IDENTIFICATION_NOTE))
             continue
         try:
             locations = _locations(ctx, operation, settings.inline_max_lines)

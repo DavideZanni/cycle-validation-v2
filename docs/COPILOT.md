@@ -89,10 +89,10 @@ pipeline, Force new deployment (10-12, detto dall'utente).
 **Da mandare a Claude:** ✅ i 300 file in più (700 invece dei 400 di D-146) erano autorizzati
 (10-12); le foto della cella 6 del secondo giro e del comando dei motivi dei «da rivedere».
 
-### Passo 1 · Portare in QA le correzioni MG177 e MG178
+### Passo 1 · Portare in QA le correzioni MG177, MG178 e MG180
 
-✅ MG161-MG167 sono in QA (11-12: nelle celle verdi «Trovato in …, pag. N»). Ora MG177 e
-MG178, dai primi due cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, non sul PC.
+✅ MG161-MG167 sono in QA (11-12: nelle celle verdi «Trovato in …, pag. N»). Ora MG177,
+MG178 e MG180, dai cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, non sul PC.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
@@ -102,6 +102,8 @@ MG178, dai primi due cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, 
      «collaudo finale e controllo dei documenti», nel Task Code della 025 «il ciclo cita …»;
      nell'A1 sempre 6 Error, la 005 N/A «Nota con le fonti del ciclo», nella 050 «Numeri
      diversi (… 4 → 2) e limite al contrario (…)».
+   - Se vuoi, rifai anche lo stadio 5 A1: **deve uscire** la 010 N/A «prelievo e
+     identificazione del pezzo» se non ha limiti né elenco dei P/N.
 
 - **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS e, dei due cicli, le
   righe 005, 025, 050 e l'ultima.

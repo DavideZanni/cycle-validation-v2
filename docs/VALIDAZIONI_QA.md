@@ -135,9 +135,11 @@ quello della 040 è quasi certamente falso (il task `…110-033` c'è nell'SPM, 
 a pagina 1); quello della 050 va guardato a mano.
 
 **Da rivedere:**
-1. **010:** «prelievo e identificazione della pala» con i soli rimandi ai dettagli tecnici,
-   senza limiti: il modello dice «non basta». Idea: come il collaudo finale (MG177), N/A dal
-   codice quando non ci sono limiti né divieti (lo stesso Warning nella 010 di `e9b74c84`).
+1. ✅ **010:** «prelievo e identificazione della pala» con i soli rimandi ai dettagli tecnici,
+   senza limiti: il modello diceva «non basta». Corretta l'11-12 (MG180): N/A dal codice
+   quando non ci sono task, limiti, divieti né elenco dei P/N ammessi. Da rivedere in QA (se
+   la 010 di questa stampa ha un limite o un divieto, resta al modello). La 010 di `e9b74c84`
+   resta al modello: ha l'elenco dei P/N ammessi, da controllare.
 2. **060:** nella conoscenza il subtask `…220-001` del manuale motore dello stadio 5 ha solo
    il titolo e una nota: va nei documenti che mancano.
 

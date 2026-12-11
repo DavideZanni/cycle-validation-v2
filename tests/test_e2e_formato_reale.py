@@ -532,9 +532,10 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
     assert "issue 02, più recente" in feedback
 
     # esiti
+    # 010: prelievo e identificazione senza limiti, N/A dal codice (MG180)
     assert [op["operationFeedback"][:5] for op in ops] == [
         "No er",
-        "No er",
+        "N/A -",
         "No er",
         "Error",
         "No er",
@@ -555,4 +556,4 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
     assert payload["cycle_errors_count"] == 2
     assert payload["cycle_status"] == "completo"
     assert payload["_pipeline_errors"] == []
-    assert len(session.planned) == 7
+    assert len(session.planned) == 6  # la 010 non va al modello (MG180)

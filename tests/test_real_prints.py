@@ -319,6 +319,43 @@ def test_the_final_inspection_is_not_applicable_without_the_model() -> None:
     assert all(job.index != len(cycle.operations) - 1 for job in jobs)
 
 
+def test_the_identification_without_limits_is_not_applicable_without_the_model() -> None:
+    """MG180 (11-12, QA): il prelievo e l'identificazione del pezzo, senza limiti, task né P/N
+    ammessi, è N/A dal codice (il modello diceva «il manuale non basta»). Le 010 con i limiti
+    (gli errori noti di 3896, f355, 5ff1, 22f5) o con l'elenco dei P/N vanno ancora al modello."""
+    from cycle_validation.checks.operation import is_identification
+
+    known = load_known_errors(ROOT / "eval" / "errori-noti.yaml").cicli
+    hits = {
+        (fingerprint[:4], op.operation_number)
+        for fingerprint, cycle in _cycles().items()
+        for op in cycle.operations
+        if is_identification(op)
+    }
+    assert hits == {
+        ("22f5", "005"),
+        ("298b", "010"),
+        ("4e64", "010"),
+        ("8bdb", "010"),
+        ("8d3c", "020"),
+        ("c5ff", "010"),
+    }
+    for fingerprint, cycle in _cycles().items():
+        entry = known.get(fingerprint)
+        errors = set(entry.errori) if entry is not None else set()
+        assert (
+            not {op.operation_number for op in cycle.operations if is_identification(op)} & errors
+        )
+    settings = load_settings(None).agent
+    cycle = _cycles()["4e64d49a"]
+    ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+    jobs, immediate = plan_operation_checks(ctx, settings, "s")
+    index = next(i for i, op in enumerate(cycle.operations) if op.operation_number == "010")
+    [result] = [r for r in immediate if r.target.index == index]
+    assert result.reason is Reason.FUORI_TEMA and result.verdict is Verdict.NON_APPLICABILE
+    assert all(job.index != index for job in jobs)
+
+
 def test_the_note_with_only_the_sources_does_not_go_to_the_model() -> None:
     """MG178 (11-12, QA): la riga NOTE «raccordatura secondo: task …» dava a volte «verifiche
     in disaccordo». Ora N/A dal codice, con una frase sua nella cella; le NOTE lunghe o con un
