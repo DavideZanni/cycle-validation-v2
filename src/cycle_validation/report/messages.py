@@ -7,6 +7,7 @@ tocca. Le parti sono separate da `LINE_BREAK`: uno spazio, perché il frontend n
 capo (ogni parte finisce con il punto, quindi si legge lo stesso).
 """
 
+import os
 import re
 
 from cycle_validation.domain.check import (
@@ -34,6 +35,17 @@ DETAIL_MAX = 120
 QUOTE_MAX = 80
 DESCRIPTION_MAX = 150
 _CLAUSE_END = re.compile(r"[,;:](?=\s)|\s(?=\()|\s[-–](?=\s)")
+# MG179 (11-12, scelto dall'utente): con il frontend che mostra la cella su poche righe e il
+# testo intero nella finestra che si apre passando sopra, la v2 manda il testo intero. Si
+# accende con `CV_TESTO_CELLE=intero` (nel secret): finché il frontend non taglia la cella da
+# solo, resta spento e i testi restano corti.
+FULL_TEXT_ENV = "CV_TESTO_CELLE"
+
+
+def full_text() -> bool:
+    """La v2 manda il testo intero (niente frasi accorciate): `CV_TESTO_CELLE=intero`."""
+    return os.environ.get(FULL_TEXT_ENV, "").strip().lower() == "intero"
+
 
 HEADLINES: dict[Reason, str] = {
     Reason.CONTRADDIZIONE: "Il manuale dice altro.",
@@ -122,7 +134,7 @@ _PROCEDURAL = re.compile(
 def shorten(text: str, limit: int = DETAIL_MAX) -> str:
     """Al massimo `limit` caratteri, tagliando a fine parola."""
     text = " ".join(text.split())
-    if len(text) <= limit:
+    if len(text) <= limit or full_text():
         return text
     cut = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:")
     return f"{cut}…"
@@ -133,6 +145,8 @@ def fit(text: str) -> str:
     DETAIL_MAX si ferma all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce
     con il punto."""
     text = " ".join(text.split())
+    if full_text():
+        return text
     sentences = _sentences(text)
     first = sentences[0] if sentences else text
     if len(first) <= DETAIL_MAX:
@@ -174,6 +188,13 @@ def _model_sentence(text: str) -> str:
     return (useful or sentences or [""])[0]
 
 
+def _model_text(text: str) -> str:
+    """MG179: tutto quello che il modello ha trovato, senza le frasi su come ha lavorato."""
+    sentences = _sentences(text)
+    useful = [item for item in sentences if not _PROCEDURAL.match(item)]
+    return " ".join(useful or sentences)
+
+
 def detail(result: CheckResult) -> str:
     """La frase sotto il titolo: perché, in breve."""
     if result.reason in _HEADLINE_ONLY:
@@ -186,7 +207,7 @@ def detail(result: CheckResult) -> str:
     for lead in _DROP_LEADS:
         text = text.removeprefix(lead)
     if result.decided_by == "agent":
-        text = _model_sentence(text)
+        text = _model_text(text) if full_text() else _model_sentence(text)
     if text:
         text = text[0].upper() + text[1:]
     if similar_hint(result):

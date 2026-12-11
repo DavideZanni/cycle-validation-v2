@@ -1072,6 +1072,12 @@ restano `stage`, `target`, `message`.
 3. per gli ERRATO con la frase del manuale, **la prova**: `Manuale <documento>, riga N: «…»`,
    con la frase fino a 80 caratteri (`QUOTE_MAX`).
 
+**Testo intero** (MG179): con `CV_TESTO_CELLE=intero` (nel secret, o nell'`env` di «CV v2» in
+locale) non si accorcia niente: il perché è tutto il testo (dal modello tutte le frasi su cosa
+ha trovato, senza quelle su come ha lavorato) e la frase del manuale è intera. Serve quando il
+frontend mostra nella cella solo le prime righe e il testo intero nella finestra che si apre
+passando sopra (COPILOT 1, passo 2). Senza la variabile tutto resta come sopra.
+
 Il WARNING del fuori tema prudente (MG45: il modello dice «fuori tema» ma la descrizione ha un
 divieto o un limite) ha un titolo suo (MG99): «Il manuale non tratta questa operazione, ma la
 descrizione ha un divieto o un limite: da guardare.», con il tipo `[da guardare]` invece di
@@ -1121,6 +1127,7 @@ del Dockerfile scritto da `qa`). Le chiavi da aggiungere al secret le scrive `qa
 | `BUCKETNAME`, `REGION_NAME`, `FRONTEND_URL` | sì | bucket, regione, frontend |
 | `CV_ENV_SECRET` | no | il secret «di ambiente» della v1 |
 | `LOG_LEVEL` | no | il livello del log: DEBUG, INFO (se manca), WARNING, ERROR |
+| `CV_TESTO_CELLE` | no | `intero`: i testi delle celle non si accorciano (MG179, sezione 12); solo con il frontend che taglia la cella da solo |
 | `MACHINES_SOURCE` | no (dedotta) | `diretta`, `data_api`, `file`, `nessuna` (sezione 11) |
 | `MACHINES_QUERY` | **sì** | prima colonna = targa |
 | `REDSHIFT_DATABASE` | con `diretta`, `data_api` | il database |

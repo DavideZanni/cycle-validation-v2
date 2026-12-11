@@ -92,7 +92,9 @@ i limiti della 010 e la 050 (numero e parola). Macchine e schede funzionano in Q
 2. ✅ **050:** ora una frase dice tutte e due: «Numeri diversi (4 → 2) e limite al contrario
    («MINORI DI 0,38» contro «over 0.38»)».
 3. **060:** la frase del Warning si taglia a metà («… né i…»), nella cella e nella finestra
-   nera: il frontend mostra lo stesso testo nei due posti (vedi la risposta di Claude dell'11-12).
+   nera: il frontend mostra lo stesso testo nei due posti. Scelta dell'utente: cella corta e
+   finestra intera. Pronto nella v2 (MG179, `CV_TESTO_CELLE=intero`); manca il frontend
+   (COPILOT passo 2).
 
 **Da controllare a mano** (dove guardare):
 

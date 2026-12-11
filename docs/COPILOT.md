@@ -106,7 +106,35 @@ MG178, dai primi due cicli provati in QA (`VALIDAZIONI_QA.md`): sono su `main`, 
 - **Mandami:** la parte finale di Salvare, la foto del task nuovo in ECS e, dei due cicli, le
   righe 005, 025, 050 e l'ultima.
 
-### Passo 2 · Prove dal frontend QA
+### Passo 2 · Cella corta, finestra intera (frontend)
+
+Scelto da te l'11-12: nella cella le prime righe, nella finestra nera tutto il testo. Il
+frontend oggi mette lo stesso testo nei due posti, quindi serve una piccola modifica lì. La v2
+è già pronta (MG179): manda il testo intero solo con `CV_TESTO_CELLE` = `intero`. Senza, tutto
+resta come oggi: accendila **solo dopo** che il frontend taglia la cella.
+
+1. VS Code nella cartella del **frontend**, Copilot su **Ask**, scrivi:
+
+   > Nella pagina Cycle Validation, nelle colonne Op. Feedback, TM Feedback, Task Code
+   > Feedback e Scheda Feedback, trova il componente che mostra il testo del feedback nella
+   > cella e la finestra (tooltip) che si apre passando sopra. Mostrami la modifica più
+   > piccola perché la cella mostri al massimo 3 righe con «…» (CSS line-clamp) e il tooltip
+   > tutto il testo. Non cambiare nient'altro: bollini, colori e dati restano uguali.
+
+2. Fai tu la modifica che propone (Copilot non modifica il codice).
+3. Prova in **locale**: nel `launch.json`, nell'`env` di «CV v2 (porta 8003)», aggiungi
+   `"CV_TESTO_CELLE": "intero"`; avvia «CV v2» e valida il ciclo «A3 errori».
+   - **Deve uscire:** celle di al massimo 3 righe con «…»; passando sopra alla 060 o alla
+     010, la finestra nera con tutta la spiegazione, senza «…» a metà frase.
+4. Per **QA**: la modifica del frontend va salvata e portata in QA con la pipeline del frontend
+   (non con Salvare 2.2, che si ferma sui file fuori dalle cartelle della v2). Solo dopo, nel
+   secret di ambiente della v2 aggiungi `"CV_TESTO_CELLE": "intero"` e fai **Force new
+   deployment** (6.1, punto 3).
+
+- **Mandami:** la risposta di Copilot (foto), poi la foto di una cella e della sua finestra
+  nera in locale.
+
+### Passo 3 · Prove dal frontend QA
 
 Sul frontend di QA, «CV v2»: un ciclo **MOS** (il più lungo), un **DR** («è un DR?» **sì**,
 serial e condition dalla stampa o `-`), lo stesso **EJ200** provato in locale il 10-12, e un DR
@@ -121,18 +149,18 @@ scegliendo MOS (deve dire «Modulo sbagliato»). Dettagli nella sezione 4. Guard
   provato va nel registro `VALIDAZIONI_QA.md`: per ognuno manda le foto della stampa, del
   risultato v2 e, se c'è, della v1.
 
-### Passo 3 · Togliere la v1 da `develop` (solo dopo il passo 2 riuscito)
+### Passo 4 · Togliere la v1 da `develop` (solo dopo il passo 3 riuscito)
 
 Prima dillo al collega. Terminale nella v2 (0.1), poi il blocco del paragrafo **6.3**.
 
 - **Mandami:** la foto della parte finale.
 
-### Passo 4 · `prova-ej200` sulle stampe
+### Passo 5 · `prova-ej200` sulle stampe
 
 Con la conoscenza EJ200 nuova i Warning del Task Code devono calare. Claude dà il blocco dopo
-il passo 2.
+il passo 3.
 
-### Passo 5 · Dopo, quando Claude lo dice
+### Passo 6 · Dopo, quando Claude lo dice
 
 - Ingestion su ECS: controllo cartelle (7.3), primo giro (7.4); il guardiano (celle 8 e 9) per
   i giri di notte.

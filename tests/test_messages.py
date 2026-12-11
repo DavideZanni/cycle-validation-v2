@@ -1,5 +1,7 @@
 """I messaggi corti per il frontend (prova dal frontend del 30-11: celle troppo lunghe)."""
 
+import pytest
+
 from cycle_validation.checks.base import make_result
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Operation
@@ -218,3 +220,22 @@ def test_an_incomplete_task_code_is_not_called_missing_knowledge() -> None:
     why = "Task code incompleto: c'è solo la sezione 70-99-00, manca il numero del task."
     text = message(_result(Reason.FONTE_ASSENTE, why, CheckName.TASK_CODE))
     assert text == why
+
+
+def test_the_whole_text_when_the_frontend_cuts_the_cell(monkeypatch: pytest.MonkeyPatch) -> None:
+    """MG179 (11-12, QA 060): «… né i…» tagliato nella cella e nella finestra. Con
+    `CV_TESTO_CELLE=intero` (il frontend taglia la cella da solo) la v2 manda tutto; senza,
+    i testi restano corti."""
+    why = (
+        "Ho confrontato la descrizione con il manuale. Il testo non descrive però un'ispezione "
+        "visiva con lente 10X per verificare la rimozione dei difetti di OP.10 né i requisiti "
+        "del dettaglio tecnico richiamati dalla descrizione. Il resto è coerente."
+    )
+    result = _result(Reason.EVIDENZA_NON_TROVATA, why)
+    short = feedback_text(result)
+    assert "né i…" in short or "requisiti" not in short
+    monkeypatch.setenv("CV_TESTO_CELLE", "intero")
+    whole = feedback_text(result)
+    assert "né i requisiti del dettaglio tecnico richiamati dalla descrizione." in whole
+    assert "Il resto è coerente." in whole and "Ho confrontato" not in whole
+    assert whole.startswith("Warning: [non controllabile] Il manuale non basta")
