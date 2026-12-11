@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import re
 import threading
 import uuid
 from collections import Counter, OrderedDict
@@ -72,6 +73,9 @@ def _fingerprint(request: RunRequest) -> str:
     return uuid.uuid4().hex[:8]
 
 
+_QUOTED = re.compile(r"«[^»]*»")
+
+
 def _failure(exc: BaseException, request: RunRequest, tag: str) -> str:
     """Il perché di una validazione fallita, per il log. Gli errori previsti hanno il loro
     messaggio (quello che vede l'utente, con l'impronta al posto del nome del file); gli altri
@@ -80,7 +84,11 @@ def _failure(exc: BaseException, request: RunRequest, tag: str) -> str:
         return "interrotta (richiesta chiusa dal frontend o servizio fermato)"
     if isinstance(exc, CycleValidationError):
         message = str(exc).replace(request.pdf_name, tag) if request.pdf_name else str(exc)
-        return f"{type(exc).__name__}: {message}"
+        # Code review 11-12: nel log niente testo della stampa: né quello tra « », né il
+        # dettaglio dopo «(stato): » (l'errore del modello può citare il ciclo).
+        safe = _QUOTED.sub("«…»", message)
+        head, cut, _ = safe.partition("): ")
+        return f"{type(exc).__name__}: {head + ')' if cut else safe}"
     return f"{type(exc).__name__} (errore inatteso)"
 
 

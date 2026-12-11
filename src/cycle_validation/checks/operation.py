@@ -1134,13 +1134,20 @@ def _with_points(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRes
     return _with_note(ctx, results, note, Reason.LINGUE_DA_GUARDARE)
 
 
+# Un guasto resta com'è sotto un avviso del codice: l'utente deve sapere che va rifatto, e il
+# riquadro dei guasti e lo stato «parziale» lo leggono dal motivo (code review 11-12).
+_KEEP_OVER_NOTES = frozenset(
+    {Reason.ERRORE_TECNICO, Reason.BUDGET_ESAURITO, Reason.BLOCCATO_A_MONTE}
+)
+
+
 def _with_note(
     ctx: CheckContext,
     results: list[CheckResult],
     note: Callable[[Operation], str | None],
     reason: Reason,
 ) -> list[CheckResult]:
-    """Un avviso del codice sull'operazione. Si aggiunge a un ERRATO; prende il posto di un OK,
+    """Un avviso del codice sull'operazione. Si aggiunge a un ERRATO o a un guasto; prende il posto di un OK,
     di un «non controllabile» o di un altro avviso (`reason`), che resta scritto dopo. MG181
     (QA, 11-12): dopo un avviso del modello («verifiche in disaccordo») la frase del codice, più
     precisa, si perdeva perché la cella mostra una frase sola."""
@@ -1151,7 +1158,7 @@ def _with_note(
         if text is None:
             merged.append(result)
             continue
-        if result.verdict is Verdict.ERRATO:
+        if result.verdict is Verdict.ERRATO or result.reason in _KEEP_OVER_NOTES:
             merged.append(
                 result.model_copy(update={"rationale": f"{result.rationale} Inoltre: {text}"})
             )

@@ -1071,3 +1071,20 @@ def test_an_operation_with_a_sheet_gets_the_text_of_its_sp_orig_task(tmp_path: P
     jobs, _ = plan_operation_checks(context, SETTINGS, "s")
     assert [item.task for item in jobs[0].locations] == ["70-21-00-110-030", "70-25-00-110-001"]
     assert "Tempo massimo 5 minuti." in jobs[0].request.prompt
+
+
+def test_a_technical_error_stays_under_a_code_note() -> None:
+    """Code review 11-12: un guasto non sparisce sotto un avviso del codice, perché l'utente
+    deve sapere che va rifatto; l'avviso si aggiunge in coda."""
+    from cycle_validation.checks.base import make_result
+    from cycle_validation.checks.operation import CHECK, _with_references
+    from cycle_validation.domain.check import Target
+
+    first = op("Pulire").model_copy(update={"operation_number": "020"})
+    second = op("Raccordare come in op.50").model_copy(update={"operation_number": "030"})
+    failed = make_result(
+        CHECK, Target.operation(1, second), Reason.ERRORE_TECNICO, "Tempo scaduto."
+    )
+    [merged] = _with_references(ctx([first, second]), [failed])
+    assert merged.reason is Reason.ERRORE_TECNICO
+    assert merged.rationale.startswith("Tempo scaduto. Inoltre: La descrizione rimanda")

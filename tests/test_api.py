@@ -667,3 +667,16 @@ def test_a_broken_optional_profile_does_not_stop_the_others() -> None:
     state["ej200_ok"] = True
     runner._check_available("ej200")
     assert runner.broken == {}
+
+
+@pytest.mark.parametrize("sso", ["", "..", "a/b", "../altro", "a b"])
+def test_a_user_that_cannot_be_an_s3_key_is_refused(sso: str) -> None:
+    """Code review 11-12: l'SSO entra nelle chiavi S3 delle chat e dei feedback."""
+    from chatbot_ai_sdk.auth import VerifiedUser
+
+    from app_backend import ApiError, checked_user
+
+    with pytest.raises(ApiError) as refused:
+        checked_user(VerifiedUser(sso=sso))
+    assert refused.value.status == 403
+    assert checked_user(VerifiedUser(sso="sso.utente@x")).sso == "sso.utente@x"

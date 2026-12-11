@@ -127,7 +127,7 @@ def _code_pattern(code: str) -> re.Pattern[str]:
     """Il codice per intero: spazi, a capo e trattini ammessi tra i caratteri (MG160: il ciclo
     scrive attaccato un codice che il documento scrive con i trattini, o al contrario), ma non
     una lettera o una cifra attaccata prima o dopo. `72-31-0` dentro `72-31-00` non è lo stesso
-    codice."""
+    codice; componenti intere di un codice più lungo sì (test `..._fragment_of_another`)."""
     chars = squash(code).replace("-", "") or squash(code)
     body = r"[\s-]*".join(re.escape(char) for char in chars)
     return re.compile(rf"(?<![^\W_]){body}(?![^\W_])")

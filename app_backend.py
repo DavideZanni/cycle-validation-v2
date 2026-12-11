@@ -49,6 +49,7 @@ prima richiesta. Importare il file nei test, invece, non costruisce niente.
 
 import asyncio
 import os
+import re
 import sys
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, MutableMapping
@@ -169,7 +170,21 @@ GZIP_MIN_BYTES = 1000
 
 SessionId = Annotated[str, Path(pattern=SESSION_ID.pattern)]
 QuerySessionId = Annotated[str | None, Query(pattern=SESSION_ID.pattern)]
-CurrentUser = Annotated[VerifiedUser, Depends(current_user)]
+# L'SSO entra nelle chiavi S3 delle chat e dei feedback: solo lettere, cifre e `._@-`, non solo
+# punti (code review 11-12: il controllo si era perso con i middleware della libreria).
+_SSO = re.compile(r"[A-Za-z0-9._@-]+")
+USER_NOT_VALID_DETAIL = "Utente non valido."
+
+
+def checked_user(user: Annotated[VerifiedUser, Depends(current_user)]) -> VerifiedUser:
+    """L'utente verificato dalla libreria, con un SSO che si può usare in una chiave S3."""
+    sso = user.sso or ""
+    if not _SSO.fullmatch(sso) or not sso.strip("."):
+        raise ApiError(403, USER_NOT_VALID_DETAIL)
+    return user
+
+
+CurrentUser = Annotated[VerifiedUser, Depends(checked_user)]
 ServicesFactory = Callable[[AppConfig], ApiServices]
 
 # Riferimenti ai task delle metriche: senza, il garbage collector può chiuderli a metà.

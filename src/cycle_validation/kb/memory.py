@@ -33,19 +33,24 @@ def without_false_chapter_70(tasks: Iterable[TaskLocation]) -> list[TaskLocation
     task falso si toglie, e il task vero che lo precede (tagliato a metà frase) si allunga fino
     alla fine del falso, come lo darebbe l'ingestion corretta."""
     kept = list(tasks)
-    false = [
-        t
+    false = {
+        id(t)
         for t in kept
         if outside_standard_practices(t.document) and normalize_code(t.task).startswith("70-")
-    ]
+    }
     if not false:
         return kept
-    kept = [t for t in kept if t not in false]
-    for wrong in sorted(false, key=lambda t: t.line_start):
-        for index, task in enumerate(kept):
-            if task.document.key == wrong.document.key and task.line_end == wrong.line_start - 1:
-                kept[index] = task.model_copy(update={"line_end": wrong.line_end})
-                break
+    wrong_ones = sorted((t for t in kept if id(t) in false), key=lambda t: t.line_start)
+    kept = [t for t in kept if id(t) not in false]
+    # (documento, ultima riga) → posizione: un dizionario invece di un giro su tutti i task
+    ending: dict[tuple[str, int], int | None] = {}
+    for index, task in enumerate(kept):
+        ending.setdefault((task.document.key, task.line_end), index)
+    for wrong in wrong_ones:
+        index = ending.pop((wrong.document.key, wrong.line_start - 1), None)
+        if index is not None:
+            kept[index] = kept[index].model_copy(update={"line_end": wrong.line_end})
+            ending.setdefault((wrong.document.key, wrong.line_end), index)
     return kept
 
 

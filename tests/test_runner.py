@@ -202,3 +202,18 @@ def test_after_the_validation_deadline_no_session_starts() -> None:
     assert outcomes[0].status is SessionStatus.OK
     assert [o.error for o in outcomes[1:]] == [DEADLINE_ERROR, DEADLINE_ERROR]
     assert session.calls == 3 or session.calls == 2
+
+
+def test_the_log_of_a_failure_has_no_text_of_the_print() -> None:
+    """Code review 11-12: il testo della stampa tra « » non va nel log."""
+    from cycle_validation.api.runner import _failure
+    from cycle_validation.errors import ExtractionError
+    from cycle_validation.pipeline import RunRequest
+
+    error = ExtractionError("Stampa PVRM320, pagina 2: blocco (comincia con «TESTO DEL CICLO»).")
+    text = _failure(error, RunRequest(pdf_name="ciclo.pdf"), "ab12cd34")
+    assert text == "ExtractionError: Stampa PVRM320, pagina 2: blocco (comincia con «…»)."
+    model = ExtractionError("Estrazione del ciclo non riuscita (invalid_output): input_value='X'")
+    assert _failure(model, RunRequest(), "ab12cd34") == (
+        "ExtractionError: Estrazione del ciclo non riuscita (invalid_output)"
+    )
