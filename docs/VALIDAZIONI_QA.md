@@ -16,6 +16,7 @@ righe; se c'è, lo stesso ciclo nella v1. Dimmi se la stampa è giusta o con err
 | 11-12 | `e9b74c84` (con errori messi) | MOS, pale LPT stadio 6 | A3 | 3 | 3 su 3 | 0 | 2 | 4 errori, 1 falso | 060 e 025 corrette (MG177), da rivedere in QA |
 | 11-12 | stadio 5 A1 (stampa nuova, senza impronta) | MOS, pale LPT stadio 5 | A1 | 0 | — (stampa vera, da confermare) | 0 | 2 | 2 errori sulle schede: 040 quasi certo falso, 050 da guardare | 010 Warning inutile; 060 manuale con il solo titolo del subtask |
 | 11-12 | `3896…` (n. 5 di CONFRONTO, con errori messi) | MOS, pale LPT stadio 6 | A1 | 6 | 7 su 7 (uno senza motivo scritto) | 0 | 2 | 4 errori, 0 falsi, perde 010 e 050 | 005 e 050 corrette (MG178), da rivedere in QA |
+| 11-12 | `04ecaabe` (stampa giusta, n. 1 di CONFRONTO) | MOS, pale LPT stadio 7 | A1 | 0 | — (nessun errore) | 0 | 1 | 1 errore falso (040 scheda), Warning falso sulla 010 | 040 Warning che cambia da una prova all'altra (MG130) |
 
 ## 2. I cicli
 
@@ -151,6 +152,44 @@ a pagina 1); quello della 050 va guardato a mano.
 | 060 | lente 10X e limiti di accettabilità | manuale motore, stadio 5, subtask `…220-001` (nella conoscenza c'è solo il titolo) |
 | 070 | la preservazione | DT della 070 (non è nella conoscenza) |
 
+### 04ecaabe · MOS A1, raccordatura (blending), stampa giusta · 11-12
+
+**Stampa:** la n. 1 di `CONFRONTO_V1_14_CICLI.md`, senza errori (nome del file senza «errori»;
+limiti, numeri, targhe e schede uguali all'originale). Fonti: SPM (`…350-002`, anche in
+testata) e manuale motore (ispezione `…200-801`). v2 ancora senza MG177-MG178. È la stessa
+stampa provata il 7-12 (allora 040 OK e 060 Warning).
+
+| Op. | v2 (QA, «Validation Passed») | v1 (produzione, 1 errore) | Giusto? |
+|---|---|---|---|
+| Fonti | OK, tutte e due «Trovato in …, pag. …» | OK (a ottobre Error falso sulla fonte) | ✅ |
+| 005 NOTE | OK, task OK | — | ✅ (con MG178 sarà N/A «Nota con le fonti») |
+| 010 identificazione e limiti | OK, «Trovato nel manuale motore, pag. 3; da guardare a mano: massimo 4 raccordature…» | Warning «i limiti non sono nei manuali» | ✅ v2; la v1 dà un Warning falso |
+| 020 presa in carico | N/A | OK | ✅ |
+| 030 raccordatura | OK, task OK | OK | ✅ |
+| 040 attacco chimico | **Warning** «non controllabile: il manuale non basta. Il testo SPM `…110-033` tratta l'attacco a tampone»; scheda OK | Scheda **Error** «`…110-033` non esiste, è `70-24-01` classe I» | ➖ v2: avviso che si contraddice (il 7-12 era OK); ❌ v1 falso, come nello stadio 5 |
+| 050 FPI locale | OK; scheda OK | OK | ✅ |
+| 060 ispezione 10X | OK | OK | ✅ (il 7-12 era Warning) |
+| 070 preservazione | N/A (DT) | OK | ✅ |
+| 075 collaudo finale | N/A (il modello) | OK | ✅ (con MG177 N/A dal codice) |
+
+**Esito:** la v2 passa il ciclo giusto, nessun falso errore, 1 Warning. La v1 dà 1 errore falso
+(040, scheda) e un Warning falso sulla 010.
+
+**Da rivedere:**
+1. **040:** lo stesso modello, sulla stessa stampa, dà OK il 7-12 e oggi «il manuale non
+   basta», e nella stessa frase dice che il testo tratta l'attacco a tampone. È il caso MG130
+   (rifare una volta la verifica prima del Warning): da decidere con l'utente.
+
+**Da controllare a mano** (dove guardare):
+
+| Op. | Cosa | Dove |
+|---|---|---|
+| 010 | limiti senza DR: 4 raccordature per pala, 2 sul bordo d'entrata, 2 su quello d'uscita | manuale motore, ispezione `…200-801` figura 801 foglio 3 |
+| 030 | 10 volte la profondità, 1,5 volte la semi-lunghezza, divieto del legante vetrificato | SPM `…350-002` |
+| 040 | attacco a tampone sul gamma TiAl, classe I, e la scheda | SPM `…110-033` (pag. 1); elenco delle schede |
+| 050 | 0,38 mm, niente indicazioni lineari o passanti, ingrandimento fino a 4X; scheda del penetrante locale classe D | manuale motore, ispezione `…200-801`; SPM `…230-002` |
+| 070 | la preservazione | DT della 070 (non è nella conoscenza) |
+
 ## 3. Documenti che mancano
 
 Da cercare e, se serve, ingestionare. Si aggiunge una riga quando un ciclo li cita e la v2 non
@@ -164,7 +203,7 @@ li trova.
 | Manuale motore stadio 5: testo del subtask `…220-001` (ispezione con lente 10X) | stadio 5 A1, 060 | Warning «c'è solo il titolo del subtask» | da cercare e reingestionare |
 | Dettagli tecnici delle operazioni (documenti dell'officina allegati al ciclo) | stadio 5 A1, 010 | non controllabili | non sono manuali: restano a mano |
 | Documento della classe dell'acido | 2 errori noti non trovati (`V1_CONTRO_V2.md`) | errore non visto | da cercare |
-| DT delle operazioni (docx, non su S3) | `e9b74c84` 050, `3896…` 070, stadio 5 A1 070 | N/A «niente da confrontare» | funzionalità futura (`FUNZIONALITA_FUTURE.md` 1) |
+| DT delle operazioni (docx, non su S3) | `e9b74c84` 050, `3896…` 070, stadio 5 A1 070, `04ecaabe` 070 | N/A «niente da confrontare» | funzionalità futura (`FUNZIONALITA_FUTURE.md` 1) |
 | Modulo checklist del collaudo finale | `e9b74c84` 060 | Warning invece di N/A | non serve: è un modulo di qualità |
 
 ## 4. Casi particolari
