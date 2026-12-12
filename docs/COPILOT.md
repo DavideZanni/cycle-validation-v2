@@ -123,6 +123,21 @@ SSL)`. Vuol dire: Redshift risponde, la rete arriva, ma quel server non vuole la
 cifrata (SSL), che la v2 usa di serie. Come l'host di DBeaver sul PC. Ora la v2 può collegarsi
 senza SSL anche in QA, con la chiave `REDSHIFT_SSL` = `no` nel secret di ambiente.
 
+0. **Cosa è cambiato da ieri pomeriggio** (l'11-12 alle 14-15 le targhe erano OK). Il codice
+   che si collega a Redshift e la libreria (`redshift-connector==2.2.0`) sono gli stessi fino
+   al deploy di stamattina: è cambiato qualcosa fuori dal codice.
+   - Console AWS, account **QA**, **Secrets Manager**: apri il secret di ambiente (quello del
+     Dockerfile) e quello di Redshift della v1. Senza aprire i valori, guarda **Ultima
+     modifica** (*Last changed date*).
+   - Nel terminale della v2 (gratis, solo nomi delle chiavi):
+
+     ```powershell
+     uv run cycle-validation controlla-qa --regione eu-south-1
+     ```
+
+   - **Deve uscire:** le due date (prima o dopo l'11-12 alle 15) e la fine di `controlla-qa`
+     (`PRONTO per develop` oppure le righe `da togliere` / `DA SISTEMARE`).
+   - **Mandami:** la foto delle due date e la fine di `controlla-qa`.
 1. ✅ 12-12, domanda a Copilot: la v1 passa solo host, database, utente e password. Quindi usa
    l'SSL di serie della libreria (acceso, come la v2) e la porta 5439 fissa; la v2 la porta del
    secret. Ora il motivo nel log dice anche porta e SSL usati. Aggiornare, Salvare, deploy (4.1),
