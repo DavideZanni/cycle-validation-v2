@@ -65,7 +65,9 @@ accorciati (`…350-029`).
   SSL, come la v1; `controlla-qa` PRONTO; il secret di Redshift è di un cluster. La libreria
   scrive «Server refuses SSL» anche quando il server chiude subito senza rispondere: cluster
   **in pausa o spento** (il 2-12 sera dal PC idem, il 3-12 mattina entrava). Non serve
-  `REDSHIFT_SSL=no`. Da vedere lo stato del cluster e le pause (COPILOT passo 1c). La v1
+  `REDSHIFT_SSL=no`. Snapshot del cluster di QA: ogni sera verso le 19:20 il backup; l'11-12
+  anche due snapshot automatici alle 21:00 e 21:02, mai visti prima: di solito vuol dire
+  cluster messo in pausa o fermato. Da vedere lo stato del cluster (COPILOT passo 1c). La v1
   intanto salta il controllo senza dirlo. Metriche CloudWatch: AccessDenied, al ruolo del
   task manca `cloudwatch:PutMetricData` (non ferma niente). Il 12-12 l'utente ha
   fotografato i valori del secret di ambiente: mai più (solo la scheda *Panoramica*).
