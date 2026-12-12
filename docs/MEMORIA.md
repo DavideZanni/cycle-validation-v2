@@ -1,16 +1,17 @@
 # Memoria del progetto
 
-Un solo file con i fatti da sapere, le migliorie, la v1 contro la v2 e le validazioni in QA
-(unificati l'11-12, chiesto dall'utente). Come funziona il programma: `DOCUMENTAZIONE.md`. Cosa
-fare sul PC: `COPILOT.md`. Le 14 stampe note: `CONFRONTO_V1_14_CICLI.md`. La storia è in git.
-Repository pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motore» e task
-accorciati (`…350-029`).
+I fatti da sapere, le migliorie, la v1 contro la v2 e le validazioni in QA. Come funziona il
+programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git. Repository
+pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motore» e task accorciati
+(`…350-029`).
 
-## 1. Dove siamo (11-12-2026)
+## 1. Dove siamo (12-12-2026)
 
-- **La v2 è in QA**, su `develop` del repository aziendale (dal 10-12 niente ramo feature né
-  merge: il push di Salvare fa partire la pipeline, poi «Force new deployment»). La v1 si toglie
-  da `develop` dopo le prove dal frontend QA (COPILOT sezione 1).
+- **La v2 è in QA**, su `develop` del repository aziendale (il push di Salvare fa partire la
+  pipeline, poi «Force new deployment»). La v1 si toglie da `develop` dopo le prove dal frontend
+  QA (COPILOT sezione 1).
+- **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe
+  escono Warning. Lunedì 14-12 riparte; la v2 lo rilegge da sola, senza cambi.
 - **Presentazione** verso metà dicembre. Il messaggio: nella v1 «OK» vuol dire «non ho visto
   contraddizioni»; nella v2 «ho controllato, e la frase citata l'ha ritrovata il programma nel
   manuale». Dove il manuale non basta, la v2 lo dice invece di scrivere OK.
@@ -61,17 +62,11 @@ accorciati (`…350-029`).
 - **Redshift** (macchine attive): come la v1, una targa alla volta dalla tabella della sua query
   (MG108, 3269 macchine). Dal PC l'host del secret non si raggiunge: in locale `diretta` con
   l'host di DBeaver o `file`.
-- **Redshift in QA (12-12, sabato):** log `Server refuses SSL` con host del secret, porta 5439 e
-  SSL, come la v1; `controlla-qa` PRONTO; il secret di Redshift è di un cluster. La libreria
-  scrive «Server refuses SSL» anche quando il server chiude subito senza rispondere: cluster
-  **in pausa o spento** (il 2-12 sera dal PC idem, il 3-12 mattina entrava). Non serve
-  `REDSHIFT_SSL=no`. Snapshot del cluster di QA: ogni sera verso le 19:20 il backup; l'11-12
-  anche due snapshot automatici alle 21:00 e 21:02, mai visti prima: di solito vuol dire
-  cluster messo in pausa o fermato. **Confermato 12-12 alle 12:23: stato del cluster *Paused*.**
-  Non è un errore della v2: si riprende quando il cluster torna *Available*. La v1
-  intanto salta il controllo senza dirlo. Metriche CloudWatch: AccessDenied, al ruolo del
-  task manca `cloudwatch:PutMetricData` (non ferma niente). Il 12-12 l'utente ha
-  fotografato i valori del secret di ambiente: mai più (solo la scheda *Panoramica*).
+- **Redshift in QA:** la v2 si collega come la v1 (host e porta del secret, SSL). «Server refuses
+  SSL» vuol dire anche «il server chiude subito»: il cluster è in pausa (visto il 12-12: stato
+  *Paused*, snapshot automatici alle 21 quando si ferma). Non serve `REDSHIFT_SSL=no`.
+- **CloudWatch in QA:** `AccessDenied`, al ruolo del task manca `cloudwatch:PutMetricData`; non
+  ferma niente. Mai fotografare i valori dei secret (solo la scheda *Panoramica*).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
   scrive in `data/cv-env-secret.json`). EJ200 sempre acceso.
 - **Frontend** (di un collega): in locale porta 3000, la v2 sulla 8003 («CV v2»). Civile o EJ200
@@ -139,7 +134,8 @@ accorciati (`…350-029`).
 | Dal frontend POST 403 `Origine non ammessa.` | `FRONTEND_URL` = `http://localhost:3000` in «CV v2» |
 | Avvio: `ResourceNotFoundException` sul secret | `CV_ENV_SECRET` come `load_secrets` della v1 |
 | `libreria pronta: False` | `chatbot_ai_sdk` 0.4.0rc2 `[auth]` |
-| pytest sul PC: `VerifiedUser.__init__() missing ... 'client_id'` | nei test `VerifiedUser(sso=..., client_id=...)`: la libreria vera lo chiede (corretto il 12-12, anche in `sdk_finto/`) |
+| pytest sul PC: `VerifiedUser.__init__() missing ... 'client_id'` | nei test `VerifiedUser(sso=..., client_id=...)`, come la libreria vera |
+| In QA targhe Warning e nel log `Server refuses SSL` | cluster Redshift in pausa: console → Redshift → Cluster, stato; si aspetta che torni *Available* |
 | `127.0.0.1:8003` risponde 401 | giusto: si prova da `localhost:3000` |
 | Targhe N/A `CONTROLLO_SPENTO` o Warning «non raggiungibile (Redshift)» in locale | `MACHINES_SOURCE=file` con `MACHINES_FILE`, o `diretta` con l'host di DBeaver |
 | Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE` | in «CV v2» `"REDSHIFT_DATABASE": ""` |
@@ -152,8 +148,8 @@ accorciati (`…350-029`).
 ## 8. Migliorie
 
 Fatte: MG01-MG188 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
-**Da vedere in QA (11-12):** MG184-MG188 (COPILOT passo 1), MG179 (testo intero delle celle:
-serve una modifica del frontend, oggi non prevista).
+**Da vedere in QA:** MG184 e MG186 (COPILOT passo 1), MG179 (testo intero delle celle: serve una
+modifica del frontend, oggi non prevista).
 
 **Da fare, in ordine** (importanza 5 = serve per la produzione … 1 = forse):
 
@@ -227,9 +223,8 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 11-12 | `737dec71` DR, S/N vuoto, cond. 2 | A6 | 1 | 1 su 1 (060) | 0 | — | serial non scelto: 2 pale con la cond. 2 (giusto) |
 | 11-12 | DR st.7, S/N dato, cond. 2 | A9 | 1 | 060 (lente «superiore a 4X», il DR dice «not to exceed») | 0 | — | 010 Warning «non basta» |
 | 11-12 | EJ200 A3, stampa nuova | A3 | 0 | — | 0 | — | rifatta in QA: 050 OK, 080 N/A (MG186), codici con i trattini (MG187); la 070 Warning: 2 codici non nella RDR (MG188, MG189) |
-| 12-12 | EJ200 A3, di nuovo in QA (prima di MG188) | A3 | 0 | — | 0 | — | 020 e 030 N/A dal codice; 070 codici ancora senza trattini (MG188 non ancora in QA); targhe Warning «Redshift non raggiungibile» anche in QA |
-| 12-12 | EJ200 A3, con MG188 | A3 | 0 | — | 0 | — | 070 con i trattini, «RDR · », 080-095 N/A; targhe Warning (Redshift senza SSL); il motivo del Task Code 070 scrive ancora i codici senza trattini |
 | 11-12 | EJ200, seconda stampa | — | — | — | — | — | foto solo fino alla 060: mancano le righe dopo e la parte destra |
+| 12-12 | EJ200 A3, con MG188 | A3 | 0 | — | 0 | — | 020, 030, 080-095 N/A; 070 con i trattini, «RDR · »; il motivo del Task Code 070 scrive i codici senza trattini; targhe Warning (Redshift in pausa) |
 
 **Da controllare a mano** (dove guardare; COPILOT 3.1):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

@@ -72,31 +72,31 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 Un passo alla volta: dopo ogni passo manda la foto a Claude e aspetta la risposta. Nella v2
 lavori direttamente su `develop`: Salvare (2.2) manda la v2 in QA.
 
-### Passo 1 · Portare in QA MG184-MG188
+### Passo 1 · Lunedì: Redshift di nuovo acceso, poi le prove in QA
 
-MG177-MG183 sono già in QA. MG184: nella 025 dell'A3 la cella tagliava «il ciclo cita …» alla parentesi. MG185: nella
-colonna Reference delle fonti la sigla del tipo davanti al codice. MG186: «controllo visivo
-della … eseguita in OP.N» non dà più «il manuale non basta» ma N/A. MG187: EJ200, nella
-colonna Task Code i codici con i trattini del documento. MG188: EJ200, anche i codici **non
-trovati** prendono i trattini, con la forma dei codici trovati nello stesso ciclo (la 070).
-✅ 12-12: Aggiornare e Salvare fatti con MG188. Su `main` ora c'è anche la riga del log sulle
-macchine (passo 1c): rifai Aggiornare e Salvare, poi il deploy.
+Il cluster Redshift di QA è in pausa dall'11-12 sera (per questo le targhe escono Warning).
+Lunedì riparte. La v2 lo rilegge da sola: non serve cambiare il secret (niente `REDSHIFT_SSL`).
+Su `main` ci sono il messaggio nuovo per Redshift in pausa e i documenti puliti.
 
-1. **Aggiornare** (2.1).
-2. **Salvare** (2.2): commit e push su `develop`.
-3. **Pipeline e Force new deployment** (4.1).
-4. Rifai in QA:
+1. Console AWS, account **QA**, **Amazon Redshift** → nella riga in alto clic su **Cluster**.
+   - **Deve uscire:** lo stato del cluster **Available**. Se è ancora *Paused*: chiedi al
+     collega quando riparte; **non riprenderlo tu**.
+2. **Aggiornare** (2.1), **Salvare** (2.2), **pipeline e Force new deployment** (4.1).
+3. In QA, dal frontend, una validazione alla volta:
 
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
-   | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo visivo del lavoro dell'operazione 25, senza limiti suoi» |
-   | 2 | il ciclo EJ200 A3 di oggi | ✅ 12-12: «RDR · » nelle fonti, nella 070 tutti e due i codici con i trattini, 080-095 N/A |
-   | 3 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
+   | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo visivo del lavoro dell'operazione 25»; fonti «SPM · » e la sigla del manuale motore; **targhe OK** |
+   | 2 | «stadio 5 A1» (stampa nuova) | 010 N/A «prelievo e identificazione del pezzo»; sempre 0 Error |
 
-- Nella prova 1 guarda anche le fonti: **deve uscire** «SPM · » davanti al codice dell'SPM e,
-  davanti a quello del manuale motore, la sua sigla (quella delle cartelle di S3).
-- **Mandami:** la parte finale di Salvare, l'intestazione dei tre risultati, le fonti dell'A3 e
-  dell'EJ200, le righe 025 e 035 dell'A3, la riga 070 dell'EJ200 e la riga 010 dello stadio 5.
+   Nel log del servizio: `Macchine attive da: Redshift diretto (secret della v1, host del
+   secret)` e, alla prima targa, `Macchine attive: N lette in X s`.
+- **Mandami:** lo stato del cluster (senza nomi), la fine di Salvare, l'intestazione dei due
+  risultati, le righe 025 e 035 dell'A3, la 010 dello stadio 5 e la riga del log `Macchine
+  attive: …`.
+
+Le righe del log `Failed to publish CloudWatch metric … AccessDenied` non fermano niente (al ruolo
+del task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
 
 ### Passo 1b · Il trattino sotto la scheda (domanda a Copilot)
 
@@ -115,41 +115,6 @@ modificare niente.
 
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
-
-### Passo 1c · Le macchine in QA: Redshift è in pausa
-
-✅ 12-12: log `Macchine attive da: Redshift diretto (secret della v1, host del secret)`, poi
-`Server refuses SSL; porta 5439 dal secret, con SSL`: host, porta e SSL **come la v1**.
-`controlla-qa`: `PRONTO per develop`, secret di Redshift con i campi di un cluster.
-
-Cosa vuol dire: la libreria scrive «Server refuses SSL» anche quando il server accetta la
-chiamata e la **chiude subito**, senza rispondere. Succede quando il cluster Redshift è **in
-pausa o spento** (oggi è sabato; anche il 2-12 sera dal PC era così, il 3-12 mattina invece
-entrava). `REDSHIFT_SSL` = `no` quindi **non** serve: non toccare il secret.
-
-**Mai aprire né fotografare i valori dei secret.**
-
-✅ 12-12, snapshot: l'11-12 alle 21:00 e 21:02 due snapshot automatici in più (i giorni prima
-solo il backup delle 19:20): segno di un cluster messo in pausa o fermato ieri sera.
-
-✅ 12-12 alle 12:23, lista dei cluster (riga in alto *Amazon Redshift / Cluster*): il cluster di
-QA è **Paused**. Ecco perché le macchine non si leggono. La v2 non ha niente da sistemare.
-
-1. Chiedi al collega (o a chi gestisce Redshift in QA): il cluster va in pausa da solo la sera
-   e nel fine settimana (pianificazione), o qualcuno l'ha fermato a mano l'11-12 alle 21? Quando
-   riparte? **Non riprenderlo tu** (*Operazioni → Riprendi*) senza il loro sì: costa ed è usato
-   anche da altri.
-   - **Deve uscire:** gli orari di pausa e ripresa, oppure chi lo fa ripartire.
-   - **Mandami:** la risposta in due righe.
-2. Quando lo stato è di nuovo *Available*: nessun deploy, nessun cambio al secret. La v2
-   riprova da sola (al massimo dopo 60 secondi).
-3. Dopo la ripresa (lunedì mattina?), una validazione dal frontend: **deve uscire** nel log `Macchine attive: N
-   lette` e nel frontend le targhe OK.
-
-Nel log ci sono anche righe `Failed to publish CloudWatch metric … AccessDenied`: il ruolo del
-task non ha il permesso di scrivere le metriche. Non ferma niente. Si sistema dando al ruolo
-`cloudwatch:PutMetricData` (chi gestisce AWS) oppure con `ENABLE_CLOUDWATCH_METRICS` = `false`
-nel secret.
 
 ### Passo 2 · Prove dal frontend QA, un ciclo alla volta
 
@@ -385,8 +350,8 @@ while (($t = Read-Host "Codice (Invio vuoto per finire)")) {
 QA è l'ambiente di prova dell'azienda (ramo `develop`). Il push su `develop` fa partire la
 pipeline, che costruisce il Docker della v2: nella v2 lavori direttamente su `develop`, quindi
 ogni Salvare (2.2) con un commit nuovo la fa partire. **Su `main` passa la produzione:** solo dopo una
-prova QA riuscita. I comandi `controlla-qa` e `carico` (fatti il 9-12, `DOCUMENTAZIONE.md`
-14.3) si rilanciano solo se cambia il secret.
+prova QA riuscita. I comandi `controlla-qa` e `carico` (`DOCUMENTAZIONE.md` 14.3) si
+rilanciano solo se cambia il secret.
 
 ### 4.1 La pipeline e il nuovo deploy
 
@@ -399,7 +364,7 @@ Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla
    un'immagine **nuova**, creata oggi, con i tag `latest` e il commit di `develop` (i 7
    caratteri dell'ultima riga di Salvare, 2.2). Finché in cima c'è ancora quella vecchia, la pipeline
    non ha finito o è ferma: guarda il punto 1.
-3. **ECS** (account **QA**): il buildspec non aggiorna il servizio (visto l'8-12). Cluster →
+3. **ECS** (account **QA**): il buildspec non aggiorna il servizio. Cluster →
    servizio della cycle validation QA → **Update** → **Force new deployment**; aspetta che il
    task nuovo sia *Running* e quello vecchio sparisca. Nel log del task: `Knowledge loaded in N s`.
 
