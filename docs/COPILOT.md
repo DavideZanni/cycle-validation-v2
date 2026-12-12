@@ -132,8 +132,9 @@ entrava). `REDSHIFT_SSL` = `no` quindi **non** serve: non toccare il secret.
 ✅ 12-12, snapshot: l'11-12 alle 21:00 e 21:02 due snapshot automatici in più (i giorni prima
 solo il backup delle 19:20): segno di un cluster messo in pausa o fermato ieri sera.
 
-1. Console AWS, account **QA**, **Amazon Redshift** → clic sulla voce **Cluster** stessa (non su
-   *Nodi riservati* né *Snapshot*): il cluster della v1 (il
+1. Console AWS, account **QA**, **Amazon Redshift** → nella riga in alto (*Amazon Redshift /
+   Cluster / …*) clic sulla parola **Cluster** sottolineata, oppure a sinistra su **Pannello di
+   controllo dei cluster con provisioning** (a sinistra «Cluster» apre solo il menu): il cluster della v1 (il
    nome è nel campo `dbClusterIdentifier` del secret di Redshift: Copilot non lo legge,
    cercalo tu nella lista). Guarda lo **Stato** e, se c'è, la scheda delle pianificazioni
    (*Schedules*, pausa e ripresa).
