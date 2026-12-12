@@ -116,38 +116,30 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
 
-### Passo 1c · Le macchine in QA: Redshift senza SSL
+### Passo 1c · Le macchine in QA: Redshift sembra spento o in pausa
 
-✅ 12-12: nel log `Macchine attive non lette dopo 0.5 s: … (InterfaceError, Server refuses
-SSL)`. Vuol dire: Redshift risponde, la rete arriva, ma quel server non vuole la connessione
-cifrata (SSL), che la v2 usa di serie. Come l'host di DBeaver sul PC. Ora la v2 può collegarsi
-senza SSL anche in QA, con la chiave `REDSHIFT_SSL` = `no` nel secret di ambiente.
+✅ 12-12: log `Macchine attive da: Redshift diretto (secret della v1, host del secret)`, poi
+`Server refuses SSL; porta 5439 dal secret, con SSL`: host, porta e SSL **come la v1**.
+`controlla-qa`: `PRONTO per develop`, secret di Redshift con i campi di un cluster.
 
-✅ 12-12, log: `Macchine attive da: Redshift diretto (secret della v1, host del secret)` e
-`… Server refuses SSL; porta 5439 dal secret, con SSL`. Porta, SSL e host sono **gli stessi
-della v1**; il secret di ambiente non ha chiavi strane. Quindi è cambiato il server dietro
-l'host del secret di Redshift, o il secret di Redshift stesso (un vero Redshift accetta sempre
-SSL). Anche la v1 ora non legge le macchine, ma lo salta senza dirlo.
+Cosa vuol dire: la libreria scrive «Server refuses SSL» anche quando il server accetta la
+chiamata e la **chiude subito**, senza rispondere. Succede quando il cluster Redshift è **in
+pausa o spento** (oggi è sabato; anche il 2-12 sera dal PC era così, il 3-12 mattina invece
+entrava). `REDSHIFT_SSL` = `no` quindi **non** serve: non toccare il secret.
 
-**Mai aprire i valori dei secret né fotografarli.** Per le date basta la scheda
-*Panoramica* (o *Dettagli*) del secret, senza «Recupera il valore del segreto».
+**Mai aprire né fotografare i valori dei secret.**
 
-1. **Quando si è rotto.** Log del servizio, filtro `Macchine attive`, periodo **Da 1 giorno**
-   (o 2). **Deve uscire:** l'ultima `Macchine attive: N lette` (ieri) e la prima `non lette`.
-2. **Il secret di Redshift** (quello che `SECRET_NAME` nomina), scheda *Panoramica*: la data
-   **Ultima modifica**. Se è tra le due righe del punto 1, il secret è stato cambiato.
-3. **Chiedi al collega** (o a chi gestisce Redshift) se ieri sera o stamattina hanno cambiato
-   Redshift, il suo indirizzo o il secret.
-
-- **Mandami:** la foto delle due righe del punto 1 e della data del punto 2; cosa dice il
-  collega.
-
-4. **Solo dopo la mia risposta:** aggiungere `REDSHIFT_SSL` = `no` al secret di ambiente di QA
-   (è condiviso con la v1: dillo al collega), poi Aggiornare, Salvare e il deploy (4.1).
-   - **Deve uscire:** nel log del servizio (filtro `Macchine attive`) `Macchine attive da:
-     Redshift diretto (…, senza SSL)` e, dopo una validazione, `Macchine attive: N lette`;
-     nel frontend le targhe OK.
-   - **Mandami:** la foto delle due righe del log e della colonna delle targhe.
+1. Console AWS, account **QA**, **Amazon Redshift** → **Cluster**: il cluster della v1 (il
+   nome è nel campo `dbClusterIdentifier` del secret di Redshift: Copilot non lo legge,
+   cercalo tu nella lista). Guarda lo **Stato** e, se c'è, la scheda delle pianificazioni
+   (*Schedules*, pausa e ripresa).
+   - **Deve uscire:** `Disponibile` (*Available*) oppure `In pausa` (*Paused*), e gli orari di
+     pausa e ripresa.
+   - **Mandami:** la foto dello stato e degli orari (senza il nome dell'host).
+2. Se non vedi Redshift (permessi): chiedi al collega se il cluster di QA va in pausa la sera
+   e nel fine settimana.
+3. Lunedì mattina, una validazione dal frontend: **deve uscire** nel log `Macchine attive: N
+   lette` e nel frontend le targhe OK.
 
 Nel log ci sono anche righe `Failed to publish CloudWatch metric … AccessDenied`: il ruolo del
 task non ha il permesso di scrivere le metriche. Non ferma niente. Si sistema dando al ruolo

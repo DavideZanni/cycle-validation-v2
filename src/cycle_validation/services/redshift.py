@@ -89,7 +89,12 @@ def connection_failure(exc: BaseException) -> str:
     cause = next((a for a in args[1:] if isinstance(a, BaseException)), None) or exc.__cause__
     if first in ("communication error", "connection time out") and cause is not None:
         return f"{name}, {first}: {type(cause).__name__}"
-    if first in ("Server refuses SSL", "connection time out"):
+    if first == "Server refuses SSL":
+        # redshift_connector lo dice per ogni risposta diversa da «S», anche per nessuna
+        # risposta: il server accetta la connessione e la chiude subito (Redshift in pausa o
+        # spento, visto in QA di sabato 12-12) oppure non usa SSL (l'host di DBeaver)
+        return f"{name}, {first}: chiude subito (Redshift in pausa o spento) o è senza SSL"
+    if first == "connection time out":
         return f"{name}, {first}"
     # errore AWS (per esempio il secret di Redshift non leggibile): solo il codice, il
     # messaggio può contenere ARN e numero di account

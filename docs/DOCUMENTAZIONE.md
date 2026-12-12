@@ -1690,7 +1690,7 @@ ERRATO falsi. I primi risultati in servizio vanno guardati a mano.
 | «meno di 100 caratteri di testo» | il PDF è una foto | `agent.transcribe_model` |
 | «Modulo sbagliato» su un file giusto | marcatori DR | `module_check.dr_markers` |
 | molte targhe ERRATO | elenco macchine incompleto | sezione 20 |
-| targhe WARNING «Elenco delle macchine attive non raggiungibile» | Redshift non risponde (dal PC: host del secret) | la causa nel log, riga `Macchine attive non lette` (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; secret di Redshift non letto, con il codice AWS; con `diretta` anche porta usata e SSL sì/no; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
+| targhe WARNING «Elenco delle macchine attive non raggiungibile» | Redshift non risponde (dal PC: host del secret) | la causa nel log, riga `Macchine attive non lette` (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; secret di Redshift non letto, con il codice AWS; con `diretta` anche porta usata e SSL sì/no; mai host né utente) — `Server refuses SSL` vuol dire anche «il server chiude subito»: Redshift in pausa o spento; secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
 | `ATTENZIONE: prova non valida` | il modello non ha risposto | `aws sso login`, poi di nuovo la prova |
 
 Gli errori visti sul PC, con la soluzione: `MEMORIA.md`, sezione «Problemi già visti».

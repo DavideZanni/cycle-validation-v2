@@ -61,18 +61,14 @@ accorciati (`…350-029`).
 - **Redshift** (macchine attive): come la v1, una targa alla volta dalla tabella della sua query
   (MG108, 3269 macchine). Dal PC l'host del secret non si raggiunge: in locale `diretta` con
   l'host di DBeaver o `file`.
-- **Redshift in QA (12-12):** il log dice `InterfaceError, Server refuses SSL`: rete e server ci
-  sono, il server non accetta SSL (come l'host di DBeaver). Ora `REDSHIFT_SSL=no` vale anche
-  verso l'host del secret. La v1 (Copilot, 12-12) passa solo host, database, utente e password:
-  SSL di serie (acceso) e porta 5439 fissa; la v2 usa la porta del secret. Se la porta è la
-  stessa, anche la v1 in QA non legge le macchine (lo salta senza dirlo) (COPILOT passo 1c).
-  L'utente: l'11-12 alle 14-15 le targhe in QA erano OK. Fino al deploy del 12-12 mattina il
-  codice di Redshift e la libreria non sono cambiati: va guardato cosa è cambiato fuori
-  (date dei secret, `controlla-qa`, riga `Macchine attive da:`).
-  Log del 12-12: host del secret, porta 5439, con SSL: come la v1. Il server dietro quell'host
-  ora rifiuta l'SSL (un vero Redshift lo accetta): cambiato il server o il secret di Redshift.
-  Anche la v1 non legge le macchine (lo salta zitta). Rimedio possibile `REDSHIFT_SSL=no`. Le metriche CloudWatch danno AccessDenied: al ruolo del task manca
-  `cloudwatch:PutMetricData` (non ferma niente).
+- **Redshift in QA (12-12, sabato):** log `Server refuses SSL` con host del secret, porta 5439 e
+  SSL, come la v1; `controlla-qa` PRONTO; il secret di Redshift è di un cluster. La libreria
+  scrive «Server refuses SSL» anche quando il server chiude subito senza rispondere: cluster
+  **in pausa o spento** (il 2-12 sera dal PC idem, il 3-12 mattina entrava). Non serve
+  `REDSHIFT_SSL=no`. Da vedere lo stato del cluster e le pause (COPILOT passo 1c). La v1
+  intanto salta il controllo senza dirlo. Metriche CloudWatch: AccessDenied, al ruolo del
+  task manca `cloudwatch:PutMetricData` (non ferma niente). Il 12-12 l'utente ha
+  fotografato i valori del secret di ambiente: mai più (solo la scheda *Panoramica*).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
   scrive in `data/cv-env-secret.json`). EJ200 sempre acceso.
 - **Frontend** (di un collega): in locale porta 3000, la v2 sulla 8003 («CV v2»). Civile o EJ200

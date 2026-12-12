@@ -108,7 +108,10 @@ SERVER = {"S": "FATAL", "C": "28000", "M": 'password authentication failed for u
             InterfaceError("communication error", ConnectionResetError("host-x")),
             "communication error: ConnectionResetError",
         ),
-        (InterfaceError("Server refuses SSL"), "Server refuses SSL"),
+        (
+            InterfaceError("Server refuses SSL"),
+            "Server refuses SSL: chiude subito (Redshift in pausa o spento) o è senza SSL",
+        ),
     ],
 )
 def test_the_connection_failure_says_why_without_host_or_user(
@@ -158,5 +161,6 @@ def test_the_failure_says_port_and_ssl_without_host() -> None:
     with pytest.raises(SourceUnavailableError) as raised:
         fetch_active_machines(connect, QUERY)
     message = str(raised.value)
-    assert "(InterfaceError, Server refuses SSL; porta 5440 dal secret, con SSL)." in message
+    assert "Server refuses SSL: chiude subito" in message
+    assert "; porta 5440 dal secret, con SSL)." in message
     assert "host-x" not in message and "utente-x" not in message
