@@ -851,7 +851,7 @@ riprovare più tardi.» e la causa va nel log (`Macchine attive non lette dopo N
 
 | `MACHINES_SOURCE` | Come | Dove |
 |---|---|---|
-| `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY` (o `REDSHIFT_TABLE`: la tabella, con la query della v1), 20 s per collegarsi; con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) l'host al posto di quello del secret, con le stesse credenziali; `REDSHIFT_SSL=no` (solo con `REDSHIFT_HOST`) senza SSL, come DBeaver sul PC | **servizio**; sul PC con l'host di DBeaver (MG60) |
+| `diretta` | `redshift_connector` con il secret della v1, `REDSHIFT_DATABASE`, `MACHINES_QUERY` (o `REDSHIFT_TABLE`: la tabella, con la query della v1), 20 s per collegarsi; con `REDSHIFT_HOST` (e `REDSHIFT_PORT`) l'host al posto di quello del secret, con le stesse credenziali; `REDSHIFT_SSL=no` senza SSL, per un host che risponde «Server refuses SSL» (DBeaver sul PC; in QA l'host del secret) | **servizio**; sul PC con l'host di DBeaver (MG60) |
 | `data_api` | Redshift Data API | alternativa |
 | `file` | `MACHINES_FILE`: lista di targhe o `{"active": [...]}` | **PC**: il file lo scrive `macchine` con l'host di DBeaver (MG60) |
 | `nessuna` | ogni targa N/A `CONTROLLO_SPENTO` | solo se manca il file |
@@ -860,7 +860,7 @@ Nel servizio l'elenco si legge alla prima targa da controllare e si rilegge ogni
 (`MACHINES_TTL_S`): la validazione che lo legge aspetta, e con lei quelle che chiedono una targa
 nello stesso momento. Dopo un errore si riprova solo dopo 60 secondi; intanto ogni targa esce
 subito WARNING (senza la pausa ogni operazione riaspetterebbe i 20 s del collegamento). Nel log:
-all'avvio `Macchine attive da: …` (Redshift diretto con l'host del secret o dato a parte, Data
+all'avvio `Macchine attive da: …` (Redshift diretto con l'host del secret o dato a parte, con o senza SSL, Data
 API, file o nessuna; mai host, utente né nomi dei secret); poi `Macchine attive: N lette in X s` (con `(rilette: erano scadute)` alla rilettura) oppure
 `Macchine attive non lette dopo X s: motivo`; per ogni validazione `Validazione <run> (<profilo>)
 finita in X s`.
@@ -1170,7 +1170,7 @@ del Dockerfile scritto da `qa`). Le chiavi da aggiungere al secret le scrive `qa
 | `REDSHIFT_SECRET_NAME` / `SECRET_NAME` | no | il secret di Redshift (come la v1) |
 | `REDSHIFT_HOST`, `REDSHIFT_PORT` | no | con `diretta`: host e porta al posto di quelli del secret (sul PC quelli di DBeaver, che si raggiungono) |
 | `REDSHIFT_TABLE` | no | senza `MACHINES_QUERY`: la tabella delle macchine, con la query della v1 (sul PC in `data/pc.env`) |
-| `REDSHIFT_SSL` | no (`si`) | `no`: connessione senza SSL, come DBeaver sul PC; vale solo con `REDSHIFT_HOST` (verso l'host del secret sempre SSL) |
+| `REDSHIFT_SSL` | no (`si`) | `no`: connessione senza SSL, quando l'host risponde «Server refuses SSL» (DBeaver sul PC; in QA anche l'host del secret); il log dell'avvio lo dice |
 | `REDSHIFT_WORKGROUP`, `REDSHIFT_CLUSTER_ID`, `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | con `data_api` | dove e come |
 | `MACHINES_FILE`, `MACHINES_TTL_S` | con `file` / no | file delle macchine; rilettura (900 s) |
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` (EJ200 vuoto = `EJ200_CATALOG_KEY`) |
@@ -1190,8 +1190,8 @@ del Dockerfile scritto da `qa`). Le chiavi da aggiungere al secret le scrive `qa
   `MACHINES_SOURCE=diretta`, `REDSHIFT_DATABASE`, `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`;
 - una delle due: `SECRET_NAME` o `REDSHIFT_SECRET_NAME`; `MACHINES_QUERY` o `REDSHIFT_TABLE`;
 - da non mettere (valgono solo sul PC): `MACHINES_FILE`, `AWS_PROFILE` e le chiavi `AWS_*`,
-  `REDSHIFT_HOST`, `REDSHIFT_PORT`, `REDSHIFT_SSL`, `CYCLE_VALIDATION_CONFIG` verso `data/`;
-- facoltative: `ENABLE_CLOUDWATCH_METRICS=true` (metriche), `CV_TRANSCRIBE_MODEL_ID`,
+  `REDSHIFT_HOST`, `REDSHIFT_PORT`, `CYCLE_VALIDATION_CONFIG` verso `data/`;
+- facoltative: `REDSHIFT_SSL=no` (se il log dice `Server refuses SSL`), `ENABLE_CLOUDWATCH_METRICS=true` (metriche; serve il permesso `cloudwatch:PutMetricData` del ruolo del task), `CV_TRANSCRIBE_MODEL_ID`,
   `API_MAX_WORKERS`, `LOG_LEVEL`.
 
 Il secret di Redshift (`SECRET_NAME`) deve avere `host`, `username`, `password` (e `port`, se

@@ -384,17 +384,21 @@ def test_the_table_from_the_pc_file_gives_the_v1_query() -> None:
         load_production_config({**environ, "REDSHIFT_TABLE": "schema.tab-y"})
 
 
-def test_redshift_ssl_off_only_with_the_given_host() -> None:
-    """MG60: l'host di DBeaver sul PC non accetta SSL; verso l'host del secret (QA e
-    produzione) l'SSL resta sempre acceso."""
+def test_redshift_ssl_is_on_unless_turned_off() -> None:
+    """MG60: l'host di DBeaver sul PC non accetta SSL; il 12-12 in QA nemmeno quello del
+    secret («Server refuses SSL»). Di serie SSL acceso; REDSHIFT_SSL=no lo spegne per tutti e
+    due, e il log dell'avvio lo dice."""
     environ = {"MACHINES_SOURCE": "diretta", "REDSHIFT_DATABASE": "dwh", "SECRET_NAME": "rs"}
     on_pc = {**environ, "REDSHIFT_HOST": "pc.example", "REDSHIFT_SSL": "No"}
     direct = load_production_config(on_pc).direct
     assert direct is not None and direct.ssl is False
-    direct = load_production_config(environ).direct
-    assert direct is not None and direct.ssl is True
-    with pytest.raises(ConfigError, match="REDSHIFT_SSL=no vale solo con REDSHIFT_HOST"):
-        load_production_config({**environ, "REDSHIFT_SSL": "no"})
+    production = load_production_config(environ)
+    assert production.direct is not None and production.direct.ssl is True
+    in_qa = load_production_config({**environ, "REDSHIFT_SSL": "no"})
+    assert in_qa.direct is not None and in_qa.direct.ssl is False
+    assert machines_source(in_qa) == (
+        "Redshift diretto (secret della v1, host del secret, senza SSL)"
+    )
     with pytest.raises(ConfigError, match="REDSHIFT_SSL: atteso si o no"):
         load_production_config({**on_pc, "REDSHIFT_SSL": "spento"})
 

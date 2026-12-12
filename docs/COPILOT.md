@@ -90,7 +90,7 @@ macchine (passo 1c): rifai Aggiornare e Salvare, poi il deploy.
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
    | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo visivo del lavoro dell'operazione 25, senza limiti suoi» |
-   | 2 | il ciclo EJ200 A3 di oggi | ✅ 11-12: 050 con un esito vero, 080 N/A, codici con i trattini. Ancora da vedere: nelle fonti, colonna Reference, «RDR · »; nella 070 **tutti e due** i codici con i trattini (MG188) |
+   | 2 | il ciclo EJ200 A3 di oggi | ✅ 12-12: «RDR · » nelle fonti, nella 070 tutti e due i codici con i trattini, 080-095 N/A |
    | 3 | «stadio 5 A1» (stampa nuova; la prova 7 di prima, non ancora fatta) | 010 N/A «prelievo e identificazione del pezzo» se non ha limiti né elenco dei P/N; sempre 0 Error |
 
 - Nella prova 1 guarda anche le fonti: **deve uscire** «SPM · » davanti al codice dell'SPM e,
@@ -116,17 +116,36 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
 
-### Passo 1c · Perché in QA le targhe dicono «Redshift non raggiungibile»
+### Passo 1c · Le macchine in QA: Redshift senza SSL
 
-Il servizio scrive la causa nel suo log; dal 12-12 all'avvio scrive anche da dove legge le
-macchine. Dopo il deploy del passo 1 e una validazione dal frontend: console AWS, account
-**QA**, ECS → cluster → servizio della cycle validation QA → **Logs** (come per `Knowledge
-loaded`). Nel filtro scrivi `Macchine attive`.
+✅ 12-12: nel log `Macchine attive non lette dopo 0.5 s: … (InterfaceError, Server refuses
+SSL)`. Vuol dire: Redshift risponde, la rete arriva, ma quel server non vuole la connessione
+cifrata (SSL), che la v2 usa di serie. Come l'host di DBeaver sul PC. Ora la v2 può collegarsi
+senza SSL anche in QA, con la chiave `REDSHIFT_SSL` = `no` nel secret di ambiente.
 
-- **Deve uscire:** due righe, `Macchine attive da: …` (all'avvio) e `Macchine attive: N lette`
-  (Redshift va) oppure `Macchine attive non lette dopo N s: …` (la causa). Le righe non hanno
-  host, utenti né nomi dei secret.
-- **Mandami:** la foto di quelle due righe.
+1. **Domanda a Copilot** (su **Ask**, cartella della v1 aperta). Incolla:
+
+   ```text
+   Nella v1 (app_cycle_validation), dove si collega a Redshift con redshift_connector.connect:
+   quali parametri passa? In particolare ssl, sslmode o simili: quali valori? Rispondi con il
+   file, le righe e solo i NOMI dei parametri con i loro valori se sono True/False o una
+   parola come "disable"; non scrivere host, utenti, password né nomi di secret. Non
+   modificare niente.
+   ```
+
+   - **Deve uscire:** se la v1 passa `ssl=False` (o niente).
+   - **Mandami:** la foto della risposta.
+2. **Solo dopo la mia risposta:** aggiungere `REDSHIFT_SSL` = `no` al secret di ambiente di QA
+   (è condiviso con la v1: dillo al collega), poi Aggiornare, Salvare e il deploy (4.1).
+   - **Deve uscire:** nel log del servizio (filtro `Macchine attive`) `Macchine attive da:
+     Redshift diretto (…, senza SSL)` e, dopo una validazione, `Macchine attive: N lette`;
+     nel frontend le targhe OK.
+   - **Mandami:** la foto delle due righe del log e della colonna delle targhe.
+
+Nel log ci sono anche righe `Failed to publish CloudWatch metric … AccessDenied`: il ruolo del
+task non ha il permesso di scrivere le metriche. Non ferma niente. Si sistema dando al ruolo
+`cloudwatch:PutMetricData` (chi gestisce AWS) oppure con `ENABLE_CLOUDWATCH_METRICS` = `false`
+nel secret.
 
 ### Passo 2 · Prove dal frontend QA, un ciclo alla volta
 

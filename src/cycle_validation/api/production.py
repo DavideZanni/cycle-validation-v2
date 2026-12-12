@@ -9,7 +9,7 @@ Oltre alle variabili di `settings.py` servono solo queste:
 | `REDSHIFT_DATABASE` | — | il database di Redshift (con `diretta` e `data_api`) |
 | `REDSHIFT_SECRET_NAME` | `SECRET_NAME` | con `diretta`: il secret di Redshift della v1 |
 | `REDSHIFT_HOST`, `REDSHIFT_PORT` | dal secret | con `diretta`: host e porta al posto di quelli del secret (sul PC quelli di DBeaver) |
-| `REDSHIFT_SSL` | `si` | `no`: senza SSL, come DBeaver sul PC; solo con `REDSHIFT_HOST` |
+| `REDSHIFT_SSL` | `si` | `no`: senza SSL, per un host che risponde «Server refuses SSL» (DBeaver sul PC; in QA il 12-12) |
 | `REDSHIFT_WORKGROUP` | — | Redshift Serverless; oppure `REDSHIFT_CLUSTER_ID` per un cluster |
 | `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | — | per un cluster: utente (credenziali IAM) o secret |
 | `MACHINES_QUERY` | query standard | la query, prima colonna = targa |
@@ -123,7 +123,7 @@ class DirectRedshift:
     ttl_s: float = DEFAULT_TTL_S
     host: str | None = None  # al posto di quello del secret (sul PC, MG60)
     port: int | None = None
-    ssl: bool = True  # spento solo con `host` (l'host di DBeaver non accetta SSL)
+    ssl: bool = True  # spento con REDSHIFT_SSL=no: l'host risponde «Server refuses SSL»
 
 
 @dataclass(frozen=True)
@@ -210,10 +210,9 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     raw_ssl = (_text(environ, "REDSHIFT_SSL") or "si").lower()
     if raw_ssl not in {"si", "sì", "no"}:
         problems.append(f"REDSHIFT_SSL: atteso si o no, trovato {raw_ssl!r}.")
+    # 12-12: in QA anche l'host del secret risponde «Server refuses SSL», come quello di
+    # DBeaver sul PC: REDSHIFT_SSL=no vale per tutti e due (all'avvio il log lo dice)
     host = _text(environ, "REDSHIFT_HOST")
-    if raw_ssl == "no" and host is None:
-        # verso l'host del secret (QA e produzione) sempre con SSL
-        problems.append("REDSHIFT_SSL=no vale solo con REDSHIFT_HOST (le prove sul PC).")
     if database is None or secret is None:
         return None
     return DirectRedshift(
@@ -329,7 +328,8 @@ def machines_source(production: ProductionConfig) -> str:
         return "nessuna (ogni targa WARNING)"
     if production.direct is not None:
         where = "host dato a parte" if production.direct.host else "host del secret"
-        return f"Redshift diretto (secret della v1, {where})"
+        ssl = "" if production.direct.ssl else ", senza SSL"
+        return f"Redshift diretto (secret della v1, {where}{ssl})"
     if production.redshift is not None:
         kind = "Serverless" if production.redshift.workgroup else "cluster"
         return f"Redshift Data API ({kind})"

@@ -61,10 +61,11 @@ accorciati (`…350-029`).
 - **Redshift** (macchine attive): come la v1, una targa alla volta dalla tabella della sua query
   (MG108, 3269 macchine). Dal PC l'host del secret non si raggiunge: in locale `diretta` con
   l'host di DBeaver o `file`.
-- **Redshift in QA (12-12):** targhe Warning «non raggiungibile». Nessuna prova scritta che in QA
-  abbia mai funzionato. La causa è nel log del servizio (COPILOT passo 1c): righe `Macchine
-  attive da:` (avvio) e `Macchine attive non lette dopo N s:` (rete, certificato, accesso,
-  database/tabella, secret non letto con codice AWS).
+- **Redshift in QA (12-12):** il log dice `InterfaceError, Server refuses SSL`: rete e server ci
+  sono, il server non accetta SSL (come l'host di DBeaver). Ora `REDSHIFT_SSL=no` vale anche
+  verso l'host del secret; prima di metterlo nel secret di QA si guarda come si collega la v1
+  (COPILOT passo 1c). Le metriche CloudWatch danno AccessDenied: al ruolo del task manca
+  `cloudwatch:PutMetricData` (non ferma niente).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
   scrive in `data/cv-env-secret.json`). EJ200 sempre acceso.
 - **Frontend** (di un collega): in locale porta 3000, la v2 sulla 8003 («CV v2»). Civile o EJ200
@@ -221,6 +222,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 11-12 | DR st.7, S/N dato, cond. 2 | A9 | 1 | 060 (lente «superiore a 4X», il DR dice «not to exceed») | 0 | — | 010 Warning «non basta» |
 | 11-12 | EJ200 A3, stampa nuova | A3 | 0 | — | 0 | — | rifatta in QA: 050 OK, 080 N/A (MG186), codici con i trattini (MG187); la 070 Warning: 2 codici non nella RDR (MG188, MG189) |
 | 12-12 | EJ200 A3, di nuovo in QA (prima di MG188) | A3 | 0 | — | 0 | — | 020 e 030 N/A dal codice; 070 codici ancora senza trattini (MG188 non ancora in QA); targhe Warning «Redshift non raggiungibile» anche in QA |
+| 12-12 | EJ200 A3, con MG188 | A3 | 0 | — | 0 | — | 070 con i trattini, «RDR · », 080-095 N/A; targhe Warning (Redshift senza SSL); il motivo del Task Code 070 scrive ancora i codici senza trattini |
 | 11-12 | EJ200, seconda stampa | — | — | — | — | — | foto solo fino alla 060: mancano le righe dopo e la parte destra |
 
 **Da controllare a mano** (dove guardare; COPILOT 3.1):

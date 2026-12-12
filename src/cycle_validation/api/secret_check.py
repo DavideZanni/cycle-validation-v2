@@ -48,7 +48,6 @@ PC_ONLY = {
     "AWS_SESSION_TOKEN": "nel container le credenziali sono quelle del ruolo del task",
     "REDSHIFT_HOST": "è l'host di DBeaver, dal container si usa quello del secret di Redshift",
     "REDSHIFT_PORT": "è la porta di DBeaver, dal container si usa quella del secret di Redshift",
-    "REDSHIFT_SSL": "dal container la connessione è con SSL, come la v1",
 }
 _LOCAL = re.compile(r"^https?://(localhost|127\.0\.0\.1)", re.IGNORECASE)
 
