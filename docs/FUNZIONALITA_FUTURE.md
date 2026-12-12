@@ -3,7 +3,7 @@
 Due funzionalità che il cliente vuole aggiungere. Qui: cosa sono, le strade possibili, quella
 consigliata, le fasi di lavoro e le domande da fare prima di cominciare. Esempi inventati
 (`DT-0042`, `RDR-300`). La seconda è la più importante e la più grande.
-In fondo (sezione 4) le migliorie già fatte da mostrare al cliente.
+In fondo (sezione 4) la presentazione di 5 minuti e le migliorie già fatte.
 
 ---
 
@@ -195,81 +195,114 @@ il controllo dei codici è a 0 $.
 
 ---
 
-## 4. Migliorie da mostrare al cliente
+## 4. Presentazione di 5 minuti, senza slide
 
-Cosa cambia per chi usa il frontend, rispetto alla v1 (il discorso di un minuto è nella
-sezione 5). Solo cose già fatte; i numeri vengono
-da `MEMORIA.md` (sezione 9).
+Per un cliente che non è tecnico: niente parole come parser, modello, Redshift, task. I numeri
+vengono da `MEMORIA.md` (sezioni 1 e 9).
 
-**Risultati più affidabili**
-- 0 falsi errori sulle 14 stampe giuste (la v1 ne dava 6).
-- Più errori trovati: 16 su 19 (v1: 15), uguali in 3 prove su 3.
-- Controlla italiano **e** inglese: numeri, limiti, frasi al contrario, «ammesso / non ammesso»
-  (la v1 guardava solo l'inglese).
-- Codici dei task controllati dal programma: si vede anche una cifra sbagliata.
-- Ogni errore ha la prova: la frase del manuale, con documento e pagina.
+### 4.1 Scaletta
 
-**Messaggi più chiari**
-- Celle verdi con dove ha controllato: «Trovato in M1, pag. 12».
-- Una frase corta per cella.
-- Quando non può controllare, lo dice: «non controllabile», «da guardare», «Da guardare a mano».
-- Lo stesso avviso ripetuto si scrive una volta; nelle righe dopo «Come l'operazione 010».
-- Manuale che manca: «Manuale non ancora caricato», non «task non trovato».
-- Operazioni fuori tema (collaudo finale, verifica documenti): N/A grigio, non avviso.
+| # | Cosa dire | Tempo |
+|:-:|---|:-:|
+| 1 | Il problema: controllare un ciclo a mano è lungo e un errore può sfuggire | 30 s |
+| 2 | La versione di prima: aiutava, ma a volte dava errori falsi | 30 s |
+| 3 | L'idea nuova: le regole le controlla il programma, il manuale lo legge l'assistente, e ogni risposta ha la prova | 1 min |
+| 4 | I risultati, in quattro numeri | 1 min |
+| 5 | Cosa vede chi la usa | 1 min |
+| 6 | Cosa manca e cosa viene dopo | 45 s |
+| 7 | Chiusura in una frase | 15 s |
+
+### 4.2 Il discorso
+
+**1. Il problema**
+- Un ciclo di riparazione è una lista di operazioni.
+- Ogni operazione deve essere d'accordo con il manuale: macchina giusta, paragrafo giusto,
+  scheda giusta, numeri giusti.
+- Controllarlo a mano richiede tempo, e un numero sbagliato può sfuggire.
+
+**2. La versione di prima**
+- Esisteva già un primo programma che aiutava a controllare.
+- Però dava dei pezzi di manuale scelti un po' a caso e poi scriveva un giudizio.
+- Risultato: a volte segnalava errori che non c'erano, e se un controllo non riusciva non lo
+  diceva.
+
+**3. L'idea nuova**
+- Ho diviso il lavoro in due.
+- Quello che si decide con una regola lo fa il programma, sempre allo stesso modo: il codice del
+  manuale esiste? La macchina è in uso? La scheda è quella giusta? Italiano e inglese dicono gli
+  stessi numeri?
+- Quello che serve leggere lo fa l'assistente: apre proprio il paragrafo del manuale citato dal
+  ciclo e lo confronta con l'operazione.
+- Poi il programma ricontrolla: la frase citata dall'assistente c'è davvero nel manuale? Senza
+  prova non c'è OK.
+- E prima di segnalare un errore, l'assistente lo ricontrolla da capo.
+
+**4. I risultati**
+- Sulle 14 stampe giuste: **0 errori falsi**. La versione di prima ne dava 6.
+- Sulle stampe con errori messi apposta: ne trova di più, **16 su 19** (prima 15), sempre gli
+  stessi in tre prove su tre.
+- In prova, su una stampa con 7 errori: **7 su 7**. La versione di prima 4.
+- Circa **15 secondi e 1 centesimo** per ciclo.
+
+**5. Cosa vede chi la usa**
+- La stessa pagina di prima: carica il PDF e riceve la tabella colorata.
+- Verde vuol dire controllato, e scrive dove: «Trovato nel manuale, pagina 12».
+- Rosso è un errore, con la frase del manuale che lo prova.
+- Giallo vuol dire: guarda tu. Il programma non finge di sapere quando un documento manca.
+- I messaggi sono corti e in italiano.
+- Funziona per i tre tipi di ciclo: civili, deroghe (DR) ed EJ200.
+
+**6. Cosa manca e cosa viene dopo**
+- Mancano ancora alcuni manuali: arrivano con il caricamento completo dei documenti.
+- Sabato l'elenco delle macchine in uso non rispondeva. La versione di prima lasciava passare le
+  macchine senza dirlo; la nuova lo scrive su ogni riga.
+- Dopo: mettere accanto alle operazioni i documenti di officina, e preparare una bozza di ciclo
+  partendo da un documento di riparazione.
+
+**7. Chiusura**
+- «Prima il programma diceva "non vedo problemi". Ora dice "ho controllato, e questa è la prova".»
+
+### 4.3 Tutte le migliorie
+
+**Più affidabile**
+- 0 errori falsi sulle 14 stampe giuste (prima 6).
+- Più errori trovati: 16 su 19 (prima 15), uguali in tre prove su tre.
+- Ogni OK e ogni errore ha la prova: la frase del manuale, con documento e pagina,
+  ricontrollata dal programma.
+- Un errore si ricontrolla prima di essere segnalato.
+- Le regole fisse (codici del manuale, macchine, schede) le controlla il programma: stessa
+  risposta ogni volta, si vede anche una cifra sbagliata.
+- Italiano **e** inglese confrontati: numeri, limiti al contrario, «ammesso» contro «non
+  ammesso» (prima solo l'inglese).
+- L'assistente legge il paragrafo giusto del manuale, non pezzi scelti per somiglianza.
+
+**Più chiaro**
+- Celle verdi con il punto controllato: «Trovato in …, pagina N».
+- Una frase corta per cella, in italiano.
+- Quando non può controllare lo dice: «da guardare», «non controllabile», «Da guardare a mano: …».
+- Manuale non ancora caricato: lo dice, invece di «codice non trovato».
+- Lo stesso avviso si scrive una volta; nelle righe dopo «Come l'operazione 010».
+- Operazioni senza niente da confrontare (collaudo finale, prelievo del pezzo): grigio, non un
+  avviso.
 - Problemi tecnici nel riquadro in alto, con il numero dell'operazione.
-- Registro delle macchine che non risponde: lo dice, invece di far passare la targa.
+- Elenco delle macchine che non risponde: lo dice, invece di far passare la macchina.
 
-**DR**
-- Legge tutte le stampe DR, anche senza serial: 14 su 14 (la v1 10 su 14, si fermava).
-- Trova da solo il serial: dalla stampa o dal DR citato (se è di un solo pezzo), e dice da dove.
-- DR con più pezzi: dice quanti e chiede il serial.
-- Riga DR con il numero del DR citato.
-- DR «Accept as is» o «Reject»: riga azzurra «riparazione non prevista dal DR», non un errore.
-- Operazione confrontata con la procedura scritta nel DR.
+**Deroghe (DR)**
+- Legge tutte le stampe DR: 14 su 14 (prima 10, si fermava senza il numero di serie).
+- Trova da sola il numero di serie del pezzo (dalla stampa o dal DR) e dice da dove l'ha preso.
+- DR con più pezzi: dice quanti sono e chiede quale.
+- DR che non prevede la riparazione: riga azzurra «riparazione non prevista», non un errore.
+- L'operazione si confronta anche con la procedura scritta nel DR.
 
 **EJ200**
-- Codici trovati anche se scritti con trattini diversi (tolti 9 avvisi falsi su 13).
+- Gestito con i suoi documenti; codici trovati anche se scritti con trattini diversi.
 - Codice non trovato: dice in quali documenti ha cercato.
-- Colonna scheda: N/A grigio.
-- Testi EJ200 cancellati a fine validazione; un problema EJ200 non ferma MOS e DR.
+- I testi EJ200 si cancellano a fine controllo; un problema EJ200 non ferma i civili.
 
-**Velocità e costo**
-- Circa 14 secondi e 1 centesimo di dollaro per ciclo.
-- Documenti nuovi presi da soli ogni 5 minuti, senza riavviare.
+**Veloce ed economica**
+- Circa 15 secondi e 1 centesimo per ciclo.
+- Documenti nuovi presi da soli ogni 5 minuti, senza fermare niente.
 
 **Da dire con onestà**
-- Avvisi per ciclo: 2-3 (v1: 1-2), ma ognuno dice cosa guardare.
-- Classe dell'acido: manca un documento, arriva con la grande ingestion.
-- EJ200: ancora da provare in QA.
-
-## 5. Presentazione in un minuto: cosa cambia dalla v1 alla v2
-
-**Il discorso** (circa 10 righe da dire)
-
-La v2 controlla i cicli in un altro modo. Nella v1 un modello riceveva pezzi di manuale scelti
-per somiglianza e scriveva un giudizio: la risposta dipendeva da quali pezzi arrivavano. Nella
-v2 il lavoro è diviso in due. Quello che si decide con una regola lo fa il programma, sempre
-uguale: codici dei task, macchine, schede, numeri e limiti tra italiano e inglese. Il resto lo
-fa un agente: apre il task citato dal ciclo, se il testo è lungo ci cerca dentro da solo, e
-risponde su misura per quell'operazione e per l'errore che trova. Dice cosa non torna, cita la
-frase del manuale e dice cosa guardare a mano. Il programma poi ricontrolla che quella frase
-sia davvero nel manuale: senza prova non c'è OK. E un errore dell'agente viene chiesto di nuovo
-prima di diventare Error. Il risultato: 0 falsi errori sulle 14 stampe giuste (la v1 ne dava
-6), più errori trovati, 14 secondi e un centesimo per ciclo. In QA, su una stampa con 7 errori
-messi apposta: la v2 li segna tutti e 7, la v1 4.
-
-**Le migliorie, una per riga**
-- **Agente sul manuale giusto:** legge il task citato, cerca da solo nel documento, risposta
-  adatta all'operazione e all'errore.
-- **Prova controllata:** ogni OK ed Error con la frase del manuale, documento e pagina,
-  ricontrollata dal programma.
-- **Regole fisse dal programma:** task, macchine, schede, numeri: stessa risposta ogni volta,
-  anche una cifra sbagliata si vede.
-- **Italiano e inglese confrontati:** numeri, limiti, frasi al contrario (la v1 guardava
-  l'inglese).
-- **Errori confermati:** l'agente rifà la verifica prima di dare Error: 0 falsi errori.
-- **Onesta quando non sa:** «non controllabile», «da guardare a mano», «manuale non ancora
-  caricato», invece di un OK.
-- **DR:** legge tutte le stampe DR (14 su 14, la v1 10), trova da sola il serial.
-- **EJ200:** gestito con i suoi documenti; i testi si cancellano a fine validazione.
-- **Veloce ed economica:** circa 14 secondi e 1 centesimo di dollaro per ciclo.
+- 2-3 avvisi gialli per ciclo (prima 1-2), ma ognuno dice cosa guardare.
+- Alcuni manuali mancano ancora: arrivano con il caricamento completo.
