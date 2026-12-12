@@ -123,29 +123,26 @@ SSL)`. Vuol dire: Redshift risponde, la rete arriva, ma quel server non vuole la
 cifrata (SSL), che la v2 usa di serie. Come l'host di DBeaver sul PC. Ora la v2 può collegarsi
 senza SSL anche in QA, con la chiave `REDSHIFT_SSL` = `no` nel secret di ambiente.
 
-0. **Cosa è cambiato da ieri pomeriggio** (l'11-12 alle 14-15 le targhe erano OK). Il codice
-   che si collega a Redshift e la libreria (`redshift-connector==2.2.0`) sono gli stessi fino
-   al deploy di stamattina: è cambiato qualcosa fuori dal codice.
-   - Console AWS, account **QA**, **Secrets Manager**: apri il secret di ambiente (quello del
-     Dockerfile) e quello di Redshift della v1. Senza aprire i valori, guarda **Ultima
-     modifica** (*Last changed date*).
-   - Nel terminale della v2 (gratis, solo nomi delle chiavi):
+✅ 12-12, log: `Macchine attive da: Redshift diretto (secret della v1, host del secret)` e
+`… Server refuses SSL; porta 5439 dal secret, con SSL`. Porta, SSL e host sono **gli stessi
+della v1**; il secret di ambiente non ha chiavi strane. Quindi è cambiato il server dietro
+l'host del secret di Redshift, o il secret di Redshift stesso (un vero Redshift accetta sempre
+SSL). Anche la v1 ora non legge le macchine, ma lo salta senza dirlo.
 
-     ```powershell
-     uv run cycle-validation controlla-qa --regione eu-south-1
-     ```
+**Mai aprire i valori dei secret né fotografarli.** Per le date basta la scheda
+*Panoramica* (o *Dettagli*) del secret, senza «Recupera il valore del segreto».
 
-   - **Deve uscire:** le due date (prima o dopo l'11-12 alle 15) e la fine di `controlla-qa`
-     (`PRONTO per develop` oppure le righe `da togliere` / `DA SISTEMARE`).
-   - **Mandami:** la foto delle due date e la fine di `controlla-qa`.
-1. ✅ 12-12, domanda a Copilot: la v1 passa solo host, database, utente e password. Quindi usa
-   l'SSL di serie della libreria (acceso, come la v2) e la porta 5439 fissa; la v2 la porta del
-   secret. Ora il motivo nel log dice anche porta e SSL usati. Aggiornare, Salvare, deploy (4.1),
-   una validazione, poi nel log del servizio il filtro `Macchine attive`.
-   - **Deve uscire:** `Macchine attive non lette dopo N s: … (InterfaceError, Server refuses
-     SSL; porta P dal secret, con SSL)`.
-   - **Mandami:** la foto di quella riga (la porta si può mostrare: non è un segreto).
-2. **Solo dopo la mia risposta:** aggiungere `REDSHIFT_SSL` = `no` al secret di ambiente di QA
+1. **Quando si è rotto.** Log del servizio, filtro `Macchine attive`, periodo **Da 1 giorno**
+   (o 2). **Deve uscire:** l'ultima `Macchine attive: N lette` (ieri) e la prima `non lette`.
+2. **Il secret di Redshift** (quello che `SECRET_NAME` nomina), scheda *Panoramica*: la data
+   **Ultima modifica**. Se è tra le due righe del punto 1, il secret è stato cambiato.
+3. **Chiedi al collega** (o a chi gestisce Redshift) se ieri sera o stamattina hanno cambiato
+   Redshift, il suo indirizzo o il secret.
+
+- **Mandami:** la foto delle due righe del punto 1 e della data del punto 2; cosa dice il
+  collega.
+
+4. **Solo dopo la mia risposta:** aggiungere `REDSHIFT_SSL` = `no` al secret di ambiente di QA
    (è condiviso con la v1: dillo al collega), poi Aggiornare, Salvare e il deploy (4.1).
    - **Deve uscire:** nel log del servizio (filtro `Macchine attive`) `Macchine attive da:
      Redshift diretto (…, senza SSL)` e, dopo una validazione, `Macchine attive: N lette`;

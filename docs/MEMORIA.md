@@ -68,7 +68,10 @@ accorciati (`…350-029`).
   stessa, anche la v1 in QA non legge le macchine (lo salta senza dirlo) (COPILOT passo 1c).
   L'utente: l'11-12 alle 14-15 le targhe in QA erano OK. Fino al deploy del 12-12 mattina il
   codice di Redshift e la libreria non sono cambiati: va guardato cosa è cambiato fuori
-  (date dei secret, `controlla-qa`, riga `Macchine attive da:`). Le metriche CloudWatch danno AccessDenied: al ruolo del task manca
+  (date dei secret, `controlla-qa`, riga `Macchine attive da:`).
+  Log del 12-12: host del secret, porta 5439, con SSL: come la v1. Il server dietro quell'host
+  ora rifiuta l'SSL (un vero Redshift lo accetta): cambiato il server o il secret di Redshift.
+  Anche la v1 non legge le macchine (lo salta zitta). Rimedio possibile `REDSHIFT_SSL=no`. Le metriche CloudWatch danno AccessDenied: al ruolo del task manca
   `cloudwatch:PutMetricData` (non ferma niente).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
   scrive in `data/cv-env-secret.json`). EJ200 sempre acceso.
