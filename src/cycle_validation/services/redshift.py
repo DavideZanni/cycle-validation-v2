@@ -55,8 +55,9 @@ def fetch_active_machines(
             times["lettura"] = time.perf_counter() - connected
         return tags
     except Exception as exc:
+        notes = "".join(f"; {note}" for note in getattr(exc, "__notes__", ()))
         raise SourceUnavailableError(
-            f"Registro macchine non raggiungibile ({connection_failure(exc)})."
+            f"Registro macchine non raggiungibile ({connection_failure(exc)}{notes})."
         ) from exc
 
 
@@ -134,15 +135,22 @@ def secret_connection(
         address = (host or "").strip() or str(values.get("host") or "").strip()
         if not address:
             raise SourceUnavailableError("Nel secret di Redshift manca host.")
-        return driver.connect(
-            host=address,
-            port=port or int(values.get("port") or 5439),
-            database=database,
-            user=str(values.get("username") or ""),
-            password=str(values.get("password") or ""),
-            timeout=timeout_s,
-            ssl=ssl,
-        )
+        used = port or int(values.get("port") or 5439)
+        origin = "data a parte" if port else "dal secret" if values.get("port") else "di serie"
+        try:
+            return driver.connect(
+                host=address,
+                port=used,
+                database=database,
+                user=str(values.get("username") or ""),
+                password=str(values.get("password") or ""),
+                timeout=timeout_s,
+                ssl=ssl,
+            )
+        except Exception as exc:
+            # nel log del guasto: porta e SSL (la v1 usa la 5439 e l'SSL di serie), mai host
+            exc.add_note(f"porta {used} {origin}, {'con' if ssl else 'senza'} SSL")
+            raise
 
     return connect
 

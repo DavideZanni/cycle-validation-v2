@@ -63,8 +63,9 @@ accorciati (`…350-029`).
   l'host di DBeaver o `file`.
 - **Redshift in QA (12-12):** il log dice `InterfaceError, Server refuses SSL`: rete e server ci
   sono, il server non accetta SSL (come l'host di DBeaver). Ora `REDSHIFT_SSL=no` vale anche
-  verso l'host del secret; prima di metterlo nel secret di QA si guarda come si collega la v1
-  (COPILOT passo 1c). Le metriche CloudWatch danno AccessDenied: al ruolo del task manca
+  verso l'host del secret. La v1 (Copilot, 12-12) passa solo host, database, utente e password:
+  SSL di serie (acceso) e porta 5439 fissa; la v2 usa la porta del secret. Se la porta è la
+  stessa, anche la v1 in QA non legge le macchine (lo salta senza dirlo) (COPILOT passo 1c). Le metriche CloudWatch danno AccessDenied: al ruolo del task manca
   `cloudwatch:PutMetricData` (non ferma niente).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
   scrive in `data/cv-env-secret.json`). EJ200 sempre acceso.

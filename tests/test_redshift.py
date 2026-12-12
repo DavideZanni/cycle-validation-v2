@@ -8,6 +8,7 @@ from cycle_validation.services.redshift import (
     connection_failure,
     fetch_active_machines,
     redshift_machine_registry,
+    secret_connection,
 )
 
 QUERY = "SELECT work_center_cd FROM work_centers WHERE work_center_usage_cd = 'TO'"
@@ -140,3 +141,22 @@ def test_an_aws_failure_shows_only_its_code() -> None:
     assert connection_failure(ClientError("arn:aws:conto-x")) == (
         "ClientError: AccessDeniedException"
     )
+
+
+def test_the_failure_says_port_and_ssl_without_host() -> None:
+    """12-12: in QA «Server refuses SSL»; la v1 usa la porta 5439 e l'SSL di serie. Il motivo
+    dice porta e SSL usati, mai l'host."""
+
+    class Driver:
+        @staticmethod
+        def connect(**kwargs: Any) -> Any:
+            raise InterfaceError("Server refuses SSL")
+
+    connect = secret_connection(
+        lambda: {"host": "host-x", "port": "5440", "username": "utente-x"}, Driver, "dwh"
+    )
+    with pytest.raises(SourceUnavailableError) as raised:
+        fetch_active_machines(connect, QUERY)
+    message = str(raised.value)
+    assert "(InterfaceError, Server refuses SSL; porta 5440 dal secret, con SSL)." in message
+    assert "host-x" not in message and "utente-x" not in message

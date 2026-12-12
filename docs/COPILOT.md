@@ -123,18 +123,13 @@ SSL)`. Vuol dire: Redshift risponde, la rete arriva, ma quel server non vuole la
 cifrata (SSL), che la v2 usa di serie. Come l'host di DBeaver sul PC. Ora la v2 può collegarsi
 senza SSL anche in QA, con la chiave `REDSHIFT_SSL` = `no` nel secret di ambiente.
 
-1. **Domanda a Copilot** (su **Ask**, cartella della v1 aperta). Incolla:
-
-   ```text
-   Nella v1 (app_cycle_validation), dove si collega a Redshift con redshift_connector.connect:
-   quali parametri passa? In particolare ssl, sslmode o simili: quali valori? Rispondi con il
-   file, le righe e solo i NOMI dei parametri con i loro valori se sono True/False o una
-   parola come "disable"; non scrivere host, utenti, password né nomi di secret. Non
-   modificare niente.
-   ```
-
-   - **Deve uscire:** se la v1 passa `ssl=False` (o niente).
-   - **Mandami:** la foto della risposta.
+1. ✅ 12-12, domanda a Copilot: la v1 passa solo host, database, utente e password. Quindi usa
+   l'SSL di serie della libreria (acceso, come la v2) e la porta 5439 fissa; la v2 la porta del
+   secret. Ora il motivo nel log dice anche porta e SSL usati. Aggiornare, Salvare, deploy (4.1),
+   una validazione, poi nel log del servizio il filtro `Macchine attive`.
+   - **Deve uscire:** `Macchine attive non lette dopo N s: … (InterfaceError, Server refuses
+     SSL; porta P dal secret, con SSL)`.
+   - **Mandami:** la foto di quella riga (la porta si può mostrare: non è un segreto).
 2. **Solo dopo la mia risposta:** aggiungere `REDSHIFT_SSL` = `no` al secret di ambiente di QA
    (è condiviso con la v1: dillo al collega), poi Aggiornare, Salvare e il deploy (4.1).
    - **Deve uscire:** nel log del servizio (filtro `Macchine attive`) `Macchine attive da:
