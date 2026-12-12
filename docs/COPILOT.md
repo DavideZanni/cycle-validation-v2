@@ -116,7 +116,7 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
 
-### Passo 1c · Le macchine in QA: Redshift sembra spento o in pausa
+### Passo 1c · Le macchine in QA: Redshift è in pausa
 
 ✅ 12-12: log `Macchine attive da: Redshift diretto (secret della v1, host del secret)`, poi
 `Server refuses SSL; porta 5439 dal secret, con SSL`: host, porta e SSL **come la v1**.
@@ -132,18 +132,18 @@ entrava). `REDSHIFT_SSL` = `no` quindi **non** serve: non toccare il secret.
 ✅ 12-12, snapshot: l'11-12 alle 21:00 e 21:02 due snapshot automatici in più (i giorni prima
 solo il backup delle 19:20): segno di un cluster messo in pausa o fermato ieri sera.
 
-1. Console AWS, account **QA**, **Amazon Redshift** → nella riga in alto (*Amazon Redshift /
-   Cluster / …*) clic sulla parola **Cluster** sottolineata, oppure a sinistra su **Pannello di
-   controllo dei cluster con provisioning** (a sinistra «Cluster» apre solo il menu): il cluster della v1 (il
-   nome è nel campo `dbClusterIdentifier` del secret di Redshift: Copilot non lo legge,
-   cercalo tu nella lista). Guarda lo **Stato** e, se c'è, la scheda delle pianificazioni
-   (*Schedules*, pausa e ripresa).
-   - **Deve uscire:** `Disponibile` (*Available*) oppure `In pausa` (*Paused*), e gli orari di
-     pausa e ripresa.
-   - **Mandami:** la foto dello stato e degli orari (senza il nome dell'host).
-2. Se non vedi Redshift (permessi): chiedi al collega se il cluster di QA va in pausa la sera
-   e nel fine settimana.
-3. Lunedì mattina, una validazione dal frontend: **deve uscire** nel log `Macchine attive: N
+✅ 12-12 alle 12:23, lista dei cluster (riga in alto *Amazon Redshift / Cluster*): il cluster di
+QA è **Paused**. Ecco perché le macchine non si leggono. La v2 non ha niente da sistemare.
+
+1. Chiedi al collega (o a chi gestisce Redshift in QA): il cluster va in pausa da solo la sera
+   e nel fine settimana (pianificazione), o qualcuno l'ha fermato a mano l'11-12 alle 21? Quando
+   riparte? **Non riprenderlo tu** (*Operazioni → Riprendi*) senza il loro sì: costa ed è usato
+   anche da altri.
+   - **Deve uscire:** gli orari di pausa e ripresa, oppure chi lo fa ripartire.
+   - **Mandami:** la risposta in due righe.
+2. Quando lo stato è di nuovo *Available*: nessun deploy, nessun cambio al secret. La v2
+   riprova da sola (al massimo dopo 60 secondi).
+3. Dopo la ripresa (lunedì mattina?), una validazione dal frontend: **deve uscire** nel log `Macchine attive: N
    lette` e nel frontend le targhe OK.
 
 Nel log ci sono anche righe `Failed to publish CloudWatch metric … AccessDenied`: il ruolo del
