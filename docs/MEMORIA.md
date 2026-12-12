@@ -61,6 +61,10 @@ accorciati (`…350-029`).
 - **Redshift** (macchine attive): come la v1, una targa alla volta dalla tabella della sua query
   (MG108, 3269 macchine). Dal PC l'host del secret non si raggiunge: in locale `diretta` con
   l'host di DBeaver o `file`.
+- **Redshift in QA (12-12):** targhe Warning «non raggiungibile». Nessuna prova scritta che in QA
+  abbia mai funzionato. La causa è nel log del servizio (COPILOT passo 1c): righe `Macchine
+  attive da:` (avvio) e `Macchine attive non lette dopo N s:` (rete, certificato, accesso,
+  database/tabella, secret non letto con codice AWS).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
   scrive in `data/cv-env-secret.json`). EJ200 sempre acceso.
 - **Frontend** (di un collega): in locale porta 3000, la v2 sulla 8003 («CV v2»). Civile o EJ200

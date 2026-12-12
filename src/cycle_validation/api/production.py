@@ -50,6 +50,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from chatbot_ai_sdk.logging import get_logger
+
 from cycle_validation.agent.factory import make_agent_session
 from cycle_validation.agent.prompt import OPERATION_PROMPT_FILE, load_prompt, prompt_version
 from cycle_validation.agent.session import AgentSession
@@ -317,12 +319,30 @@ def _profile_dependencies(
     )
 
 
+logger = get_logger(__name__)
+
+
+def machines_source(production: ProductionConfig) -> str:
+    """Da dove si leggono le macchine attive, per il log dell'avvio: mai host, utente né nomi
+    dei secret, così la riga si può fotografare."""
+    if production.no_machines:
+        return "nessuna (ogni targa WARNING)"
+    if production.direct is not None:
+        where = "host dato a parte" if production.direct.host else "host del secret"
+        return f"Redshift diretto (secret della v1, {where})"
+    if production.redshift is not None:
+        kind = "Serverless" if production.redshift.workgroup else "cluster"
+        return f"Redshift Data API ({kind})"
+    return "file" if production.machines_file else "nessun file"
+
+
 def _machines(
     production: ProductionConfig,
     redshift_data: Any | None,
     secrets: Any | None,
     redshift_driver: Any | None,
 ) -> MachineRegistry:
+    logger.info("Macchine attive da: %s", machines_source(production))
     if production.no_machines:
         return UnavailableMachineRegistry(NO_MACHINES, disabled=True)
     if production.direct is not None:

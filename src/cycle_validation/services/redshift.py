@@ -90,7 +90,11 @@ def connection_failure(exc: BaseException) -> str:
         return f"{name}, {first}: {type(cause).__name__}"
     if first in ("Server refuses SSL", "connection time out"):
         return f"{name}, {first}"
-    return name
+    # errore AWS (per esempio il secret di Redshift non leggibile): solo il codice, il
+    # messaggio può contenere ARN e numero di account
+    response = getattr(exc, "response", None)
+    aws_code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    return f"{name}: {aws_code}" if aws_code else name
 
 
 def redshift_machine_registry(

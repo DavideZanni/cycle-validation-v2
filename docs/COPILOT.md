@@ -79,7 +79,8 @@ colonna Reference delle fonti la sigla del tipo davanti al codice. MG186: «cont
 della … eseguita in OP.N» non dà più «il manuale non basta» ma N/A. MG187: EJ200, nella
 colonna Task Code i codici con i trattini del documento. MG188: EJ200, anche i codici **non
 trovati** prendono i trattini, con la forma dei codici trovati nello stesso ciclo (la 070).
-MG188 è su `main`, non sul PC: rifai Aggiornare e Salvare.
+✅ 12-12: Aggiornare e Salvare fatti con MG188. Su `main` ora c'è anche la riga del log sulle
+macchine (passo 1c): rifai Aggiornare e Salvare, poi il deploy.
 
 1. **Aggiornare** (2.1).
 2. **Salvare** (2.2): commit e push su `develop`.
@@ -114,6 +115,18 @@ modificare niente.
 
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
+
+### Passo 1c · Perché in QA le targhe dicono «Redshift non raggiungibile»
+
+Il servizio scrive la causa nel suo log; dal 12-12 all'avvio scrive anche da dove legge le
+macchine. Dopo il deploy del passo 1 e una validazione dal frontend: console AWS, account
+**QA**, ECS → cluster → servizio della cycle validation QA → **Logs** (come per `Knowledge
+loaded`). Nel filtro scrivi `Macchine attive`.
+
+- **Deve uscire:** due righe, `Macchine attive da: …` (all'avvio) e `Macchine attive: N lette`
+  (Redshift va) oppure `Macchine attive non lette dopo N s: …` (la causa). Le righe non hanno
+  host, utenti né nomi dei secret.
+- **Mandami:** la foto di quelle due righe.
 
 ### Passo 2 · Prove dal frontend QA, un ciclo alla volta
 

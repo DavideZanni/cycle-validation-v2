@@ -860,7 +860,8 @@ Nel servizio l'elenco si legge alla prima targa da controllare e si rilegge ogni
 (`MACHINES_TTL_S`): la validazione che lo legge aspetta, e con lei quelle che chiedono una targa
 nello stesso momento. Dopo un errore si riprova solo dopo 60 secondi; intanto ogni targa esce
 subito WARNING (senza la pausa ogni operazione riaspetterebbe i 20 s del collegamento). Nel log:
-`Macchine attive: N lette in X s` (con `(rilette: erano scadute)` alla rilettura) oppure
+all'avvio `Macchine attive da: …` (Redshift diretto con l'host del secret o dato a parte, Data
+API, file o nessuna; mai host, utente né nomi dei secret); poi `Macchine attive: N lette in X s` (con `(rilette: erano scadute)` alla rilettura) oppure
 `Macchine attive non lette dopo X s: motivo`; per ogni validazione `Validazione <run> (<profilo>)
 finita in X s`.
 
@@ -1689,7 +1690,7 @@ ERRATO falsi. I primi risultati in servizio vanno guardati a mano.
 | «meno di 100 caratteri di testo» | il PDF è una foto | `agent.transcribe_model` |
 | «Modulo sbagliato» su un file giusto | marcatori DR | `module_check.dr_markers` |
 | molte targhe ERRATO | elenco macchine incompleto | sezione 20 |
-| targhe WARNING «Elenco delle macchine attive non raggiungibile» | Redshift non risponde (dal PC: host del secret) | la causa nel log, riga `Macchine attive non lette` (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
+| targhe WARNING «Elenco delle macchine attive non raggiungibile» | Redshift non risponde (dal PC: host del secret) | la causa nel log, riga `Macchine attive non lette` (accesso rifiutato, database o tabella non trovati, permesso mancante, con il codice; errore di rete o di certificato; secret di Redshift non letto, con il codice AWS; mai host né utente); secret, rete, `REDSHIFT_DATABASE`, `MACHINES_QUERY`; intanto `MACHINES_FILE` |
 | `ATTENZIONE: prova non valida` | il modello non ha risposto | `aws sso login`, poi di nuovo la prova |
 
 Gli errori visti sul PC, con la soluzione: `MEMORIA.md`, sezione «Problemi già visti».

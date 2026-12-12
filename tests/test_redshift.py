@@ -127,3 +127,16 @@ def test_an_unknown_failure_shows_only_its_type() -> None:
     assert connection_failure(InterfaceError("Unable to determine ip for host host-x")) == (
         "InterfaceError"
     )
+
+
+def test_an_aws_failure_shows_only_its_code() -> None:
+    """Il secret di Redshift non leggibile dal servizio: il codice AWS, mai il messaggio."""
+
+    class ClientError(Exception):
+        def __init__(self, message: str) -> None:
+            super().__init__(message)
+            self.response = {"Error": {"Code": "AccessDeniedException", "Message": message}}
+
+    assert connection_failure(ClientError("arn:aws:conto-x")) == (
+        "ClientError: AccessDeniedException"
+    )

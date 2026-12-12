@@ -19,6 +19,7 @@ from cycle_validation.api.production import (
     ProductionConfig,
     assemble_services,
     load_production_config,
+    machines_source,
 )
 from cycle_validation.api.settings import AppConfig, load_app_config
 from cycle_validation.config import load_settings
@@ -569,3 +570,15 @@ def test_ej200_texts_never_stay_on_disk_and_no_transcripts(tmp_path: Path) -> No
     assert (
         services.runner._deps_for("ej200").session is not services.runner._deps_for("mos").session
     )
+
+
+def test_the_startup_log_says_where_the_machines_come_from_without_names(tmp_path: Path) -> None:
+    """12-12: in QA le targhe davano «Redshift non raggiungibile»; all'avvio il log dice da
+    dove si leggono le macchine, senza host né nomi dei secret (si fotografa)."""
+    direct = load_production_config(
+        {"MACHINES_SOURCE": "diretta", "REDSHIFT_DATABASE": "dwh", "SECRET_NAME": "rs-nome"}
+    )
+    assert machines_source(direct) == "Redshift diretto (secret della v1, host del secret)"
+    assert "rs-nome" not in machines_source(direct)
+    from_file = load_production_config({"MACHINES_FILE": str(_machines(tmp_path))})
+    assert machines_source(from_file) == "file"
