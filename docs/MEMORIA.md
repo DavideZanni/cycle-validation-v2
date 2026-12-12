@@ -128,6 +128,7 @@ accorciati (`…350-029`).
 | Dal frontend POST 403 `Origine non ammessa.` | `FRONTEND_URL` = `http://localhost:3000` in «CV v2» |
 | Avvio: `ResourceNotFoundException` sul secret | `CV_ENV_SECRET` come `load_secrets` della v1 |
 | `libreria pronta: False` | `chatbot_ai_sdk` 0.4.0rc2 `[auth]` |
+| pytest sul PC: `VerifiedUser.__init__() missing ... 'client_id'` | nei test `VerifiedUser(sso=..., client_id=...)`: la libreria vera lo chiede (corretto il 12-12, anche in `sdk_finto/`) |
 | `127.0.0.1:8003` risponde 401 | giusto: si prova da `localhost:3000` |
 | Targhe N/A `CONTROLLO_SPENTO` o Warning «non raggiungibile (Redshift)» in locale | `MACHINES_SOURCE=file` con `MACHINES_FILE`, o `diretta` con l'host di DBeaver |
 | Avvio: `MACHINES_SOURCE=file ma c'è anche REDSHIFT_DATABASE` | in «CV v2» `"REDSHIFT_DATABASE": ""` |
@@ -215,6 +216,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 11-12 | `737dec71` DR, S/N vuoto, cond. 2 | A6 | 1 | 1 su 1 (060) | 0 | — | serial non scelto: 2 pale con la cond. 2 (giusto) |
 | 11-12 | DR st.7, S/N dato, cond. 2 | A9 | 1 | 060 (lente «superiore a 4X», il DR dice «not to exceed») | 0 | — | 010 Warning «non basta» |
 | 11-12 | EJ200 A3, stampa nuova | A3 | 0 | — | 0 | — | rifatta in QA: 050 OK, 080 N/A (MG186), codici con i trattini (MG187); la 070 Warning: 2 codici non nella RDR (MG188, MG189) |
+| 12-12 | EJ200 A3, di nuovo in QA (prima di MG188) | A3 | 0 | — | 0 | — | 020 e 030 N/A dal codice; 070 codici ancora senza trattini (MG188 non ancora in QA); targhe Warning «Redshift non raggiungibile» anche in QA |
 | 11-12 | EJ200, seconda stampa | — | — | — | — | — | foto solo fino alla 060: mancano le righe dopo e la parte destra |
 
 **Da controllare a mano** (dove guardare; COPILOT 3.1):

@@ -21,7 +21,7 @@ class InvalidToken(Exception):
 @dataclass(frozen=True)
 class VerifiedUser:
     sso: str
-    client_id: str = ""
+    client_id: str
 
 
 class TokenValidator(Protocol):

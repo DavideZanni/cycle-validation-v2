@@ -677,6 +677,9 @@ def test_a_user_that_cannot_be_an_s3_key_is_refused(sso: str) -> None:
     from app_backend import ApiError, checked_user
 
     with pytest.raises(ApiError) as refused:
-        checked_user(VerifiedUser(sso=sso))
+        checked_user(VerifiedUser(sso=sso, client_id="centralizer"))
     assert refused.value.status == 403
-    assert checked_user(VerifiedUser(sso="sso.utente@x")).sso == "sso.utente@x"
+    assert (
+        checked_user(VerifiedUser(sso="sso.utente@x", client_id="centralizer")).sso
+        == "sso.utente@x"
+    )
