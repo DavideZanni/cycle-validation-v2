@@ -344,7 +344,8 @@ async def ej200_upload(
     sheets = tuple(
         [
             UploadedSheet(
-                item.filename or f"cartellino-{n}.pdf", await read_upload(item, max_bytes)
+                item.filename or f"cartellino-{n}.pdf",
+                await read_upload(item, max_bytes, any_type=True),
             )
             for n, item in enumerate(dt_files or [], 1)
         ]

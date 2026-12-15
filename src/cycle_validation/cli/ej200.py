@@ -133,6 +133,7 @@ def ej200_trial(
     from cycle_validation.evaluation.ej200_local import (
         catalog_lines,
         diagnose_pdf,
+        diagnose_sheets,
         remove_leftovers,
         render,
         run_cycles,
@@ -189,10 +190,13 @@ def ej200_trial(
             ]
             typer.echo(printed[0])
             if diagnosi:
-                limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
+                profile = load_profile("ej200", settings.paths.profiles_dir)
                 lines = catalog_lines(catalog.entries())
                 for pdf in pdfs:
-                    lines += diagnose_pdf(pdf, catalog, limits, parse_pvrm320)
+                    lines += diagnose_pdf(
+                        pdf, catalog, profile.file_limits, parse_pvrm320, profile.washing_words
+                    )
+                lines += diagnose_sheets(dt or [], kb)
                 for line in lines:
                     typer.echo(line)
                 printed += lines

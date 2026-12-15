@@ -216,6 +216,14 @@ def _same_number(left: str, right: str) -> bool:
     return left.strip().upper() == right.strip().upper()
 
 
+_SHEET_UNREAD = {
+    400: "file vuoto",
+    413: "file troppo grande",
+    415: "non è un PDF né un'immagine (JPEG, PNG)",
+    422: "PDF senza testo o illeggibile",
+}
+
+
 def _read_sheets(
     sheets: tuple[UploadedSheet, ...],
     cycle: Cycle,
@@ -231,11 +239,9 @@ def _read_sheets(
         try:
             document, used = read_document_bytes(item.data, item.name, SHEET_LIMITS, transcriber)
         except CycleValidationError as error:
-            notes.append(
-                PipelineError(
-                    stage=SHEET_STAGE, message=f"{label} non letto ({type(error).__name__})."
-                )
-            )
+            # mai il messaggio: ha il nome del file, che può avere codici
+            why = _SHEET_UNREAD.get(getattr(error, "http_status", 0), type(error).__name__)
+            notes.append(PipelineError(stage=SHEET_STAGE, message=f"{label} non letto: {why}."))
             continue
         usage = usage + used
         sheet = parse_technical_sheet(document)

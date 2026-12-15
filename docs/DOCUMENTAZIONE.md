@@ -469,9 +469,12 @@ Error.
 1. l'RN deve essere nella conoscenza EJ200 (vale l'issue più recente); se no WARNING
    `FONTE_ASSENTE` o `RIFERIMENTO_AMBIGUO`;
 2. il **P/N** deve essere nell'RN: se no ERRATO `PN_ASSENTE_NELL_RN`;
-3. il **data module** deve essere sotto **«Cleaning Procedure»** dell'RN (dal titolo al titolo
-   dopo: un'altra «… Procedure» o un numero più alto, al massimo 80 righe): se no WARNING
-   `DATA_MODULE_ASSENTE_NELL_RN` (il messaggio dice se è altrove nell'RN);
+3. il **data module** deve essere sotto **«Cleaning Procedure»** dell'RN: se no WARNING
+   `DATA_MODULE_ASSENTE_NELL_RN`. Il messaggio dice se è altrove nell'RN, se non c'è o se
+   nell'RN non si trova il titolo. La sezione va dal titolo («Cleaning», «1 Cleaning
+   Procedure», anche con il testo sulla stessa riga o in una cella di tabella) al titolo dopo:
+   un'altra «… Procedure» (fino a tre parole con la maiuscola) o un numero più alto; al massimo
+   80 righe;
 4. se l'RN non li ha, si seguono gli **RN a cui rimanda** (fino a 3 salti, 10 documenti) e il
    messaggio dice il percorso («trovato in RN-A → RN-B»);
 5. due RN e due P/N nella stessa riga vanno **a coppie** (il primo con il primo); un RN solo vale
@@ -482,8 +485,11 @@ righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (
 poi fonte) e tutte le righe con un problema. Operazione senza cartellino: WARNING
 `CARTELLINO_MANCANTE` «Manca il cartellino operativo (DT) di questa operazione: caricalo insieme
 al ciclo.». Cartellino senza righe lette: WARNING `CARTELLINO_NON_LETTO`. Un cartellino che non si
-legge o la cui operazione non è nel ciclo diventa una riga di `_pipeline_errors` («Cartellino 2
-di 3: l'operazione 090 non è nel ciclo.»), mai con il nome del file.
+legge (anche un .docx: non ferma la validazione) o la cui operazione non è nel ciclo diventa una
+riga di `_pipeline_errors` («Cartellino 2 di 3 non letto: non è un PDF né un'immagine (JPEG,
+PNG).», «Cartellino 2 di 3: l'operazione 090 non è nel ciclo.»), mai con il nome del file. Il
+DT non va nella conoscenza e non passa dall'ingestion: resta in memoria durante la
+validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Niente modello: 0 $.
 
 ---
 
@@ -1000,7 +1006,10 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   transcript o log;
 - a schermo e in `runs/ej200/<data e ora>/riepilogo.md` solo impronta, stato, conteggi, motivi,
   costo e per ogni operazione esito, controllo e motivo; mai messaggi né codici;
-- `--dt <cartellino>` (ripetibile): i cartellini dati ai cicli di lavaggio (6.7);
+- `--dt <cartellino>` (ripetibile): i cartellini dati ai cicli di lavaggio (6.7); con
+  `--diagnosi` per ogni stampa «ciclo di lavaggio: sì/no» e per ogni riga del DT: RN nella
+  conoscenza, righe e pagine, sezioni Cleaning, rimandi, pagina di P/N e data module (senza
+  codici);
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
   ogni stampa e come si trova ogni fonte;
 - `--copie-cieche N --seme S`: copie con **un** errore (`numero_manuale`, `negazione`,

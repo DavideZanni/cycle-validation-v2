@@ -46,6 +46,7 @@ from cycle_validation.kb.ej200 import (
     compact_code,
     one_edit_apart,
 )
+from cycle_validation.kb.port import KnowledgeBase
 
 WORKDIR_PREFIX = "cv-ej200-"
 _EXTRACTION_STATUS = re.compile(r"non riuscita \((\w+)\)")
@@ -424,9 +425,14 @@ def cycle_lines(cycle: Cycle, catalog: Ej200Catalog) -> list[str]:
 
 
 def diagnose_pdf(
-    pdf: Path, catalog: Ej200Catalog, limits: FileLimits, parse: Callable[[Any], Cycle]
+    pdf: Path,
+    catalog: Ej200Catalog,
+    limits: FileLimits,
+    parse: Callable[[Any], Cycle],
+    washing_words: Sequence[str] = (),
 ) -> list[str]:
-    """Una stampa: se il parser la legge e come si trovano le sue fonti. 0 $: niente modello."""
+    """Una stampa: se il parser la legge, come si trovano le sue fonti e se è un ciclo di
+    lavaggio. 0 $: niente modello."""
     from cycle_validation.ingest.pdf import read_pdf
 
     try:
@@ -445,7 +451,34 @@ def diagnose_pdf(
             f"{masked_message(str(error))[:160]})",
             *page_lines(document, str(error)),
         ]
-    return [f"{name}:", *cycle_lines(cycle, catalog)]
+    from cycle_validation.checks.technical_sheet import is_washing
+
+    washing = "sì" if is_washing(cycle.cycle_description, list(washing_words)) else "no"
+    return [
+        f"{name}:",
+        *cycle_lines(cycle, catalog),
+        f"  ciclo di lavaggio (parola nella descrizione del ciclo): {washing}",
+    ]
+
+
+def diagnose_sheets(paths: Sequence[Path], kb: KnowledgeBase) -> list[str]:
+    """I cartellini (DT) contro gli RN della conoscenza: senza codici né nomi di file."""
+    from cycle_validation.checks.technical_sheet import diagnose_sheet
+    from cycle_validation.extract.technical_sheet import describe_sheet, parse_technical_sheet
+    from cycle_validation.ingest.pdf import read_pdf
+    from cycle_validation.pipeline import SHEET_LIMITS
+
+    lines: list[str] = []
+    for position, path in enumerate(paths, 1):
+        lines.append(f"Cartellino {position} di {len(paths)}")
+        try:
+            sheet = parse_technical_sheet(read_pdf(path, SHEET_LIMITS))
+        except CycleValidationError as error:
+            lines.append(f"  non letto ({type(error).__name__})")
+            continue
+        lines += describe_sheet(sheet)
+        lines += diagnose_sheet(kb, sheet)
+    return lines
 
 
 # --- I manuali delle stampe su S3 (28-11 sera) -------------------------------------------

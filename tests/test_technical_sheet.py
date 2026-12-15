@@ -264,7 +264,7 @@ def test_a_data_module_only_outside_cleaning_is_a_warning(tmp_path: Path) -> Non
     row = SheetRow(1, 1, ("RN-XX-200-0002",), ("AB44444G01",), DM)
     _, checked = results_for(tmp_path, TechnicalSheet("c.pdf", "020", (row,), 1))
     assert checked.reason is Reason.DATA_MODULE_ASSENTE_NELL_RN
-    assert "è nell'RN ma non sotto «Cleaning Procedure»" in checked.rationale
+    assert "è nell'RN RN-XX-200-0002 ma non sotto «Cleaning Procedure»" in checked.rationale
 
 
 def test_an_rn_not_in_the_knowledge_is_not_checkable(tmp_path: Path) -> None:
@@ -354,3 +354,200 @@ def test_leggi_dt_prints_counts_and_shapes_without_codes(tmp_path: Path) -> None
     assert "[Operation]" in shapes.output and "[RN] [METODO]" in shapes.output
     for output in (result.output, shapes.output):
         assert "RN-XX" not in output and "AB1" not in output and "E2-" not in output
+
+
+# --- dal frontend: la rotta EJ200 /upload con i cartellini ------------------------------------
+
+
+def test_the_ej200_upload_route_takes_the_sheets(tmp_path: Path) -> None:
+    from api_support import Env
+    from support import write_cycle_pdf
+
+    from cycle_validation.api.runner import PipelineRunner
+
+    cycle = washing_cycle()
+    deps, _ = washing_deps(tmp_path, cycle)
+    env = Env(tmp_path, runner=PipelineRunner(lambda profile: deps))
+    pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle).read_bytes()
+    files = [
+        ("file", ("ciclo.pdf", pdf, "application/pdf")),
+        ("dt_files", ("cartellino.pdf", build_pdf(["\n".join(PAGE_1)]), "application/pdf")),
+        ("dt_files", ("vecchio.docx", b"PK\x03\x04 non un pdf", "application/octet-stream")),
+    ]
+    response = env.client.post(
+        "/cycle_validation/ej200/upload?session_id=s1", files=files, headers=env.auth("ej200")
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()["result"]["payload"]
+    first, second = payload["operations"]
+    assert second["dtFeedback"].startswith("No errors found. Lavaggio: controllati solo")
+    assert first["dtFeedback"].startswith("Warning: [non controllabile] Manca il cartellino")
+    # il .docx non ferma la validazione: una nota, senza il nome del file
+    assert payload["_pipeline_errors"] == [
+        "Cartellino 2 di 2 non letto: non è un PDF né un'immagine (JPEG, PNG)."
+    ]
+    # senza cartellini la rotta risponde come prima
+    plain = env.client.post(
+        "/cycle_validation/ej200/upload?session_id=s1",
+        files=[("file", ("ciclo.pdf", pdf, "application/pdf"))],
+        headers=env.auth("ej200"),
+    )
+    assert plain.status_code == 200, plain.text
+    assert plain.json()["result"]["payload"]["operations"][1]["dtFeedback"].startswith(
+        "Warning: [non controllabile] Manca il cartellino"
+    )
+
+
+# --- gli RN scritti in altri modi e la diagnosi sul PC --------------------------------------
+
+
+def test_titles_on_one_line_or_in_tables_still_make_the_cleaning_section(tmp_path: Path) -> None:
+    texts = {
+        ("RN-XX-100-0001", "01"): [
+            "PART NUMBER: AB12345G01",
+            f"Cleaning Procedure: clean in accordance with SP {DM}",
+            f"Examination Procedure: visual examination with SP {DM_EXAM}",
+        ],
+        ("RN-XX-200-0001", "01"): [
+            "| PART NUMBER | AB22222G01 |",
+            f"| 1 | Cleaning Procedure | Clean with SP {DM} |",
+            f"| 2 | Examination Procedure | Visual with SP {DM_EXAM} |",
+        ],
+        ("RN-XX-300-0001", "01"): [
+            "PART NUMBER: AB12345G01",
+            f"Clean in accordance with SP {DM}",
+        ],
+    }
+    rows = (
+        SheetRow(1, 1, ("RN-XX-100-0001",), ("AB12345G01",), DM),
+        SheetRow(1, 2, ("RN-XX-200-0001",), ("AB22222G01",), DM),
+    )
+    _, checked = results_for(tmp_path, TechnicalSheet("c.pdf", "020", rows, 1), texts=texts)
+    assert checked.verdict is Verdict.CORRETTO, checked.rationale
+    # il data module solo sotto Examination non vale, anche sulla stessa riga del titolo
+    exam = (SheetRow(1, 1, ("RN-XX-100-0001",), ("AB12345G01",), DM_EXAM),)
+    _, wrong = results_for(tmp_path, TechnicalSheet("c.pdf", "020", exam, 1), texts=texts)
+    assert wrong.reason is Reason.DATA_MODULE_ASSENTE_NELL_RN
+    # un RN senza il titolo lo dice
+    bare = (SheetRow(1, 1, ("RN-XX-300-0001",), ("AB12345G01",), DM),)
+    _, untitled = results_for(tmp_path, TechnicalSheet("c.pdf", "020", bare, 1), texts=texts)
+    assert "non si trova il titolo «Cleaning Procedure»" in untitled.rationale
+
+
+def test_the_diagnosis_of_the_sheets_has_no_codes(tmp_path: Path) -> None:
+    from cycle_validation.evaluation.ej200_local import diagnose_sheets
+
+    path = tmp_path / "cartellino.pdf"
+    path.write_bytes(build_pdf(["\n".join(PAGE_1), "\n".join(PAGE_2)]))
+    lines = diagnose_sheets([path], rn_kb(tmp_path))
+    text = "\n".join(lines)
+    assert lines[0] == "Cartellino 1 di 1"
+    assert "riga 1 (pag. 1): RN 1: righe" in text
+    assert "P/N 1 pag. 1; data module sotto Cleaning pag. 2" in text
+    assert "data module sotto Cleaning pag. 1, rimandi seguiti 1" in text  # riga 2: RN 0002 → 0003
+    assert "P/N 2 non trovato" in text  # riga 3: AB33333G01 non è nell'RN 0002
+    assert "RN-XX" not in text and "AB1" not in text and "E2-" not in text
+    assert "cartellino.pdf" not in text
+
+
+# --- prova-ej200 --dt sul PC (S3 finto) ------------------------------------------------------
+
+
+def trial(tmp_path: Path, monkeypatch: Any, *extra: str) -> Any:
+    import tempfile
+
+    from kb_fixtures import EXAMPLE_DIR, EXAMPLE_KB
+    from support import write_cycle_pdf
+    from typer.testing import CliRunner
+
+    from cycle_validation import cli
+
+    pointer = "k/ej200/current.json"
+    objects: dict[str, Any] = {pointer: {"format": 1, "version": "r1", "path": "v/r1/"}}
+    entries = []
+    for (code, issue), lines in RN_TEXTS.items():
+        document_id = f"{code}-{issue}".lower()
+        entries.append(
+            {
+                "published": True,
+                "partial": False,
+                "code": code,
+                "kind": "RN",
+                "issue": issue,
+                "document_id": document_id,
+                "content_hash": f"h-{document_id}",
+                "title": code,
+            }
+        )
+        body = "\n".join(["<!-- page 1 -->", *lines]) + "\n"
+        objects[f"k/ej200/v/r1/text/{document_id}/h-{document_id}.md"] = body
+    objects["k/ej200/v/r1/catalog.json"] = entries
+    temp = tmp_path / "temp"
+    temp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temp))
+    monkeypatch.setattr(cli.common, "make_session", lambda s, t: ScriptedSession(lambda *_: {}))
+    monkeypatch.setattr(cli.ej200, "_s3_store", lambda b, r: InMemoryObjectStore(objects))
+    cycle = washing_cycle()
+    cycle_json = tmp_path / "ciclo.json"
+    cycle_json.write_text(cycle.model_dump_json(), encoding="utf-8")
+    pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
+    sheet = tmp_path / "fuori-da-git" / "cartellino.pdf"
+    sheet.parent.mkdir()
+    sheet.write_bytes(build_pdf(["\n".join(PAGE_1), "\n".join(PAGE_2)]))
+    result = CliRunner().invoke(
+        cli.app,
+        [
+            "prova-ej200",
+            str(pdf),
+            "--dt",
+            str(sheet),
+            *extra,
+            "--bucket",
+            "secchio",
+            "--conoscenza-ej200",
+            pointer,
+            "--targhe",
+            str(EXAMPLE_KB),
+            "--machines",
+            str(EXAMPLE_DIR / "macchine_attive.json"),
+            "--cycle-json",
+            str(cycle_json),
+            "--cartella",
+            str(tmp_path / "esiti"),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert list(temp.iterdir()) == []  # testi degli RN cancellati
+    # i codici del catalogo escono solo come forme («RN-XX-999-9999»), come per le stampe
+    for secret in ("RN-XX-1", "RN-XX-2", "AB1", "AB2", "AB3", "E2-", "cartellino", "PART NUMBER"):
+        assert secret not in result.output
+    return result.output
+
+
+def test_prova_ej200_with_the_sheet(tmp_path: Path, monkeypatch: Any) -> None:
+    output = trial(tmp_path, monkeypatch)
+    print(output)
+    assert "technical_sheet" in output
+    assert "PN_ASSENTE_NELL_RN" in output  # riga 3: AB33333G01 non è nell'RN 0002
+
+
+def test_prova_ej200_diagnosis_with_the_sheet(tmp_path: Path, monkeypatch: Any) -> None:
+    output = trial(tmp_path, monkeypatch, "--diagnosi")
+    print(output)
+    assert "pagine 2, operazione 020, righe 3" in output
+    assert "data module sotto Cleaning pag. 2" in output
+
+
+def test_the_diagnosis_says_if_the_print_is_a_washing_cycle(tmp_path: Path) -> None:
+    from ej200_fixtures import make_kb, pvrm320_pages
+
+    from cycle_validation.evaluation.ej200_local import diagnose_pdf
+    from cycle_validation.extract.pvrm320 import parse_pvrm320
+
+    kb, _ = make_kb(tmp_path / "work")
+    for description, answer in (("Riparazione dimostrativa", "no"), ("CLEANING PROVA", "sì")):
+        pages = [page.replace("Riparazione dimostrativa", description) for page in pvrm320_pages()]
+        pdf = tmp_path / "ej.pdf"
+        pdf.write_bytes(build_pdf(pages))
+        lines = diagnose_pdf(pdf, kb._catalog, EJ.file_limits, parse_pvrm320, EJ.washing_words)
+        assert lines[-1] == f"  ciclo di lavaggio (parola nella descrizione del ciclo): {answer}"

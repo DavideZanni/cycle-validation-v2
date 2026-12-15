@@ -21,7 +21,7 @@ from cycle_validation.checks.base import CheckContext, evidence_at, guarded, mak
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.extract.technical_sheet import RN_CODE, SheetRow, TechnicalSheet
-from cycle_validation.kb.documents import PAGE_MARKER, read_lines
+from cycle_validation.kb.documents import PAGE_MARKER, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.civil import resolve_document
 from cycle_validation.text import normalize_code
@@ -31,12 +31,16 @@ CHECK = CheckName.TECHNICAL_SHEET
 MAX_HOPS = 3
 # Quanti RN si aprono al massimo seguendo i rimandi di una riga
 _MAX_DOCUMENTS = 10
-# L'inizio della sezione del lavaggio dentro l'RN, e i titoli che la chiudono
-_CLEANING = re.compile(r"^(?:(\d+)(?:\.\d+)*\.?\s+)?cleaning(?:\s+procedures?)?\s*:?$", re.I)
+# L'inizio della sezione del lavaggio dentro l'RN: «Cleaning», «1 Cleaning Procedure», anche con
+# il testo sulla stessa riga («Cleaning Procedure: clean in accordance with SP …»)
+_CLEANING = re.compile(r"^(?:(\d+)(?:\.\d+)*\.?\s+)?cleaning(?:\s+procedures?\b.*|\s*:.*)?$", re.I)
 _NUMBERED = re.compile(r"^(\d+)(?:\.\d+)*\.?\s+[A-Za-z]")
+# Il titolo che la chiude: fino a tre parole con la maiuscola e «Procedure» («2 Examination
+# Procedure», «REPAIR PROCEDURE: …»); «refer to procedure» no (parole minuscole)
 _PROCEDURE = re.compile(
-    r"^(?:\d+(?:\.\d+)*\.?\s+)?[A-Za-z][A-Za-z /-]{2,50}\bprocedures?\s*:?$", re.I
+    r"^(?:\d+(?:\.\d+)*\.?\s+)?(?:[A-Z][A-Za-z/-]*\s+){1,3}(?i:procedures?)\b(?:\s*:.*|\s+.*)?$"
 )
+_NUMBER_ONLY = re.compile(r"^\d+(?:\.\d+)*\.?$")
 _HEADING_MAX = 60
 _SECTION_MAX = 80
 # Dalla più grave: il motivo dell'esito è il primo che compare
@@ -56,9 +60,21 @@ def is_washing(cycle_description: str | None, words: list[str]) -> bool:
     return any(normalize_code(word) in text for word in words if word.strip())
 
 
+def _lead(line: str) -> str:
+    """L'inizio della riga senza i segni del markdown (`##`, `**`, `|` delle tabelle): la prima
+    cella, con il numero del paragrafo se sta in una cella da solo."""
+    cells = [cell.strip(" #*_\t") for cell in line.split("|")]
+    cells = [cell for cell in cells if cell]
+    if not cells:
+        return ""
+    if _NUMBER_ONLY.match(cells[0]) and len(cells) > 1:
+        return f"{cells[0]} {cells[1]}"
+    return cells[0]
+
+
 def _heading(line: str) -> str:
-    """La riga senza i segni del markdown (`##`, `**`, `__`), se è corta come un titolo."""
-    text = line.strip().strip("#*_ ").strip()
+    """L'inizio della riga, se è corto come un titolo."""
+    text = _lead(line)
     return text if len(text) <= _HEADING_MAX else ""
 
 
@@ -67,19 +83,24 @@ def cleaning_sections(lines: tuple[str, ...]) -> list[tuple[int, int]]:
     titolo dopo (un'altra «… Procedure» o un numero più alto), al massimo `_SECTION_MAX`."""
     sections: list[tuple[int, int]] = []
     for index, line in enumerate(lines):
-        start = _CLEANING.match(_heading(line))
+        start = _CLEANING.match(_lead(line))
         if start is None:
             continue
         number = int(start.group(1)) if start.group(1) else None
         end = min(index + _SECTION_MAX, len(lines))
         for after in range(index + 1, end):
+            lead = _lead(lines[after])
             title = _heading(lines[after])
             numbered = _NUMBERED.match(title)
-            if (title and _PROCEDURE.match(title)) or (
-                numbered is not None
-                and number is not None
-                and int(numbered.group(1)) > number
-                and not title.endswith(".")
+            if (
+                _PROCEDURE.match(lead)
+                or _CLEANING.match(lead)
+                or (
+                    numbered is not None
+                    and number is not None
+                    and int(numbered.group(1)) > number
+                    and not title.endswith(".")
+                )
             ):
                 end = after
                 break
@@ -182,21 +203,29 @@ def _find_part_number(rns: _Rns, names: list[str], part: str) -> tuple[_Visited,
     return None
 
 
-def _find_data_module(
-    rns: _Rns, names: list[str], module: str
-) -> tuple[tuple[_Visited, int] | None, bool]:
-    """Il data module sotto «Cleaning Procedure»; se non c'è, se è altrove nell'RN."""
+@dataclass(frozen=True)
+class _ModuleSearch:
+    found: tuple[_Visited, int] | None
+    elsewhere: bool  # il data module è negli RN, ma non sotto «Cleaning Procedure»
+    sections: int  # quante sezioni «Cleaning Procedure» hanno gli RN aperti
+
+
+def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch:
+    """Il data module sotto «Cleaning Procedure»; se non c'è, se è altrove negli RN."""
     pattern = _code_pattern(module)
     elsewhere = False
+    count = 0
     for name in names:
         for item in rns.chain(name):
             lines = read_lines(item.document.path)
-            for first, last in cleaning_sections(lines):
+            sections = cleaning_sections(lines)
+            count += len(sections)
+            for first, last in sections:
                 line = _line_with(lines, pattern, first, last)
                 if line is not None:
-                    return (item, line), elsewhere
+                    return _ModuleSearch((item, line), elsewhere, count)
             elsewhere = elsewhere or _line_with(lines, pattern, 1, len(lines)) is not None
-    return None, elsewhere
+    return _ModuleSearch(None, elsewhere, count)
 
 
 def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
@@ -234,19 +263,23 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
                 outcome.evidence.append(evidence_at(found[0].document, found[1]))
                 if via := _via(found[0].path):
                     outcome.hops.append(f"P/N {part}{via}")
-    found_module, elsewhere = _find_data_module(rns, readable, row.data_module)
+    search = _find_data_module(rns, readable, row.data_module)
+    found_module = search.found
     if found_module is None:
-        place = (
-            "è nell'RN ma non sotto «Cleaning Procedure»"
-            if elsewhere
-            else "non è sotto «Cleaning Procedure» dell'RN"
-        )
-        outcome.problems.append(
-            _Problem(
-                Reason.DATA_MODULE_ASSENTE_NELL_RN,
-                f"{where}: il data module {row.data_module.rstrip('-')} {place} "
-                f"{' / '.join(readable)}.",
+        module, rn_names = row.data_module.rstrip("-"), " / ".join(readable)
+        if not search.sections:
+            message = (
+                f"il data module {module} non si controlla: nel testo dell'RN {rn_names} "
+                "non si trova il titolo «Cleaning Procedure»"
             )
+        elif search.elsewhere:
+            message = (
+                f"il data module {module} è nell'RN {rn_names} ma non sotto «Cleaning Procedure»"
+            )
+        else:
+            message = f"il data module {module} non è nell'RN {rn_names}"
+        outcome.problems.append(
+            _Problem(Reason.DATA_MODULE_ASSENTE_NELL_RN, f"{where}: {message}.")
         )
     else:
         outcome.evidence.append(evidence_at(found_module[0].document, found_module[1]))
@@ -307,3 +340,65 @@ def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
         target = Target.operation(index, operation)
         results.append(guarded(CHECK, target, partial(_one, ctx, rns, index, target, operation)))
     return results
+
+
+def _page(found: tuple[_Visited, int]) -> str:
+    item, line = found
+    hops = f", rimandi seguiti {len(item.path) - 1}" if len(item.path) > 1 else ""
+    return f"pag. {page_at(item.document.path, line)}{hops}"
+
+
+def diagnose_sheet(kb: KnowledgeBase, sheet: TechnicalSheet) -> list[str]:
+    """Le righe del cartellino contro gli RN, senza codici (per `prova-ej200 --diagnosi --dt`,
+    da mandare in foto): per RN se è nella conoscenza, pagine, sezioni «Cleaning Procedure» e
+    rimandi; dove si trovano P/N e data module."""
+    rns = _Rns(kb)
+    lines: list[str] = []
+    for row in sheet.rows:
+        where = f"  riga {row.number} (pag. {row.page})"
+        if not row.rns or not row.part_numbers:
+            lines.append(f"{where}: RN o P/N non letti nel cartellino")
+            continue
+        parts: list[str] = []
+        readable: list[str] = []
+        for number, rn in enumerate(row.rns, 1):
+            document, problem, _ = rns.resolve(rn)
+            if document is None:
+                parts.append(
+                    f"RN {number} non nella conoscenza ({problem.value if problem else '-'})"
+                )
+                continue
+            readable.append(rn)
+            text = read_lines(document.path)
+            own = document.code or document.key
+            others = {
+                cited.code or cited.key
+                for code in dict.fromkeys(RN_CODE.findall("\n".join(text)))
+                if (cited := rns.resolve(code)[0]) is not None
+            } - {own}
+            parts.append(
+                f"RN {number}: righe {len(text)}, pagine {page_at(document.path, len(text))}, "
+                f"sezioni Cleaning {len(cleaning_sections(text))}, rimanda ad altri RN {len(others)}"
+            )
+        for rn, part_numbers in row.pairs():
+            names = [rn] if rn else readable
+            if not names or (rn and rn not in readable):
+                continue
+            for part in part_numbers:
+                found = _find_part_number(rns, names, part)
+                position = row.part_numbers.index(part) + 1
+                parts.append(f"P/N {position} {_page(found) if found else 'non trovato'}")
+        if readable:
+            search = _find_data_module(rns, readable, row.data_module)
+            if search.found is not None:
+                parts.append(f"data module sotto Cleaning {_page(search.found)}")
+            elif not search.sections:
+                parts.append("data module: nessun titolo Cleaning negli RN")
+            else:
+                parts.append(
+                    "data module altrove, non sotto Cleaning"
+                    if search.elsewhere
+                    else "data module non trovato"
+                )
+        lines.append(f"{where}: " + "; ".join(parts))
+    return lines

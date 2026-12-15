@@ -75,18 +75,19 @@ def parse_yes_no(value: str) -> bool:
     raise ApiError(422, "is_dr deve essere true o false.")
 
 
-async def read_upload(file: UploadFile, max_bytes: int) -> bytes:
+async def read_upload(file: UploadFile, max_bytes: int, *, any_type: bool = False) -> bytes:
     """Il file caricato: PDF o immagine, non vuoto, entro il tetto. Si legge al massimo un byte
-    oltre il tetto: un file enorme non entra mai in memoria."""
+    oltre il tetto: un file enorme non entra mai in memoria. Con `any_type` (i cartellini) tipo e
+    file vuoto non fermano la richiesta: li dice la validazione in una nota."""
     name = file.filename or ""
-    if not name.lower().endswith(UPLOAD_EXTENSIONS):
+    if not any_type and not name.lower().endswith(UPLOAD_EXTENSIONS):
         raise ApiError(415, "Il file deve essere un PDF (.pdf) o un'immagine (.jpg, .jpeg, .png).")
     too_large = file.size is not None and file.size > max_bytes
     data = b"" if too_large else await file.read(max_bytes + 1)
     if too_large or len(data) > max_bytes:
         megabytes = max(max_bytes // (1024 * 1024), 1)
         raise ApiError(413, f"Il file supera il limite di caricamento di {megabytes} MB.")
-    if not data:
+    if not data and not any_type:
         raise ApiError(400, "Il file è vuoto.")
     return data
 
