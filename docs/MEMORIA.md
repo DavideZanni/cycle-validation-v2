@@ -15,10 +15,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - **Presentazione** verso metà dicembre. Il messaggio: nella v1 «OK» vuol dire «non ho visto
   contraddizioni»; nella v2 «ho controllato, e la frase citata l'ha ritrovata il programma nel
   manuale». Dove il manuale non basta, la v2 lo dice invece di scrivere OK.
-- **Dopo:** grande ingestion civile (MG73), produzione. Funzionalità future (DT delle
-  operazioni, cicli da un RDR): `FUNZIONALITA_FUTURE.md`.
-- **Lunedì 14-12 primo incontro con il cliente:** domande in `DOMANDE_PER_IL_CLIENTE.md`; le
-  risposte cambiano le regole (sezione 6).
+- **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità
+  con le scadenze (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la
+  generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; il frontend non si modifica (si cambia solo il testo che manda la v2); una miglioria
   che costa più del 10% di tempo per ciclo si tiene solo se trova errori in più; nel frontend

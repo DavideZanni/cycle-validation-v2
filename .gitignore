@@ -1,5 +1,5 @@
 # Cartella docs: nel repository aziendale va solo DOCUMENTAZIONE.md (deciso dall'utente il 7-12).
-# COPILOT, MEMORIA, MIGLIORIE, CONFRONTO_V1_14_CICLI, V1_CONTRO_V2 e GUIDA_STUDIO.pdf sono seguiti
+# COPILOT, MEMORIA e FUNZIONALITA_FUTURE sono seguiti
 # solo nel repository personale (git continua a seguirli; un file nuovo lì: git add -f).
 # Sul PC restano su disco, ma git li ignora. Dentro ci sono anche esempi reali e foto: mai in git.
 docs/*

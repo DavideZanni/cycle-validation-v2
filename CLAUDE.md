@@ -15,7 +15,7 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   Claude*. Ogni volta si riordina e i passi fatti si segnano con ✅ (deciso dall'utente il
   7-12); una parte si toglie quando è tutta fatta. Niente più `$env:UV_PYTHON` (MG69, 1-12).
 - Il repository è pubblico: mai nome del bucket, account, host, matricola, codici di manuali,
-  numeri DR, serial o part number veri. Unica eccezione: `docs/CONFRONTO_V1_14_CICLI.md`
+  numeri DR, serial o part number veri. Unica eccezione: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`
   (la v1 sui 14 cicli noti e il testo originale delle stampe, con i codici veri), che il
   responsabile dell'utente ha permesso di tenere nel repository pubblico (27-11): Claude lo
   usa, ma in quello che scrive lui restano impronte e numeri di operazione. Valori inventati negli esempi; i comandi leggono i
@@ -38,15 +38,11 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   `COPILOT.md` (lavoro sul PC: solo i passi da fare), `MEMORIA.md` (in un solo file i fatti da
   sapere, le migliorie da fare, la v1 contro la v2 e il registro delle validazioni in QA, con i
   documenti che mancano: Claude aggiunge un ciclo a ogni giro di foto),
-  `FUNZIONALITA_FUTURE.md` (documenti DT delle operazioni, cicli creati da un RDR),
-  `DOMANDE_PER_IL_CLIENTE.md` (chiesto dall'utente l'11-12: le domande specifiche nate dalle
-  validazioni, scritte per un cliente non tecnico, con esempio e perché; Claude ci aggiunge i
-  dubbi nuovi e vi scrive le risposte), e
-  `CONFRONTO_V1_14_CICLI.md`, messo dall'utente: è un dato, non si modifica. Documenti corti,
-  precisi e diretti. Niente file nuovi in `docs/`: si aggiunge a uno di questi.
-  E `GUIDA_STUDIO.pdf`: la guida allo studio, fatta dall'artifact «Guida di studio Cycle
-  Validation»; corta, solo l'indispensabile di `DOCUMENTAZIONE.md` (11-12). Si rifà **solo
-  alla fine o quando l'utente la chiede**; nel frattempo si aggiornano solo i file `.md`.
+  `FUNZIONALITA_FUTURE.md` (le migliorie chieste dal cliente, in ordine di priorità con le
+  scadenze, e le domande aperte). Solo questi quattro (deciso dall'utente il 15-12). Documenti
+  corti, precisi e diretti. Niente file nuovi in `docs/`: si aggiunge a uno di questi.
+  `tests/fixtures/CONFRONTO_V1_14_CICLI.md` (spostato dall'utente il 15-12, lo leggono
+  `test_real_prints.py` ed `eval banco`) è un dato: non si modifica.
 - `app_backend.py`: dal 7-12 era del collega e Claude non lo modificava. Il 9-12 l'utente ha
   deciso di tornare alle rotte che funzionano col frontend («Le rotte nuove non funzionano torna
   a quelle funzionanti»): Claude lo cura di nuovo e Aggiornare lo copia. Le rotte del frontend

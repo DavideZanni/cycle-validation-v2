@@ -3,7 +3,7 @@
 # operazione e descrizioni generiche. Si usa con `cycle-validation eval prova` (COPILOT sezione 3).
 # Gli errori dei quattro cicli senza stampa giusta conosciuta sono quelli trovati dal controllo
 # delle due lingue il 23-11: da confermare con chi ha preparato le stampe. Il 27-11 sera, dal
-# testo originale delle stampe (docs/CONFRONTO_V1_14_CICLI.md, la v1 sugli stessi cicli), ne
+# testo originale delle stampe (tests/fixtures/CONFRONTO_V1_14_CICLI.md, la v1 sugli stessi cicli), ne
 # sono stati aggiunti altri: cambi fatti a mano che il confronto delle lingue non vede (codici
 # di task, schede, macchine) e che la v1 segnala.
 # `in_attesa` (operazione → che cosa aspetta): l'operazione oggi non si può giudicare. Un errore

@@ -1,6 +1,6 @@
 """Le regole del codice sul testo vero delle 14 stampe della v1 (27-11 notte).
 
-`docs/CONFRONTO_V1_14_CICLI.md` ha il testo originale delle stampe (permesso dal responsabile
+`tests/fixtures/CONFRONTO_V1_14_CICLI.md` ha il testo originale delle stampe (permesso dal responsabile
 dell'utente, 27-11). Qui si legge con il parser della v2 e si fanno i controlli della
 descrizione decisi dal codice, senza modello e senza manuali: numeri, limiti e azioni tra le
 lingue, lo stesso DR in tutto il ciclo. Ogni ERRATO deve essere un errore noto
@@ -27,7 +27,7 @@ from cycle_validation.services.machines import StaticMachineRegistry
 from cycle_validation.text import normalize_code
 
 ROOT = Path(__file__).resolve().parents[1]
-PRINTS = ROOT / "docs" / "CONFRONTO_V1_14_CICLI.md"
+PRINTS = ROOT / "tests" / "fixtures" / "CONFRONTO_V1_14_CICLI.md"
 
 # Gli ERRATO che il codice trova da solo sulla descrizione (27-11 notte). Se una regola ne
 # trova di più, va bene solo se sono errori noti: il test lo dice e questa lista si aggiorna.

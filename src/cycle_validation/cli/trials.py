@@ -581,7 +581,7 @@ def eval_bench(
     config: Annotated[Path | None, typer.Option(help="settings.yaml.")] = None,
     giri: Annotated[int, typer.Option(help="Giri con semi diversi.")] = 5,
 ) -> None:
-    """Banco di prova sulle 14 stampe vere (`docs/CONFRONTO_V1_14_CICLI.md`): il programma mette
+    """Banco di prova sulle 14 stampe vere (`tests/fixtures/CONFRONTO_V1_14_CICLI.md`): il programma mette
     un errore alla volta su ogni operazione possibile e conta quanti ne trovano i controlli del
     codice, per tipo, e i falsi allarmi; poi la lettura della stampa contro la v1. 0 $, pochi
     secondi. A schermo solo impronte, operazioni e conteggi."""

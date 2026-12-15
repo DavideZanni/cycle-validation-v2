@@ -6,10 +6,11 @@ Com'è fatto e come funziona Cycle Validation v2, oggi. La storia è nella crono
 |---|---|
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
 | `MEMORIA.md` | i fatti da sapere, le migliorie, la v1 contro la v2, le validazioni in QA |
-| `DOMANDE_PER_IL_CLIENTE.md` | le domande per il cliente, con esempi e risposte |
-| `FUNZIONALITA_FUTURE.md` | documenti DT delle operazioni, cicli creati da un RDR, presentazione |
-| `CONFRONTO_V1_14_CICLI.md` | la v1 sui 14 cicli noti, **con i codici veri** (permesso dal responsabile); non si modifica |
-| `GUIDA_STUDIO.pdf` | la guida allo studio, versione corta di questo file |
+| `FUNZIONALITA_FUTURE.md` | le migliorie chieste dal cliente, in ordine di priorità |
+
+La v1 sui 14 cicli noti e il testo delle stampe, **con i codici veri** (permesso dal
+responsabile), sono in `tests/fixtures/CONFRONTO_V1_14_CICLI.md`: un dato per i test, non si
+modifica.
 
 Il repository è pubblico: qui ci sono **solo valori inventati** (sezione 17).
 
@@ -1032,7 +1033,7 @@ I passi sul PC sono in `COPILOT.md`, sezioni 2 e 4.
 - **Repository pubblico:** mai bucket, account, host, ARN, secret, matricola o utente Windows,
   nomi di persone o dell'azienda, codici di manuali (M1…M6), numeri DR, serial o part number,
   codici dei cicli, profilo AWS, database, tabella delle macchine. Vanno bene capitoli, sezioni,
-  task (`72-56-32`) e impronte. Unica eccezione: `docs/CONFRONTO_V1_14_CICLI.md`.
+  task (`72-56-32`) e impronte. Unica eccezione: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`.
 - **Dati veri solo dove git non guarda:** `data/`, `runs/`, `eval/casi/aziendali/`,
   `eval/casi/mutazioni/`, `eval/risultati/`, `.env`; valori veri del PC in `data/pc.env`.
 - **Mai a Claude:** `report.md`, `prestazioni.md` interi, `transcripts`, gli errori delle copie
@@ -1107,7 +1108,7 @@ uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/s
 - Il frontend non manda un DR con serial o condition vuoti (si scrive `-`), mostra l'a capo come
   uno spazio e un solo colore per i due WARNING.
 
-**Regole scelte senza tutti i dati veri** (le domande in `DOMANDE_PER_IL_CLIENTE.md`):
+**Regole scelte senza tutti i dati veri**, da confermare con il cliente:
 
 | Regola | Se è sbagliata |
 |---|---|
@@ -1146,5 +1147,5 @@ l'esito deciso dal codice, il guasto che dà WARNING.
 ## 22. Come si aggiorna questo file
 
 - Nello stesso commit in cui cambia una regola, un controllo, un comando, un'impostazione o una
-  rotta. `GUIDA_STUDIO.pdf` si rifà solo alla fine o quando l'utente la chiede.
+  rotta.
 - Solo **come funziona oggi**, niente date né storia; solo valori inventati.

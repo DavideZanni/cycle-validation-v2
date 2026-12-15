@@ -3,7 +3,7 @@ davvero che i controlli del codice funzionino.
 
 Le campagne misurano gli errori noti: una trentina di operazioni. Qui, gratis e in pochi
 secondi, il programma mette **un errore alla volta su ogni operazione possibile** delle 14
-stampe di `docs/CONFRONTO_V1_14_CICLI.md` (testo vero) e guarda se i controlli del codice lo
+stampe di `tests/fixtures/CONFRONTO_V1_14_CICLI.md` (testo vero) e guarda se i controlli del codice lo
 trovano, senza modello e senza manuali:
 
 - `numero_una_lingua`: un numero scritto nelle due lingue, cambiato in una sola;
@@ -49,7 +49,7 @@ from cycle_validation.kb.port import KnowledgeBase
 from cycle_validation.resolve.dr import cited_dr_numbers
 from cycle_validation.services.machines import StaticMachineRegistry
 
-PRINTS = Path("docs/CONFRONTO_V1_14_CICLI.md")
+PRINTS = Path("tests/fixtures/CONFRONTO_V1_14_CICLI.md")
 KINDS = (
     "numero_una_lingua",
     "limite_una_lingua",
