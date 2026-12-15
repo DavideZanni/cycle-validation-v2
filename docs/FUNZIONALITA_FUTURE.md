@@ -128,10 +128,9 @@ Cosa ne segue:
   2. si controlla l'RN citato e il **data module** dentro l'RN;
   3. se tornano, l'operazione è OK, con scritto «controllato solo cartellino, RN e data module»;
   4. su quelle operazioni non si controlla altro.
-- **Come si riconosce (proposta, D3):** nel DT di esempio la descrizione del ciclo dice
-  «CLEANING» e quella dell'operazione «LAVAGGIO». Quindi è lavaggio un'operazione con
-  «LAVAGGIO» o «CLEANING» nella descrizione, oppure tutte le operazioni di un ciclo con
-  «CLEANING» nella descrizione del ciclo. Da confermare con l'utente.
+- **Come si riconosce (D3, deciso dall'utente il 15-12):** è di lavaggio **tutto il ciclo**
+  quando la descrizione del ciclo dice «CLEANING». Allora tutte le sue operazioni si
+  controllano così.
 - **Il controllo, riga per riga del DT (2.0), spiegato dall'utente il 15-12:**
   1. dalla riga si prendono l'RN (colonna *Particolare*), il P/N e il data module (colonna
      *Scheda applicabile*, solo il codice `E2-…`: scheda e metodo non si controllano sull'RN);
@@ -139,17 +138,20 @@ Cosa ne segue:
      si prende la revisione più recente;
   3. nell'RN deve esserci il **P/N** (di solito a pagina 1, riga «PART NUMBER», anche con due
      P/N) e il **data module** (di solito a pagina 2, «Cleaning Procedure: clean in
-     accordance with SP …»);
+     accordance with SP …»). Il data module deve stare **sotto «Cleaning Procedure»**: l'RN ne
+     ha anche un altro, sotto «Examination Procedure», che non vale (D15);
   4. tutto dal codice, senza modello: si cercano i due codici nel testo dell'RN e si dice la
      pagina dove sono;
   5. esiti: tutte le righe tornano → OK «controllato solo cartellino, RN e data module», con le
-     pagine; P/N o data module assente → avviso con la riga del DT; RN non su S3 → Warning
-     «RN non nella conoscenza»;
+     pagine; **P/N assente → Error**; **data module assente (o non sotto «Cleaning
+     Procedure») → Warning**; sempre con la riga del DT; RN non su S3 → Warning «RN non nella
+     conoscenza»;
   6. gli altri controlli dell'operazione sono N/A «lavaggio: controllato solo il cartellino».
 - **Esempio (riga 1, corpo scatola ingranaggi):** nell'RN il P/N della riga è a pagina 1
   (accanto a un secondo P/N), il data module a pagina 2 sotto «Cleaning Procedure» → OK.
-- **Righe con due RN e due P/N** (ultima pagina dell'esempio): la tabella *Revision* le lega a
-  coppie (primo RN ↔ primo P/N, secondo RN ↔ secondo P/N). Forse sono i «pair di RN» (D5).
+- **Righe con due RN e due P/N** (ultima pagina dell'esempio): si controllano **a coppie**,
+  primo RN ↔ primo P/N, secondo RN ↔ secondo P/N, come nella tabella *Revision*. Sono i «pair
+  di RN» degli appunti (D5).
 - **Serve:** un ciclo di lavaggio con il suo cartellino e l'RN; dove sta il data module del
   lavaggio (nella base dati dei manuali EJ200: percorso negli appunti).
 
@@ -394,9 +396,9 @@ giusti, costo e tempo.
 |:-:|---|
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
 | D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passo 1d). |
-| D3 | Lavaggio: è giusta la proposta del 2.2 («LAVAGGIO»/«CLEANING» nella descrizione dell'operazione o del ciclo)? È lavaggio tutto il ciclo o solo alcune operazioni? |
+| D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
 | D4 | Date del DT: contro cosa si confrontano (data dell'RN, del data module, della scheda)? |
-| D5 | «Controllare tutti i pair di RN» nel lavaggio: sono le righe del DT (RN ↔ P/N ↔ data module), da controllare tutte? |
+| D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
 | D6 | Codici SAP: da dove si prende l'elenco giusto? |
 | D7 | Firma mancante: Error o Warning? |
 | D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? |
@@ -405,7 +407,7 @@ giusti, costo e tempo.
 | D11 | «Operazioni ramificate dentro altre»: un esempio? |
 | D12 | Scadenze: 22-12 vale per le due voci 1.0, 23-01 per tutto il gruppo 1, 26-02 per la generazione? |
 | D13 | La presentazione (sezione 8) serve ancora o si toglie? |
-| D15 | Lavaggio: il data module basta trovarlo in qualunque punto dell'RN o deve stare sotto «Cleaning Procedure»? (Nell'RN c'è anche un altro data module, per l'esame visivo.) Se manca P/N o data module: Error o Warning? |
+| D15 | ✅ Il data module deve stare sotto «Cleaning Procedure». P/N assente: Error; data module assente: Warning (2.2). |
 | D14 | I controlli dal solo codice del 2.0 (stesso RN su due pezzi, numero di revisione, riga senza immagine) vanno bene? Come Error o Warning? |
 
 ---
