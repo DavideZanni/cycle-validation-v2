@@ -46,6 +46,9 @@ class Reason(StrEnum):
     # il modello dice CORRETTO, ma la riga del manuale che cita mette lo stesso valore con il
     # limite al contrario (MG87, 28-11, regola finale `limite_contro_citazione`)
     LIMITE_CONTRO_CITAZIONE = "LIMITE_CONTRO_CITAZIONE"
+    # lavaggio (15-12): il P/N di una riga del cartellino non è nell'RN della riga (né negli RN
+    # a cui rimanda). Deciso dall'utente: Error
+    PN_ASSENTE_NELL_RN = "PN_ASSENTE_NELL_RN"
 
     EVIDENZA_NON_TROVATA = "EVIDENZA_NON_TROVATA"
     FONTE_ASSENTE = "FONTE_ASSENTE"
@@ -73,6 +76,12 @@ class Reason(StrEnum):
     # lo stesso punto dell'elenco dice cose diverse nelle due lingue (MG149, 7-12): valori in
     # una lingua sola, o «ammesso» contro una negazione. Da guardare, non un errore sicuro
     LINGUE_DA_GUARDARE = "LINGUE_DA_GUARDARE"
+    # lavaggio (15-12): il data module di una riga del cartellino non è sotto «Cleaning
+    # Procedure» dell'RN (né degli RN a cui rimanda). Deciso dall'utente: Warning
+    DATA_MODULE_ASSENTE_NELL_RN = "DATA_MODULE_ASSENTE_NELL_RN"
+    # lavaggio: l'operazione non ha il cartellino caricato, o il cartellino non ha righe lette
+    CARTELLINO_MANCANTE = "CARTELLINO_MANCANTE"
+    CARTELLINO_NON_LETTO = "CARTELLINO_NON_LETTO"
     BUDGET_ESAURITO = "BUDGET_ESAURITO"
     ERRORE_TECNICO = "ERRORE_TECNICO"
     BLOCCATO_A_MONTE = "BLOCCATO_A_MONTE"
@@ -108,6 +117,7 @@ _ERRATO = (
     Reason.SCHEDA_INESISTENTE,
     Reason.DR_DIVERSO,
     Reason.LIMITE_CONTRO_CITAZIONE,
+    Reason.PN_ASSENTE_NELL_RN,
 )
 _NON_APPLICABILE = (
     Reason.CAMPO_ASSENTE,
@@ -149,6 +159,8 @@ _NOT_CHECKABLE = (
     Reason.DR_NON_VERIFICATA,
     Reason.BUDGET_ESAURITO,
     Reason.ERRORE_TECNICO,
+    Reason.CARTELLINO_MANCANTE,
+    Reason.CARTELLINO_NON_LETTO,
 )
 
 
@@ -169,6 +181,8 @@ class CheckName(StrEnum):
     MACHINE_TAG = "machine_tag"
     PROCESS_SHEET = "process_sheet"
     OPERATION_DESCRIPTION = "operation_description"
+    # il cartellino operativo (DT) di un ciclo di lavaggio EJ200, contro gli RN (15-12)
+    TECHNICAL_SHEET = "technical_sheet"
 
 
 class TargetKind(StrEnum):
@@ -299,6 +313,9 @@ INCOMPLETE_TASK_LEAD = "Task code incompleto:"
 MANUAL_NOT_LOADED_LEAD = "Manuale non ancora caricato nella conoscenza"
 # MG178: la riga NOTE con le sole fonti del ciclo: niente da confrontare, la frase resta sola.
 NOTE_SOURCES_LEAD = "Nota con le fonti del ciclo"
+# Lavaggio (15-12): nel ciclo di lavaggio si controlla solo il cartellino, gli altri controlli
+# delle operazioni sono N/A con questa frase.
+WASHING_LEAD = "Ciclo di lavaggio: si controlla solo il cartellino."
 
 
 def out_of_scope_refused(result: CheckResult) -> bool:

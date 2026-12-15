@@ -1,7 +1,7 @@
 """Mattoni comuni dei controlli: contesto, costruzione degli esiti, guasti delle sorgenti."""
 
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from functools import partial
 from typing import Literal
 
@@ -18,6 +18,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.errors import CheckDisabledError, SourceUnavailableError
+from cycle_validation.extract.technical_sheet import TechnicalSheet
 from cycle_validation.kb.documents import page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.dr import DrSelectors
@@ -36,6 +37,9 @@ class CheckContext:
     # Valori estratti che il PDF non conferma (controllo, tipo di oggetto, indice): un
     # controllo può evitare lavoro il cui esito verrebbe comunque declassato.
     unconfirmed: frozenset[tuple[CheckName, TargetKind, int]] = frozenset()
+    # Ciclo di lavaggio EJ200 (15-12): i cartellini caricati, per indice dell'operazione
+    washing: bool = False
+    technical_sheets: Mapping[int, tuple[TechnicalSheet, ...]] = field(default_factory=dict)
 
 
 def make_result(

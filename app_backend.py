@@ -26,7 +26,7 @@ Cicli civili, sotto `/cycle_validation`:
 Cicli militari (EJ200), sotto `/cycle_validation/ej200`:
 
     GET    /flow/start                          la prima frase della chat
-    POST   /upload                              valida un ciclo
+    POST   /upload                              valida un ciclo (`dt_files`: i cartellini, facoltativi)
     POST   /sessions                            salva una sessione
     GET    /sessions                            le sessioni dell'utente
     GET    /sessions/{session_id}               una sessione dell'utente
@@ -136,7 +136,7 @@ from cycle_validation.api_utils.utils import (
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import ConfigError, SelectionError, SourceUnavailableError
 from cycle_validation.kb.stores import S3ObjectStore
-from cycle_validation.pipeline import RunRequest
+from cycle_validation.pipeline import RunRequest, UploadedSheet
 from cycle_validation.selection import CIVIL as CIVIL_DOMAIN
 from cycle_validation.selection import DR, MILITARY, MILITARY_PROFILE, MOS, resolve_profile
 
@@ -329,14 +329,29 @@ async def ej200_flow_start(session_id: QuerySessionId = None) -> FlowStartRespon
 
 @military.post("/upload", response_model=ValidationResult, **_OUT)
 async def ej200_upload(
-    backend: Backend, file: Annotated[UploadFile, File()], session_id: QuerySessionId = None
+    backend: Backend,
+    file: Annotated[UploadFile, File()],
+    dt_files: Annotated[list[UploadFile] | None, File()] = None,
+    session_id: QuerySessionId = None,
 ) -> ValidationResult:
     """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
-    risposta ha anche `job_id` e `finished_at`."""
+    risposta ha anche `job_id` e `finished_at`. `dt_files` (facoltativo, più file): i
+    cartellini operativi del ciclo di lavaggio, restano solo in memoria."""
     if not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)
-    data = await read_upload(file, backend.services.config.max_upload_bytes)
-    run = RunRequest(pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME)
+    max_bytes = backend.services.config.max_upload_bytes
+    data = await read_upload(file, max_bytes)
+    sheets = tuple(
+        [
+            UploadedSheet(
+                item.filename or f"cartellino-{n}.pdf", await read_upload(item, max_bytes)
+            )
+            for n, item in enumerate(dt_files or [], 1)
+        ]
+    )
+    run = RunRequest(
+        pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, technical_sheets=sheets
+    )
     logger.info(f"Validation started: profile={MILITARY_PROFILE}, session={session_id}")
     try:
         report = await _validate(backend, MILITARY_PROFILE, run)

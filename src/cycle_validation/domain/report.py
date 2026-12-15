@@ -22,6 +22,11 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# Le note sui cartellini operativi caricati (lavaggio, 15-12): non sono guasti, il frontend
+# le mostra com'è nel riquadro in alto (senza nomi di file né codici)
+SHEET_STAGE = "cartellino"
+
+
 class PipelineError(_Strict):
     """Guasto tecnico non bloccante. Non contiene testo del ciclo né dei documenti."""
 

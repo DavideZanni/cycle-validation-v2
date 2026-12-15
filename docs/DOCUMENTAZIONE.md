@@ -194,6 +194,10 @@ CORRETTO/ERRATO su valori non confermati diventano WARNING `ESTRAZIONE_NON_CONFE
 1. Prima i **bloccanti** (solo DR: `dr_recommendation`). Se uno fallisce (tranne
    `DR_NON_VERIFICATA`) gli altri sono WARNING `BLOCCATO_A_MONTE` e il ciclo è `bloccato`.
 2. Poi tutti **insieme**: i controlli del codice in thread e le sessioni del modello.
+3. **Ciclo di lavaggio EJ200** (6.7): si leggono i cartellini caricati, gira solo
+   `technical_sheet` (più `source`); `task_code`, `machine_tag`, `process_sheet` e
+   `operation_description` sono N/A `ESCLUSO_DA_REGOLA` «Ciclo di lavaggio: si controlla solo il
+   cartellino.». Nel log: «ciclo di lavaggio: cartellini N, collegati alle operazioni …, righe M».
 
 ### 5.7 Consolidamento (`verdict/`)
 
@@ -218,6 +222,7 @@ dei manuali: **non si manda a Claude**), `payload.json` (per il frontend, 13.4).
 | Controllo | Su cosa | Chi decide | MOS | DR | EJ200 |
 |---|---|---|:-:|:-:|:-:|
 | `dr_recommendation` | ciclo | codice | — | **bloccante** | — |
+| `technical_sheet` | operazione | codice | — | — | solo lavaggio |
 | `source` | fonte | codice | sì | sì | sì |
 | `task_code` | operazione | codice | sì | sì | nel testo |
 | `machine_tag` | operazione | codice | sì | sì | sì |
@@ -443,6 +448,43 @@ frontend `Reject` e `Accept as is` sono un Info azzurro «Riparazione non previs
 contano in `cycle_errors_count` (nel report restano ERRATO); `DR_NESSUNA_CORRISPONDENZA` resta un
 Error.
 
+### 6.7 `technical_sheet`: il cartellino del lavaggio (EJ200)
+
+**Quando:** la descrizione del ciclo contiene una parola di `washing_words` del profilo
+(`CLEANING`). Il ciclo è tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
+`_pipeline_errors`).
+
+**Il cartellino operativo (DT)** è un PDF caricato dall'utente con il ciclo, uno per operazione
+(`extract/technical_sheet.py`, `parse_technical_sheet`):
+
+- l'operazione è il numero di tre cifre vicino alla parola `Operation` del cartiglio (non quello
+  dopo un codice come «PG 100»); si collega all'operazione del ciclo con lo stesso numero;
+- una riga della tabella è riconosciuta dal suo **data module** (`E2-…`); RN (`RN-…`), P/N e
+  `METODO X` vanno al data module più vicino (al massimo 8 righe; a pari distanza quello sopra);
+- un data module che va a capo resta l'inizio del codice (finisce con `-`) e si cerca come inizio;
+- la tabella `Revision` in fondo alla pagina non si legge.
+
+**Il controllo** (`checks/technical_sheet.py`), per ogni riga:
+
+1. l'RN deve essere nella conoscenza EJ200 (vale l'issue più recente); se no WARNING
+   `FONTE_ASSENTE` o `RIFERIMENTO_AMBIGUO`;
+2. il **P/N** deve essere nell'RN: se no ERRATO `PN_ASSENTE_NELL_RN`;
+3. il **data module** deve essere sotto **«Cleaning Procedure»** dell'RN (dal titolo al titolo
+   dopo: un'altra «… Procedure» o un numero più alto, al massimo 80 righe): se no WARNING
+   `DATA_MODULE_ASSENTE_NELL_RN` (il messaggio dice se è altrove nell'RN);
+4. se l'RN non li ha, si seguono gli **RN a cui rimanda** (fino a 3 salti, 10 documenti) e il
+   messaggio dice il percorso («trovato in RN-A → RN-B»);
+5. due RN e due P/N nella stessa riga vanno **a coppie** (il primo con il primo); un RN solo vale
+   per tutti i P/N.
+
+Un esito per operazione: CORRETTO «Lavaggio: controllati solo cartellino, RN e data module. N
+righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (P/N, poi data module,
+poi fonte) e tutte le righe con un problema. Operazione senza cartellino: WARNING
+`CARTELLINO_MANCANTE` «Manca il cartellino operativo (DT) di questa operazione: caricalo insieme
+al ciclo.». Cartellino senza righe lette: WARNING `CARTELLINO_NON_LETTO`. Un cartellino che non si
+legge o la cui operazione non è nel ciclo diventa una riga di `_pipeline_errors` («Cartellino 2
+di 3: l'operazione 090 non è nel ciclo.»), mai con il nome del file.
+
 ---
 
 ## 7. Esiti e motivi
@@ -457,6 +499,7 @@ Error.
 | | `MACCHINA_NON_ATTIVA`, `MACCHINE_DIVERSE` | targa non attiva / due targhe |
 | | `SCHEDA_INESISTENTE`, `SCHEDA_ALTRO_MOTORE`, `SCHEDA_MATERIALE_DIVERSO` | scheda non coerente |
 | | `DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`, `DR_DIVERSO` | DR |
+| | `PN_ASSENTE_NELL_RN` | lavaggio: il P/N del cartellino non è nell'RN |
 | **WARNING** | `FONTE_ASSENTE` | documento, task, targa o scheda non nella conoscenza |
 | | `EVIDENZA_NON_TROVATA` | il testo non basta per decidere |
 | | `TARGA_SCONOSCIUTA` | targa né nei dati TM né tra le attive |
@@ -466,13 +509,15 @@ Error.
 | | `SCHEDA_FORSE_MANCANTE`, `SCHEDA_TIPO_DA_GUARDARE` | scheda mancante / locale contro intera |
 | | `LINGUE_DA_GUARDARE`, `RIMANDO_DA_GUARDARE` | punto dell'elenco diverso / rimando sbagliato |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
+| | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
+| | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |
 
 **Due tipi di WARNING** (`warning_kind`): **`[non controllabile]`** (`FONTE_ASSENTE`,
 `EVIDENZA_NON_TROVATA`, `PUBBLICAZIONE_PARZIALE`, `DR_NON_VERIFICATA`, `BUDGET_ESAURITO`,
-`ERRORE_TECNICO`: di solito manca un documento) e **`[da guardare]`** (tutti gli altri). Si
+`ERRORE_TECNICO`, `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO`: di solito manca un documento) e **`[da guardare]`** (tutti gli altri). Si
 mostrano `[da guardare]` anche (`shown_kind`): il fuori tema prudente, la fonte EJ200 a un
 carattere da un codice del catalogo e il task code con la sola sezione.
 
@@ -671,7 +716,8 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 
 | | `mos` | `dr` | `ej200` |
 |---|---|---|---|
-| controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS |
+| controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
+| lavaggio (`washing_words`) | — | — | `CLEANING` nella descrizione del ciclo: solo il cartellino (6.7) |
 | serial e condition | no | sì, facoltativi | no |
 | riferimenti | task | task | documenti interi, RDR, EF, RN |
 | schede | controllate, esclusi `SWJ`, `SSS`, `SPS` | come MOS | N/A |
@@ -731,7 +777,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 | EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
-| `POST /upload` | solo `file` |
+| `POST /upload` | `file`; `dt_files` facoltativi (i cartellini operativi del ciclo di lavaggio, 6.7) |
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 
@@ -762,7 +808,7 @@ Errori nella forma della v1, `{"ok": false, "error": {"code": ..., "message": ..
 
 Al massimo 6 validazioni insieme (`API_MAX_WORKERS`), file fino a 50 MB. **Risultato già
 calcolato:** stesso file, profilo, serial, condition, conoscenza, modello, prompt e versione →
-stessi esiti subito e 0 $ (in memoria, 200 risultati per 6 ore; mai quelli con un guasto).
+stessi cartellini, stessi esiti subito e 0 $ (in memoria, 200 risultati per 6 ore; mai quelli con un guasto).
 
 ### 13.4 Il payload per il frontend (`report/legacy_payload.py`)
 
@@ -785,6 +831,10 @@ o una riga «Controllo non finito su N operazioni»).
   `taskCodeCited` i codici con i trattini del documento; quelli non trovati prendono i trattini
   dei trovati con la stessa forma, se no restano come la stampa. Lo stesso Warning lungo nella
   stessa colonna si scrive intero la prima volta, poi «Come l'operazione 010.»
+- Ciclo EJ200 con un esito `technical_sheet` (lavaggio, 6.7): in ogni operazione il campo in più
+  `dtFeedback` con l'esito del cartellino, che va anche in `operationFeedback`; gli altri
+  feedback sono «N/A - Ciclo di lavaggio: si controlla solo il cartellino.». Negli altri cicli
+  `dtFeedback` non c'è.
 - `operationDescription`: fino a circa 150 caratteri, fermata a fine frase o a fine parola, con
   ` …`. I controlli leggono sempre il testo intero.
 
@@ -910,6 +960,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 |---|---|:-:|
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
+| `leggi-dt <pdf>…` | legge i cartellini operativi (DT) come il lavaggio: operazione e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo; `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
 | `manuali <percorsi>…` | i manuali che servono ai cicli e, con `--conoscenza`, quali mancano; a schermo M1, M2…, i codici solo in `--out` | no |
@@ -949,6 +1000,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   transcript o log;
 - a schermo e in `runs/ej200/<data e ora>/riepilogo.md` solo impronta, stato, conteggi, motivi,
   costo e per ogni operazione esito, controllo e motivo; mai messaggi né codici;
+- `--dt <cartellino>` (ripetibile): i cartellini dati ai cicli di lavaggio (6.7);
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
   ogni stampa e come si trova ogni fonte;
 - `--copie-cieche N --seme S`: copie con **un** errore (`numero_manuale`, `negazione`,

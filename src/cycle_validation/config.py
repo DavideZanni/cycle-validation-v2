@@ -233,6 +233,9 @@ class ProfileConfig(_Strict):
     reference_mode: Literal["task", "document"] = "task"
     document_order: list[str] = Field(default_factory=list)
     verify_process_sheet: bool = True
+    # Ciclo di lavaggio (EJ200, 15-12): la descrizione del ciclo ha una di queste parole.
+    # Allora si controllano i cartellini contro gli RN e basta (`checks/technical_sheet.py`).
+    washing_words: list[str] = Field(default_factory=list)
     excluded_sheet_prefixes: list[str] = Field(default_factory=list)
     engine_families: list[str] = Field(default_factory=list)
     extraction_prompt: str = "extract_cycle.md"

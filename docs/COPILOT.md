@@ -134,22 +134,39 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
 
-### Passo 1d · Il DT ha il testo? (lavaggio, scadenza 22-12)
+### Passo 1d · Il controllo del lavaggio sul PC (scadenza 22-12)
 
-Per controllare il cartellino (DT) la v2 deve leggerne il testo. Serve sapere se il PDF ha il
-testo o è solo un'immagine. Il PDF del DT resta fuori dalle cartelle git. Nella cartella della
-v2, con il percorso del DT di lavaggio che hai mostrato:
+Su `main` c'è il controllo del lavaggio: per un ciclo con «CLEANING» nella descrizione la v2
+legge il cartellino (DT) e cerca P/N e data module negli RN su S3. Il DT e il ciclo restano
+fuori dalle cartelle git. Prima **Aggiornare** (2.1), poi nella cartella della v2:
+
+**Blocco 1: come la v2 legge il DT** (0 $, senza codici):
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
 $dt = "C:\percorso\del\cartellino.pdf"
-uv run cycle-validation leggi $dt.Trim('"') --cerca "METODO"
-uv run cycle-validation leggi $dt.Trim('"') --cerca "Sheet"
+uv run cycle-validation leggi-dt $dt.Trim('"')
+uv run cycle-validation leggi-dt $dt.Trim('"') --struttura 1
 ```
 
-- **Deve uscire:** righe `p.1 | ...` con i codici trasformati in forme (`AA99-9A`). Se non
-  esce nessuna riga `p.`, il PDF è un'immagine.
-- **Mandami:** la foto delle due uscite.
+- **Deve uscire:** `pagine 6, operazione 020, righe N` e una riga per pezzo della tabella, come
+  `riga 1 (pag. 1): RN 1, P/N 1, data module sì, metodo A`; con `--struttura 1` ogni riga della
+  pagina 1 come `[RN] [PN] [DM]` (o `-`). Se esce `non letto` o `righe 0`, ferma qui.
+- **Mandami:** la foto delle due uscite e quanti pezzi vedi tu nel DT, pagina per pagina.
+
+**Blocco 2: la validazione del ciclo di lavaggio con il DT** (pochi centesimi), con il percorso
+della stampa del ciclo:
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$ciclo = "C:\percorso\della\stampa-lavaggio.pdf"
+uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+```
+
+- **Deve uscire:** per l'operazione 020 una riga `technical_sheet` con CORRETTO, ERRATO
+  `PN_ASSENTE_NELL_RN` o WARNING (`DATA_MODULE_ASSENTE_NELL_RN`, `FONTE_ASSENTE` se l'RN non è
+  su S3); le altre operazioni `CARTELLINO_MANCANTE`; gli altri controlli N/A.
+- **Mandami:** la foto delle righe della 020 e dei conteggi.
 
 ### Passo 2 · Prove dal frontend QA, un ciclo alla volta
 

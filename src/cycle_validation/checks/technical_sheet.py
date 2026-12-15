@@ -1,0 +1,309 @@
+"""Controllo `technical_sheet`: nel ciclo di lavaggio EJ200, le righe del cartellino contro gli RN.
+
+Regole dette dall'utente il 15-12 (`FUNZIONALITA_FUTURE.md` 2.2):
+
+- un ciclo è di lavaggio quando la sua descrizione dice «CLEANING» (parole nel profilo);
+- per ogni riga del cartellino dell'operazione: l'RN si prende dalla conoscenza su S3 (la
+  revisione più recente); nell'RN deve esserci il **P/N** della riga (se manca: Error) e il
+  **data module** della riga sotto «Cleaning Procedure» (se manca: Warning);
+- due RN e due P/N nella stessa riga vanno a coppie (`SheetRow.pairs`);
+- un RN che non ha il P/N o il data module ma rimanda a un altro RN: si segue il rimando, al
+  massimo `MAX_HOPS` salti, e si dice il percorso;
+- tutto dal codice, senza modello.
+"""
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from functools import partial
+
+from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
+from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
+from cycle_validation.domain.cycle import Operation
+from cycle_validation.extract.technical_sheet import RN_CODE, SheetRow, TechnicalSheet
+from cycle_validation.kb.documents import PAGE_MARKER, read_lines
+from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
+from cycle_validation.resolve.civil import resolve_document
+from cycle_validation.text import normalize_code
+
+CHECK = CheckName.TECHNICAL_SHEET
+# Salti da un RN all'altro (D11, 15-12: «al massimo 2-3»)
+MAX_HOPS = 3
+# Quanti RN si aprono al massimo seguendo i rimandi di una riga
+_MAX_DOCUMENTS = 10
+# L'inizio della sezione del lavaggio dentro l'RN, e i titoli che la chiudono
+_CLEANING = re.compile(r"^(?:(\d+)(?:\.\d+)*\.?\s+)?cleaning(?:\s+procedures?)?\s*:?$", re.I)
+_NUMBERED = re.compile(r"^(\d+)(?:\.\d+)*\.?\s+[A-Za-z]")
+_PROCEDURE = re.compile(
+    r"^(?:\d+(?:\.\d+)*\.?\s+)?[A-Za-z][A-Za-z /-]{2,50}\bprocedures?\s*:?$", re.I
+)
+_HEADING_MAX = 60
+_SECTION_MAX = 80
+# Dalla più grave: il motivo dell'esito è il primo che compare
+_PRIORITY = (
+    Reason.PN_ASSENTE_NELL_RN,
+    Reason.DATA_MODULE_ASSENTE_NELL_RN,
+    Reason.RIFERIMENTO_AMBIGUO,
+    Reason.FONTE_ASSENTE,
+    Reason.CARTELLINO_NON_LETTO,
+)
+WASHING_OK = "Lavaggio: controllati solo cartellino, RN e data module."
+
+
+def is_washing(cycle_description: str | None, words: list[str]) -> bool:
+    """Il ciclo è di lavaggio: la descrizione ha una delle parole del profilo (D3, 15-12)."""
+    text = f" {normalize_code(cycle_description or '')} "
+    return any(normalize_code(word) in text for word in words if word.strip())
+
+
+def _heading(line: str) -> str:
+    """La riga senza i segni del markdown (`##`, `**`, `__`), se è corta come un titolo."""
+    text = line.strip().strip("#*_ ").strip()
+    return text if len(text) <= _HEADING_MAX else ""
+
+
+def cleaning_sections(lines: tuple[str, ...]) -> list[tuple[int, int]]:
+    """Le righe (da 1, incluse) delle sezioni «Cleaning Procedure» dell'RN: dal titolo al
+    titolo dopo (un'altra «… Procedure» o un numero più alto), al massimo `_SECTION_MAX`."""
+    sections: list[tuple[int, int]] = []
+    for index, line in enumerate(lines):
+        start = _CLEANING.match(_heading(line))
+        if start is None:
+            continue
+        number = int(start.group(1)) if start.group(1) else None
+        end = min(index + _SECTION_MAX, len(lines))
+        for after in range(index + 1, end):
+            title = _heading(lines[after])
+            numbered = _NUMBERED.match(title)
+            if (title and _PROCEDURE.match(title)) or (
+                numbered is not None
+                and number is not None
+                and int(numbered.group(1)) > number
+                and not title.endswith(".")
+            ):
+                end = after
+                break
+        sections.append((index + 1, end))
+    return sections
+
+
+def _code_pattern(code: str) -> re.Pattern[str]:
+    """Il codice nel testo, con spazi ammessi dopo i trattini; un codice che nel cartellino
+    va a capo (finisce con «-») vale come inizio."""
+    parts = [re.escape(part) for part in code.rstrip("-").split("-")]
+    body = r"-\s*".join(parts) + (r"-\s*[A-Z0-9]+" if code.endswith("-") else "")
+    return re.compile(rf"(?<![A-Z0-9]){body}(?![A-Z0-9])", re.IGNORECASE)
+
+
+def _line_with(
+    lines: tuple[str, ...], pattern: re.Pattern[str], first: int, last: int
+) -> int | None:
+    """La prima riga (da 1) tra `first` e `last` con il codice; anche a cavallo di due righe."""
+    for number in range(first, last + 1):
+        text = lines[number - 1]
+        if PAGE_MARKER.match(text):
+            continue
+        if pattern.search(text):
+            return number
+        # a cavallo: solo se il codice non sta tutto nella riga dopo
+        after = lines[number] if number < last else ""
+        if after and pattern.search(f"{text} {after}") and not pattern.search(after):
+            return number
+    return None
+
+
+@dataclass(frozen=True)
+class _Visited:
+    path: tuple[str, ...]  # i codici degli RN dal primo a questo
+    document: DocumentInfo
+
+
+@dataclass
+class _Rns:
+    """Gli RN di una validazione: risolti una volta, con i rimandi."""
+
+    kb: KnowledgeBase
+    _resolved: dict[str, tuple[DocumentInfo | None, Reason | None, str]] = field(
+        default_factory=dict
+    )
+
+    def resolve(self, name: str) -> tuple[DocumentInfo | None, Reason | None, str]:
+        key = normalize_code(name)
+        if key not in self._resolved:
+            found = resolve_document(name, self.kb)
+            usable = found.document if found.problem in (None, Reason.DATO_INCERTO) else None
+            self._resolved[key] = (usable, found.problem, found.message)
+        return self._resolved[key]
+
+    def chain(self, name: str) -> Iterator[_Visited]:
+        """L'RN e quelli a cui rimanda, in larghezza, fino a `MAX_HOPS` salti."""
+        start, _, _ = self.resolve(name)
+        if start is None:
+            return
+        queue = [_Visited((start.code or start.key,), start)]
+        seen = {start.code or start.key}
+        while queue and len(seen) <= _MAX_DOCUMENTS:
+            item = queue.pop(0)
+            yield item
+            if len(item.path) > MAX_HOPS:
+                continue
+            for code in dict.fromkeys(RN_CODE.findall("\n".join(read_lines(item.document.path)))):
+                other, _, _ = self.resolve(code)
+                if other is not None and (other.code or other.key) not in seen:
+                    seen.add(other.code or other.key)
+                    queue.append(_Visited((*item.path, other.code or other.key), other))
+
+
+@dataclass(frozen=True)
+class _Problem:
+    reason: Reason
+    text: str
+
+
+@dataclass
+class _Outcome:
+    problems: list[_Problem] = field(default_factory=list)
+    evidence: list[Evidence] = field(default_factory=list)
+    hops: list[str] = field(default_factory=list)
+
+
+def _via(path: tuple[str, ...]) -> str:
+    return f" (trovato in {' → '.join(path)})" if len(path) > 1 else ""
+
+
+def _find_part_number(rns: _Rns, names: list[str], part: str) -> tuple[_Visited, int] | None:
+    pattern = _code_pattern(part)
+    for name in names:
+        for item in rns.chain(name):
+            lines = read_lines(item.document.path)
+            line = _line_with(lines, pattern, 1, len(lines))
+            if line is not None:
+                return item, line
+    return None
+
+
+def _find_data_module(
+    rns: _Rns, names: list[str], module: str
+) -> tuple[tuple[_Visited, int] | None, bool]:
+    """Il data module sotto «Cleaning Procedure»; se non c'è, se è altrove nell'RN."""
+    pattern = _code_pattern(module)
+    elsewhere = False
+    for name in names:
+        for item in rns.chain(name):
+            lines = read_lines(item.document.path)
+            for first, last in cleaning_sections(lines):
+                line = _line_with(lines, pattern, first, last)
+                if line is not None:
+                    return (item, line), elsewhere
+            elsewhere = elsewhere or _line_with(lines, pattern, 1, len(lines)) is not None
+    return None, elsewhere
+
+
+def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
+    where = f"Riga {row.number} (pag. {row.page})"
+    if not row.rns or not row.part_numbers:
+        missing = "l'RN" if not row.rns else "il P/N"
+        outcome.problems.append(
+            _Problem(Reason.CARTELLINO_NON_LETTO, f"{where}: {missing} non letto.")
+        )
+        return
+    readable: list[str] = []
+    for rn in row.rns:
+        document, problem, message = rns.resolve(rn)
+        if document is None:
+            reason = problem if problem is Reason.RIFERIMENTO_AMBIGUO else Reason.FONTE_ASSENTE
+            outcome.problems.append(_Problem(reason, f"{where}: {message}"))
+        else:
+            readable.append(rn)
+    if not readable:
+        return
+    for rn, parts in row.pairs():
+        names = [rn] if rn else readable
+        if rn and rn not in readable:
+            continue
+        for part in parts:
+            found = _find_part_number(rns, names, part)
+            if found is None:
+                outcome.problems.append(
+                    _Problem(
+                        Reason.PN_ASSENTE_NELL_RN,
+                        f"{where}: il P/N {part} non è nell'RN {' / '.join(names)}.",
+                    )
+                )
+            else:
+                outcome.evidence.append(evidence_at(found[0].document, found[1]))
+                if via := _via(found[0].path):
+                    outcome.hops.append(f"P/N {part}{via}")
+    found_module, elsewhere = _find_data_module(rns, readable, row.data_module)
+    if found_module is None:
+        place = (
+            "è nell'RN ma non sotto «Cleaning Procedure»"
+            if elsewhere
+            else "non è sotto «Cleaning Procedure» dell'RN"
+        )
+        outcome.problems.append(
+            _Problem(
+                Reason.DATA_MODULE_ASSENTE_NELL_RN,
+                f"{where}: il data module {row.data_module.rstrip('-')} {place} "
+                f"{' / '.join(readable)}.",
+            )
+        )
+    else:
+        outcome.evidence.append(evidence_at(found_module[0].document, found_module[1]))
+        if via := _via(found_module[0].path):
+            outcome.hops.append(f"data module{via}")
+
+
+def _decide(
+    ctx: CheckContext, rns: _Rns, target: Target, sheets: tuple[TechnicalSheet, ...]
+) -> CheckResult:
+    if not sheets:
+        return make_result(
+            CHECK,
+            target,
+            Reason.CARTELLINO_MANCANTE,
+            "Manca il cartellino operativo (DT) di questa operazione: caricalo insieme al ciclo.",
+        )
+    rows = [row for sheet in sheets for row in sheet.rows]
+    if not rows:
+        return make_result(
+            CHECK,
+            target,
+            Reason.CARTELLINO_NON_LETTO,
+            "Il cartellino caricato non ha righe lette (RN, P/N, data module): controllare a mano.",
+        )
+    outcome = _Outcome()
+    for row in rows:
+        _check_row(rns, row, outcome)
+    evidence = list(dict.fromkeys(outcome.evidence))
+    hops = f" Rimandi seguiti: {'; '.join(outcome.hops)}." if outcome.hops else ""
+    if not outcome.problems:
+        return make_result(
+            CHECK,
+            target,
+            Reason.VERIFICATO,
+            f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{hops}",
+            evidence=evidence,
+        )
+    reason = next(r for r in _PRIORITY if any(p.reason is r for p in outcome.problems))
+    first = [p.text for p in outcome.problems if p.reason is reason]
+    rest = [p.text for p in outcome.problems if p.reason is not reason]
+    return make_result(CHECK, target, reason, " ".join([*first, *rest]) + hops, evidence=evidence)
+
+
+def _one(
+    ctx: CheckContext, rns: _Rns, index: int, target: Target, operation: Operation
+) -> CheckResult:
+    return _decide(ctx, rns, target, ctx.technical_sheets.get(index, ()))
+
+
+def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
+    """Un esito per operazione, solo nei cicli di lavaggio."""
+    if not ctx.washing:
+        return []
+    rns = _Rns(ctx.kb)
+    results: list[CheckResult] = []
+    for index, operation in enumerate(ctx.cycle.operations):
+        target = Target.operation(index, operation)
+        results.append(guarded(CHECK, target, partial(_one, ctx, rns, index, target, operation)))
+    return results

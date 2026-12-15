@@ -27,7 +27,7 @@ Priorità: 1 = la più importante. Le scadenze della lista sono indicative: prim
 | # | Cosa | Priorità | Scadenza | Sezione |
 |:-:|---|:-:|---|:-:|
 | 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 |
-| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN | 1.0 | 22-12 | 2.2 |
+| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN (nel codice, da provare) | 1.0 | 22-12 | 2.2 |
 | 3 | DT caricato dall'utente (se manca, ciclo fermo) + colonna DT | 1.1 | 23-01 | 2.3 |
 | 4 | Date di emissione e revisione del DT | 1.1 | 23-01 | 2.4 |
 | 5 | Frontespizio: numero e descrizione dell'operazione | 1.1 | 23-01 | 2.5 |
@@ -117,6 +117,9 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 ### 2.2 Il ciclo di lavaggio (1.0, 22-12)
 
+- **Stato (15-12):** scritto nel codice (`technical_sheet`, `DOCUMENTAZIONE.md` 6.7), provato
+  solo con dati inventati. Da provare sul PC con il DT vero (COPILOT passo 1d). Dal frontend
+  serve il campo nuovo `dt_files` su `/upload` EJ200: lo aggiunge chi cura il frontend.
 - **Cosa:** la pipeline deve distinguere un ciclo (o un'operazione) di **lavaggio** da uno di
   **riparazione**. Solo per il lavaggio:
   1. si prende il cartellino operativo del lavaggio (caricato dall'utente);

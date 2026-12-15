@@ -16,6 +16,7 @@ from cycle_validation.domain.check import (
     NOTE_SOURCES_LEAD,
     OUT_OF_SCOPE_REFUSED,
     SIMILAR_LEAD,
+    WASHING_LEAD,
     CheckName,
     CheckResult,
     Reason,
@@ -75,6 +76,12 @@ HEADLINES: dict[Reason, str] = {
     Reason.RIMANDO_DA_GUARDARE: "Rimando a un'altra operazione da guardare.",
     Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
     Reason.LINGUE_DA_GUARDARE: "Punto dell'elenco diverso tra italiano e inglese: controllare.",
+    Reason.PN_ASSENTE_NELL_RN: "P/N del cartellino non presente nell'RN.",
+    Reason.DATA_MODULE_ASSENTE_NELL_RN: (
+        "Data module del cartellino non trovato sotto «Cleaning Procedure» dell'RN."
+    ),
+    Reason.CARTELLINO_MANCANTE: "Manca il cartellino operativo (DT): caricalo con il ciclo.",
+    Reason.CARTELLINO_NON_LETTO: "Cartellino non letto per intero: controllare a mano.",
     Reason.ESTRAZIONE_NON_CONFERMATA: "Valore non ritrovato nel PDF: controllare la stampa.",
     Reason.BUDGET_ESAURITO: "Controllo non concluso: riprovare.",
     Reason.ERRORE_TECNICO: "Controllo non riuscito per un errore tecnico: riprovare.",
@@ -96,7 +103,12 @@ _BY_CHECK: dict[tuple[Reason, CheckName], str] = {
     ),
 }
 # Solo il titolo: il dettaglio è tecnico o ripete il titolo
-_HEADLINE_ONLY = {Reason.CONTROLLO_SPENTO, Reason.ERRORE_TECNICO, Reason.BUDGET_ESAURITO}
+_HEADLINE_ONLY = {
+    Reason.CONTROLLO_SPENTO,
+    Reason.ERRORE_TECNICO,
+    Reason.BUDGET_ESAURITO,
+    Reason.CARTELLINO_MANCANTE,
+}
 
 # Pezzi del testo intero che nella cella non servono
 _DROP_LEADS = (
@@ -239,7 +251,10 @@ def message(result: CheckResult) -> str:
     if (
         result.reason is Reason.FONTE_ASSENTE
         and result.rationale.startswith((INCOMPLETE_TASK_LEAD, MANUAL_NOT_LOADED_LEAD))
-    ) or (result.reason is Reason.FUORI_TEMA and result.rationale.startswith(NOTE_SOURCES_LEAD)):
+    ) or (
+        (result.reason is Reason.FUORI_TEMA and result.rationale.startswith(NOTE_SOURCES_LEAD))
+        or result.rationale.startswith(WASHING_LEAD)
+    ):
         # il task c'è ma scritto a metà, o il manuale non è ancora caricato (MG165): la frase
         # dice già cosa succede, senza il titolo generico
         return fit(result.rationale)

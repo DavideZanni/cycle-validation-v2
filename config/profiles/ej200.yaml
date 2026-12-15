@@ -12,11 +12,15 @@ checks:
   - machine_tag
   - process_sheet
   - operation_description
+  - technical_sheet
 # I riferimenti sono pubblicazioni intere (RN, EF, RDR), non task dentro un manuale.
 reference_mode: document
 document_order: [RDR, EF, RN]
 # Le schede di processo EJ200 non si verificano: esito N/A.
 verify_process_sheet: false
+# Ciclo di lavaggio (deciso dall'utente il 15-12): la descrizione del ciclo dice CLEANING.
+# Si controllano solo i cartellini caricati contro gli RN (technical_sheet).
+washing_words: [CLEANING]
 extraction_prompt: extract_cycle_ej200.md
 # Parser di layout PVRM320 davanti all'LLM (riserva se il layout non è riconosciuto).
 layout_extractor: pvrm320

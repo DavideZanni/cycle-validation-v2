@@ -12,7 +12,7 @@ from typing import Any
 
 from cycle_validation import __version__
 from cycle_validation.agent.session import AgentSession
-from cycle_validation.checks.base import CheckContext
+from cycle_validation.checks.base import CheckContext, make_result
 from cycle_validation.checks.dr_recommendation import check_dr_recommendation, cycle_dr_numbers
 from cycle_validation.checks.languages import italian_only
 from cycle_validation.checks.machine_tag import check_machine_tags
@@ -20,13 +20,24 @@ from cycle_validation.checks.operation import check_operations
 from cycle_validation.checks.process_sheet import check_process_sheets
 from cycle_validation.checks.source import check_sources, source_kind
 from cycle_validation.checks.task_code import check_task_codes
-from cycle_validation.config import ModuleCheckSettings, ProfileConfig, Settings
-from cycle_validation.domain.check import CheckName, CheckResult, TargetKind, Usage, Verdict
+from cycle_validation.checks.technical_sheet import check_technical_sheets, is_washing
+from cycle_validation.config import FileLimits, ModuleCheckSettings, ProfileConfig, Settings
+from cycle_validation.domain.check import (
+    WASHING_LEAD,
+    CheckName,
+    CheckResult,
+    Reason,
+    Target,
+    TargetKind,
+    Usage,
+    Verdict,
+)
 from cycle_validation.domain.cycle import Cycle
-from cycle_validation.domain.report import PipelineError, Report, RunMeta
-from cycle_validation.errors import ExtractionError, ProfileUnavailableError
+from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report, RunMeta
+from cycle_validation.errors import CycleValidationError, ExtractionError, ProfileUnavailableError
 from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.extract.integrity import IntegrityOutcome, check_extraction_integrity
+from cycle_validation.extract.technical_sheet import TechnicalSheet, parse_technical_sheet
 from cycle_validation.ingest.document import read_document, read_document_bytes
 from cycle_validation.ingest.pdf import PdfDocument, check_required_text
 from cycle_validation.ingest.transcribe import PageTranscriber
@@ -61,7 +72,25 @@ SYNC_CHECKS: dict[CheckName, SyncCheck] = {
     CheckName.TASK_CODE: check_task_codes,
     CheckName.MACHINE_TAG: check_machine_tags,
     CheckName.PROCESS_SHEET: check_process_sheets,
+    CheckName.TECHNICAL_SHEET: check_technical_sheets,
 }
+# Ciclo di lavaggio (15-12): si controlla solo il cartellino; questi controlli sono N/A
+WASHING_SKIPPED = (
+    CheckName.TASK_CODE,
+    CheckName.MACHINE_TAG,
+    CheckName.PROCESS_SHEET,
+    CheckName.OPERATION_DESCRIPTION,
+)
+# I cartellini caricati: PDF (o foto) fino a 20 MB e 60 pagine, anche con poco testo
+SHEET_LIMITS = FileLimits(max_bytes=20 * 1024 * 1024, max_pages=60, min_chars=20)
+
+
+@dataclass(frozen=True)
+class UploadedSheet:
+    """Un cartellino operativo (DT) caricato insieme al ciclo: resta solo in memoria."""
+
+    name: str
+    data: bytes
 
 
 @dataclass(frozen=True)
@@ -77,6 +106,8 @@ class RunRequest:
     # apposta, quindi il valore cambiato non può comparire nel PDF originale. Il controllo di
     # integrità lo segnerebbe «non confermato» e ogni ERRATO diventerebbe WARNING (24-11).
     check_integrity: bool = True
+    # I cartellini operativi (DT) caricati con il ciclo: si usano nei cicli di lavaggio
+    technical_sheets: tuple[UploadedSheet, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -178,6 +209,72 @@ def _italian_only(cycle: Cycle) -> Cycle:
     return cycle.model_copy(update={"operations": operations})
 
 
+def _same_number(left: str, right: str) -> bool:
+    """`020` e `20` sono la stessa operazione."""
+    if left.isdigit() and right.isdigit():
+        return int(left) == int(right)
+    return left.strip().upper() == right.strip().upper()
+
+
+def _read_sheets(
+    sheets: tuple[UploadedSheet, ...],
+    cycle: Cycle,
+    transcriber: PageTranscriber | None,
+) -> tuple[dict[int, tuple[TechnicalSheet, ...]], list[PipelineError], Usage]:
+    """I cartellini letti e collegati alle operazioni dal numero del cartiglio. Quello che non
+    si collega diventa una nota (con la posizione del file, mai il nome: può avere codici)."""
+    by_index: dict[int, list[TechnicalSheet]] = {}
+    notes: list[PipelineError] = []
+    usage = Usage()
+    for position, item in enumerate(sheets, 1):
+        label = f"Cartellino {position} di {len(sheets)}"
+        try:
+            document, used = read_document_bytes(item.data, item.name, SHEET_LIMITS, transcriber)
+        except CycleValidationError as error:
+            notes.append(
+                PipelineError(
+                    stage=SHEET_STAGE, message=f"{label} non letto ({type(error).__name__})."
+                )
+            )
+            continue
+        usage = usage + used
+        sheet = parse_technical_sheet(document)
+        if sheet.operation is None:
+            notes.append(
+                PipelineError(
+                    stage=SHEET_STAGE,
+                    message=f"{label}: numero dell'operazione non trovato nel cartiglio.",
+                )
+            )
+            continue
+        indices = [
+            index
+            for index, operation in enumerate(cycle.operations)
+            if _same_number(operation.operation_number, sheet.operation)
+        ]
+        if not indices:
+            notes.append(
+                PipelineError(
+                    stage=SHEET_STAGE,
+                    message=f"{label}: l'operazione {sheet.operation} non è nel ciclo.",
+                )
+            )
+        for index in indices:
+            by_index.setdefault(index, []).append(sheet)
+    return {index: tuple(found) for index, found in by_index.items()}, notes, usage
+
+
+def _washing_excluded(cycle: Cycle, checks: Iterable[CheckName]) -> list[CheckResult]:
+    """Nel ciclo di lavaggio gli altri controlli delle operazioni sono N/A."""
+    return [
+        make_result(
+            check, Target.operation(index, operation), Reason.ESCLUSO_DA_REGOLA, WASHING_LEAD
+        )
+        for check in checks
+        for index, operation in enumerate(cycle.operations)
+    ]
+
+
 async def arun_validation(
     request: RunRequest,
     deps: Dependencies,
@@ -265,6 +362,28 @@ async def arun_validation(
         if request.check_integrity
         else IntegrityOutcome((), frozenset())
     )
+    washing = is_washing(cycle.cycle_description, profile.washing_words)
+    sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
+    sheet_notes: list[PipelineError] = []
+    sheet_usage = Usage()
+    if washing:
+        sheets, sheet_notes, sheet_usage = await asyncio.to_thread(
+            _read_sheets, request.technical_sheets, cycle, deps.transcriber
+        )
+        linked = ", ".join(cycle.operations[index].operation_number for index in sorted(sheets))
+        progress(
+            f"   ciclo di lavaggio: cartellini {len(request.technical_sheets)}, collegati alle "
+            f"operazioni {linked or 'nessuna'}, righe "
+            f"{sum(len(s.rows) for found in sheets.values() for s in found)}"
+        )
+    elif request.technical_sheets:
+        sheet_notes.append(
+            PipelineError(
+                stage=SHEET_STAGE,
+                message=f"Cartellini caricati ({len(request.technical_sheets)}) non usati: "
+                "il ciclo non è di lavaggio.",
+            )
+        )
     ctx = CheckContext(
         cycle,
         deps.kb,
@@ -272,15 +391,19 @@ async def arun_validation(
         profile,
         selectors,
         integrity.unconfirmed,
+        washing=washing,
+        technical_sheets=sheets,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]
+    skipped = [check for check in active if washing and check in WASHING_SKIPPED]
+    active = [check for check in active if check not in skipped]
     if integrity.unconfirmed:
         progress(
             f"   integrità: {len(integrity.unconfirmed)} valori estratti non ritrovati nel PDF"
         )
     progress(f"3/4 controlli: {', '.join(c.value for c in active) or 'nessuno'}")
-    results: list[CheckResult] = []
-    pipeline_errors: list[PipelineError] = []
+    results: list[CheckResult] = _washing_excluded(cycle, skipped)
+    pipeline_errors: list[PipelineError] = list(sheet_notes)
     blocked = False
     session_modes: dict[str, int] = {}
 
@@ -365,7 +488,7 @@ async def arun_validation(
         timings_ms=timings,
         pipeline_errors=pipeline_errors,
         blocked=blocked,
-        extra_usage=extraction_usage + ingest_usage,
+        extra_usage=extraction_usage + ingest_usage + sheet_usage,
         session_modes=session_modes,
     )
     errati = _errati(report.results)

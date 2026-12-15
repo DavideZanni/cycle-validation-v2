@@ -24,7 +24,7 @@ from cycle_validation.evaluation.trials import (
 from cycle_validation.extract.from_file import FileCycleExtractor
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.kb.port import KnowledgeBase
-from cycle_validation.pipeline import Dependencies, RunRequest, run_validation
+from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, run_validation
 
 
 def _s3_store(bucket: str, region: str | None) -> Any:
@@ -116,6 +116,13 @@ def ej200_trial(
     seme: Annotated[
         int, typer.Option(help="Seme delle copie cieche: uno nuovo dà errori nuovi.")
     ] = 1,
+    dt: Annotated[
+        list[Path] | None,
+        typer.Option(
+            help="Cartellino operativo (DT) da dare ai cicli di lavaggio (ripetibile): si "
+            "collega all'operazione dal numero nel cartiglio."
+        ),
+    ] = None,
 ) -> None:
     """Valida cicli EJ200 sul PC: conoscenza letta da S3, testi dei manuali in una cartella
     temporanea cancellata alla fine; a schermo e nel riepilogo (`--cartella`) solo esiti,
@@ -150,6 +157,10 @@ def ej200_trial(
     pdfs = pdfs_of(cicli)
     if not pdfs:
         raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
+    for path in dt or []:
+        if not path.is_file():
+            raise fail(CycleValidationError(f"Il cartellino «{path}» non esiste."))
+    sheets = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dt or [])
     leftovers = remove_leftovers()
     if leftovers:
         typer.echo(f"Cancellate {leftovers} cartelle temporanee di una prova interrotta.")
@@ -199,7 +210,8 @@ def ej200_trial(
                 reports: dict[Path, Report] = {}
 
                 def validate(pdf: Path) -> Report:
-                    reports[pdf] = run_validation(RunRequest(pdf_path=pdf), deps, None)
+                    request = RunRequest(pdf_path=pdf, technical_sheets=sheets)
+                    reports[pdf] = run_validation(request, deps, None)
                     return reports[pdf]
 
                 outcomes = run_cycles(pdfs, validate, known)

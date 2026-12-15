@@ -448,6 +448,46 @@ def read_cycles(
             _print_cycle(pdf, pagina)
 
 
+@app.command("leggi-dt")
+def read_sheets(
+    cartellini: Annotated[list[Path], typer.Argument(help="PDF dei cartellini operativi (DT).")],
+    struttura: Annotated[
+        int | None,
+        typer.Option(
+            help="Stampa come il parser vede ogni riga di questa pagina (quali codici ci "
+            "sono: [RN] [PN] [DM] [METODO] ...), senza il testo."
+        ),
+    ] = None,
+) -> None:
+    """Legge i cartellini operativi (DT) come la validazione del lavaggio, senza conoscenza né
+    modello: numero dell'operazione e, per riga, quanti RN e P/N, data module e metodo. Senza
+    codici né nomi di file: si può mandare in foto."""
+    from cycle_validation.extract.technical_sheet import (
+        describe_sheet,
+        line_shape,
+        parse_technical_sheet,
+    )
+    from cycle_validation.pipeline import SHEET_LIMITS
+
+    for position, path in enumerate(cartellini, 1):
+        typer.echo(f"Cartellino {position} di {len(cartellini)}")
+        try:
+            pdf = read_pdf(path, SHEET_LIMITS)
+        except CycleValidationError as error:
+            typer.echo(f"  non letto ({type(error).__name__})")
+            continue
+        if struttura is not None:
+            page = next((p for p in pdf.pages if p.number == struttura), None)
+            if page is None:
+                typer.echo(f"  la pagina {struttura} non c'è (pagine {len(pdf.pages)})")
+                continue
+            for number, line in enumerate(page.text.splitlines(), 1):
+                typer.echo(f"  {number:3d} {line_shape(line)}")
+            continue
+        for line in describe_sheet(parse_technical_sheet(pdf)):
+            typer.echo(line)
+
+
 def _changed(first: str, second: str, quote: str = "") -> str:
     """Due valori diversi, con i codici mascherati. Se la forma mascherata è la stessa lo dice:
     vuol dire che cambia solo qualche lettera o cifra di un codice."""

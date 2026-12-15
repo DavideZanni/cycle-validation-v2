@@ -18,6 +18,7 @@ from typing import Any
 
 from cycle_validation.checks.dr_recommendation import cycle_dr_numbers
 from cycle_validation.checks.task_code import dashed_like_others, written_like_the_document
+from cycle_validation.checks.technical_sheet import WASHING_OK
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
     CheckName,
@@ -29,7 +30,7 @@ from cycle_validation.domain.check import (
     shown_kind,
 )
 from cycle_validation.domain.cycle import Source
-from cycle_validation.domain.report import PipelineError, Report
+from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report
 from cycle_validation.report.messages import detail, fit, message, short_description
 from cycle_validation.resolve.dr import SERIAL_FROM_DR, SERIAL_FROM_PRINT
 from cycle_validation.text import normalize_code
@@ -66,7 +67,19 @@ def _technical_cause(error: PipelineError) -> str:
 
 def technical_lines(errors: list[PipelineError], room: int = _BOX_LINES) -> list[str]:
     """I guasti tecnici per il riquadro «Pipeline issues»: una frase per operazione, o una
-    sola frase con tutte le operazioni se sono più delle righe libere nel riquadro (`room`)."""
+    sola frase con tutte le operazioni se sono più delle righe libere nel riquadro (`room`).
+    Le note sui cartellini (lavaggio) vanno prima, com'è."""
+    notes = [error.message for error in errors if error.stage == SHEET_STAGE][:room]
+    errors = [error for error in errors if error.stage != SHEET_STAGE]
+    room -= len(notes)
+    if not errors:
+        return notes
+    if room <= 0:
+        return notes
+    return notes + _technical(errors, room)
+
+
+def _technical(errors: list[PipelineError], room: int) -> list[str]:
     if len(errors) <= room:
         return [
             f"{f'Operazione {error.target}' if error.target else 'Validazione'}: "
@@ -137,6 +150,8 @@ def feedback_text(result: CheckResult | None) -> str:
         case Verdict.CORRETTO:
             # MG101: l'OK con i dettagli che il manuale non nomina; MG163: dove l'ha trovato
             parts = ["No errors found."]
+            if result.check is CheckName.TECHNICAL_SHEET:
+                parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result):
                 parts.append(where)
             note = result.rationale.partition(MANUAL_CHECK)[2]
@@ -329,12 +344,23 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                 "targaCResp": operation.machine_tag,
                 "taskCodeCited": ", ".join(codes) or None,
                 "scheda": _scheda(operation.process_sheet, ej200),
-                "operationFeedback": feedback(CheckName.OPERATION_DESCRIPTION, kind, index),
+                # lavaggio: la descrizione non si controlla, nella colonna va il cartellino
+                "operationFeedback": feedback(
+                    CheckName.TECHNICAL_SHEET
+                    if result(CheckName.TECHNICAL_SHEET, kind, index) is not None
+                    else CheckName.OPERATION_DESCRIPTION,
+                    kind,
+                    index,
+                ),
                 "targaCRespFeedback": feedback(CheckName.MACHINE_TAG, kind, index),
                 "taskCodeFeedback": feedback(CheckName.TASK_CODE, kind, index),
                 "schedaFeedback": feedback(CheckName.PROCESS_SHEET, kind, index),
             }
         )
+    if any(item.check is CheckName.TECHNICAL_SHEET for item in report.results):
+        # la colonna nuova del cartellino (DT): un campo in più, il frontend di oggi lo ignora
+        for index, row in enumerate(operations):
+            row["dtFeedback"] = feedback(CheckName.TECHNICAL_SHEET, kind, index)
     _shorten_repeats(operations)
     errors = report.counts.errato - (1 if _dr_choice(dr) else 0)
     applicable = report.counts.total - report.counts.non_applicabile
