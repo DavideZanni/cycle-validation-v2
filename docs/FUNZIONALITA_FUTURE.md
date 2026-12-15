@@ -141,7 +141,10 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
      pagine; **P/N assente → Error**; **data module assente (o non sotto «Cleaning
      Procedure») → Warning**; sempre con la riga del DT; RN non su S3 → Warning «RN non nella
      conoscenza»;
-  6. gli altri controlli dell'operazione sono N/A «lavaggio: controllato solo il cartellino».
+  6. se l'RN non ha il P/N o il data module ma **rimanda a un altro RN**, si segue il rimando
+     (al massimo 2-3 salti, come 2.7) e si dice il percorso «trovato in RN-100 → RN-200»
+     (D11, detto dall'utente il 15-12);
+  7. gli altri controlli dell'operazione sono N/A «lavaggio: controllato solo il cartellino».
 - **Esempio (riga 1, corpo scatola ingranaggi):** nell'RN il P/N della riga è a pagina 1
   (accanto a un secondo P/N), il data module a pagina 2 sotto «Cleaning Procedure» → OK.
 - **Righe con due RN e due P/N** (ultima pagina dell'esempio): si controllano **a coppie**,
@@ -309,7 +312,8 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 - **Rimozione delle protezioni** non scritta nel documento: buona pratica, non un Warning.
 - **Tutto il contenuto della descrizione** deve trovarsi nei documenti: se no Warning, oppure
   deve essere scritto nel DT.
-- **Operazioni ramificate** dentro altre: da capire (D11).
+- **Operazioni ramificate** (D11): sono gli RN che rimandano ad altri RN, dove si cercano P/N e
+  data module: vedi 2.2 e 2.7.
 - **Colonna scheda EJ200:** Warning quando la scheda di processo non c'è (oggi N/A grigio).
 - **«Completed with Warnings»** nella testata quando ci sono Warning: è il frontend (D1).
 - **Ingestion:** errore sul logo nei documenti, da riguardare.
@@ -394,129 +398,16 @@ giusti, costo e tempo.
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
 | D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passo 1d). |
 | D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
-| D4 | Data del DT nel ciclo: deve essere **uguale** a quella del DT o può essere anche successiva? Per ora diversa = Warning (2.4). |
+| D4 | ✅ Data del DT nel ciclo diversa da quella del DT: Warning per ora (2.4). Resta da sapere se deve essere uguale o può essere successiva. |
 | D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
 | D6 | Codici SAP: da dove si prende l'elenco giusto? (l'utente lo chiede) |
 | D7 | ✅ Firma mancante: Error (2.10). |
 | D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? (l'utente lo chiede) |
 | D9 | ✅ Targhe: le macchine attive da Redshift (3.4). |
-| D10 | Timbro: dove sono le tabelle pre e post? Cosa vuol dire «se controllo p/n a il contenuto del se»? |
-| D11 | «Operazioni ramificate dentro altre»: un esempio? |
+| D10 | Timbro: dove sono le tabelle pre e post? Cosa vuol dire «se controllo p/n a il contenuto del se»? (l'utente lo chiede) |
+| D11 | ✅ «Ramificate»: RN che rimandano ad altri RN, dove si cercano P/N e data module (2.2, 2.7). |
 | D12 | ✅ Scadenze giuste, ma indicative: prima si fa, meglio è. |
-| D13 | La presentazione (sezione 8) serve ancora? Per ora resta. |
+| D13 | ✅ La presentazione non serve più: tolta. |
 | D14 | ✅ I controlli dal solo codice sul DT (RN doppio, revisione, foto) non servono. |
 | D15 | ✅ Il data module deve stare sotto «Cleaning Procedure». P/N assente: Error; data module assente: Warning (2.2). |
 
----
-
-## 8. Presentazione di 5 minuti, senza slide
-
-Per un cliente che non è tecnico: niente parole come parser, modello, Redshift, task. I numeri
-vengono da `MEMORIA.md` (sezioni 1 e 9).
-
-### 8.1 Scaletta
-
-| # | Cosa dire | Tempo |
-|:-:|---|:-:|
-| 1 | Il problema: controllare un ciclo a mano è lungo e un errore può sfuggire | 30 s |
-| 2 | La versione di prima: aiutava, ma a volte dava errori falsi | 30 s |
-| 3 | L'idea nuova: le regole le controlla il programma, il manuale lo legge l'assistente, e ogni risposta ha la prova | 1 min |
-| 4 | I risultati, in quattro numeri | 1 min |
-| 5 | Cosa vede chi la usa | 1 min |
-| 6 | Cosa manca e cosa viene dopo | 45 s |
-| 7 | Chiusura in una frase | 15 s |
-
-### 8.2 Il discorso
-
-**1. Il problema**
-- Un ciclo di riparazione è una lista di operazioni.
-- Ogni operazione deve essere d'accordo con il manuale: macchina giusta, paragrafo giusto,
-  scheda giusta, numeri giusti.
-- Controllarlo a mano richiede tempo, e un numero sbagliato può sfuggire.
-
-**2. La versione di prima**
-- Esisteva già un primo programma che aiutava a controllare.
-- Però dava dei pezzi di manuale scelti un po' a caso e poi scriveva un giudizio.
-- Risultato: a volte segnalava errori che non c'erano, e se un controllo non riusciva non lo
-  diceva.
-
-**3. L'idea nuova**
-- Ho diviso il lavoro in due.
-- Quello che si decide con una regola lo fa il programma, sempre allo stesso modo: il codice del
-  manuale esiste? La macchina è in uso? La scheda è quella giusta? Italiano e inglese dicono gli
-  stessi numeri?
-- Quello che serve leggere lo fa l'assistente: apre proprio il paragrafo del manuale citato dal
-  ciclo e lo confronta con l'operazione.
-- Poi il programma ricontrolla: la frase citata dall'assistente c'è davvero nel manuale? Senza
-  prova non c'è OK.
-- E prima di segnalare un errore, l'assistente lo ricontrolla da capo.
-
-**4. I risultati**
-- Sulle 14 stampe giuste: **0 errori falsi**. La versione di prima ne dava 6.
-- Sulle stampe con errori messi apposta: ne trova di più, **16 su 19** (prima 15), sempre gli
-  stessi in tre prove su tre.
-- In prova, su una stampa con 7 errori: **7 su 7**. La versione di prima 4.
-- Circa **15 secondi e 1 centesimo** per ciclo.
-
-**5. Cosa vede chi la usa**
-- La stessa pagina di prima: carica il PDF e riceve la tabella colorata.
-- Verde vuol dire controllato, e scrive dove: «Trovato nel manuale, pagina 12».
-- Rosso è un errore, con la frase del manuale che lo prova.
-- Giallo vuol dire: guarda tu. Il programma non finge di sapere quando un documento manca.
-- I messaggi sono corti e in italiano.
-- Funziona per i tre tipi di ciclo: civili, deroghe (DR) ed EJ200.
-
-**6. Cosa manca e cosa viene dopo**
-- Mancano ancora alcuni manuali: arrivano con il caricamento completo dei documenti.
-- Sabato l'elenco delle macchine in uso non rispondeva. La versione di prima lasciava passare le
-  macchine senza dirlo; la nuova lo scrive su ogni riga.
-- Dopo: mettere accanto alle operazioni i documenti di officina, e preparare una bozza di ciclo
-  partendo da un documento di riparazione.
-
-**7. Chiusura**
-- «Prima il programma diceva "non vedo problemi". Ora dice "ho controllato, e questa è la prova".»
-
-### 8.3 Tutte le migliorie
-
-**Più affidabile**
-- 0 errori falsi sulle 14 stampe giuste (prima 6).
-- Più errori trovati: 16 su 19 (prima 15), uguali in tre prove su tre.
-- Ogni OK e ogni errore ha la prova: la frase del manuale, con documento e pagina,
-  ricontrollata dal programma.
-- Un errore si ricontrolla prima di essere segnalato.
-- Le regole fisse (codici del manuale, macchine, schede) le controlla il programma: stessa
-  risposta ogni volta, si vede anche una cifra sbagliata.
-- Italiano **e** inglese confrontati: numeri, limiti al contrario, «ammesso» contro «non
-  ammesso» (prima solo l'inglese).
-- L'assistente legge il paragrafo giusto del manuale, non pezzi scelti per somiglianza.
-
-**Più chiaro**
-- Celle verdi con il punto controllato: «Trovato in …, pagina N».
-- Una frase corta per cella, in italiano.
-- Quando non può controllare lo dice: «da guardare», «non controllabile», «Da guardare a mano: …».
-- Manuale non ancora caricato: lo dice, invece di «codice non trovato».
-- Lo stesso avviso si scrive una volta; nelle righe dopo «Come l'operazione 010».
-- Operazioni senza niente da confrontare (collaudo finale, prelievo del pezzo): grigio, non un
-  avviso.
-- Problemi tecnici nel riquadro in alto, con il numero dell'operazione.
-- Elenco delle macchine che non risponde: lo dice, invece di far passare la macchina.
-
-**Deroghe (DR)**
-- Legge tutte le stampe DR: 14 su 14 (prima 10, si fermava senza il numero di serie).
-- Trova da sola il numero di serie del pezzo (dalla stampa o dal DR) e dice da dove l'ha preso.
-- DR con più pezzi: dice quanti sono e chiede quale.
-- DR che non prevede la riparazione: riga azzurra «riparazione non prevista», non un errore.
-- L'operazione si confronta anche con la procedura scritta nel DR.
-
-**EJ200**
-- Gestito con i suoi documenti; codici trovati anche se scritti con trattini diversi.
-- Codice non trovato: dice in quali documenti ha cercato.
-- I testi EJ200 si cancellano a fine controllo; un problema EJ200 non ferma i civili.
-
-**Veloce ed economica**
-- Circa 15 secondi e 1 centesimo per ciclo.
-- Documenti nuovi presi da soli ogni 5 minuti, senza fermare niente.
-
-**Da dire con onestà**
-- 2-3 avvisi gialli per ciclo (prima 1-2), ma ognuno dice cosa guardare.
-- Alcuni manuali mancano ancora: arrivano con il caricamento completo.

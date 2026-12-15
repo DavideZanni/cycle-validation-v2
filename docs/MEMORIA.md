@@ -12,9 +12,6 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   QA (COPILOT sezione 1).
 - **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe
   escono Warning. Lunedì 14-12 riparte; la v2 lo rilegge da sola, senza cambi.
-- **Presentazione** verso metà dicembre. Il messaggio: nella v1 «OK» vuol dire «non ho visto
-  contraddizioni»; nella v2 «ho controllato, e la frase citata l'ha ritrovata il programma nel
-  manuale». Dove il manuale non basta, la v2 lo dice invece di scrivere OK.
 - **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità
   con le scadenze (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la
   generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.

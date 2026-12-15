@@ -60,5 +60,5 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   rimetterlo su **Ask**. Eccezione (decisa dall'utente il 7-12): Agent nella cartella
   `ingestion_v2` per la code review e le correzioni (`COPILOT.md` sezione 7).
 - Le cose da fare per l'utente si scrivono in ordine, ognuna con il paragrafo di `COPILOT.md`,
-  *Deve uscire* e *Mandami*. Lo stato del lavoro e il piano verso la presentazione sono in
+  *Deve uscire* e *Mandami*. Lo stato del lavoro e il piano sono in
   `docs/MEMORIA.md`, sezione 1.
