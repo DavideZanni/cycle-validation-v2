@@ -65,18 +65,19 @@ possono mettere nella conoscenza come i documenti (strada già descritta: copia 
 ricerca del DT citato).
 
 **Cosa serve dal frontend.** Un campo per caricare i DT (più file), una colonna nuova «DT /
-dettaglio tecnico» e, per il ciclo fermo, il messaggio che chiede il DT. Oggi il frontend non si
-cambia: va deciso con il collega (domanda D1).
+dettaglio tecnico» e, per il ciclo fermo, il messaggio che chiede il DT. Il frontend lo cambia
+chi lo cura, da solo (D1): la v2 manda i campi nuovi accanto a quelli di oggi, senza toglierne
+né rinominarne, così il frontend vecchio continua a funzionare.
 
 ### 2.1 Correzione del PDF PVRM340 (1.0, 22-12)
 
-- **Cosa:** esiste un formato di stampa nuovo, PVRM340, che il parser non legge (legge solo il
-  PVRM320).
-- **Come:** il parser riconosce il formato dalla testata e legge colonne e righe del PVRM340;
-  stesso ciclo estratto di oggi (`Cycle`), quindi i controlli non cambiano. Test con il testo di
-  una stampa (codici sostituiti).
-- **Serve:** 2-3 stampe PVRM340 (sul PC, fuori da git) e la foto delle prime righe di
-  `leggi --struttura` su una di loro.
+- **Cosa:** esiste un formato di stampa nuovo, PVRM340. È come la PVRM320: cambia solo la parte
+  in alto (detto dall'utente il 15-12).
+- **Fatto:** il parser riconosce anche la scritta «PVRM340» (prima la stampa finiva letta dal
+  modello). Colonne e operazioni si leggono come la PVRM320.
+- **Da provare sul PC:** se la parte in alto ha etichette diverse (CICLO, DESCR.CICLO,
+  PROGETTO, RIPARAZIONE, NOTE), codice del ciclo, motore o riparazione possono uscire vuoti:
+  COPILOT passo 1b.
 
 ### 2.2 Il ciclo di lavaggio (1.0, 22-12)
 
@@ -86,8 +87,8 @@ cambia: va deciso con il collega (domanda D1).
   2. si controlla l'RN citato e il **data module** dentro l'RN;
   3. se tornano, l'operazione è OK, con scritto «controllato solo cartellino, RN e data module»;
   4. su quelle operazioni non si controlla altro.
-- **Come:** il tipo si legge dalla stampa (parole di lavaggio nella descrizione o nella testata:
-  da confermare quali, domanda D3). Per le operazioni di lavaggio un percorso di controllo
+- **Come:** il tipo si legge dalla stampa; come si riconosce lo mostra l'utente su una stampa
+  (D3). Per le operazioni di lavaggio un percorso di controllo
   ridotto: cartellino ↔ RN ↔ data module; gli altri controlli dell'operazione N/A «lavaggio:
   controllato solo il cartellino».
 - **Serve:** un ciclo di lavaggio con il suo cartellino e l'RN; dove sta il data module del
@@ -330,9 +331,9 @@ giusti, costo e tempo.
 
 | # | Domanda |
 |:-:|---|
-| D1 | Il frontend ora si può cambiare? Servono: caricamento dei DT e dei data module, colonna DT, colori, «Completed with Warnings». Chi lo fa? |
-| D2 | DT e cartellino operativo sono la stessa cosa? In che formato sono (PDF, docx, foto)? |
-| D3 | Come si riconosce un lavaggio nella stampa (parole, codice della riparazione, cartella)? |
+| D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
+| D2 | ✅ DT e cartellino operativo sono la stessa cosa. Resta da sapere il formato (PDF, docx, foto). |
+| D3 | Come si riconosce un lavaggio nella stampa: lo mostra l'utente su una stampa. |
 | D4 | Date del DT: contro cosa si confrontano (data dell'RN, del data module, della scheda)? |
 | D5 | «Controllare tutti i pair di RN» nel lavaggio: sono i P/N dell'RN? |
 | D6 | Codici SAP: da dove si prende l'elenco giusto? |

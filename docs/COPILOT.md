@@ -98,7 +98,25 @@ Su `main` ci sono il messaggio nuovo per Redshift in pausa e i documenti puliti.
 Le righe del log `Failed to publish CloudWatch metric … AccessDenied` non fermano niente (al ruolo
 del task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
 
-### Passo 1b · Il trattino sotto la scheda (domanda a Copilot)
+### Passo 1b · Le stampe PVRM340 (scadenza 22-12)
+
+Il parser ora riconosce anche la PVRM340 (cambia solo la parte in alto). Serve vedere se legge
+bene la testata. Dopo **Aggiornare** (2.1), nella cartella della v2, con il percorso di una
+stampa PVRM340 (tasto destro sul PDF, «Copia come percorso»):
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$pdf = "C:\percorso\della\stampa-pvrm340.pdf"
+uv run cycle-validation leggi $pdf.Trim('"') --breve
+uv run cycle-validation leggi $pdf.Trim('"') --struttura 1
+```
+
+- **Deve uscire:** con `--breve` una riga con il numero di operazioni e il parser (non il
+  modello); con `--struttura 1` come il parser vede ogni riga della prima pagina, senza il testo.
+- **Mandami:** la foto delle due uscite (con `--struttura` solo la parte in alto, fino alla riga
+  di `=`). Se puoi, anche 2-3 stampe diverse con `--breve`.
+
+### Passo 1c · Il trattino sotto la scheda (domanda a Copilot)
 
 Nella colonna Scheda, sotto il codice (`PG 300`), il frontend scrive un `–`. Nei cicli civili lì
 c'è il codice SP.ORIG. della scheda; negli EJ200 la v2 manda quel campo vuoto. Prima di

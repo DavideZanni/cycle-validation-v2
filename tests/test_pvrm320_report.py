@@ -40,6 +40,14 @@ def test_the_report_is_recognised_and_the_reference_layout_is_not_mistaken_for_i
     assert not is_pvrm320_report(as_document(["PVRM320 EJ200\nCYCLE: X\nOP 0010 y"]))
 
 
+def test_the_pvrm340_print_is_read_like_the_pvrm320() -> None:
+    pages = [text.replace("PVRM320", "PVRM340") for text in civil_pages()]
+    assert all("PVRM340" in text for text in pages)
+    cycle = parse_pvrm320_report(as_document(pages))
+    assert cycle.cycle_code == civil().cycle_code
+    assert [op.operation_number for op in cycle.operations] == list(ops(civil()))
+
+
 def test_header_fields() -> None:
     cycle = civil()
     assert cycle.cycle_code == "ABCD-12345678A100-1"

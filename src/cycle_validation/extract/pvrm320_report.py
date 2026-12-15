@@ -247,10 +247,13 @@ def _section_near(text: str, start: int, end: int) -> str | None:
 
 
 def is_pvrm320_report(pdf: PdfDocument) -> bool:
-    """La stampa ha il layout PVRM320 a colonne TARGA / NUM. OPER."""
+    """La stampa ha il layout PVRM320 a colonne TARGA / NUM. OPER.
+
+    Anche la PVRM340: stesse colonne, cambia solo la parte in alto (detto dall'utente).
+    """
     text = pdf.text
     return bool(
-        (re.search(r"PVRM320", text, re.IGNORECASE) or _COMBINED.search(text))
+        (re.search(r"PVRM3[24]0", text, re.IGNORECASE) or _COMBINED.search(text))
         and "C.RESP" in text
         and re.search(r"\bTARGA\b", text)
     )

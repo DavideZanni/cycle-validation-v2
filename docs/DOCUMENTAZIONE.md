@@ -52,7 +52,7 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
 
 | Parola | Cosa vuol dire |
 |---|---|
-| **Stampa PVRM320** | il PDF del ciclo: testata a ogni pagina, tabella con colonne separate da asterischi |
+| **Stampa PVRM320 / PVRM340** | il PDF del ciclo: testata a ogni pagina, tabella con colonne separate da asterischi; la PVRM340 cambia solo la parte in alto |
 | **Operazione** | una riga del ciclo: numero (`010`…), descrizione, targa, task, scheda |
 | **Descrizione** | italiano e poi inglese, divisi da asterischi (nel testo letto: ` / `); EJ200 solo italiano |
 | **Fonte** | un riferimento del ciclo: un manuale (con task) o una pubblicazione |
@@ -135,7 +135,7 @@ marcatori DR (`module_check.dr_markers`) distinguono DR da MOS. Tipo diverso da 
 
 ### 5.4 Estrazione (`extract/`)
 
-Prima il **parser PVRM320** (`extract/pvrm320_report.py`, 0 $); il **modello** (`extract/llm.py`,
+Prima il **parser PVRM320** (`extract/pvrm320_report.py`, 0 $; riconosce anche la PVRM340); il **modello** (`extract/llm.py`,
 `prompts/extract_cycle.md` o `extract_cycle_ej200.md`, ragionamento `high`, 300 s) solo se il
 parser non riconosce il layout, non trova operazioni o si guasta.
 

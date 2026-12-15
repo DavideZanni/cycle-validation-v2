@@ -19,7 +19,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   con le scadenze (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la
   generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
-  EJ200; il frontend non si modifica (si cambia solo il testo che manda la v2); una miglioria
+  EJ200; il frontend lo cambia da solo chi lo cura (15-12, per le migliorie del cliente): la v2
+  aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
   che costa più del 10% di tempo per ciclo si tiene solo se trova errori in più; nel frontend
   testi corti (120 caratteri, frase del manuale 80, descrizione circa 150); EJ200 dal frontend
   sì; prove QA una validazione alla volta, insieme.
@@ -102,7 +103,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   schede `PG …` non controllate (N/A grigio); codici SP.ORIG. che non sono nelle RDR (MG89);
   codici scritti attaccati nella stampa e con i trattini nei documenti (MG160, MG187; i non
   trovati con la forma dei trovati, MG188). Sotto la scheda il frontend scrive «–» (campo
-  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT passo 1b.
+  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT passo 1c.
 
 ## 6. Regole del programma decise
 
