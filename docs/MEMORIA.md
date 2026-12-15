@@ -23,7 +23,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
   che costa più del 10% di tempo per ciclo si tiene solo se trova errori in più; nel frontend
   testi corti (120 caratteri, frase del manuale 80, descrizione circa 150); EJ200 dal frontend
-  sì; prove QA una validazione alla volta, insieme.
+  sì; prove QA una validazione alla volta, insieme; `tests/fixtures/CONFRONTO_V1_14_CICLI.md`
+  può andare anche nel repository aziendale con Salvare (15-12).
 
 | | MOS e DR | EJ200 |
 |---|---|---|
