@@ -1,206 +1,357 @@
 # Funzionalità future
 
-Due funzionalità che il cliente vuole aggiungere. Qui: cosa sono, le strade possibili, quella
-consigliata, le fasi di lavoro e le domande da fare prima di cominciare. Esempi inventati
-(`DT-0042`, `RDR-300`). La seconda è la più importante e la più grande.
-In fondo (sezione 4) la presentazione di 5 minuti e le migliorie già fatte.
+Le migliorie chieste dal cliente (appunti dell'utente del 15-12 e lista delle priorità), con:
+cosa chiede, come si farebbe nella v2, cosa serve, cosa resta da chiarire. Esempi inventati
+(`RN-100`, `E2-A-xx-…`, `DT-0042`): i codici veri stanno solo negli appunti sul PC.
 
----
+**Parole nuove**
 
-## 1. I documenti DT accanto alle operazioni
-
-### 1.1 Cosa sono
-
-In alcune operazioni dei cicli MOS, DR (forse anche EJ200), in alto a destra c'è una voce
-`DT <numero>` (es. `DT-0042`). È un file **docx** che aggiunge informazioni a quello che
-l'operazione dice già (es. un limite, una sequenza, una nota di lavorazione). Oggi questi file
-**non sono su S3**, quindi la v2 non li vede: un'operazione che si appoggia al DT può uscire
-WARNING o ERRATO perché il manuale da solo non basta.
-
-### 1.2 Le strade possibili
-
-| Strada | Come funziona | Per l'utente | Giudizio |
-|---|---|---|---|
-| **A. Pulsante di caricamento** | a ogni validazione l'utente carica i docx dei DT citati | un passo in più a ogni ciclo, file da cercare, errori di versione | da evitare come strada principale |
-| **B. DT nella conoscenza (automatico)** | i docx si copiano su S3 dalla loro fonte, l'ingestion li legge come i manuali, la v2 trova da sola il DT citato | **nessun passo in più** | **consigliata** |
-| **C. B + caricamento di riserva** | come B; solo se un DT citato non è nella conoscenza, il frontend dice «DT-0042 non trovato» e permette di caricarlo per quella validazione | un clic solo nei casi rari | **consigliata insieme a B** |
-| D. DT letto dalla stampa | funziona solo se la stampa contiene il testo del DT | nessuno | quasi certamente no: la stampa ha solo il numero |
-
-**Consiglio: B, con C come riserva.** La lettura automatica è possibile, a una condizione: i DT
-devono stare in un posto da cui si possono copiare in automatico (cartella di rete, SharePoint,
-sistema documentale, PLM). È la prima domanda da fare (1.5).
-
-### 1.3 Come funzionerebbe (B + C)
-
-```
-fonte dei DT → copia su S3 (raw/DT/) → ingestion (docx → testo) → conoscenza: dt.json + testi
-stampa → la v2 legge «DT-0042» nell'operazione → cerca il DT nella conoscenza → lo usa nei controlli
-```
-
-1. **Copia automatica.** Un lavoro programmato (insieme all'ingestion) copia i docx nuovi o
-   cambiati dalla fonte in `raw/DT/` su S3. Mai a mano.
-2. **Ingestion.** Il docx è già testo: si legge con una libreria (niente OCR, quasi 0 $).
-   Tabelle in tabelle Markdown; le immagini si segnano («figura non letta»). Esce `dt.json`:
-   numero, revisione, data, documento, righe. Un DT fatto solo di immagini va in
-   `uncertainty.json`.
-3. **Lettura della stampa.** Il parser PVRM320 legge `DT-0042` nell'operazione (campo nuovo
-   `dt_refs` di `Operation`). Come ogni valore letto, deve comparire nel PDF (principio 6).
-4. **Controlli.**
-   - Controllo nuovo `dt`: il DT citato esiste nella conoscenza? (se no: WARNING
-     `FONTE_ASSENTE`, come un manuale che manca). Revisione giusta, se la stampa la scrive.
-   - Il controllo della descrizione (6.5) riceve anche il testo del DT, accanto al manuale. Il
-     modello deve citare le righe del DT come cita quelle del manuale; il codice le ritrova.
-   - Regola da decidere con il cliente: se DT e manuale dicono cose diverse, quale vale? Di
-     solito il DT integra o precisa: la descrizione d'accordo con il DT è CORRETTO, con una nota.
-5. **Riserva (C).** Se il DT non è nella conoscenza, il frontend lo dice e offre il
-   caricamento. Il docx caricato vale solo per quella validazione: su disco solo mentre gira,
-   poi cancellato (come i testi EJ200, MG88). Il numero del DT mancante si segna, così chi cura
-   l'ingestion lo aggiunge.
-6. **Report e frontend.** Nella cella della descrizione: «testo confrontato con il manuale e con
-   DT-0042». Rotte del frontend uguali; per C serve una rotta nuova (da concordare).
-
-### 1.4 Fasi di lavoro
-
-| Fase | Cosa | Dove | Costo | Grandezza |
-|---|---|---|---|---|
-| 0 | domande (1.5); 5-10 stampe con DT e i loro docx | cliente | — | — |
-| 1 | il parser legge `DT-…`; nel report «DT citato» anche senza il testo | v2 | 0 $ | piccola |
-| 2 | copia automatica in `raw/DT/` e ingestion dei docx, `dt.json` | ingestion | quasi 0 $ | media |
-| 3 | controllo `dt` e testo del DT nel controllo della descrizione | v2 | come oggi | media |
-| 4 | caricamento di riserva (C): rotta e pulsante | v2 + frontend | — | piccola |
-| 5 | misura: stesse stampe con e senza DT, quanti WARNING spariscono | v2 | pochi $ | piccola |
-
-La fase 1 si può fare subito: serve solo qualche stampa con il DT.
-
-### 1.5 Domande per il cliente
-
-- Dove stanno oggi i DT? Chi li cura? Si possono copiare in automatico su S3?
-- Quanti sono? Quanto spesso cambiano? Hanno revisioni? La stampa scrive la revisione?
-- Il formato del numero (`DT-0042`, `DT 42`…)? Si cita per operazione o per tutto il ciclo?
-- Cosa c'è dentro: testo, tabelle, immagini, limiti numerici?
-- Se DT e manuale non sono d'accordo, quale vale?
-- Ci sono DT per EJ200? Se sì, restano su AWS EU come gli altri documenti EJ200.
-
----
-
-## 2. Creare un ciclo partendo da un RDR
-
-### 2.1 Cosa vuole il cliente
-
-Dai requisiti scritti in un RDR (riparazione, ispezioni, limiti, materiali), un agente prepara
-**una bozza di ciclo** (operazioni in ordine, descrizione, targa, task, scheda). La bozza passa
-poi dalla validazione della v2 e da una persona che la approva. I requisiti precisi sono ancora
-da raccogliere; qui la proposta di partenza, a partire dall'RDR.
-
-### 2.2 Il principio
-
-Lo stesso della v2: **il codice trova il dove, il modello propone, il codice controlla.**
-
-- Ogni requisito letto dall'RDR ha una citazione (righe dell'RDR) che il codice ritrova.
-- Numeri, limiti e unità della bozza si copiano dall'RDR e il codice li ricontrolla: un numero
-  che nell'RDR non c'è non può entrare.
-- Targhe, schede e task li sceglie il **codice** dagli elenchi veri (dati TM, macchine attive,
-  schede, indice dei task); il modello dice solo di cosa c'è bisogno (es. «una macchina per
-  sabbiatura»).
-- La bozza **non va mai da sola** nel sistema dei cicli: la firma una persona.
-
-### 2.3 La pipeline
-
-```
-RDR (conoscenza EJ200) → 1 requisiti → 2 scheletro → 3 codici → 4 descrizioni → 5 validazione v2 → 6 revisione
-                                                                         ↑______ correzione (max 3 giri) ___|
-```
-
-1. **Requisiti.** Il codice divide l'RDR in sezioni (applicabilità, riparazione, ispezioni,
-   materiali, limiti). Il modello, una sezione alla volta (finestre di righe, come GRASP), ne
-   tira fuori l'elenco dei requisiti: testo, tipo (azione, ispezione, limite, materiale,
-   attrezzatura), righe citate. Il codice scarta quelli con una citazione che non ritrova.
-2. **Scheletro.** Il modello mette i requisiti in operazioni, nell'ordine di un ciclo vero
-   (ricevimento, pulizia, ispezione, riparazione, controlli finali…), guardando 2-3 cicli già
-   validati simili (stesso tipo di pezzo o di riparazione). Il codice numera (`010`, `020`…).
-3. **Codici.** Per ogni operazione il codice cerca targa (funzione nei dati TM, poi solo
-   macchine attive), scheda di processo e task. Se c'è più di una scelta, la bozza le mostra
-   tutte e chiede alla persona.
-4. **Descrizioni.** Il modello scrive la descrizione nello stile dei cicli (italiano, e inglese
-   per i civili), usando solo numeri e parole dei requisiti. Il codice ricontrolla numeri,
-   unità e le due lingue (lo stesso controllo di oggi, `checks/languages.py`).
-5. **Validazione.** La bozza (già un oggetto `Cycle`, senza PDF) passa da tutti i controlli
-   della v2. Gli ERRATO e i WARNING tornano al passo che li ha causati; al massimo 3 giri, poi
-   si ferma e li mostra.
-6. **Revisione.** La persona vede la bozza, la **tabella requisiti ↔ operazioni** (ogni
-   requisito coperto da almeno un'operazione, ogni operazione con il suo requisito o un passo
-   standard) e gli avvisi; corregge e approva. Uscita: JSON e un file leggibile (Excel o PDF
-   simile alla stampa) da riportare nel sistema dei cicli.
-
-### 2.4 Come si costruisce nel codice
-
-- Un pacchetto nuovo `generate/` nella v2, che riusa `domain/cycle.py` (la bozza è un `Cycle`),
-  la porta della conoscenza (`kb/`), i controlli (`checks/`) e la sessione del modello
-  (`agent/`).
-- L'agente ha solo strumenti stretti: leggere righe dell'RDR, cercare un task, elencare
-  macchine per funzione, elencare schede, validare una bozza. Niente accesso libero ai file.
-- Rotta nuova `POST /cycle_generation` (da concordare con il frontend) e un comando
-  `genera-ciclo` per le prove sul PC.
-- EJ200: tutto su AWS EU, testi su disco solo mentre gira (MG88), niente transcript.
-- Prove come oggi (sezione 15 di `DOCUMENTAZIONE.md`): coppie RDR → ciclo vero già approvato.
-  Misure: requisiti trovati, operazioni giuste, targhe e task uguali al ciclo vero, errori della
-  v2 sulla bozza, costo e tempo.
-
-### 2.5 Fasi di lavoro
-
-| Fase | Cosa | Uscita | Grandezza |
-|---|---|---|---|
-| 0 | requisiti con il cliente (2.6) e **10-20 coppie RDR → ciclo approvato** | elenco dei requisiti, coppie di prova | — |
-| 1 | requisiti dall'RDR, con citazioni | elenco misurato sulle coppie | media |
-| 2 | scheletro delle operazioni | ordine e numero delle operazioni contro i cicli veri | media |
-| 3 | targhe, schede, task dal codice | percentuale uguale ai cicli veri | media |
-| 4 | descrizioni e controllo dei numeri | errori della v2 sulla bozza | media |
-| 5 | giro di correzione con la v2, tabella requisiti ↔ operazioni | bozze con zero ERRATO | piccola |
-| 6 | rotta, frontend, revisione e approvazione | prova con i pianificatori | grande |
-| 7 | pilota su pochi pezzi, poi allargare | misure vere | — |
-
-Costo per bozza: da misurare nella fase 1 (un RDR intero letto a sezioni, più la validazione);
-il controllo dei codici è a 0 $.
-
-### 2.6 Domande per il cliente
-
-- Chi usa la bozza (pianificatori? ingegneri?) e cosa ne fa dopo?
-- Quali RDR per primi: EJ200 soltanto, o anche i civili (DR, manuali)?
-- Uscita: in che forma la vogliono (Excel, PDF come la stampa, inserimento nel sistema)?
-- Ci sono cicli già fatti a partire da RDR, da usare come esempi e come prova?
-- Cosa deve restare sempre alla persona (scelta della macchina, limiti, sequenza)?
-- Ci sono passi fissi in ogni ciclo (ricevimento, pulizia, controllo finale)? Dove sono scritti?
-- Un RDR copre un solo pezzo o più pezzi? Un ciclo o più cicli?
-
-### 2.7 Rischi e risposte
-
-| Rischio | Risposta |
+| Parola | Cosa vuol dire |
 |---|---|
-| il modello inventa un passo o un numero | ogni requisito con citazione ritrovata; numeri solo dall'RDR, ricontrollati dal codice |
-| targa sbagliata o non attiva | la sceglie il codice dagli elenchi veri; più scelte → decide la persona |
-| requisito dimenticato | tabella requisiti ↔ operazioni: un requisito scoperto è un avviso |
-| RDR scansionati o scritti male | li legge l'ingestion (OCR); un RDR incerto lo dice nella bozza |
-| responsabilità | la bozza è un aiuto: la firma resta alla persona |
-| costo | lettura a sezioni, codice a 0 $ dove si può, tetto di costo per bozza |
+| **DT, dettaglio tecnico** | il documento di officina di un'operazione, con testo, foto e disegni; negli EJ200 si chiama anche **cartellino operativo** |
+| **RN** | documento EJ200 che il ciclo cita (già nella conoscenza EJ200) |
+| **Data module (DMC)** | un pezzo di manuale EJ200 con il suo codice (`E2-A-xx-…`); dentro ci sono i task |
+| **SP** | scheda di processo (anche l'impianto: «SP 99») |
+| **Verbale CND** | il verbale dei controlli non distruttivi (FPI): lega P/N e scheda FPI |
+| **Codice SAP** | il codice del prodotto chimico o del consumabile |
+| **Timbro** | il campo delle tabelle «pre» e «post» dove si mette il timbro |
+| **Ciclo di lavaggio / di riparazione** | lavaggio (cleaning) contro repair: si controllano in modo diverso |
 
 ---
 
-## 3. Ordine consigliato
+## 1. Il piano, dalla lista delle priorità
 
-1. Adesso: le domande di 1.5 e 2.6 al cliente; le stampe con DT; le coppie RDR → ciclo.
-2. DT fase 1 (piccola, 0 $): la v2 vede già quali operazioni citano un DT.
-3. Generazione fasi 1-2 sulle coppie: dice presto se la strada funziona.
-4. DT fasi 2-3 quando si sa dove stanno i docx.
-5. Generazione fasi 3-7.
+Priorità: 1 = la più importante. Scadenze della lista.
+
+| # | Cosa | Priorità | Scadenza | Sezione |
+|:-:|---|:-:|---|:-:|
+| 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 |
+| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN | 1.0 | 22-12 | 2.2 |
+| 3 | DT caricato dall'utente (se manca, ciclo fermo) + colonna DT | 1.1 | 23-01 | 2.3 |
+| 4 | Date di emissione e revisione del DT | 1.1 | 23-01 | 2.4 |
+| 5 | Frontespizio: numero e descrizione dell'operazione | 1.1 | 23-01 | 2.5 |
+| 6 | P/N indicato nell'RN | 1.2 | 23-01 | 2.6 |
+| 7 | Task code della descrizione presente nell'RN, con la SP giusta | 1.2 | 23-01 | 2.7 |
+| 8 | Come il 7, seguendo i rimandi da un RN a un altro | 1.3 | 23-01 | 2.7 |
+| 9 | Avvisi nuovi nel DT: verbale e «ATTENZIONE» | 1.3 | 23-01 | 2.8 |
+| 10 | Prodotto chimico e codice SAP | 1.3 | 23-01 | 2.9 |
+| 11 | Firme presenti e leggibili | 1.5 | 23-01 | 2.10 |
+| 12 | Verbale CND: P/N e scheda FPI | 1.5 | 23-01 | 2.11 |
+| 13 | Schede di processo aggiornate: dal NAS a S3, ingestion, versioni | 2 | — | 3.1 |
+| 14 | Lettura dei data module (DMC) caricati dall'utente | 2 | — | 3.2 |
+| 15 | Lettura delle RDR-QA | 2 | — | 3.3 |
+| 16 | Controllo del timbro | 3 | — | 4 |
+| 17 | Pagina (e riga) dove si è trovato, anche nei Warning | 4 | — | 5 |
+| 18 | Leggibilità: colori e testi più corti | 4 | — | 5 |
+| 19 | Controllo dei documenti su S3 | — | — | 3.5 |
+| 20 | Generazione del ciclo da un RDR | 5 | 26-02 | 6 |
+
+Le note «Errori EJ200» (avvisi da togliere, scheda mancante, ingestion del logo) non sono nella
+lista: stanno nella sezione 5, da mettere in ordine con l'utente.
 
 ---
 
-## 4. Presentazione di 5 minuti, senza slide
+## 2. Il dettaglio tecnico (DT) negli EJ200 (priorità 1)
+
+Oggi la v2 controlla l'operazione contro i documenti citati (RDR, RN, EF). Il cliente vuole che
+controlli anche il **DT** dell'operazione, cioè il cartellino operativo con le istruzioni di
+officina, e che usi il DT per decidere quello che il manuale non dice.
+
+**Come entra il DT.** I cartellini non sono su S3: li **carica l'utente** a ogni validazione,
+insieme al ciclo (i cartellini e, dove servono, i data module). Regole EJ200 di sempre: il file
+caricato resta su disco solo mentre la validazione gira, poi si cancella; niente copie sul PC.
+Più avanti, se i cartellini stanno in una cartella da cui si può copiare in automatico, si
+possono mettere nella conoscenza come i documenti (strada già descritta: copia su S3, ingestion,
+ricerca del DT citato).
+
+**Cosa serve dal frontend.** Un campo per caricare i DT (più file), una colonna nuova «DT /
+dettaglio tecnico» e, per il ciclo fermo, il messaggio che chiede il DT. Oggi il frontend non si
+cambia: va deciso con il collega (domanda D1).
+
+### 2.1 Correzione del PDF PVRM340 (1.0, 22-12)
+
+- **Cosa:** esiste un formato di stampa nuovo, PVRM340, che il parser non legge (legge solo il
+  PVRM320).
+- **Come:** il parser riconosce il formato dalla testata e legge colonne e righe del PVRM340;
+  stesso ciclo estratto di oggi (`Cycle`), quindi i controlli non cambiano. Test con il testo di
+  una stampa (codici sostituiti).
+- **Serve:** 2-3 stampe PVRM340 (sul PC, fuori da git) e la foto delle prime righe di
+  `leggi --struttura` su una di loro.
+
+### 2.2 Il ciclo di lavaggio (1.0, 22-12)
+
+- **Cosa:** la pipeline deve distinguere un ciclo (o un'operazione) di **lavaggio** da uno di
+  **riparazione**. Solo per il lavaggio:
+  1. si prende il cartellino operativo del lavaggio (caricato dall'utente);
+  2. si controlla l'RN citato e il **data module** dentro l'RN;
+  3. se tornano, l'operazione è OK, con scritto «controllato solo cartellino, RN e data module»;
+  4. su quelle operazioni non si controlla altro.
+- **Come:** il tipo si legge dalla stampa (parole di lavaggio nella descrizione o nella testata:
+  da confermare quali, domanda D3). Per le operazioni di lavaggio un percorso di controllo
+  ridotto: cartellino ↔ RN ↔ data module; gli altri controlli dell'operazione N/A «lavaggio:
+  controllato solo il cartellino».
+- **Serve:** un ciclo di lavaggio con il suo cartellino e l'RN; dove sta il data module del
+  lavaggio (nella base dati dei manuali EJ200: percorso negli appunti).
+
+### 2.3 DT caricato dall'utente, ciclo fermo se manca, colonna nuova (1.1)
+
+- **Cosa:** se un'operazione cita un DT che l'utente non ha caricato, il controllo si **ferma** e
+  chiede di caricarlo. Se un controllo non si può fare per un'informazione che manca: Warning
+  «mancano informazioni». Nella risposta una colonna nuova con il DT dell'operazione.
+- **Come:** il parser legge il riferimento al DT dell'operazione; la v2 cerca tra i file caricati
+  quello giusto (dal numero o dal frontespizio, 2.5). DT citato e non caricato: ciclo fermo
+  (come il DR che ferma il ciclo), con l'elenco dei DT da caricare. Il testo del DT va anche al
+  controllo della descrizione, accanto all'RN.
+- **Foto e disegni nel DT:** sulle foto un controllo veloce (cosa si vede, se torna con
+  l'operazione); sui **disegni** leggere il più possibile (quote, note, materiali) e controllarli
+  con il ciclo e l'RN. Immagini diverse dello stesso punto (per esempio la figura dell'SPM e
+  quella del DT) devono combaciare. Per i disegni forse serve un modello più forte di Haiku:
+  si misura su 5-10 disegni (costo e qualità).
+
+### 2.4 Date del DT (1.1)
+
+- **Cosa:** controllare prima la **data di emissione**, poi, se c'è ed è più recente, la **data
+  di rilievo** (revisione). Un DT o una scheda vecchia: verificare che le date siano aggiornate.
+- **Come:** il codice legge le date dal frontespizio e le confronta con la data dell'RN e del data
+  module citati (e con la revisione della scheda): DT più vecchio del documento che lo regge →
+  Warning «DT forse non aggiornato».
+- **Da chiarire:** contro quale data si confronta (D4).
+
+### 2.5 Frontespizio del DT (1.1)
+
+- **Cosa:** sul frontespizio del DT numero dell'operazione e descrizione del ciclo devono essere
+  quelli del ciclo.
+- **Come:** dal codice, senza modello: numero uguale, descrizione con le stesse parole chiave.
+  Diverso → Error «DT di un'altra operazione».
+
+### 2.6 P/N nell'RN (1.2)
+
+- **Cosa:** verificare che l'RN citato valga per il P/N del pezzo del ciclo.
+- **Come:** il P/N si legge dalla stampa; il codice lo cerca nella parte di applicabilità
+  dell'RN. Non c'è → Warning «RN non indicato per questo P/N». Negli appunti c'è anche
+  «controllare tutti i pair di RN» nel lavaggio: da capire (D5).
+
+### 2.7 Task code della descrizione dentro l'RN, con la SP giusta (1.2 e 1.3)
+
+- **Cosa:** quando la descrizione dell'operazione ha le diciture «FONTE OEM», «CHANGE», «TASK»
+  (esempio da chiedere al collega), il codice citato va riconosciuto:
+  - **RN:** l'RN deve valere per il P/N e dentro deve esserci il rimando al task code
+    (`E2-…`);
+  - **E2** (data module): stesso controllo sul data module;
+  - **altro:** se non abbiamo il file per verificare, Warning.
+  Inoltre la SP associata al task deve essere quella giusta, dal file delle schede.
+- **Rimandi a catena (1.3):** un RN può rimandare a un altro RN, che ha il task: il codice segue
+  i rimandi (al massimo 2-3 salti) e dice il percorso «trovato in RN-100 → RN-200».
+- **Come:** tutto dal codice (si cerca il codice nel testo, come oggi per i task EJ200);
+  il file della SP collega task e scheda.
+
+### 2.8 Avvisi nuovi nel DT: verbale e «ATTENZIONE» (1.3)
+
+- **Cosa:**
+  - la scheda deve essere applicabile al **contenuto** del DT (esempio: il verbale CND parla di
+    silicone ma nell'immagine il silicone non c'è → avviso);
+  - se l'RN scrive un'informazione e il cartellino non la riporta → avviso; se l'informazione è
+    nella descrizione e c'è un controllo dei parametri, va bene;
+  - le scritte «ATTENZIONE» del DT diventano avvisi da guardare.
+- **Come:** confronto RN ↔ DT con il modello, come oggi manuale ↔ descrizione, con la citazione
+  ritrovata dal codice; le scritte «ATTENZIONE» le trova il codice.
+
+### 2.9 Prodotto chimico e codice SAP (1.3)
+
+- **Cosa:** se l'operazione indica un prodotto chimico o un consumabile, verificare il codice SAP
+  anche sul cartellino; verificare se c'è la dicitura «cod. SAP».
+- **Come:** il codice cerca il prodotto e il codice SAP nella descrizione e nel DT; diversi o
+  assenti → Warning. **Da chiarire:** da dove viene l'elenco dei codici SAP (MOS?) (D6).
+
+### 2.10 Firme (1.5)
+
+- **Cosa:** le firme sul DT devono esserci; lettura della firma obbligatoria.
+- **Come:** il modello guarda l'immagine del campo firma: c'è / non c'è (non chi ha firmato).
+  Manca → Error o Warning (D7).
+
+### 2.11 Verbale CND: P/N e scheda FPI (1.5, 23-01)
+
+- **Cosa:** il verbale CND collega il P/N alla scheda FPI: la scheda FPI del ciclo deve essere
+  quella del verbale per quel P/N.
+- **Come:** il verbale si scarica da MOS (o da una base dati: negli appunti «verbale CND → SQL»)
+  e diventa una tabella P/N → scheda FPI nella conoscenza; il controllo della scheda la usa.
+- **Serve:** un estratto del verbale e chi può darci l'accesso.
+
+---
+
+## 3. Dati e conoscenza (priorità 2)
+
+### 3.1 Schede di processo aggiornate (2)
+
+- **Cosa:** la tabella aggiornata delle schede sta sul NAS: va copiata su S3, passata
+  dall'ingestion, con il controllo delle versioni. Anche la tabella di correlazione delle SP.
+- **Come:** copia in `raw/` (a mano la prima volta, poi automatica), ingestion delle schede come
+  oggi, `process_sheets.json` con edizione e data; la v2 usa sempre l'ultima versione e lo
+  dice.
+- **Da chiarire:** la cella della lista è tagliata («non mascherat…»): cosa dice (D8).
+
+### 3.2 Data module caricati dall'utente (2)
+
+- **Cosa:** l'utente carica il codice del data module e il codice del task (DMC + task code); la
+  v2 tira fuori il testo di quel task dal data module. Da capire se conviene ingestionare tutti i
+  data module.
+- **Come:** come il DT (2.3), caricato con il ciclo; il task si trova nel testo come i task dei
+  manuali (`kb/task_text.py`). Se diventano tanti: nella conoscenza EJ200.
+
+### 3.3 RDR-QA (2)
+
+- **Cosa:** leggere le RDR-QA. Il codice scritto nel ciclo (nella nota della 010, «QA») si trova
+  solo dentro il file, nel campo «Orig. Ref. No.»: va messo nell'indice.
+- **Come:** l'ingestion legge il campo e lo mette tra i nomi del documento; la v2 trova la RDR-QA
+  da quel codice.
+
+### 3.4 Targhe aggiornate
+
+- **Cosa:** prendere le targhe aggiornate (Redshift?) e capire se spostarle.
+- **Come:** in QA la v2 legge già le macchine attive da Redshift, come la v1; da chiarire se il
+  cliente parla dei dati TM (D9).
+
+### 3.5 Documenti su S3
+
+- **Cosa:** fondamentali le RDR, RN e RI dal 2023: controllarne il contenuto; chiedere se
+  cancellare il resto.
+- **Come:** un conteggio per tipo e anno (come `ej200-scegli`, solo numeri) e la lista dei
+  documenti incompleti dell'ingestion.
+
+---
+
+## 4. Controllo del timbro (priorità 3)
+
+- **Cosa:** nelle tabelle «pre» e «post» controllare il campo dove va il timbro. Nei casi «IF»
+  (condizioni) verificare se c'è uno spazio dove scrivere la condizione scelta.
+- **Come:** dal codice sul testo della stampa (o del DT): campo presente / spazio per la
+  condizione presente.
+- **Da chiarire:** dove stanno le tabelle pre e post (stampa o DT) e la nota «se controllo p/n a
+  il contenuto del se» (D10).
+
+---
+
+## 5. Leggibilità e avvisi da togliere (priorità 4, e note «Errori EJ200»)
+
+**Dalla lista (4):**
+- **Pagina e riga dove si è trovato**, anche nei Warning (oggi solo negli OK: «Trovato in …,
+  pag. N»).
+- **Colori solo su Info, OK ed Error**; il testo dentro in nero o bianco, più leggibile. È il
+  frontend: serve il collega (D1).
+
+**Dalle note «Errori EJ200»:**
+- **OK più corti:** togliere ridondanze e consigli (esempio della 005: «collaudo su macchina di
+  contatto: non nominati nel documento fonte»); lasciare solo il riferimento alla pagina. Troppi
+  OK con «Da guardare a mano».
+- **Il manuale non basta:** se i punti che mancano nel documento sono nella scheda di processo,
+  non è un avviso.
+- **Rimozione delle protezioni** non scritta nel documento: buona pratica, non un Warning.
+- **Tutto il contenuto della descrizione** deve trovarsi nei documenti: se no Warning, oppure
+  deve essere scritto nel DT.
+- **Operazioni ramificate** dentro altre: da capire (D11).
+- **Colonna scheda EJ200:** Warning quando la scheda di processo non c'è (oggi N/A grigio).
+- **«Completed with Warnings»** nella testata quando ci sono Warning: è il frontend (D1).
+- **Ingestion:** errore sul logo nei documenti, da riguardare.
+- **SAP e attrezzature:** controllo delle attrezzature? Da valutare.
+
+---
+
+## 6. Generare un ciclo da un RDR (priorità 5, 26-02)
+
+### 6.1 Come lo fa oggi una persona
+
+1. Legge l'RDR.
+2. Scrive il ciclo partendo dalle SP e dal DR; cerca su MOS un ciclo simile.
+3. Su MOS crea l'ID del ciclo, riferito al pezzo: sigla EJ e poi la riparazione (`ej-xxxxxx-a1`).
+4. Personalizza il ciclo: attrezzi e consumabili.
+5. Prepara il DT (immagini dal manuale o da altre parti).
+6. Inserisce le schede di processo o le chiede ai processi speciali (solo cleaning, FPI e
+   pochi altri).
+7. Verifica: si firma il ciclo, si aggiungono i tempi, si fa la revisione, si rilascia.
+
+Per montaggio e smontaggio (cartelle «montaggio», da `A0-005`) si parte dal primo cartellino
+operativo: i **data module** dicono la sequenza delle operazioni, e dalla sequenza si compone il
+ciclo. La numerazione delle operazioni è libera.
+
+### 6.2 Lo scheletro di un ciclo di riparazione
+
+| Op. | Cosa | Da dove |
+|---|---|---|
+| 005 | descrizione e RDR | RDR |
+| 010 | prelievo | fisso |
+| 020 | presa in carico | fisso |
+| 050 | raccordatura | RDR |
+| 060 | attacco acido | RDR + tabella dell'attacco |
+| 070 | FPI | RDR + tabella FPI |
+| 075 | marcatura | RDR, se «Parts to be marked with RDR No = Yes» |
+| 080 | collaudo (con verifica diventa eventuale) | fisso |
+| 090 | preservazione | fisso |
+| 100 | collaudo finale (checklist con l'ordine delle operazioni fatte) | fisso |
+
+Le operazioni 050-075 vengono dall'RDR; le altre sono fisse.
+
+### 6.3 Targhe, schede e DT
+
+- **Targhe:** non si possono sapere dall'RDR. Si scarica un elenco da MOS e si propongono le
+  macchine possibili, per aiutare a scegliere.
+- **FPI:** la tabella di correlazione (FPI → SP, per codice del task) dà la riga: si scrivono le
+  informazioni importanti di quella riga, l'impianto («SP 99») e gli altri dati.
+- **Attacco acido (swab etch):** stessa cosa con la sua tabella; se il task non c'è, la scelta
+  resta allo specialista (esempio: «Carry out local etching on the repaired areas. Refer to
+  E2-…»). Guardare se l'operazione rimanda ad altre.
+- **DT:** si mette quando il testo dell'operazione è troppo lungo, o quando nella SP o nell'RDR
+  c'è un'immagine: nella bozza una colonna «DT: sì», poi il DT lo crea la persona.
+
+### 6.4 Uscita
+
+Un **Excel** che la persona può modificare: operazioni, descrizioni, codici, colonna DT, macchine
+proposte, e per ogni riga da dove viene (riga dell'RDR o passo fisso). La bozza passa dai
+controlli della v2 prima di uscire; la firma resta alla persona.
+
+### 6.5 Come si costruisce
+
+Il principio della v2: **il codice trova il dove, il modello propone, il codice controlla.**
+
+1. **Requisiti dall'RDR:** il modello legge l'RDR a sezioni e ne tira fuori riparazioni,
+   ispezioni, limiti, marcatura, con le righe citate; il codice ritrova ogni citazione.
+2. **Scheletro:** il codice mette le operazioni fisse (6.2) e quelle dell'RDR in ordine.
+3. **Codici:** FPI e attacco acido dalle tabelle di correlazione; macchine proposte dall'elenco
+   MOS; dove non si sa, «da scegliere».
+4. **Descrizioni:** dal modello, solo con numeri e parole dell'RDR; il codice li ricontrolla.
+5. **Validazione:** la bozza passa dai controlli della v2 (al massimo 3 giri di correzione).
+6. **Excel** per la persona.
+
+Prove: 10-20 coppie RDR → ciclo già approvato; misure: operazioni giuste, codici uguali, numeri
+giusti, costo e tempo.
+
+---
+
+## 7. Da chiarire con l'utente
+
+| # | Domanda |
+|:-:|---|
+| D1 | Il frontend ora si può cambiare? Servono: caricamento dei DT e dei data module, colonna DT, colori, «Completed with Warnings». Chi lo fa? |
+| D2 | DT e cartellino operativo sono la stessa cosa? In che formato sono (PDF, docx, foto)? |
+| D3 | Come si riconosce un lavaggio nella stampa (parole, codice della riparazione, cartella)? |
+| D4 | Date del DT: contro cosa si confrontano (data dell'RN, del data module, della scheda)? |
+| D5 | «Controllare tutti i pair di RN» nel lavaggio: sono i P/N dell'RN? |
+| D6 | Codici SAP: da dove si prende l'elenco giusto? |
+| D7 | Firma mancante: Error o Warning? |
+| D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? |
+| D9 | «Targhe macchina Redshift?»: le macchine attive o l'elenco delle targhe con la funzione? |
+| D10 | Timbro: dove sono le tabelle pre e post? Cosa vuol dire «se controllo p/n a il contenuto del se»? |
+| D11 | «Operazioni ramificate dentro altre»: un esempio? |
+| D12 | Scadenze: 22-12 vale per le due voci 1.0, 23-01 per tutto il gruppo 1, 26-02 per la generazione? |
+| D13 | La presentazione (sezione 8) serve ancora o si toglie? |
+
+---
+
+## 8. Presentazione di 5 minuti, senza slide
 
 Per un cliente che non è tecnico: niente parole come parser, modello, Redshift, task. I numeri
 vengono da `MEMORIA.md` (sezioni 1 e 9).
 
-### 4.1 Scaletta
+### 8.1 Scaletta
 
 | # | Cosa dire | Tempo |
 |:-:|---|:-:|
@@ -212,7 +363,7 @@ vengono da `MEMORIA.md` (sezioni 1 e 9).
 | 6 | Cosa manca e cosa viene dopo | 45 s |
 | 7 | Chiusura in una frase | 15 s |
 
-### 4.2 Il discorso
+### 8.2 Il discorso
 
 **1. Il problema**
 - Un ciclo di riparazione è una lista di operazioni.
@@ -262,7 +413,7 @@ vengono da `MEMORIA.md` (sezioni 1 e 9).
 **7. Chiusura**
 - «Prima il programma diceva "non vedo problemi". Ora dice "ho controllato, e questa è la prova".»
 
-### 4.3 Tutte le migliorie
+### 8.3 Tutte le migliorie
 
 **Più affidabile**
 - 0 errori falsi sulle 14 stampe giuste (prima 6).
