@@ -21,7 +21,8 @@ cosa chiede, come si farebbe nella v2, cosa serve, cosa resta da chiarire. Esemp
 
 ## 1. Il piano, dalla lista delle priorità
 
-Priorità: 1 = la più importante. Scadenze della lista.
+Priorità: 1 = la più importante. Le scadenze della lista sono indicative: prima si fa, meglio è
+(detto dall'utente il 15-12).
 
 | # | Cosa | Priorità | Scadenza | Sezione |
 |:-:|---|:-:|---|:-:|
@@ -101,14 +102,8 @@ Cosa ne segue:
 - **Date (2.4):** *Date* è l'emissione, *Revision* la revisione.
 - **Righe (2.2, 2.6):** sono le coppie RN ↔ P/N ↔ data module da controllare.
 
-**Controlli possibili dal solo codice, senza modello** (visti sull'esempio, da confermare):
-- lo stesso RN su due pezzi diversi: succede tra le pagine 5 e 6;
-- il numero della revisione nel cartiglio non torna con le righe della tabella *Revision*
-  (revisione 3, ma solo 2 righe);
-- cartiglio diverso tra le pagine (ciclo, operazione, revisione);
-- *Sheet* che salta una pagina;
-- una riga senza immagine;
-- una riga senza metodo o senza data module.
+Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, riga senza foto):
+**non servono** (deciso dall'utente il 15-12, D14).
 
 ### 2.1 Correzione del PDF PVRM340 (1.0, 22-12)
 
@@ -172,14 +167,16 @@ Cosa ne segue:
 
 ### 2.4 Date del DT (1.1)
 
-- **Cosa:** controllare prima la **data di emissione**, poi, se c'è ed è più recente, la **data
-  di rilievo** (revisione). Un DT o una scheda vecchia: verificare che le date siano aggiornate.
-- **Come:** il codice legge le date dal frontespizio e le confronta con la data dell'RN e del data
-  module citati (e con la revisione della scheda): DT più vecchio del documento che lo regge →
-  Warning «DT forse non aggiornato».
-- Nel DT (2.0) *Date* è l'emissione e *Revision* («N del gg/mm/aaaa») è la revisione, che
-  deve anche tornare con l'ultima riga della tabella *Revision* in fondo.
-- **Da chiarire:** contro quale data si confronta (D4).
+- **Cosa (detto dall'utente il 15-12):** l'operazione del ciclo che cita il DT ne scrive la
+  data. Quella data deve tornare con il DT:
+  - se il DT ha la **revisione** (*Revision*, «N del gg/mm/aaaa»), vale quella, e deve essere
+    successiva all'**emissione** (*Date*): vuol dire che il DT è stato rivisto e aggiornato;
+  - se non c'è revisione, vale l'emissione.
+- **Come:** il codice legge la data dal cartiglio del DT e quella scritta nell'operazione.
+  Revisione non successiva all'emissione → Warning. Data del ciclo diversa da quella del DT →
+  **Warning** per ora.
+- **Da chiarire (D4):** la data del ciclo deve essere **uguale** o può essere anche
+  **successiva**? Se deve essere uguale, la data diversa diventa Error.
 
 ### 2.5 Frontespizio del DT (1.1)
 
@@ -231,7 +228,7 @@ Cosa ne segue:
 
 - **Cosa:** le firme sul DT devono esserci; lettura della firma obbligatoria.
 - **Come:** il modello guarda l'immagine del campo firma: c'è / non c'è (non chi ha firmato).
-  Manca → Error o Warning (D7).
+  Manca → **Error** (deciso dall'utente il 15-12, D7).
 
 ### 2.11 Verbale CND: P/N e scheda FPI (1.5, 23-01)
 
@@ -271,9 +268,9 @@ Cosa ne segue:
 
 ### 3.4 Targhe aggiornate
 
-- **Cosa:** prendere le targhe aggiornate (Redshift?) e capire se spostarle.
-- **Come:** in QA la v2 legge già le macchine attive da Redshift, come la v1; da chiarire se il
-  cliente parla dei dati TM (D9).
+- **Cosa:** le macchine attive da Redshift (D9, detto dall'utente il 15-12).
+- **Come:** in QA la v2 le legge già da Redshift, come la v1: si verifica lunedì con il
+  cluster di nuovo acceso (COPILOT passo 1).
 
 ### 3.5 Documenti su S3
 
@@ -397,18 +394,18 @@ giusti, costo e tempo.
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
 | D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passo 1d). |
 | D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
-| D4 | Date del DT: contro cosa si confrontano (data dell'RN, del data module, della scheda)? |
+| D4 | Data del DT nel ciclo: deve essere **uguale** a quella del DT o può essere anche successiva? Per ora diversa = Warning (2.4). |
 | D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
-| D6 | Codici SAP: da dove si prende l'elenco giusto? |
-| D7 | Firma mancante: Error o Warning? |
-| D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? |
-| D9 | «Targhe macchina Redshift?»: le macchine attive o l'elenco delle targhe con la funzione? |
+| D6 | Codici SAP: da dove si prende l'elenco giusto? (l'utente lo chiede) |
+| D7 | ✅ Firma mancante: Error (2.10). |
+| D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? (l'utente lo chiede) |
+| D9 | ✅ Targhe: le macchine attive da Redshift (3.4). |
 | D10 | Timbro: dove sono le tabelle pre e post? Cosa vuol dire «se controllo p/n a il contenuto del se»? |
 | D11 | «Operazioni ramificate dentro altre»: un esempio? |
-| D12 | Scadenze: 22-12 vale per le due voci 1.0, 23-01 per tutto il gruppo 1, 26-02 per la generazione? |
-| D13 | La presentazione (sezione 8) serve ancora o si toglie? |
+| D12 | ✅ Scadenze giuste, ma indicative: prima si fa, meglio è. |
+| D13 | La presentazione (sezione 8) serve ancora? Per ora resta. |
+| D14 | ✅ I controlli dal solo codice sul DT (RN doppio, revisione, foto) non servono. |
 | D15 | ✅ Il data module deve stare sotto «Cleaning Procedure». P/N assente: Error; data module assente: Warning (2.2). |
-| D14 | I controlli dal solo codice del 2.0 (stesso RN su due pezzi, numero di revisione, riga senza immagine) vanno bene? Come Error o Warning? |
 
 ---
 
