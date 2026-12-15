@@ -134,6 +134,23 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
 
+### Passo 1d · Il DT ha il testo? (lavaggio, scadenza 22-12)
+
+Per controllare il cartellino (DT) la v2 deve leggerne il testo. Serve sapere se il PDF ha il
+testo o è solo un'immagine. Il PDF del DT resta fuori dalle cartelle git. Nella cartella della
+v2, con il percorso del DT di lavaggio che hai mostrato:
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+$dt = "C:\percorso\del\cartellino.pdf"
+uv run cycle-validation leggi $dt.Trim('"') --cerca "METODO"
+uv run cycle-validation leggi $dt.Trim('"') --cerca "Sheet"
+```
+
+- **Deve uscire:** righe `p.1 | ...` con i codici trasformati in forme (`AA99-9A`). Se non
+  esce nessuna riga `p.`, il PDF è un'immagine.
+- **Mandami:** la foto delle due uscite.
+
 ### Passo 2 · Prove dal frontend QA, un ciclo alla volta
 
 Come nella sezione 3: per ogni ciclo l'intestazione e tutte le righe, poi i Warning e gli Error

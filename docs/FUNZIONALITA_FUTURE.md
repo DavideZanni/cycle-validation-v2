@@ -69,6 +69,47 @@ dettaglio tecnico» e, per il ciclo fermo, il messaggio che chiede il DT. Il fro
 chi lo cura, da solo (D1): la v2 manda i campi nuovi accanto a quelli di oggi, senza toglierne
 né rinominarne, così il frontend vecchio continua a funzionare.
 
+### 2.0 Com'è fatto un DT (visto dall'utente il 15-12)
+
+Esempio: il cartellino dell'operazione 020 di un ciclo di lavaggio EJ200, PDF di 6 pagine. Il
+formato è lo stesso per tutte le operazioni. Lo carica l'utente.
+
+- **Cartiglio in alto, uguale su ogni pagina** («TECHNICAL DATA SHEET»):
+  - *Revision*: numero e data della revisione («3 del gg/mm/aaaa»);
+  - *Router* e *Router Description*: codice e descrizione del ciclo;
+  - *Operation Description*: la descrizione dell'operazione;
+  - *Sheet*: «1 di 6», «2 di 6», …;
+  - *Engine*: il motore; *OEM Technical Documentation*: i documenti (qui «R.N. VARIE»);
+  - *Operation Category (V/N)*, *Rep ID*, *Operation*: il numero dell'operazione;
+  - *Compiler*, *Checker*, *Approver*: chi l'ha scritto, controllato, approvato;
+  - *Date*: la data di emissione.
+- **Tabella, una riga per pezzo:**
+  - *Particolare (RN)*: nome del pezzo e RN;
+  - *P/N (U.I.N.) (S.I.N.)*: uno o più P/N e altri due numeri tra parentesi;
+  - *Q.tà*;
+  - *Scheda applicabile*: la scheda, il data module (codice `E2-…`) e il metodo
+    («METODO A», «METODO B»);
+  - *Immagine*: la foto del pezzo (una riga può non averla).
+- **In fondo a ogni pagina:**
+  - la tabella *Revision* (data, chi approva, cosa è cambiato);
+  - il codice del modulo con la sua data.
+
+Cosa ne segue:
+- **Quale operazione:** il DT giusto si trova da *Router* + *Operation* del cartiglio. Il nome
+  del file non serve.
+- **Frontespizio (2.5):** si controlla dal cartiglio.
+- **Date (2.4):** *Date* è l'emissione, *Revision* la revisione.
+- **Righe (2.2, 2.6):** sono le coppie RN ↔ P/N ↔ data module da controllare.
+
+**Controlli possibili dal solo codice, senza modello** (visti sull'esempio, da confermare):
+- lo stesso RN su due pezzi diversi: succede tra le pagine 5 e 6;
+- il numero della revisione nel cartiglio non torna con le righe della tabella *Revision*
+  (revisione 3, ma solo 2 righe);
+- cartiglio diverso tra le pagine (ciclo, operazione, revisione);
+- *Sheet* che salta una pagina;
+- una riga senza immagine;
+- una riga senza metodo o senza data module.
+
 ### 2.1 Correzione del PDF PVRM340 (1.0, 22-12)
 
 - **Cosa:** esiste un formato di stampa nuovo, PVRM340. È come la PVRM320: cambia solo la parte
@@ -87,10 +128,16 @@ né rinominarne, così il frontend vecchio continua a funzionare.
   2. si controlla l'RN citato e il **data module** dentro l'RN;
   3. se tornano, l'operazione è OK, con scritto «controllato solo cartellino, RN e data module»;
   4. su quelle operazioni non si controlla altro.
-- **Come:** il tipo si legge dalla stampa; come si riconosce lo mostra l'utente su una stampa
-  (D3). Per le operazioni di lavaggio un percorso di controllo
-  ridotto: cartellino ↔ RN ↔ data module; gli altri controlli dell'operazione N/A «lavaggio:
-  controllato solo il cartellino».
+- **Come si riconosce (proposta, D3):** nel DT di esempio la descrizione del ciclo dice
+  «CLEANING» e quella dell'operazione «LAVAGGIO». Quindi è lavaggio un'operazione con
+  «LAVAGGIO» o «CLEANING» nella descrizione, oppure tutte le operazioni di un ciclo con
+  «CLEANING» nella descrizione del ciclo. Da confermare con l'utente.
+- **Il controllo, riga per riga del DT (2.0):**
+  - l'RN della riga vale per il P/N della riga (2.6);
+  - nell'RN c'è il data module della colonna *Scheda applicabile* (codice `E2-…`) con lo stesso
+    metodo (A o B);
+  - tutte le righe tornano → OK «controllato solo cartellino, RN e data module»;
+  - gli altri controlli dell'operazione sono N/A «lavaggio: controllato solo il cartellino».
 - **Serve:** un ciclo di lavaggio con il suo cartellino e l'RN; dove sta il data module del
   lavaggio (nella base dati dei manuali EJ200: percorso negli appunti).
 
@@ -116,6 +163,8 @@ né rinominarne, così il frontend vecchio continua a funzionare.
 - **Come:** il codice legge le date dal frontespizio e le confronta con la data dell'RN e del data
   module citati (e con la revisione della scheda): DT più vecchio del documento che lo regge →
   Warning «DT forse non aggiornato».
+- Nel DT (2.0) *Date* è l'emissione e *Revision* («N del gg/mm/aaaa») è la revisione, che
+  deve anche tornare con l'ultima riga della tabella *Revision* in fondo.
 - **Da chiarire:** contro quale data si confronta (D4).
 
 ### 2.5 Frontespizio del DT (1.1)
@@ -332,10 +381,10 @@ giusti, costo e tempo.
 | # | Domanda |
 |:-:|---|
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
-| D2 | ✅ DT e cartellino operativo sono la stessa cosa. Resta da sapere il formato (PDF, docx, foto). |
-| D3 | Come si riconosce un lavaggio nella stampa: lo mostra l'utente su una stampa. |
+| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passo 1d). |
+| D3 | Lavaggio: è giusta la proposta del 2.2 («LAVAGGIO»/«CLEANING» nella descrizione dell'operazione o del ciclo)? È lavaggio tutto il ciclo o solo alcune operazioni? |
 | D4 | Date del DT: contro cosa si confrontano (data dell'RN, del data module, della scheda)? |
-| D5 | «Controllare tutti i pair di RN» nel lavaggio: sono i P/N dell'RN? |
+| D5 | «Controllare tutti i pair di RN» nel lavaggio: sono le righe del DT (RN ↔ P/N ↔ data module), da controllare tutte? |
 | D6 | Codici SAP: da dove si prende l'elenco giusto? |
 | D7 | Firma mancante: Error o Warning? |
 | D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? |
@@ -344,6 +393,7 @@ giusti, costo e tempo.
 | D11 | «Operazioni ramificate dentro altre»: un esempio? |
 | D12 | Scadenze: 22-12 vale per le due voci 1.0, 23-01 per tutto il gruppo 1, 26-02 per la generazione? |
 | D13 | La presentazione (sezione 8) serve ancora o si toglie? |
+| D14 | I controlli dal solo codice del 2.0 (stesso RN su due pezzi, numero di revisione, riga senza immagine) vanno bene? Come Error o Warning? |
 
 ---
 

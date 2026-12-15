@@ -18,6 +18,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità
   con le scadenze (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la
   generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
+  Il DT (cartellino) l'utente l'ha mostrato il 15-12: com'è fatto in `FUNZIONALITA_FUTURE.md` 2.0.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; il frontend lo cambia da solo chi lo cura (15-12, per le migliorie del cliente): la v2
   aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
