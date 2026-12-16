@@ -76,7 +76,7 @@ subito al compito dopo.
 | Gruppo | Compiti | Dove | Scadenza |
 |---|---|---|---|
 | ✅ A · Prima di tutto | 1 | VS Code | — |
-| B · La v2 nuova in QA | ✅ 2-4, poi 5-7 | ramo `develop` | — |
+| B · La v2 nuova in QA | ✅ 2-5, poi 6-7 | ramo `develop` | — |
 | C · Le stampe PVRM340 | 8 | ramo `develop`, sul PC | 22-12 |
 | D · Domande a Copilot sul frontend | 9-10 | cartella del frontend, Copilot su **Ask** | — |
 | E · Il lavaggio con il DT | 11-18 | ramo `feature/dt` (non va in QA) | 22-12 |
@@ -108,7 +108,7 @@ lavaggio **spento** in QA (si prova nel gruppo E).
 - **Deve uscire:** la riga del push e `## develop...origin/develop` senza `[ahead ...]`.
 - **Mandami:** la foto della parte finale.
 
-**5. Pipeline e nuovo deploy.** **4.1**, punti 1-3 (pipeline verde, immagine nuova in ECR,
+✅ **5. Pipeline e nuovo deploy.** **4.1**, punti 1-3 (pipeline verde, immagine nuova in ECR,
 **Force new deployment**).
 - **Deve uscire:** nel log del task nuovo `Knowledge loaded in N s` e la riga `Configurazione:
   modello …, sessioni insieme …, EJ200 acceso`.
