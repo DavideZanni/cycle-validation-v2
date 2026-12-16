@@ -21,7 +21,7 @@ verify_process_sheet: false
 # Ciclo di lavaggio: la descrizione del ciclo dice una di queste parole; si controllano solo i
 # cartellini caricati contro gli RN (technical_sheet). Su `main` è spento (lista vuota): si
 # prova sul ramo `dt`, dove la lista è [CLEANING].
-washing_words: []
+washing_words: [CLEANING]
 extraction_prompt: extract_cycle_ej200.md
 # Parser di layout PVRM320 davanti all'LLM (riserva se il layout non è riconosciuto).
 layout_extractor: pvrm320
