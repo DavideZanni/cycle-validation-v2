@@ -13,7 +13,7 @@ sono i repository aziendali. Ne servono due, in due repository diversi:
 
 | Cartella | Ramo | Sezioni |
 |---|---|---|
-| `app_cycle_validation_v2` (accanto a `app_cycle_validation` e `buildspec.yml`) | `develop` | 2-4 |
+| `app_cycle_validation_v2` (accanto a `app_cycle_validation` e `buildspec.yml`) | `develop`; per il DT `feature/dt` (2.3) | 2-4 |
 | `ingestion_v2` (accanto a `indexing`) | `feature/ingestion-v2` | 5 |
 
 **Prima di ogni blocco entra nella cartella giusta** con uno di questi due blocchi (la trovano
@@ -33,9 +33,9 @@ $c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filt
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 con il ramo feature/ingestion-v2 trovate: " + $c.Count }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo develop` oppure `Sei in ingestion_v2, ramo
-  feature/ingestion-v2`.
-- **Se nella v2 esce un altro ramo:**
+- **Deve uscire:** `Sei nella v2, ramo develop` (o `feature/dt` se stai facendo il passo 4)
+  oppure `Sei in ingestion_v2, ramo feature/ingestion-v2`.
+- **Se nella v2 esce un altro ramo** (per tornare da `feature/dt`: 2.3 Blocco 2):
 
 ```powershell
 git fetch --quiet origin develop; git checkout --quiet develop; git merge --quiet --ff-only origin/develop; git branch --show-current
@@ -69,40 +69,43 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 
 ## 1. Cosa fare adesso, in ordine
 
-Un passo alla volta: dopo ogni passo manda la foto a Claude e aspetta la risposta. Nella v2
-lavori direttamente su `develop`: Salvare (2.2) manda la v2 in QA.
+Un passo alla volta: dopo ogni passo manda la foto a Claude e aspetta la risposta. I passi 1-3
+sono su `develop` (Salvare, 2.2, manda la v2 in QA); il passo 4 sul ramo del cartellino
+`feature/dt` (2.3), che non va in QA.
 
-### Passo 1 · Lunedì: Redshift di nuovo acceso, poi le prove in QA
+### Passo 1 · La v2 nuova in QA, con i log più ricchi
 
-Il cluster Redshift di QA è in pausa dall'11-12 sera (per questo le targhe escono Warning).
-Lunedì riparte. La v2 lo rilegge da sola: non serve cambiare il secret (niente `REDSHIFT_SSL`).
-Su `main` ci sono il messaggio nuovo per Redshift in pausa e i documenti puliti.
+Su `main` ci sono i log nuovi (una riga per ogni controllo e per ogni sessione del modello) e il
+lavaggio **spento** (si prova solo sul ramo del DT, passo 4).
 
-1. Console AWS, account **QA**, **Amazon Redshift** → nella riga in alto clic su **Cluster**.
-   - **Deve uscire:** lo stato del cluster **Available**. Se è ancora *Paused*: chiedi al
-     collega quando riparte; **non riprenderlo tu**.
-2. **Aggiornare** (2.1), **Salvare** (2.2), **pipeline e Force new deployment** (4.1).
-3. In QA, dal frontend, una validazione alla volta:
+1. Console AWS, account **QA**, **Amazon Redshift** → **Cluster**: lo stato deve essere
+   **Available** (se è *Paused*: chiedi al collega quando riparte; **non riprenderlo tu**).
+2. Su `develop` (0.1): **Aggiornare** (2.1), **Salvare** (2.2), **pipeline e Force new
+   deployment** (4.1).
+3. Nel log del task, all'avvio: `Configurazione: modello …, sessioni insieme …, EJ200 acceso`.
+4. In QA, dal frontend, una validazione alla volta:
 
    | # | Ciclo | Deve uscire |
    |:-:|---|---|
    | 1 | «A3 errori» (`e9b74c84`) | sempre 3 Error; nel Task Code della 025 «Task code non nel manuale, probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo visivo del lavoro dell'operazione 25»; fonti «SPM · » e la sigla del manuale motore; **targhe OK** |
    | 2 | «stadio 5 A1» (stampa nuova) | 010 N/A «prelievo e identificazione del pezzo»; sempre 0 Error |
 
-   Nel log del servizio: `Macchine attive da: Redshift diretto (secret della v1, host del
-   secret)` e, alla prima targa, `Macchine attive: N lette in X s`.
-- **Mandami:** lo stato del cluster (senza nomi), la fine di Salvare, l'intestazione dei due
-  risultati, le righe 025 e 035 dell'A3, la 010 dello stadio 5 e la riga del log `Macchine
-  attive: …`.
+   Nel log, durante la validazione: `Macchine attive: N lette in X s`, poi righe rientrate come
+   `   controllo machine_tag finito: …`, `   modello, tornata 1: …` e una
+   `   modello: op. 025 risposta …, 4.1 s, token … (finite 3 di 9)` per ogni sessione, fino a
+   `4/4 fine`.
+- **Mandami:** lo stato del cluster (senza nomi), la riga `Configurazione`, l'intestazione dei
+  due risultati, le righe 025 e 035 dell'A3, la 010 dello stadio 5 e il log di una validazione
+  da `0/4` a `4/4`.
 
-Le righe del log `Failed to publish CloudWatch metric … AccessDenied` non fermano niente (al ruolo
-del task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
+Le righe `Failed to publish CloudWatch metric … AccessDenied` non fermano niente (al ruolo del
+task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
 
-### Passo 1b · Le stampe PVRM340 (scadenza 22-12)
+### Passo 2 · Le stampe PVRM340 (scadenza 22-12)
 
-Il parser ora riconosce anche la PVRM340 (cambia solo la parte in alto). Serve vedere se legge
-bene la testata. Dopo **Aggiornare** (2.1), nella cartella della v2, con il percorso di una
-stampa PVRM340 (tasto destro sul PDF, «Copia come percorso»):
+Il parser riconosce anche la PVRM340 (cambia solo la parte in alto). Serve vedere se legge bene
+la testata. Su `develop`, dopo **Aggiornare** (2.1), con il percorso di una stampa PVRM340
+(tasto destro sul PDF, «Copia come percorso»):
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
@@ -116,7 +119,7 @@ uv run cycle-validation leggi $pdf.Trim('"') --struttura 1
 - **Mandami:** la foto delle due uscite (con `--struttura` solo la parte in alto, fino alla riga
   di `=`). Se puoi, anche 2-3 stampe diverse con `--breve`.
 
-### Passo 1c · Il trattino sotto la scheda (domanda a Copilot)
+### Passo 3 · Il trattino sotto la scheda (domanda a Copilot)
 
 Nella colonna Scheda, sotto il codice (`PG 300`), il frontend scrive un `–`. Nei cicli civili lì
 c'è il codice SP.ORIG. della scheda; negli EJ200 la v2 manda quel campo vuoto. Prima di
@@ -134,11 +137,16 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta di Copilot.
 
-### Passo 1d · Il controllo del lavaggio sul PC (scadenza 22-12)
+### Passo 4 · Il lavaggio sul ramo `feature/dt` (scadenza 22-12)
 
-Su `main` c'è il controllo del lavaggio: per un ciclo con «CLEANING» nella descrizione la v2
-legge il cartellino (DT) e cerca P/N e data module negli RN su S3. Il DT e il ciclo restano
-fuori dalle cartelle git. Prima **Aggiornare** (2.1), poi nella cartella della v2:
+Per un ciclo con «CLEANING» nella descrizione la v2 legge il cartellino (DT) e cerca P/N e data
+module negli RN su S3. Il DT e il ciclo restano fuori dalle cartelle git.
+
+1. **2.3 Blocco 1:** vai su `feature/dt` (la prima volta il blocco lo crea).
+2. **Aggiornare** (2.1): sul ramo scarica da solo `dt`. **Deve uscire** anche `versione: …`.
+3. I tre blocchi qui sotto, nella cartella della v2.
+4. **2.2 Blocco 1** (commit) e **2.3 Blocco 3** (push su `feature/dt`).
+5. **2.3 Blocco 2:** torna su `develop`.
 
 **Blocco 1: come la v2 legge il DT** (0 $, senza codici):
 
@@ -163,10 +171,11 @@ $ciclo = "C:\percorso\della\stampa-lavaggio.pdf"
 uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
-- **Deve uscire:** `ciclo di lavaggio (parola nella descrizione del ciclo): sì`; poi per ogni
-  riga del DT `RN 1: righe …, sezioni Cleaning 1 …; P/N 1 pag. 1; data module sotto Cleaning
-  pag. 2`. `non nella conoscenza` = l'RN non è stato ingestionato; `sezioni Cleaning 0` =
-  il titolo nell'RN è scritto in un modo che la v2 non riconosce ancora.
+- **Deve uscire:** `ciclo di lavaggio (parola nella descrizione del ciclo): sì` (con `no` sei
+  su `develop`: torna al punto 1); poi per ogni riga del DT `RN 1: righe …, sezioni Cleaning
+  1 …; P/N 1 pag. 1; data module sotto Cleaning pag. 2`. `non nella conoscenza` = l'RN non è
+  stato ingestionato; `sezioni Cleaning 0` = il titolo nell'RN è scritto in un modo che la v2
+  non riconosce ancora.
 - **Mandami:** la foto di tutta l'uscita dopo la riga `Catalogo`.
 
 **Blocco 3: la validazione** (0 $: il lavaggio non usa il modello), lo stesso comando senza
@@ -181,7 +190,7 @@ uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --bucket
   senza DT; gli altri controlli `ESCLUSO_DA_REGOLA`.
 - **Mandami:** la foto dei conteggi.
 
-### Passo 2 · Prove dal frontend QA, un ciclo alla volta
+### Passo 5 · Prove dal frontend QA, un ciclo alla volta
 
 Come nella sezione 3: per ogni ciclo l'intestazione e tutte le righe, poi i Warning e gli Error
 controllati a mano (3.1, 3.2). Da provare ancora: il ciclo MOS più lungo (meno di 10 minuti),
@@ -190,10 +199,6 @@ blocca: F12 → **Network** → la riga rossa o in attesa, foto).
 
 - **Mandami:** le foto della stampa e del risultato; per ogni Warning o Error «giusto»,
   «sbagliato» o «da capire» con il numero dell'operazione.
-
-### ✅ Passo 3 · La v1 tolta da `develop` (16-12)
-
-Fatto da Copilot: tolta la cartella della v1, cancellato il ramo `feature/cycle-validation-v2`.
 
 ### Dopo, quando Claude lo dice
 
@@ -209,18 +214,20 @@ prove sui cicli) sono nella cronologia di git: Claude li rimette qui quando serv
 
 ### 2.1 Aggiornare il codice sul PC
 
-**Quando:** ogni volta che Claude cambia qualcosa. Scarica il repository personale, toglie i
+**Quando:** ogni volta che Claude cambia qualcosa. Su `develop` scarica `main` del repository
+personale, su `feature/dt` il ramo `dt` (scrive `versione: …`). Toglie i
 file che non ci sono più (`tolto: ...`; mai i documenti di `docs/` già in git, come
 `NUOVE_FUNZIONALITA.md`), copia codice, test e documenti, lancia i test. **Non
 tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/` e `uv.lock` (lo rifà
 `uv` sul PC con la libreria vera di `vendor/`).
 
 ```powershell
+$ramo = git branch --show-current; if ($ramo -eq "feature/dt" -and -not $versione) { $versione = "dt" }
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 git clone --quiet --depth 1 https://github.com/DavideZanni/cycle-validation-v2.git $tmp
 if ($versione) { git -C $tmp fetch --quiet --depth 1 origin $versione; git -C $tmp checkout --quiet FETCH_HEAD; "versione: " + (git -C $tmp rev-parse --short HEAD) }
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\varianti", "examples"
-$ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
+$ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2") -and -not ($versione -eq "dt" -and $ramo -ne "feature/dt"); if (-not $ok) { "FERMO: download non riuscito, terminale non nella cartella app_cycle_validation_v2 o versione dt fuori da feature/dt. Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") -and -not (git ls-files -- "docs/$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
@@ -231,7 +238,7 @@ if ($ok) { uv run pytest -q }
 ```
 
 Di solito scarica l'ultima versione. Solo se un passo lo dice, prima si scrive `$versione` (un
-commit preciso; il blocco poi la dimentica).
+commit preciso; il blocco poi la dimentica). La versione `dt` va solo su `feature/dt`.
 
 - **Deve uscire:** forse qualche `tolto: ...`, poi `... passed` (qualche `skipped` va bene),
   **nessun** `failed`. Con `FERMO` o `Failed to spawn: pytest`: terminale nella cartella
@@ -241,7 +248,8 @@ commit preciso; il blocco poi la dimentica).
 ### 2.2 Salvare nel repository aziendale
 
 **Quando:** dopo un Aggiornare andato bene. Salva la v2 sul ramo `develop` (i dati aziendali
-restano fuori; `main` non cambia). **Il push su `develop` fa partire la pipeline di QA:** dopo,
+restano fuori; `main` non cambia). Su `feature/dt` il Blocco 1 è lo stesso, il push è il Blocco
+3 di 2.3. **Il push su `develop` fa partire la pipeline di QA:** dopo,
 4.1. Due blocchi: commit e push.
 Di `docs/` vanno nel repository aziendale `DOCUMENTAZIONE.md`, `NUOVE_FUNZIONALITA.md` e la
 cartella degli appunti (`docs/Appunti…`, Excel compresi; deciso il 16-12): lo dice il
@@ -291,6 +299,53 @@ if ($branch -ne "develop") {
   `[ahead ...]`. `Everything up-to-date` va bene (niente di nuovo: la pipeline non parte).
 - **Se esce `FERMO` o il push è rifiutato:** non insistere, niente `--force`: foto a Claude.
 - **Mandami:** la foto della parte finale; poi 4.1.
+
+### 2.3 Il ramo del cartellino (`feature/dt`)
+
+Le cose nuove del DT si provano sul ramo `feature/dt` (da `develop`): lì il lavaggio è acceso.
+Aggiornare (2.1) su questo ramo scarica da solo il ramo `dt` del repository personale. Il push
+su `feature/dt` **non** fa partire la pipeline di QA. Prima di cambiare ramo si salva (commit):
+con modifiche non salvate i blocchi scrivono `FERMO` e le elencano.
+
+**Blocco 1: andare su `feature/dt`** (la prima volta lo crea da `develop` e lo manda su GitHub):
+
+```powershell
+$sporchi = git status --short --untracked-files=no
+if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente cambiato:"; $sporchi } else {
+  git fetch --quiet origin
+  if (git rev-parse --quiet --verify refs/remotes/origin/feature/dt) { git checkout --quiet feature/dt; git merge --quiet --ff-only origin/feature/dt }
+  else { git checkout --quiet develop; git merge --quiet --ff-only origin/develop; git checkout --quiet -b feature/dt; git push --quiet -u origin feature/dt }
+  "Sei nella v2, ramo " + (git branch --show-current)
+}
+```
+
+- **Deve uscire:** `Sei nella v2, ramo feature/dt`.
+
+**Blocco 2: tornare su `develop`:**
+
+```powershell
+$sporchi = git status --short --untracked-files=no
+if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente cambiato:"; $sporchi } else { git fetch --quiet origin develop; git checkout --quiet develop; git merge --quiet --ff-only origin/develop; "Sei nella v2, ramo " + (git branch --show-current) }
+```
+
+- **Deve uscire:** `Sei nella v2, ramo develop`. Poi, prima di usare `develop`, **Aggiornare**
+  (2.1): rimette la v2 di `main`, con il lavaggio spento.
+
+**Blocco 3: push su `feature/dt`** (dopo il Blocco 1 di 2.2; controlla ramo e file come 2.2):
+
+```powershell
+git fetch --quiet origin develop
+$branch = git branch --show-current
+$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
+if ($branch -ne "feature/dt") { "FERMO: sei sul branch '$branch', non su feature/dt. Niente push." }
+elseif ($fuori) { "FERMO: nei tuoi commit ci sono file fuori dalle cartelle previste. Niente push:"; $fuori }
+else { git push -u origin feature/dt; git log --oneline -1; git status -sb | Select-Object -First 1 }
+```
+
+- **Deve uscire:** la riga del push, l'ultimo commit e `## feature/dt...origin/feature/dt`
+  **senza** `[ahead ...]`.
+- **Se esce `FERMO` o il push è rifiutato:** niente `--force`: foto a Claude.
+- **Mandami:** la foto della parte finale.
 
 ---
 

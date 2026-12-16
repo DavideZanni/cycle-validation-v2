@@ -7,7 +7,11 @@ nuovo che serve ancora, aggiungilo lì in poche righe. La storia giorno per gior
 più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle versioni vecchie di
 `MEMORIA.md`). Le regole che non si discutono:
 
-- Si lavora su `main` del repository personale: niente branch.
+- Si lavora su `main` del repository personale: niente branch. Unica eccezione (decisa
+  dall'utente il 16-12): il ramo `dt` per il cartellino (DT), dove il lavaggio è acceso
+  (`washing_words: [CLEANING]` in `config/profiles/ej200.yaml`; su `main` è `[]`). Le cose
+  nuove del DT si scrivono su `dt`; tutto il resto, documenti compresi, su `main`, che dopo ogni
+  commit si unisce in `dt` (`git merge main`, stessi controlli, push di tutti e due).
 - Claude non ha accesso al PC aziendale: l'utente lancia nel terminale di VS Code (PowerShell 7)
   i blocchi di `docs/COPILOT.md` e manda le foto. Copilot non modifica il codice e non può
   leggere `data/` (content exclusion dell'organizzazione: non si aggira).

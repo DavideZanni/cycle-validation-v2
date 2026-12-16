@@ -77,7 +77,7 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
 
 | Chi | Fa | Non fa |
 |---|---|---|
-| **Claude** | codice, test e documenti nel repository personale (`main`); i blocchi di `COPILOT.md`; legge le foto | non entra nel PC, in AWS, nel frontend o nel repository aziendale |
+| **Claude** | codice, test e documenti nel repository personale (`main`, e il ramo `dt` per il cartellino); i blocchi di `COPILOT.md`; legge le foto | non entra nel PC, in AWS, nel frontend o nel repository aziendale |
 | **L'utente** | lancia i blocchi sul PC, manda le foto, commit e push nel repository aziendale | non cambia il codice |
 | **Copilot** (PC, **Ask**) | legge il codice, lancia prove | non cambia il codice, non legge `data/` |
 
@@ -87,6 +87,10 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
   La v1 non c'è più (tolta il 16-12).
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
+- **Il cartellino (DT) ha un ramo suo:** `dt` nel repository personale e `feature/dt` in quello
+  aziendale. Lì il lavaggio è acceso (`washing_words: [CLEANING]`, 6.7) e si provano le cose
+  nuove del DT; su `main` e `develop` è spento. Claude unisce `main` in `dt` a ogni commit.
+  Aggiornare su `feature/dt` scarica da solo `dt`; il push su `feature/dt` non va in QA.
 - **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14, AWS con SSO.
 
 ---
@@ -452,7 +456,8 @@ Error.
 ### 6.7 `technical_sheet`: il cartellino del lavaggio (EJ200)
 
 **Quando:** la descrizione del ciclo contiene una parola di `washing_words` del profilo
-(`CLEANING`). Il ciclo è tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
+(`CLEANING` sul ramo `dt`; su `main` la lista è vuota, quindi il lavaggio è spento). Il ciclo è
+tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
 `_pipeline_errors`).
 
 **Il cartellino operativo (DT)** è un PDF caricato dall'utente con il ciclo, uno per operazione
@@ -724,7 +729,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | | `mos` | `dr` | `ej200` |
 |---|---|---|---|
 | controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
-| lavaggio (`washing_words`) | — | — | `CLEANING` nella descrizione del ciclo: solo il cartellino (6.7) |
+| lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: solo il cartellino (6.7) |
 | serial e condition | no | sì, facoltativi | no |
 | riferimenti | task | task | documenti interi, RDR, EF, RN |
 | schede | controllate, esclusi `SWJ`, `SSS`, `SPS` | come MOS | N/A |

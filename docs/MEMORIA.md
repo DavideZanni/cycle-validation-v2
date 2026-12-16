@@ -5,7 +5,7 @@ programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git. 
 pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motore» e task accorciati
 (`…350-029`).
 
-## 1. Dove siamo (12-12-2026)
+## 1. Dove siamo (16-12-2026)
 
 - **La v2 è in QA**, su `develop` del repository aziendale (il push di Salvare fa partire la
   pipeline, poi «Force new deployment»). **La v1 è stata tolta da `develop` il 16-12** (da
@@ -14,6 +14,12 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
   della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git
   (regole nel `.gitignore` della v2).
+- **Ramo del cartellino** (16-12, deciso dall'utente): le cose nuove del DT sul ramo `dt` del
+  repository personale e su `feature/dt` in quello aziendale (COPILOT 2.3; il push non va in
+  QA). Lì il lavaggio è acceso; su `main`/`develop` è spento (`washing_words: []`). Claude
+  unisce `main` in `dt` dopo ogni commit.
+- **Log del servizio più ricchi** (16-12, chiesti dall'utente): una riga per controllo, per
+  tornata e per sessione del modello, la configurazione all'avvio (DOCUMENTAZIONE 13.1).
 - **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe
   escono Warning. Lunedì 14-12 riparte; la v2 lo rilegge da sola, senza cambi.
 - **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità
@@ -21,7 +27,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
   Il DT (cartellino) l'utente l'ha mostrato il 15-12: com'è fatto in `FUNZIONALITA_FUTURE.md` 2.0.
   Il **controllo del lavaggio** è nel codice (15-12, `technical_sheet`, 0 $): da provare sul PC
-  con `leggi-dt`, `prova-ej200 --dt --diagnosi` e `prova-ej200 --dt` (COPILOT 1d). Il DT non si
+  con `leggi-dt`, `prova-ej200 --dt --diagnosi` e `prova-ej200 --dt` (COPILOT passo 4, sul ramo `feature/dt`). Il DT non si
   ingestiona (arriva con la validazione, resta in memoria); gli RN sì, devono essere su S3. Non
   ancora visti: il testo vero del DT (righe riconosciute dal data module) e come l'ingestion
   scrive «Cleaning Procedure» negli RN (sezioni riconosciute anche su una riga o in tabella).
@@ -111,7 +117,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   schede `PG …` non controllate (N/A grigio); codici SP.ORIG. che non sono nelle RDR (MG89);
   codici scritti attaccati nella stampa e con i trattini nei documenti (MG160, MG187; i non
   trovati con la forma dei trovati, MG188). Sotto la scheda il frontend scrive «–» (campo
-  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT passo 1c.
+  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT passo 3.
 
 ## 6. Regole del programma decise
 

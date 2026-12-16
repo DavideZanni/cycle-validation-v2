@@ -113,12 +113,13 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
   modello). Colonne e operazioni si leggono come la PVRM320.
 - **Da provare sul PC:** se la parte in alto ha etichette diverse (CICLO, DESCR.CICLO,
   PROGETTO, RIPARAZIONE, NOTE), codice del ciclo, motore o riparazione possono uscire vuoti:
-  COPILOT passo 1b.
+  COPILOT passo 2.
 
 ### 2.2 Il ciclo di lavaggio (1.0, 22-12)
 
 - **Stato (15-12):** scritto nel codice (`technical_sheet`, `DOCUMENTAZIONE.md` 6.7), provato
-  solo con dati inventati. Da provare sul PC con il DT vero (COPILOT passo 1d). Dal frontend
+  solo con dati inventati. Acceso solo sul ramo `dt` (16-12, su `main` spento). Da provare sul
+  PC con il DT vero (COPILOT passo 4). Dal frontend
   serve il campo nuovo `dt_files` su `/upload` EJ200: lo aggiunge chi cura il frontend.
 - **Cosa:** la pipeline deve distinguere un ciclo (o un'operazione) di **lavaggio** da uno di
   **riparazione**. Solo per il lavaggio:
@@ -399,7 +400,7 @@ giusti, costo e tempo.
 | # | Domanda |
 |:-:|---|
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
-| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passo 1d). |
+| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passo 4). |
 | D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
 | D4 | ✅ Data del DT nel ciclo diversa da quella del DT: Warning per ora (2.4). Resta da sapere se deve essere uguale o può essere successiva. |
 | D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |

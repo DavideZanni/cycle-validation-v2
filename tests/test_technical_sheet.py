@@ -38,7 +38,8 @@ from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, r
 from cycle_validation.report.legacy_payload import build_legacy_payload
 from cycle_validation.services.machines import StaticMachineRegistry
 
-EJ = load_profile("ej200", PROFILES_DIR)
+# Il lavaggio è acceso solo sul ramo `dt`: qui si accende per i test.
+EJ = load_profile("ej200", PROFILES_DIR).model_copy(update={"washing_words": ["CLEANING"]})
 DM = "E2-A-11-22-33-01A-300B-D"
 DM_EXAM = "E2-A-11-22-33-01A-310A-D"
 
@@ -284,7 +285,7 @@ def test_a_sheet_without_rows_is_not_read(tmp_path: Path) -> None:
 def washing_deps(tmp_path: Path, cycle: Cycle) -> tuple[Dependencies, ScriptedSession]:
     path = tmp_path / "ciclo.json"
     path.write_text(cycle.model_dump_json(), encoding="utf-8")
-    deps, session = make_deps("ej200", script=lambda *_: {}, cycle_path=path)
+    deps, session = make_deps("ej200", script=lambda *_: {}, cycle_path=path, profile_config=EJ)
     kb = rn_kb(tmp_path)
     return Dependencies(**{**deps.__dict__, "kb": kb, "machines": StaticMachineRegistry([])}), (
         session
@@ -487,6 +488,13 @@ def trial(tmp_path: Path, monkeypatch: Any, *extra: str) -> Any:
     monkeypatch.setattr(tempfile, "tempdir", str(temp))
     monkeypatch.setattr(cli.common, "make_session", lambda s, t: ScriptedSession(lambda *_: {}))
     monkeypatch.setattr(cli.ej200, "_s3_store", lambda b, r: InMemoryObjectStore(objects))
+
+    def washing_on(name: str, profiles_dir: Path) -> Any:
+        profile = load_profile(name, profiles_dir)
+        return EJ if name == "ej200" else profile
+
+    monkeypatch.setattr(cli.ej200, "load_profile", washing_on)
+    monkeypatch.setattr(cli.common, "load_profile", washing_on)
     cycle = washing_cycle()
     cycle_json = tmp_path / "ciclo.json"
     cycle_json.write_text(cycle.model_dump_json(), encoding="utf-8")
