@@ -35,7 +35,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " 
 
 - **Deve uscire:** `Sei nella v2, ramo develop` oppure `Sei in ingestion_v2, ramo
   feature/ingestion-v2`.
-- **Se nella v2 esce un altro ramo** (per esempio `feature/cycle-validation-v2`):
+- **Se nella v2 esce un altro ramo:**
 
 ```powershell
 git fetch --quiet origin develop; git checkout --quiet develop; git merge --quiet --ff-only origin/develop; git branch --show-current
@@ -191,9 +191,9 @@ blocca: F12 → **Network** → la riga rossa o in attesa, foto).
 - **Mandami:** le foto della stampa e del risultato; per ogni Warning o Error «giusto»,
   «sbagliato» o «da capire» con il numero dell'operazione.
 
-### Passo 3 · Togliere la v1 da `develop` (solo dopo il passo 2 riuscito)
+### ✅ Passo 3 · La v1 tolta da `develop` (16-12)
 
-Prima dillo al collega, poi il blocco 4.3. **Mandami:** la foto della parte finale.
+Fatto da Copilot: tolta la cartella della v1, cancellato il ramo `feature/cycle-validation-v2`.
 
 ### Dopo, quando Claude lo dice
 
@@ -210,7 +210,8 @@ prove sui cicli) sono nella cronologia di git: Claude li rimette qui quando serv
 ### 2.1 Aggiornare il codice sul PC
 
 **Quando:** ogni volta che Claude cambia qualcosa. Scarica il repository personale, toglie i
-file che non ci sono più (`tolto: ...`), copia codice, test e documenti, lancia i test. **Non
+file che non ci sono più (`tolto: ...`; mai i documenti di `docs/` già in git, come
+`NUOVE_FUNZIONALITA.md`), copia codice, test e documenti, lancia i test. **Non
 tocca** `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/` e `uv.lock` (lo rifà
 `uv` sul PC con la libreria vera di `vendor/`).
 
@@ -220,7 +221,7 @@ git clone --quiet --depth 1 https://github.com/DavideZanni/cycle-validation-v2.g
 if ($versione) { git -C $tmp fetch --quiet --depth 1 origin $versione; git -C $tmp checkout --quiet FETCH_HEAD; "versione: " + (git -C $tmp rev-parse --short HEAD) }
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\varianti", "examples"
 $ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2"); if (-not $ok) { "FERMO: download non riuscito o terminale non nella cartella app_cycle_validation_v2. Niente cambiato." }
-if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
+if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") -and -not (git ls-files -- "docs/$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
@@ -242,8 +243,10 @@ commit preciso; il blocco poi la dimentica).
 **Quando:** dopo un Aggiornare andato bene. Salva la v2 sul ramo `develop` (i dati aziendali
 restano fuori; `main` non cambia). **Il push su `develop` fa partire la pipeline di QA:** dopo,
 4.1. Due blocchi: commit e push.
-Di `docs/` va nel repository aziendale **solo** `DOCUMENTAZIONE.md`: gli altri documenti
-(COPILOT, MEMORIA, le funzionalità future, il confronto, la guida) restano sul PC, ma fuori da git.
+Di `docs/` vanno nel repository aziendale `DOCUMENTAZIONE.md`, `NUOVE_FUNZIONALITA.md` e la
+cartella degli appunti (`docs/Appunti…`, Excel compresi; deciso il 16-12): lo dice il
+`.gitignore` della v2. Gli altri documenti (COPILOT, MEMORIA, le funzionalità future, foto ed
+esempi) restano sul PC, ma fuori da git.
 
 **Blocco 1: commit**
 
@@ -251,13 +254,15 @@ Di `docs/` va nel repository aziendale **solo** `DOCUMENTAZIONE.md`: gli altri d
 git rm -r -q --ignore-unmatch eval/casi/sintetici eval/modelli
 git rm -r -q --cached --ignore-unmatch docs
 git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
+git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
 git commit -m "v2: aggiornamento dal repository personale"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo sotto le cartelle del `git add`, **niente** sotto
-  `data/` o `runs/`; sotto `docs/` solo `DOCUMENTAZIONE.md`. Poi il riepilogo del commit.
+  `data/` o `runs/`; sotto `docs/` solo `DOCUMENTAZIONE.md`, `NUOVE_FUNZIONALITA.md` e la
+  cartella degli appunti. Poi il riepilogo del commit.
   `nothing to commit` va bene: lancia lo stesso il blocco 2.
 
 **Blocco 2: push** (controlla da solo ramo e file; se qualcosa non torna scrive `FERMO` e non
@@ -267,7 +272,7 @@ mandato altro su `develop` (il collega), lo unisce prima del push.
 ```powershell
 git fetch --quiet origin develop
 $branch = git branch --show-current
-$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/DOCUMENTAZIONE\.md|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
+$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
 if ($branch -ne "develop") {
   "FERMO: sei sul branch '$branch', non su develop. Niente push."
 } elseif ($fuori) {
@@ -440,46 +445,10 @@ Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla
 
 ### 4.2 Se la v2 in QA non parte
 
-Se non parte o dà errori su tutti i cicli: si torna alla v1 annullando su `develop` il commit
-della v2 (`git revert`, un commit nuovo: rimette il buildspec della v1; la v1 è ancora in
-`develop` finché non fai 4.3). **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
+Se non parte o dà errori su tutti i cicli: si torna alla v1 annullando su `develop`, con `git
+revert` (commit nuovi), prima il commit che ha tolto la v1 (16-12) e poi quello della v2, che
+rimette il buildspec della v1. **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
 della v2 nel secret possono restare.
-
-### 4.3 Togliere la v1 da `develop`
-
-**Solo dopo** le prove dal frontend QA riuscite (sezione 3) e dopo averlo detto al collega: dopo, tornare alla v1
-vuol dire annullare due commit. Toglie da `develop` la cartella della v1 e due documenti della
-radice (`EJ200_INTEGRATION_PLAN.md`, `REFACTORING_GUIDELINES.md`); il `README.md` della radice
-resta. Si ferma se qualcosa fuori dalla v1 nomina ancora la sua cartella. Il push rifà partire
-la pipeline (stessa v2: niente Force new deployment).
-
-```powershell
-git fetch --quiet origin develop
-$branch = git branch --show-current; $sporchi = git status --porcelain --untracked-files=no
-$usi = @(git grep -l -F "app_cycle_validation/" origin/develop -- ":/" ":(top,exclude)app_cycle_validation" ":(top,exclude)app_cycle_validation_v2" ":(top,exclude,literal)EJ200_INTEGRATION_PLAN.md" ":(top,exclude,literal)REFACTORING_GUIDELINES.md")
-if ($branch -ne "develop") {
-  "FERMO: sei sul branch '$branch', non su develop. Niente cambiato."
-} elseif ($sporchi) {
-  "FERMO: file modificati e non salvati. Niente cambiato:"; $sporchi
-} elseif ($usi) {
-  "FERMO: questi file nominano ancora la cartella della v1. Niente cambiato:"; $usi
-} else {
-  git merge --quiet --ff-only origin/develop
-  if ($LASTEXITCODE -ne 0) {
-    "FERMO: develop sul PC ha commit non ancora mandati: prima Salvare. Niente cambiato."
-  } else {
-    git rm -r -q --ignore-unmatch -- ":(top)app_cycle_validation" ":(top,literal)EJ200_INTEGRATION_PLAN.md" ":(top,literal)REFACTORING_GUIDELINES.md"
-    git diff --cached --stat | Select-Object -Last 1
-    git commit --quiet -m "Tolta la v1: in QA gira la v2"
-    git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
-  }
-}
-```
-
-- **Deve uscire:** `N files changed, … deletions(-)`, la riga del push verso `develop`, il commit
-  `Tolta la v1: in QA gira la v2` e `## develop...origin/develop` senza `[ahead ...]`.
-- **Con `FERMO`:** niente cambiato, foto a Claude.
-- **Mandami:** la foto della parte finale.
 
 Civile ed EJ200 sono sempre accesi. Dopo una grande ingestion: nuovi puntatori nel secret e
 **Force new deployment** (4.1), senza Salvare.

@@ -8,8 +8,12 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 ## 1. Dove siamo (12-12-2026)
 
 - **La v2 è in QA**, su `develop` del repository aziendale (il push di Salvare fa partire la
-  pipeline, poi «Force new deployment»). La v1 si toglie da `develop` dopo le prove dal frontend
-  QA (COPILOT sezione 1).
+  pipeline, poi «Force new deployment»). **La v1 è stata tolta da `develop` il 16-12** (da
+  Copilot, su richiesta dell'utente) e il ramo `feature/cycle-validation-v2` cancellato.
+- **Documenti nel repository aziendale** (16-12): oltre a `DOCUMENTAZIONE.md` anche
+  `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
+  della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git
+  (regole nel `.gitignore` della v2).
 - **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe
   escono Warning. Lunedì 14-12 riparte; la v2 lo rilegge da sola, senza cambi.
 - **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità

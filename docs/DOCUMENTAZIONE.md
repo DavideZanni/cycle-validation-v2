@@ -82,8 +82,9 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
 | **Copilot** (PC, **Ask**) | legge il codice, lancia prove | non cambia il codice, non legge `data/` |
 
 - **Repository aziendale:** la v2 in `app_cycle_validation_v2/` sul ramo `develop` (QA); `main` =
-  produzione. Il push di Salvare su `develop` fa partire la pipeline di QA. Di `docs/` ci va solo
-  questo file.
+  produzione. Il push di Salvare su `develop` fa partire la pipeline di QA. Di `docs/` ci vanno
+  questo file, `NUOVE_FUNZIONALITA.md` e la cartella degli appunti (li decide il `.gitignore`).
+  La v1 non c'è più (tolta il 16-12).
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
 - **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14, AWS con SSO.
@@ -1066,8 +1067,8 @@ meno).
   puntatori, `CV_BEDROCK_*`), sposta il buildspec sulla v2. Senza la cartella della v1 legge
   tutto dal Dockerfile scritto prima.
 - **La v2 non ha bisogno della v1:** Dockerfile, libreria (`vendor/`), buildspec e codice stanno
-  nella sua cartella; la v1 si può togliere da `develop` (COPILOT 4.3). Dopo, si torna indietro
-  solo annullando il commit della v2 (COPILOT 4.2).
+  nella sua cartella. La v1 è stata tolta da `develop` il 16-12: si torna indietro solo
+  annullando quel commit e quello della v2 (COPILOT 4.2).
 - Prima di `develop`: `controlla-qa` (`PRONTO per develop`) e `carico` con alcuni cicli MOS, DR ed
   EJ200 insieme.
 - Civile ed EJ200 **sempre accesi**.

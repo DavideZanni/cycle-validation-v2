@@ -1,9 +1,13 @@
-# Cartella docs: nel repository aziendale va solo DOCUMENTAZIONE.md (deciso dall'utente il 7-12).
-# COPILOT, MEMORIA e FUNZIONALITA_FUTURE sono seguiti
-# solo nel repository personale (git continua a seguirli; un file nuovo lì: git add -f).
+# Cartella docs: nel repository aziendale vanno DOCUMENTAZIONE.md e, dal 16-12, i documenti
+# dell'utente per l'azienda: NUOVE_FUNZIONALITA.md e la cartella degli appunti (Excel compresi:
+# qui l'eccezione vince sul `*.xlsx` della radice). COPILOT, MEMORIA e FUNZIONALITA_FUTURE sono
+# seguiti solo nel repository personale (git continua a seguirli; un file nuovo lì: git add -f).
 # Sul PC restano su disco, ma git li ignora. Dentro ci sono anche esempi reali e foto: mai in git.
 docs/*
 !docs/DOCUMENTAZIONE.md
+!docs/NUOVE_FUNZIONALITA.md
+!docs/Appunti*/
+!docs/Appunti*/*.xlsx
 
 # Materiale aziendale: mai in git
 data/
