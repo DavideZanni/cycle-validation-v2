@@ -23,7 +23,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   da `technicalDetail` (anche nel CSV), stato colorato e testo bianco su blu. La v2 riempie
   `technicalDetail` nel lavaggio (prima si chiamava `dtFeedback`); i DM per ora solo contati.
 - **Log del servizio più ricchi** (16-12, chiesti dall'utente): una riga per controllo, per
-  tornata e per sessione del modello, la configurazione all'avvio (DOCUMENTAZIONE 13.1).
+  tornata e per sessione del modello, la configurazione all'avvio (DOCUMENTAZIONE 13.1). In QA
+  dal 16-12 (deploy riuscito: `Configurazione` con Haiku, 12 sessioni insieme, 90 s, 480 s,
+  2 tentativi, EJ200 acceso; Redshift diretto; catalogo EJ200 con 692 voci; conoscenza in 0,6 s).
 - **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe
   escono Warning. Lunedì 14-12 riparte; la v2 lo rilegge da sola, senza cambi.
 - **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità
