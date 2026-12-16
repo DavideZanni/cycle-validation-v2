@@ -76,7 +76,7 @@ subito al compito dopo.
 | Gruppo | Compiti | Dove | Scadenza |
 |---|---|---|---|
 | ✅ A · Prima di tutto | 1 | VS Code | — |
-| B · La v2 nuova in QA | ✅ 2-5, poi 6-7 | ramo `develop` | — |
+| B · La v2 nuova in QA | ✅ 2-5; 6-7 domani (17-12) | ramo `develop` | — |
 | C · Le stampe PVRM340 | 8 | ramo `develop`, sul PC | 22-12 |
 | D · Domande a Copilot sul frontend | 9-10 | cartella del frontend, Copilot su **Ask** | — |
 | E · Il lavaggio con il DT | 11-18 | ramo `feature/dt` (non va in QA) | 22-12 |
@@ -114,7 +114,7 @@ lavaggio **spento** in QA (si prova nel gruppo E).
   modello …, sessioni insieme …, EJ200 acceso`.
 - **Mandami:** la foto della pipeline verde, dell'immagine nuova e della riga `Configurazione`.
 
-**6. Prova QA: «A3 errori»** (`e9b74c84`), dal frontend QA.
+**6. (domani, 17-12) Prova QA: «A3 errori»** (`e9b74c84`), dal frontend QA.
 - **Deve uscire:** sempre 3 Error; nel Task Code della 025 «Task code non nel manuale,
   probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo
   visivo del lavoro dell'operazione 25»; fonti «SPM · » e la sigla del manuale motore; **targhe
@@ -123,7 +123,7 @@ lavaggio **spento** in QA (si prova nel gruppo E).
   4.1 s, token … (finite 3 di 9)` per ogni sessione, fino a `4/4 fine`.
 - **Mandami:** l'intestazione del risultato, le righe 025 e 035 e il log da `0/4` a `4/4`.
 
-**7. Prova QA: «stadio 5 A1»** (stampa nuova), dal frontend QA.
+**7. (domani, 17-12) Prova QA: «stadio 5 A1»** (stampa nuova), dal frontend QA.
 - **Deve uscire:** la 010 N/A «prelievo e identificazione del pezzo»; sempre 0 Error.
 - **Mandami:** l'intestazione del risultato e la riga 010.
 
