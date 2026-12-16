@@ -119,8 +119,9 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 - **Stato (15-12):** scritto nel codice (`technical_sheet`, `DOCUMENTAZIONE.md` 6.7), provato
   solo con dati inventati. Acceso solo sul ramo `dt` (16-12, su `main` spento). Da provare sul
-  PC con il DT vero (COPILOT passo 4). Dal frontend
-  serve il campo nuovo `dt_files` su `/upload` EJ200: lo aggiunge chi cura il frontend.
+  PC con il DT vero (COPILOT passo 4). Il frontend (16-12) manda `dt_files` e `dm_files` e
+  mostra la colonna «Dettaglio tecnico (DT)» da `technicalDetail`: la v2 li usa (i DM solo
+  contati, D16).
 - **Cosa:** la pipeline deve distinguere un ciclo (o un'operazione) di **lavaggio** da uno di
   **riparazione**. Solo per il lavaggio:
   1. si prende il cartellino operativo del lavaggio (caricato dall'utente);
@@ -414,4 +415,5 @@ giusti, costo e tempo.
 | D13 | ✅ La presentazione non serve più: tolta. |
 | D14 | ✅ I controlli dal solo codice sul DT (RN doppio, revisione, foto) non servono. |
 | D15 | ✅ Il data module deve stare sotto «Cleaning Procedure». P/N assente: Error; data module assente: Warning (2.2). |
+| D16 | Data module (pulsante «Data Module (DM)», 16-12): cosa deve farne la v2? Leggere il task citato (3.2), confrontarli col data module del DT, o altro? (l'utente lo chiede) |
 

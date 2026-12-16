@@ -110,6 +110,8 @@ class RunRequest:
     check_integrity: bool = True
     # I cartellini operativi (DT) caricati con il ciclo: si usano nei cicli di lavaggio
     technical_sheets: tuple[UploadedSheet, ...] = ()
+    # I data module (DM) caricati con il ciclo: per ora non si usano (solo una nota)
+    data_modules: tuple[UploadedSheet, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -422,6 +424,13 @@ async def _arun_validation(
                 stage=SHEET_STAGE,
                 message=f"Cartellini caricati ({len(request.technical_sheets)}) non usati: "
                 "il ciclo non è di lavaggio.",
+            )
+        )
+    if request.data_modules:
+        sheet_notes.append(
+            PipelineError(
+                stage=SHEET_STAGE,
+                message=f"Data module caricati ({len(request.data_modules)}) non ancora usati.",
             )
         )
     ctx = CheckContext(

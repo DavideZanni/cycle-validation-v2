@@ -204,6 +204,11 @@ class PipelineRunner:
             logger.info("Ciclo %s: %s", tag, message)
 
         size = f", {len(request.pdf_bytes) / 1024:.0f} KB" if request.pdf_bytes is not None else ""
+        if request.technical_sheets or request.data_modules:
+            size += (
+                f", cartellini {len(request.technical_sheets)}, "
+                f"data module {len(request.data_modules)}"
+            )
         with self._lock:
             others = sum(self._running.values())
         progress(

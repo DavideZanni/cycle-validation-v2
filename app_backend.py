@@ -26,7 +26,7 @@ Cicli civili, sotto `/cycle_validation`:
 Cicli militari (EJ200), sotto `/cycle_validation/ej200`:
 
     GET    /flow/start                          la prima frase della chat
-    POST   /upload                              valida un ciclo (`dt_files`: i cartellini, facoltativi)
+    POST   /upload                              valida un ciclo (`dt_files`, `dm_files`: facoltativi)
     POST   /sessions                            salva una sessione
     GET    /sessions                            le sessioni dell'utente
     GET    /sessions/{session_id}               una sessione dell'utente
@@ -332,11 +332,13 @@ async def ej200_upload(
     backend: Backend,
     file: Annotated[UploadFile, File()],
     dt_files: Annotated[list[UploadFile] | None, File()] = None,
+    dm_files: Annotated[list[UploadFile] | None, File()] = None,
     session_id: QuerySessionId = None,
 ) -> ValidationResult:
     """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
     risposta ha anche `job_id` e `finished_at`. `dt_files` (facoltativo, più file): i
-    cartellini operativi del ciclo di lavaggio, restano solo in memoria."""
+    cartellini operativi del ciclo di lavaggio, restano solo in memoria; `dm_files` (facoltativo,
+    più file): i data module, per ora solo contati in una nota."""
     if not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)
     max_bytes = backend.services.config.max_upload_bytes
@@ -350,8 +352,20 @@ async def ej200_upload(
             for n, item in enumerate(dt_files or [], 1)
         ]
     )
+    modules = tuple(
+        [
+            UploadedSheet(
+                item.filename or f"data-module-{n}.pdf",
+                await read_upload(item, max_bytes, any_type=True),
+            )
+            for n, item in enumerate(dm_files or [], 1)
+        ]
+    )
     run = RunRequest(
-        pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, technical_sheets=sheets
+        pdf_bytes=data,
+        pdf_name=file.filename or DEFAULT_FILE_NAME,
+        technical_sheets=sheets,
+        data_modules=modules,
     )
     logger.info(f"Validation started: profile={MILITARY_PROFILE}, session={session_id}")
     try:
