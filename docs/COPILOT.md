@@ -75,8 +75,8 @@ subito al compito dopo.
 
 | Gruppo | Compiti | Dove | Scadenza |
 |---|---|---|---|
-| A · Prima di tutto | 1 | VS Code | — |
-| B · La v2 nuova in QA | 2-7 | ramo `develop` | — |
+| ✅ A · Prima di tutto | 1 | VS Code | — |
+| B · La v2 nuova in QA | ✅ 2-4, poi 5-7 | ramo `develop` | — |
 | C · Le stampe PVRM340 | 8 | ramo `develop`, sul PC | 22-12 |
 | D · Domande a Copilot sul frontend | 9-10 | cartella del frontend, Copilot su **Ask** | — |
 | E · Il lavaggio con il DT | 11-18 | ramo `feature/dt` (non va in QA) | 22-12 |
@@ -84,7 +84,7 @@ subito al compito dopo.
 
 ### A · Prima di tutto
 
-**1. Copilot su Ask.** Nella chat di Copilot, in basso: **Ask** al posto di **Agent**, e
+✅ **1. Copilot su Ask.** Nella chat di Copilot, in basso: **Ask** al posto di **Agent**, e
 niente «Allow all». Agent solo in `ingestion_v2` (sezione 5).
 - **Deve uscire:** in basso nella chat la scritta **Ask**.
 - **Mandami:** niente foto.
@@ -94,17 +94,17 @@ niente «Allow all». Agent solo in `ingestion_v2` (sezione 5).
 Arrivano i log più ricchi (una riga per ogni controllo e per ogni sessione del modello) e il
 lavaggio **spento** in QA (si prova nel gruppo E).
 
-**2. Redshift acceso.** Console AWS, account **QA**, **Amazon Redshift** → **Cluster**.
+✅ **2. Redshift acceso.** Console AWS, account **QA**, **Amazon Redshift** → **Cluster**.
 - **Deve uscire:** lo stato **Available**. Se è *Paused*: chiedi al collega quando riparte,
   **non riprenderlo tu**, e intanto fai i gruppi C e D.
 - **Mandami:** niente foto se è Available.
 
-**3. Aggiornare.** Entra nella v2 (0.1), poi **2.1**.
+✅ **3. Aggiornare.** Entra nella v2 (0.1), poi **2.1**.
 - **Deve uscire:** `Sei nella v2, ramo develop`; poi forse qualche `tolto: ...` e `... passed`,
   **nessun** `failed`.
 - **Mandami:** la foto dell'ultima riga e delle righe `tolto:`.
 
-**4. Salvare.** **2.2**, Blocco 1 e Blocco 2.
+✅ **4. Salvare.** **2.2**, Blocco 1 e Blocco 2.
 - **Deve uscire:** la riga del push e `## develop...origin/develop` senza `[ahead ...]`.
 - **Mandami:** la foto della parte finale.
 
