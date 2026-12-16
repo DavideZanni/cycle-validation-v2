@@ -86,6 +86,7 @@ from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import PipelineError
 from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.port import DocumentInfo, TaskLocation
+from cycle_validation.progress import report as report_progress
 from cycle_validation.resolve.civil import (
     cited_documents,
     cited_section,
@@ -1007,6 +1008,7 @@ async def _second_search(
         stats["ricerca"] = len(pairs)
     if not pairs:
         return []
+    report_progress(f"   modello, tornata 2: {len(pairs)} operazioni cercate in tutto il manuale")
     began = perf_counter()
     outcomes = await _run(session, [job.request for _, job in pairs], settings)
     _lap(rounds, SEARCH_ROUND, began)
@@ -1059,6 +1061,12 @@ async def check_operations(
     )
     if stats is not None and batches:
         stats["lingue"] = len(batches)
+    report_progress(
+        f"   modello, tornata 1: {len(jobs)} operazioni con il manuale "
+        f"(nel messaggio {sum(not job.request.use_tools for job in jobs)}, con la ricerca "
+        f"{sum(job.request.use_tools for job in jobs)}), lingue {len(language_requests)}, "
+        f"decise dal codice {len(results)}"
+    )
     began = perf_counter()
     every = await _run(session, [job.request for job in jobs] + language_requests, settings)
     _lap(rounds, FIRST_ROUND, began)
@@ -1098,6 +1106,10 @@ async def check_operations(
         ]
         if stats is not None:
             stats["conferma"] = len(requests) + len(language_requests)
+        report_progress(
+            f"   modello, tornata 3: conferma di {len(doubtful)} ERRATO e {len(different)} "
+            f"lingue diverse, {len(requests) + len(language_requests)} sessioni"
+        )
         began = perf_counter()
         every = await _run(session, requests + language_requests, settings)
         _lap(rounds, CONFIRM_ROUND, began)

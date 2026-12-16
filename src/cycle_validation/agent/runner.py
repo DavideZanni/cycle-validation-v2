@@ -5,7 +5,9 @@ Una sessione che supera il tempo massimo è un errore tecnico e non si riprova: 
 raddoppierebbe proprio l'attesa che il limite serve a togliere."""
 
 import asyncio
+import re
 from collections.abc import Awaitable, Callable, Sequence
+from time import perf_counter
 from typing import Any
 
 from cycle_validation.agent.session import (
@@ -15,6 +17,7 @@ from cycle_validation.agent.session import (
     SessionStatus,
 )
 from cycle_validation.domain.check import Usage
+from cycle_validation.progress import report
 
 Validator = Callable[[dict[str, Any]], object]
 # MG53 (27-11 notte): la validazione ha un tempo massimo (`agent.validation_timeout_s`), sotto i
@@ -22,6 +25,32 @@ Validator = Callable[[dict[str, Any]], object]
 # report esce con quello che c'è.
 DEADLINE_ERROR = "tempo massimo della validazione superato"
 Sleep = Callable[[float], Awaitable[None]]
+
+
+# Le risposte del modello che si possono scrivere nel log: parole fisse dello schema, mai testo
+_JUDGEMENTS = frozenset({"coerente", "contraddetto", "non_verificabile", "fuori_tema"})
+_STATUS = {
+    SessionStatus.OK: "risposta",
+    SessionStatus.MAX_TURNS: "passi finiti",
+    SessionStatus.ERROR: "errore",
+    SessionStatus.INVALID_OUTPUT: "risposta fuori schema",
+}
+
+
+def _label(request: SessionRequest) -> str:
+    """La sessione nel log: «op. 020», «op. 020-lingue», «lingue-insieme-01»."""
+    return re.sub(r"^op-\d+-", "op. ", request.session_id)
+
+
+def _ended(outcome: SessionOutcome) -> str:
+    """Come è finita, senza testo del modello: l'errore è solo un tipo o il tempo superato."""
+    text = _STATUS[outcome.status]
+    if outcome.status is SessionStatus.ERROR and outcome.error:
+        text += f" ({outcome.error})"
+    judgement = (outcome.output or {}).get("judgement")
+    if outcome.status is SessionStatus.OK and judgement in _JUDGEMENTS:
+        text += f" {judgement}"
+    return text
 
 
 def _validated(outcome: SessionOutcome, validate: Validator | None) -> SessionOutcome:
@@ -93,10 +122,16 @@ async def _run_one(
         final = outcome.model_copy(update={"usage": usage, "attempts": attempts})
         if outcome.status is SessionStatus.ERROR and errors_left > 0:
             errors_left -= 1
-            await sleep(backoff_s * 2 ** (retries - errors_left - 1))
+            wait = backoff_s * 2 ** (retries - errors_left - 1)
+            report(
+                f"   modello: {_label(request)} {_ended(outcome)}, si riprova tra {wait:g} s "
+                f"(tentativo {attempts + 1})"
+            )
+            await sleep(wait)
             continue
         if outcome.status is SessionStatus.INVALID_OUTPUT and invalid_left > 0:
             invalid_left -= 1
+            report(f"   modello: {_label(request)} {_ended(outcome)}, si riprova subito")
             continue
         return final
 
@@ -120,10 +155,16 @@ async def run_sessions(
     (orologio del loop, `loop.time()`) vale per tutte: dopo, nessuna sessione parte più e
     quelle in corso si fermano (MG53)."""
     gate = asyncio.Semaphore(concurrency)
+    total = len(requests)
+    done = 0
+    if total:
+        report(f"   modello: {total} sessioni, al massimo {concurrency} insieme")
 
     async def guarded(request: SessionRequest) -> SessionOutcome:
+        nonlocal done
         async with gate:
-            return await _run_one(
+            began = perf_counter()
+            outcome = await _run_one(
                 session,
                 request,
                 retries=retries,
@@ -134,5 +175,13 @@ async def run_sessions(
                 timeout_s=timeout_s,
                 deadline=deadline,
             )
+        done += 1
+        tries = f", tentativi {outcome.attempts}" if outcome.attempts != 1 else ""
+        report(
+            f"   modello: {_label(request)} {_ended(outcome)}, {perf_counter() - began:.1f} s"
+            f"{tries}, token {outcome.usage.input_tokens}+{outcome.usage.output_tokens} "
+            f"(finite {done} di {total})"
+        )
+        return outcome
 
     return list(await asyncio.gather(*(guarded(request) for request in requests)))

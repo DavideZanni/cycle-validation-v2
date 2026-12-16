@@ -321,6 +321,18 @@ def _profile_dependencies(
 logger = get_logger(__name__)
 
 
+def settings_summary(settings: Settings, ej200: bool) -> str:
+    """Le impostazioni che contano per seguire il servizio, per il log dell'avvio: mai account,
+    ARN, host o valori del secret."""
+    agent = settings.agent
+    model = "profilo di inferenza (ARN)" if agent.model.startswith("arn:") else agent.model
+    return (
+        f"modello {model}, sessioni insieme {agent.concurrency}, tempo per sessione "
+        f"{agent.session_timeout_s or '-'} s, per ciclo {agent.validation_timeout_s or '-'} s, "
+        f"nuovi tentativi {agent.retries}, EJ200 {'acceso' if ej200 else 'spento'}"
+    )
+
+
 def machines_source(production: ProductionConfig) -> str:
     """Da dove si leggono le macchine attive, per il log dell'avvio: mai host, utente né nomi
     dei secret, così la riga si può fotografare."""
@@ -399,6 +411,7 @@ def assemble_services(
             "knowledge-index (current.json)."
         )
     settings = production.apply(load_settings(production.settings_file))
+    logger.info("Configurazione: %s", settings_summary(settings, config.ej200_enabled))
     session = session_factory(settings.agent, settings.paths.runs_dir / "transcripts")
     machines = _machines(production, redshift_data, secrets, redshift_driver)
     civil = PublishedKnowledgeBase(

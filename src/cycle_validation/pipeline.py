@@ -43,6 +43,8 @@ from cycle_validation.ingest.pdf import PdfDocument, check_required_text
 from cycle_validation.ingest.transcribe import PageTranscriber
 from cycle_validation.kb.port import KnowledgeBase, dr_recommendations
 from cycle_validation.module_kind import check_module_kind
+from cycle_validation.progress import report as report_progress
+from cycle_validation.progress import reporting
 from cycle_validation.report.builder import build_report, write_outputs
 from cycle_validation.resolve.dr import (
     SERIAL_FROM_DR,
@@ -154,6 +156,18 @@ def _errati(results: Iterable[CheckResult]) -> str:
     return "; ".join(dict.fromkeys(seen))
 
 
+def _where_verdict(results: Iterable[CheckResult], verdict: Verdict) -> str:
+    """Dove sono gli esiti di un tipo, per controllo: «machine_tag 010, 020; source fonte»."""
+    by_check: dict[str, list[str]] = {}
+    for result in results:
+        if result.verdict is verdict:
+            place = _where(result).removeprefix("op. ")
+            by_check.setdefault(result.check.value, []).append(place)
+    return "; ".join(
+        f"{check} {', '.join(dict.fromkeys(places))}" for check, places in by_check.items()
+    )
+
+
 def _read(
     request: RunRequest,
     profile: ProfileConfig,
@@ -191,9 +205,21 @@ def _selector_fields(selectors: DrSelectors) -> dict[str, Any]:
     return {"serial_number": selectors.serial_number, "conditions": list(selectors.conditions)}
 
 
+def _timed_check(check: CheckName, ctx: CheckContext) -> list[CheckResult]:
+    """Un controllo del codice, con una riga di log quando finisce."""
+    began = perf_counter()
+    results = SYNC_CHECKS[check](ctx)
+    wrong = _where_verdict(results, Verdict.ERRATO)
+    report_progress(
+        f"   controllo {check.value} finito: {len(results)} righe, {_verdicts(results)}, "
+        f"{perf_counter() - began:.1f} s" + (f"; ERRATO in {wrong}" if wrong else "")
+    )
+    return results
+
+
 async def _run_sync(checks: Collection[CheckName], ctx: CheckContext) -> list[CheckResult]:
     batches = await asyncio.gather(
-        *(asyncio.to_thread(SYNC_CHECKS[check], ctx) for check in checks)
+        *(asyncio.to_thread(_timed_check, check, ctx) for check in checks)
     )
     return [item for batch in batches for item in batch]
 
@@ -288,7 +314,15 @@ async def arun_validation(
     progress: Progress = _no_progress,
 ) -> Report:
     """Una validazione completa: lettura, controlli, regole finali, report. `progress` riceve
-    una riga per ogni passo (log del caricamento)."""
+    una riga per ogni passo (log del caricamento), anche dalle sessioni del modello e dai
+    controlli (`progress.report`)."""
+    with reporting(progress):
+        return await _arun_validation(request, deps, run_dir, progress)
+
+
+async def _arun_validation(
+    request: RunRequest, deps: Dependencies, run_dir: Path | None, progress: Progress
+) -> Report:
     started = datetime.now(UTC)
     began = perf_counter()
     timings: dict[str, int] = {}
@@ -498,9 +532,11 @@ async def arun_validation(
         session_modes=session_modes,
     )
     errati = _errati(report.results)
+    warnings = _where_verdict(report.results, Verdict.WARNING)
     progress(
         f"4/4 fine: run {meta.run_id}, stato {report.status.value}, esiti {_verdicts(report.results)}"
         + (f"; ERRATO in {errati}" if errati else "")
+        + (f"; WARNING in {warnings}" if warnings else "")
         + f"; sessioni del modello {report.usage.sessions}, costo {report.usage.cost_usd:.3f} $, "
         f"{timings['total'] / 1000:.1f} s"
     )

@@ -762,10 +762,22 @@ for a free slot`). Le risposte da 1000 byte in su escono compresse (gzip).
 | `2/4 estrazione delle operazioni` → `2/4 estratte N operazioni` | per un DR anche serial sì/no e quante condition |
 | `integrità`, `guasti tecnici` | solo se ce ne sono |
 | `3/4 controlli` → `3/4 controlli finiti` | gli esiti contati (o `bloccato dal controllo ...`) |
-| `4/4 fine` | stato, esiti, dove sono gli ERRATO, sessioni, costo, secondi; oppure `risultato riusato` |
+| `   controllo X finito` | per ogni controllo del codice: righe, esiti, secondi, dove sono gli ERRATO |
+| `   modello, tornata 1/2/3` | quante operazioni vanno al modello (con il manuale nel messaggio o con la ricerca, lingue, decise dal codice), quante si cercano in tutto il manuale, quante conferme |
+| `   modello: N sessioni, al massimo K insieme` | all'inizio di ogni gruppo di sessioni |
+| `   modello: op. X …` | per ogni sessione: giudizio (o stato e tipo di errore), secondi, tentativi, token, `finite d di N`; e i nuovi tentativi (`si riprova tra W s`, `risposta fuori schema`) |
+| `4/4 fine` | stato, esiti, dove sono gli ERRATO e i WARNING, sessioni, costo, secondi; oppure `risultato riusato` |
 | `FALLITA dopo N s` (WARNING) | il motivo (per gli errori imprevisti solo il tipo) |
 
-Solo conteggi, esiti, controlli e numeri di operazione: vanno bene anche per EJ200.
+Le righe rientrate servono a seguire una validazione lunga mentre gira: arrivano da
+`cycle_validation/progress.py` (`reporting` all'inizio di `arun_validation`, `report` nei
+controlli e nelle sessioni). All'avvio il log dice anche la configurazione (`Configurazione:
+modello …, sessioni insieme …, tempi, nuovi tentativi, EJ200 acceso/spento`; l'ARN del profilo
+non si scrive) e, la prima volta e a ogni versione nuova, `Catalogo EJ200 letto: versione V, N
+voci`.
+
+Solo conteggi, esiti, controlli e numeri di operazione: vanno bene anche per EJ200. Mai il
+testo degli errori del modello, delle citazioni o dei manuali.
 
 ### 13.2 Le rotte
 

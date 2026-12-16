@@ -219,6 +219,9 @@ class Ej200Catalog:
                     by_name.setdefault(name, []).append(entry)
                 for compact in {compact_code(name) for name in names} - {""}:
                     by_compact.setdefault(compact, []).append(entry)
+            if self._entries is None or version != self._version:
+                # solo versione e conteggi: i codici EJ200 non vanno nel log
+                log.info("Catalogo EJ200 letto: versione %s, %d voci", version or "-", len(entries))
             self._entries, self._by_name, self._version = entries, by_name, version
             self._by_compact = by_compact
             self._loaded_at = self._clock()
