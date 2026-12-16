@@ -31,7 +31,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
   Il DT (cartellino) l'utente l'ha mostrato il 15-12: com'è fatto in `FUNZIONALITA_FUTURE.md` 2.0.
   Il **controllo del lavaggio** è nel codice (15-12, `technical_sheet`, 0 $): da provare sul PC
-  con `leggi-dt`, `prova-ej200 --dt --diagnosi` e `prova-ej200 --dt` (COPILOT passo 4, sul ramo `feature/dt`). Il DT non si
+  con `leggi-dt`, `prova-ej200 --dt --diagnosi` e `prova-ej200 --dt` (COPILOT compiti 11-18, ramo `feature/dt`). Il DT non si
   ingestiona (arriva con la validazione, resta in memoria); gli RN sì, devono essere su S3. Non
   ancora visti: il testo vero del DT (righe riconosciute dal data module) e come l'ingestion
   scrive «Cleaning Procedure» negli RN (sezioni riconosciute anche su una riga o in tabella).
@@ -121,7 +121,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   schede `PG …` non controllate (N/A grigio); codici SP.ORIG. che non sono nelle RDR (MG89);
   codici scritti attaccati nella stampa e con i trattini nei documenti (MG160, MG187; i non
   trovati con la forma dei trovati, MG188). Sotto la scheda il frontend scrive «–» (campo
-  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT passo 3.
+  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT compito 9.
 
 ## 6. Regole del programma decise
 
@@ -166,7 +166,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 ## 8. Migliorie
 
 Fatte: MG01-MG188 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
-**Da vedere in QA:** MG184 e MG186 (COPILOT passo 1), MG179 (testo intero delle celle: serve una
+**Da vedere in QA:** MG184 e MG186 (COPILOT compiti 6-7), MG179 (testo intero delle celle: serve una
 modifica del frontend, oggi non prevista).
 
 **Da fare, in ordine** (importanza 5 = serve per la produzione … 1 = forse):
