@@ -358,9 +358,9 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
             }
         )
     if any(item.check is CheckName.TECHNICAL_SHEET for item in report.results):
-        # la colonna nuova del cartellino (DT): un campo in più, il frontend di oggi lo ignora
+        # la colonna «Dettaglio tecnico (DT)» del frontend legge `technicalDetail`
         for index, row in enumerate(operations):
-            row["dtFeedback"] = feedback(CheckName.TECHNICAL_SHEET, kind, index)
+            row["technicalDetail"] = feedback(CheckName.TECHNICAL_SHEET, kind, index)
     _shorten_repeats(operations)
     errors = report.counts.errato - (1 if _dr_choice(dr) else 0)
     applicable = report.counts.total - report.counts.non_applicabile

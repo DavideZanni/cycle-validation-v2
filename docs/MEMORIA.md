@@ -18,6 +18,10 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   repository personale e su `feature/dt` in quello aziendale (COPILOT 2.3; il push non va in
   QA). Lì il lavaggio è acceso; su `main`/`develop` è spento (`washing_words: []`). Claude
   unisce `main` in `dt` dopo ogni commit.
+- **Frontend con DT e DM** (16-12, fatto dal collega che lo cura): pulsanti facoltativi «Dettaglio
+  tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico (DT)»
+  da `technicalDetail` (anche nel CSV), stato colorato e testo bianco su blu. La v2 riempie
+  `technicalDetail` nel lavaggio (prima si chiamava `dtFeedback`); i DM per ora solo contati.
 - **Log del servizio più ricchi** (16-12, chiesti dall'utente): una riga per controllo, per
   tornata e per sessione del modello, la configurazione all'avvio (DOCUMENTAZIONE 13.1).
 - **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe

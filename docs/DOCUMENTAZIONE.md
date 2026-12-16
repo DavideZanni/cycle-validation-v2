@@ -762,7 +762,7 @@ for a free slot`). Le risposte da 1000 byte in su escono compresse (gzip).
 
 | Riga | Cosa dice |
 |---|---|
-| `0/4 caricamento ricevuto` | profilo, peso, quante altre validazioni in corso |
+| `0/4 caricamento ricevuto` | profilo, peso, quanti cartellini e data module (se ci sono), quante altre validazioni in corso |
 | `1/4 lettura del file` → `1/4 letto` | pagine, caratteri, pagine trascritte, tipo di modulo, secondi |
 | `2/4 estrazione delle operazioni` → `2/4 estratte N operazioni` | per un DR anche serial sì/no e quante condition |
 | `integrità`, `guasti tecnici` | solo se ce ne sono |
@@ -801,7 +801,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 | EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
-| `POST /upload` | `file`; `dt_files` facoltativi (i cartellini operativi del ciclo di lavaggio, 6.7) |
+| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo di lavaggio, 6.7) e `dm_files` (i data module: per ora solo la nota «Data module caricati (N) non ancora usati.») |
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 
@@ -856,9 +856,10 @@ o una riga «Controllo non finito su N operazioni»).
   dei trovati con la stessa forma, se no restano come la stampa. Lo stesso Warning lungo nella
   stessa colonna si scrive intero la prima volta, poi «Come l'operazione 010.»
 - Ciclo EJ200 con un esito `technical_sheet` (lavaggio, 6.7): in ogni operazione il campo in più
-  `dtFeedback` con l'esito del cartellino, che va anche in `operationFeedback`; gli altri
-  feedback sono «N/A - Ciclo di lavaggio: si controlla solo il cartellino.». Negli altri cicli
-  `dtFeedback` non c'è.
+  `technicalDetail` (la colonna «Dettaglio tecnico (DT)» del frontend) con l'esito del
+  cartellino, che va anche in `operationFeedback`; gli altri feedback sono «N/A - Ciclo di
+  lavaggio: si controlla solo il cartellino.». Negli altri cicli `technicalDetail` non c'è (il
+  frontend scrive «—»).
 - `operationDescription`: fino a circa 150 caratteri, fermata a fine frase o a fine parola, con
   ` …`. I controlli leggono sempre il testo intero.
 

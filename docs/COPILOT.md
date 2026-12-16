@@ -142,11 +142,30 @@ modificare niente.
 Per un ciclo con «CLEANING» nella descrizione la v2 legge il cartellino (DT) e cerca P/N e data
 module negli RN su S3. Il DT e il ciclo restano fuori dalle cartelle git.
 
+Il frontend ha già (16-12) i pulsanti «Dettaglio tecnico (DT)» (campo `dt_files`) e «Data
+Module (DM)» (`dm_files`) e la colonna «Dettaglio tecnico (DT)» (legge `technicalDetail`). La v2
+riempie la colonna nei cicli di lavaggio; i DM per ora li conta soltanto (una nota).
+
 1. **2.3 Blocco 1:** vai su `feature/dt` (la prima volta il blocco lo crea).
 2. **Aggiornare** (2.1): sul ramo scarica da solo `dt`. **Deve uscire** anche `versione: …`.
 3. I tre blocchi qui sotto, nella cartella della v2.
-4. **2.2 Blocco 1** (commit) e **2.3 Blocco 3** (push su `feature/dt`).
-5. **2.3 Blocco 2:** torna su `develop`.
+4. **Blocco 4** (dal frontend in locale).
+5. **2.2 Blocco 1** (commit) e **2.3 Blocco 3** (push su `feature/dt`).
+6. **2.3 Blocco 2:** torna su `develop`.
+
+**Blocco 0: domanda a Copilot sul frontend** (prima di tutto; Copilot su **Ask**, cartella del
+frontend aperta):
+
+```text
+Nel frontend Cycle Validation, con le modifiche per i file DT e DM: 1) a quali rotte del
+backend vengono mandati dt_files e dm_files (EJ200 /upload, /validation, civili)? 2) nella
+colonna «Dettaglio tecnico (DT)» che tipo si aspetta technicalDetail (testo o oggetto) e come
+sceglie il colore (prefissi «No errors found», «Error found», «Warning», «N/A» come le altre
+colonne?) 3) la colonna c'è anche nei cicli civili? Rispondi con file, righe e codice. Non
+modificare niente.
+```
+
+- **Mandami:** la foto della risposta.
 
 **Blocco 1: come la v2 legge il DT** (0 $, senza codici):
 
@@ -189,6 +208,19 @@ uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --bucket
   `DATA_MODULE_ASSENTE_NELL_RN` / `FONTE_ASSENTE`); `CARTELLINO_MANCANTE` sulle operazioni
   senza DT; gli altri controlli `ESCLUSO_DA_REGOLA`.
 - **Mandami:** la foto dei conteggi.
+
+**Blocco 4: dal frontend in locale.** Sempre su `feature/dt`: VS Code → **Run and Debug** →
+**«CV v2»**, il frontend in locale con le modifiche del collega, `http://localhost:3000`, parte
+EJ200: carica la stampa del lavaggio e, con il pulsante «Dettaglio tecnico (DT)», il DT; se
+puoi, con «Data Module (DM)» anche un DM.
+
+- **Deve uscire:** nella colonna «Dettaglio tecnico (DT)» l'esito del cartellino
+  (`No errors found. Lavaggio: …`, un Error o un Warning) sulle operazioni con il DT e
+  `Warning: [non controllabile] Manca il cartellino …` sulle altre; con il DM la nota «Data
+  module caricati (1) non ancora usati.». Nel terminale di «CV v2»: `0/4 caricamento ricevuto
+  (ej200, … KB, cartellini 1, data module 1)` e `ciclo di lavaggio: cartellini 1, collegati
+  alle operazioni …`.
+- **Mandami:** la foto della tabella e delle righe `Ciclo …` del terminale.
 
 ### Passo 5 · Prove dal frontend QA, un ciclo alla volta
 

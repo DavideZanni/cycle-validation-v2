@@ -310,7 +310,7 @@ def test_a_washing_cycle_checks_only_the_sheets(tmp_path: Path) -> None:
     payload = build_legacy_payload(report)
     first, second = payload["operations"]
     assert second["operationFeedback"].startswith("No errors found. Lavaggio: controllati solo")
-    assert second["dtFeedback"] == second["operationFeedback"]
+    assert second["technicalDetail"] == second["operationFeedback"]
     assert first["operationFeedback"].startswith("Warning: [non controllabile] Manca il cartellino")
     assert second["taskCodeFeedback"] == "N/A - Ciclo di lavaggio: si controlla solo il cartellino."
     # il secondo cartellino è di un'operazione che il ciclo non ha: una nota, senza il nome
@@ -327,7 +327,7 @@ def test_sheets_of_a_cycle_that_is_not_washing_are_not_used(tmp_path: Path) -> N
     report = run_validation(RunRequest(pdf_path=pdf, technical_sheets=(sheet,)), deps)
     assert not [r for r in report.results if r.check is CheckName.TECHNICAL_SHEET]
     payload = build_legacy_payload(report)
-    assert "dtFeedback" not in payload["operations"][0]
+    assert "technicalDetail" not in payload["operations"][0]
     # gli altri controlli girano (qui il modello finto non risponde): conta solo la nota
     assert payload["_pipeline_errors"][0] == (
         "Cartellini caricati (1) non usati: il ciclo non è di lavaggio."
@@ -374,6 +374,7 @@ def test_the_ej200_upload_route_takes_the_sheets(tmp_path: Path) -> None:
         ("file", ("ciclo.pdf", pdf, "application/pdf")),
         ("dt_files", ("cartellino.pdf", build_pdf(["\n".join(PAGE_1)]), "application/pdf")),
         ("dt_files", ("vecchio.docx", b"PK\x03\x04 non un pdf", "application/octet-stream")),
+        ("dm_files", ("modulo.pdf", build_pdf(["Data module di prova"]), "application/pdf")),
     ]
     response = env.client.post(
         "/cycle_validation/ej200/upload?session_id=s1", files=files, headers=env.auth("ej200")
@@ -381,11 +382,12 @@ def test_the_ej200_upload_route_takes_the_sheets(tmp_path: Path) -> None:
     assert response.status_code == 200, response.text
     payload = response.json()["result"]["payload"]
     first, second = payload["operations"]
-    assert second["dtFeedback"].startswith("No errors found. Lavaggio: controllati solo")
-    assert first["dtFeedback"].startswith("Warning: [non controllabile] Manca il cartellino")
+    assert second["technicalDetail"].startswith("No errors found. Lavaggio: controllati solo")
+    assert first["technicalDetail"].startswith("Warning: [non controllabile] Manca il cartellino")
     # il .docx non ferma la validazione: una nota, senza il nome del file
     assert payload["_pipeline_errors"] == [
-        "Cartellino 2 di 2 non letto: non è un PDF né un'immagine (JPEG, PNG)."
+        "Cartellino 2 di 2 non letto: non è un PDF né un'immagine (JPEG, PNG).",
+        "Data module caricati (1) non ancora usati.",
     ]
     # senza cartellini la rotta risponde come prima
     plain = env.client.post(
@@ -394,7 +396,7 @@ def test_the_ej200_upload_route_takes_the_sheets(tmp_path: Path) -> None:
         headers=env.auth("ej200"),
     )
     assert plain.status_code == 200, plain.text
-    assert plain.json()["result"]["payload"]["operations"][1]["dtFeedback"].startswith(
+    assert plain.json()["result"]["payload"]["operations"][1]["technicalDetail"].startswith(
         "Warning: [non controllabile] Manca il cartellino"
     )
 
