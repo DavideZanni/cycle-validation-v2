@@ -77,7 +77,7 @@ subito al compito dopo.
 |---|---|---|---|
 | ✅ A · Prima di tutto | 1 | VS Code | — |
 | B · La v2 nuova in QA | ✅ 2-5; 6-7 domani (17-12) | ramo `develop` | — |
-| C · Le stampe PVRM340 | 8 | ramo `develop`, sul PC | 22-12 |
+| C · Le stampe PVRM340 | 8 (quando arriva una stampa PVRM340) | ramo `develop`, sul PC | 22-12 |
 | D · Domande a Copilot sul frontend | 9-10 | cartella del frontend, Copilot su **Ask** | — |
 | E · Il lavaggio con il DT | 11-18 | ramo `feature/dt` (non va in QA) | 22-12 |
 | F · Altre prove in QA | 19-21 | frontend QA | — |
@@ -132,14 +132,19 @@ ruolo del task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
 
 ### C · Le stampe PVRM340 (ramo `develop`, sul PC)
 
-**8. Come la v2 legge una PVRM340.** Dopo il compito 3, nella cartella della v2, con il
-percorso di una stampa PVRM340 (tasto destro sul PDF, «Copia come percorso»):
+**8. (in attesa di una stampa PVRM340) Come la v2 legge una PVRM340.** Dopo il compito 3, nella cartella della v2. Prima copia il
+percorso di una stampa PVRM340 (in Esplora file: tasto destro sul PDF, «Copia come percorso»);
+il blocco lo chiede: incollalo (**Ctrl+V**) e **Invio**.
 
 ```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$pdf = "C:\percorso\della\stampa-pvrm340.pdf"
-uv run cycle-validation leggi $pdf.Trim('"') --breve
-uv run cycle-validation leggi $pdf.Trim('"') --struttura 1
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $pdf = (Read-Host "Percorso della stampa PVRM340 (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $pdf)) { "FERMO: file non trovato, ricopia il percorso." } else {
+    uv run cycle-validation leggi $pdf --breve
+    uv run cycle-validation leggi $pdf --struttura 1
+  }
+}
 ```
 
 - **Deve uscire:** con `--breve` una riga con il numero di operazioni e il parser (non il
@@ -191,13 +196,18 @@ DT e il ciclo restano fuori dalle cartelle git. Su questo ramo il push non va in
 - **Deve uscire:** `versione: …` (7 caratteri), poi `... passed`, **nessun** `failed`.
 - **Mandami:** la foto della riga `versione` e dell'ultima riga.
 
-**13. Come la v2 legge il DT** (0 $, senza codici), con il percorso del DT:
+**13. Come la v2 legge il DT** (0 $, senza codici). Il blocco chiede il percorso del DT
+(«Copia come percorso», poi **Ctrl+V** e **Invio**):
 
 ```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$dt = "C:\percorso\del\cartellino.pdf"
-uv run cycle-validation leggi-dt $dt.Trim('"')
-uv run cycle-validation leggi-dt $dt.Trim('"') --struttura 1
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $dt = (Read-Host "Percorso del DT (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $dt)) { "FERMO: file non trovato, ricopia il percorso." } else {
+    uv run cycle-validation leggi-dt $dt
+    uv run cycle-validation leggi-dt $dt --struttura 1
+  }
+}
 ```
 
 - **Deve uscire:** `pagine 6, operazione 020, righe N` e una riga per pezzo della tabella, come
@@ -205,13 +215,17 @@ uv run cycle-validation leggi-dt $dt.Trim('"') --struttura 1
   pagina 1 come `[RN] [PN] [DM]` (o `-`). Se esce `non letto` o `righe 0`, fermati qui.
 - **Mandami:** la foto delle due uscite e quanti pezzi vedi tu nel DT, pagina per pagina.
 
-**14. Il DT contro gli RN su S3** (0 $, senza codici), nello stesso terminale, con il percorso
-della stampa del ciclo di lavaggio:
+**14. Il DT contro gli RN su S3** (0 $, senza codici), nello stesso terminale. Il blocco
+chiede il percorso della stampa del ciclo di lavaggio:
 
 ```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$ciclo = "C:\percorso\della\stampa-lavaggio.pdf"
-uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $ciclo = (Read-Host "Percorso della stampa del lavaggio (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $ciclo)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il compito 13." } else {
+    uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+  }
+}
 ```
 
 - **Deve uscire:** `ciclo di lavaggio (parola nella descrizione del ciclo): sì` (con `no` sei
@@ -221,10 +235,11 @@ uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --diagno
   non riconosce ancora.
 - **Mandami:** la foto di tutta l'uscita dopo la riga `Catalogo`.
 
-**15. La validazione** (0 $: il lavaggio non usa il modello), nello stesso terminale:
+**15. La validazione** (0 $: il lavaggio non usa il modello), nello stesso terminale (usa il
+DT e la stampa dei compiti 13 e 14):
 
 ```powershell
-uv run cycle-validation prova-ej200 $ciclo.Trim('"') --dt $dt.Trim('"') --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
 ```
 
 - **Deve uscire:** righe `technical_sheet` (CORRETTO, ERRATO `PN_ASSENTE_NELL_RN` o WARNING
