@@ -126,7 +126,7 @@ def spm_note(not_in_spm: dict[str, str]) -> str:
     return f"Task code che non esistono nell'SPM, nemmeno la loro sezione: {detail}."
 
 
-def _code_pattern(code: str) -> re.Pattern[str]:
+def code_pattern(code: str) -> re.Pattern[str]:
     """Il codice per intero: spazi, a capo e trattini ammessi tra i caratteri (MG160: il ciclo
     scrive attaccato un codice che il documento scrive con i trattini, o al contrario), ma non
     una lettera o una cifra attaccata prima o dopo. `72-31-0` dentro `72-31-00` non è lo stesso
@@ -138,7 +138,7 @@ def _code_pattern(code: str) -> re.Pattern[str]:
 
 def _find_in_text(code: str, documents: list[DocumentInfo]) -> tuple[Evidence, str] | None:
     """La prova e il codice come lo scrive il documento (senza spazi), o None."""
-    pattern = _code_pattern(code)
+    pattern = code_pattern(code)
     for document in documents:
         text = folded_text(document.path)
         match = pattern.search(text)
@@ -151,7 +151,7 @@ def _find_in_text(code: str, documents: list[DocumentInfo]) -> tuple[Evidence, s
 def written_like_the_document(code: str, evidence: Sequence[Evidence]) -> str:
     """MG187: il codice come lo scrive il documento dove si è trovato (con i suoi trattini), da
     copiare per ritrovarlo; il codice della stampa se non è nelle prove."""
-    pattern = _code_pattern(code)
+    pattern = code_pattern(code)
     for item in evidence:
         match = pattern.search(normalize_quote(item.quote))
         if match is not None:
@@ -216,7 +216,7 @@ def _search_elsewhere(ctx: CheckContext) -> dict[str, list[CodeHit]]:
         )
         if not missing:
             return {}
-        patterns = {code: _code_pattern(code) for code in missing}
+        patterns = {code: code_pattern(code) for code in missing}
         return codes_elsewhere(ctx.kb, patterns, {document.key for document in documents})
     except SourceUnavailableError:
         return {}

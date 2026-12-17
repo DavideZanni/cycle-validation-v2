@@ -406,7 +406,12 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
 In più, sempre: per i DR la **procedura D.R.** («la deroga vale più del manuale»); nelle
 **ispezioni** la sezione `INSPECTION` del manuale del motore e i task 2xx citati («per i criteri
 vale il motore, non l'SPM»); le parti del manuale nominate senza «TASK» («REFER TO 72-00-00,
-CLEANING 001»); con la scheda, il suo SP.ORIG. **EJ200:** i documenti citati interi (RDR, EF, RN).
+CLEANING 001»); con la scheda, il suo SP.ORIG. **EJ200** (`code_parts`): dei documenti citati
+(RDR, EF, RN) solo le pagine dove compaiono i codici dell'operazione, con la pagina prima e
+quella dopo, unite quando si toccano (senza segni di pagina: 60 righe prima e dopo); nel messaggio
+«le pagine con i codici dell'operazione». Se nessun codice è in nessun documento citato, o
+l'operazione non ne ha: i documenti citati interi. La seconda ricerca di un fuori tema (MG45)
+ha sempre i documenti interi.
 
 **Dal giudizio all'esito** (`decide_operation`):
 
@@ -763,7 +768,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
 | lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: solo il cartellino (6.7) |
 | serial e condition | no | sì, facoltativi | no |
-| riferimenti | task | task | documenti interi, RDR, EF, RN |
+| riferimenti | task | task | RDR, EF, RN: le pagine con i codici (o i documenti interi) |
 | schede | controllate, esclusi `SWJ`, `SSS`, `SPS` | come MOS | N/A |
 | limiti del file | PDF, 100 caratteri | come MOS | 20 MB, 60 pagine, `EJ200` |
 
