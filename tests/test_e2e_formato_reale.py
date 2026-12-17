@@ -535,10 +535,11 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
 
     # esiti
     # 010: prelievo e identificazione senza limiti, N/A dal codice (MG180)
+    # 015: presa in carico da perizia, N/A dal codice (MG192)
     assert [op["operationFeedback"][:5] for op in ops] == [
         "No er",
         "N/A -",
-        "No er",
+        "N/A -",
         "Error",
         "No er",
         "No er",
@@ -558,4 +559,4 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
     assert payload["cycle_errors_count"] == 2
     assert payload["cycle_status"] == "completo"
     assert payload["_pipeline_errors"] == []
-    assert len(session.planned) == 6  # la 010 non va al modello (MG180)
+    assert len(session.planned) == 5  # la 010 e la 015 non vanno al modello (MG180, MG192)

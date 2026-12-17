@@ -384,6 +384,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
   - prelievo e identificazione del pezzo, senza task citati né elenco dei P/N: «prelievo e
     identificazione del pezzo»; «se non c'è metallo in rilievo, annullare le op. …» non è un
     divieto.
+  - presa in carico del pezzo da perizia («handling of the part to the repair area»), senza
+    task citati: «presa in carico del pezzo da perizia».
 
 **Testi di riferimento** (`resolve/civil.py`, `context_locations`), il primo che c'è:
 

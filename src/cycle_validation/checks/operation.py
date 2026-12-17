@@ -426,6 +426,30 @@ def is_identification(operation: Operation) -> bool:
     return not _has_rule(operation, condition=_CONDITION)
 
 
+# MG192: la presa in carico del pezzo da perizia («handling of the part to the repair area»).
+# Senza limiti e senza task citati non c'è niente da confrontare: oggi lo diceva il modello, con
+# una sessione per operazione (QA).
+_SURVEY_INTAKE = re.compile(
+    r"presa\s+in\s+carico\s+da(?:lla)?\s+perizia"
+    r"|handling\s+of\s+the\s+part\s+to\s+(?:the\s+)?repair\s+area",
+    re.IGNORECASE,
+)
+SURVEY_INTAKE_NOTE = (
+    "Niente da confrontare: presa in carico del pezzo da perizia, senza limiti né task citati; "
+    "non è nei manuali."
+)
+
+
+def is_survey_intake(operation: Operation) -> bool:
+    """La presa in carico del pezzo da perizia, senza task citati, limiti né divieti."""
+    text = operation.operation_description or ""
+    return (
+        not operation.task_codes
+        and _SURVEY_INTAKE.search(text) is not None
+        and not _has_rule(operation)
+    )
+
+
 # MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
 # modello a volte dava «verifiche in disaccordo» (QA, 11-12); i task li controlla il Task Code.
 _ACCORDING_TO = re.compile(r"\bsecondo\b|\bi\.\s*a\.\s*w\.|\baccording\s+to\b", re.IGNORECASE)
@@ -450,7 +474,7 @@ def is_note_with_sources(cycle: Cycle, operation: Operation) -> bool:
 
 
 def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
-    """MG177, MG178, MG180: la nota della riga senza niente da confrontare (N/A prima del
+    """MG177, MG178, MG180, MG192: la nota della riga senza niente da confrontare (N/A prima del
     modello), None per le altre."""
     if is_note_with_sources(cycle, operation):
         return NOTE_SOURCES_NOTE
@@ -458,6 +482,8 @@ def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
         return FINAL_INSPECTION_NOTE
     if is_identification(operation):
         return IDENTIFICATION_NOTE
+    if is_survey_intake(operation):
+        return SURVEY_INTAKE_NOTE
     return None
 
 
