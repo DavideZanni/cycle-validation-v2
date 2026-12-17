@@ -119,11 +119,14 @@ def _dr_choice(result: CheckResult | None) -> bool:
 _WHERE_MAX = 2
 
 
-def where_found(result: CheckResult) -> str:
-    """MG163: «Trovato in <documento>, pag. N.» dalle prove con la pagina, o vuoto."""
+def where_found(result: CheckResult, *, headings: bool = False) -> str:
+    """MG163: «Trovato in <documento>, pag. N.» dalle prove con la pagina, o vuoto. MG191: con
+    `headings` (cicli EJ200) il titolo del paragrafo, se il documento ne ha («pag. 4,
+    «2.1 Raccordatura»»): nei civili il punto lo dice già il task."""
     places = list(
         dict.fromkeys(
             f"{item.document_key}, pag. {item.page}"
+            + (f", «{item.heading}»" if headings and item.heading else "")
             for item in result.evidence
             if item.document_key and item.page is not None
         )
@@ -134,9 +137,10 @@ def where_found(result: CheckResult) -> str:
     return f"Trovato in {'; '.join(places[:_WHERE_MAX])}{more}."
 
 
-def feedback_text(result: CheckResult | None) -> str:
+def feedback_text(result: CheckResult | None, *, headings: bool = False) -> str:
     """Traduce un esito tipizzato nelle stringhe a prefisso del sistema attuale, con il
-    messaggio corto (`messages.message`): il testo intero resta nel report."""
+    messaggio corto (`messages.message`): il testo intero resta nel report. `headings`: nei
+    cicli EJ200 «Trovato in» dice anche il paragrafo (MG191)."""
     if result is None or result.reason in _PLAIN_NA:
         return "N/A"
     if (
@@ -152,7 +156,7 @@ def feedback_text(result: CheckResult | None) -> str:
             parts = ["No errors found."]
             if result.check is CheckName.TECHNICAL_SHEET:
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
-            if where := where_found(result):
+            if where := where_found(result, headings=headings):
                 parts.append(where)
             note = result.rationale.partition(MANUAL_CHECK)[2]
             if note:
@@ -268,12 +272,13 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     """Il JSON per il frontend, nel formato della v1: una riga per operazione."""
     found = _index(report)
     cycle = report.cycle
+    ej200 = "EJ200" in normalize_code(cycle.engine_model or "")
 
     def result(check: CheckName, kind: TargetKind, index: int | None) -> CheckResult | None:
         return found.get((check, kind, index))
 
     def feedback(check: CheckName, kind: TargetKind, index: int | None) -> str:
-        return feedback_text(result(check, kind, index))
+        return feedback_text(result(check, kind, index), headings=ej200)
 
     kinds = report.meta.source_kinds
     sources: list[dict[str, Any]] = [
@@ -317,7 +322,6 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                 _merged(dr, result(CheckName.SOURCE, TargetKind.SOURCE, at)) + serial_note
             )
 
-    ej200 = "EJ200" in normalize_code(cycle.engine_model or "")
     kind = TargetKind.OPERATION
     by_operation: list[list[str]] = []
     for index, operation in enumerate(cycle.operations):

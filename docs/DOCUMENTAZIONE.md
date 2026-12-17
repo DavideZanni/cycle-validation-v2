@@ -881,7 +881,7 @@ o una riga «Controllo non finito su N operazioni»).
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti), poi `Da guardare a mano: …` se c'è | OK verde |
+| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri), poi `Da guardare a mano: …` se c'è | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] …` o `Warning: [non controllabile] …` | Warning giallo |
 | N/A per campo assente, blocco DR o scheda EJ200 | `N/A` | grigio |

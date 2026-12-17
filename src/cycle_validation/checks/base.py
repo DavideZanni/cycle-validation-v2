@@ -19,7 +19,7 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.errors import CheckDisabledError, SourceUnavailableError
 from cycle_validation.extract.technical_sheet import TechnicalSheet
-from cycle_validation.kb.documents import page_at, read_lines
+from cycle_validation.kb.documents import heading_at, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.dr import DrSelectors
 from cycle_validation.services.machines import MachineRegistry
@@ -75,6 +75,7 @@ def evidence_at(document: DocumentInfo, line: int) -> Evidence:
         page=page_at(document.path, line),
         line=line,
         quote=quote,
+        heading=heading_at(document.path, line),
     )
 
 
