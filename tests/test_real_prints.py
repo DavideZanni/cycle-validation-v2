@@ -378,6 +378,29 @@ def test_the_identification_without_limits_is_not_applicable_without_the_model()
     assert all(job.index != index for job in jobs)
 
 
+def test_the_survey_intake_is_not_applicable_without_the_model() -> None:
+    """MG192 (QA): la «presa in carico da perizia» è N/A dal codice, senza sessione del
+    modello. C'è in tutte le 14 stampe e non è mai un errore noto."""
+    from cycle_validation.checks.operation import SURVEY_INTAKE_NOTE, is_survey_intake
+
+    known = load_known_errors(ROOT / "eval" / "errori-noti.yaml").cicli
+    settings = load_settings(None).agent
+    for fingerprint, cycle in _cycles().items():
+        hits = [i for i, op in enumerate(cycle.operations) if is_survey_intake(op)]
+        assert len(hits) == 1, fingerprint
+        [index] = hits
+        entry = known.get(fingerprint)
+        errors = set(entry.errori) if entry is not None else set()
+        assert cycle.operations[index].operation_number not in errors, fingerprint
+        ctx = CheckContext(cycle, memory_knowledge(), StaticMachineRegistry([]), profile("mos"))
+        jobs, immediate = plan_operation_checks(ctx, settings, "s")
+        [result] = [r for r in immediate if r.target.index == index]
+        assert result.reason is Reason.FUORI_TEMA, fingerprint
+        assert result.verdict is Verdict.NON_APPLICABILE
+        assert result.rationale == SURVEY_INTAKE_NOTE
+        assert all(job.index != index for job in jobs)
+
+
 def test_the_note_with_only_the_sources_does_not_go_to_the_model() -> None:
     """MG178 (11-12, QA): la riga NOTE «raccordatura secondo: task …» dava a volte «verifiche
     in disaccordo». Ora N/A dal codice, con una frase sua nella cella; le NOTE lunghe o con un

@@ -142,8 +142,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - Il modello non risponde sempre uguale («il manuale non basta» che va e viene): rifare 3 volte
   prima di correggere (MG130, messa da parte).
 - N/A dal codice, senza modello: NOTE con le sole fonti (MG178), collaudo finale con checklist
-  (MG177), prelievo e identificazione senza limiti (MG180); il «non basta» del modello su un
-  controllo visivo del lavoro di un'altra operazione (MG186).
+  (MG177), prelievo e identificazione senza limiti (MG180), presa in carico da perizia
+  (MG192); il «non basta» del modello su un controllo visivo del lavoro di un'altra operazione
+  (MG186).
 
 ## 7. Problemi già visti
 
@@ -189,7 +190,7 @@ modifica del frontend, oggi non prevista).
 | MG189 | EJ200: codici non trovati nel documento citato (la 070 dell'A3) cercati in tutto il catalogo; dire dove sono, sempre Warning da guardare | 3 | in QA |
 | MG190 | EJ200: al modello solo le parti della pubblicazione con i codici dell'operazione, non il documento intero (meno costo, meno «non ha risposto in tempo») | 3 | in QA |
 | MG191 | EJ200: «Trovato in …, pag. 4» uguale su tutte le righe; dire il punto del documento (titolo del paragrafo o codice vicino) | 2 | in QA |
-| MG192 | «presa in carico da perizia» N/A dal codice, come MG180 (oggi lo dice il modello con una sessione) | 2 | in QA |
+| MG192 | «presa in carico da perizia» N/A dal codice, come MG180 (oggi lo dice il modello con una sessione) | 2 | fatto (17-12), da vedere in QA |
 | MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» controllato dal codice invece di «Da guardare a mano» | 2 | dopo MG57 |
 | MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede, se il cliente dice che sono le stesse dei civili (domanda 5.6) | 2 | dopo il 14-12 |
 | MG62 | `kb-check` nell'ingestion: una conoscenza rotta non si pubblica | 4 | dopo la produzione |
