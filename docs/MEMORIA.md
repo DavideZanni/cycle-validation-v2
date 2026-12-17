@@ -7,47 +7,39 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 ## 1. Dove siamo (17-12-2026)
 
-- **PC aziendale fermo per qualche giorno** (17-12). Intanto fatti senza PC: sul ramo `dt` il
-  cartiglio del DT (ciclo, data uguale = Error, revisione, descrizione, «ATTENZIONE»); su
-  `main` MG189, MG190, MG191, MG192. Quando torna: COPILOT compito 5b (di nuovo Aggiornare,
-  Salvare, deploy), poi 6, 7, 7b in QA.
-- **La v2 è in QA**, su `develop` del repository aziendale (il push di Salvare fa partire la
-  pipeline, poi «Force new deployment»). **La v1 è stata tolta da `develop` il 16-12** (da
-  Copilot, su richiesta dell'utente) e il ramo `feature/cycle-validation-v2` cancellato.
-- **Documenti nel repository aziendale** (16-12): oltre a `DOCUMENTAZIONE.md` anche
-  `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
-  della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git
-  (regole nel `.gitignore` della v2).
-- **Ramo del cartellino** (16-12, deciso dall'utente): le cose nuove del DT sul ramo `dt` del
+- **PC aziendale fermo** per qualche giorno (dal 17-12). Fatto intanto senza PC: sul ramo `dt`
+  il cartiglio del DT (ciclo, data uguale = Error, revisione, descrizione, «ATTENZIONE»); su
+  `main` MG189-MG192. Quando torna: COPILOT gruppo A (Aggiornare, Salvare, deploy, prove QA).
+- **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
+  pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
+- **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
+  480 s, 2 tentativi, EJ200 acceso; Redshift diretto; catalogo EJ200 con 692 voci; conoscenza in
+  0,6 s; log con una riga per controllo, tornata e sessione (DOCUMENTAZIONE 13.1). Il codice di
+  `main` dal 17-12 non è ancora in QA.
+- **Ramo del cartellino** (deciso dall'utente): le cose nuove del DT sul ramo `dt` del
   repository personale e su `feature/dt` in quello aziendale (COPILOT 2.3; il push non va in
   QA). Lì il lavaggio è acceso; su `main`/`develop` è spento (`washing_words: []`). Claude
   unisce `main` in `dt` dopo ogni commit.
-- **Frontend con DT e DM** (16-12, fatto dal collega che lo cura): pulsanti facoltativi «Dettaglio
-  tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico (DT)»
-  da `technicalDetail` (anche nel CSV), stato colorato e testo bianco su blu. La v2 riempie
-  `technicalDetail` nel lavaggio (prima si chiamava `dtFeedback`); i DM per ora solo contati.
-- **Log del servizio più ricchi** (16-12, chiesti dall'utente): una riga per controllo, per
-  tornata e per sessione del modello, la configurazione all'avvio (DOCUMENTAZIONE 13.1). In QA
-  dal 16-12 (deploy riuscito: `Configurazione` con Haiku, 12 sessioni insieme, 90 s, 480 s,
-  2 tentativi, EJ200 acceso; Redshift diretto; catalogo EJ200 con 692 voci; conoscenza in 0,6 s).
-- **Redshift di QA in pausa** dall'11-12 alle 21 (stato *Paused* nella console): le targhe
-  escono Warning. Lunedì 14-12 riparte; la v2 lo rilegge da sola, senza cambi.
-- **Migliorie chieste dal cliente** (15-12): `FUNZIONALITA_FUTURE.md`, in ordine di priorità
-  con le scadenze (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la
-  generazione da RDR entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
-  Il DT (cartellino) l'utente l'ha mostrato il 15-12: com'è fatto in `FUNZIONALITA_FUTURE.md` 2.0.
-  Il **controllo del lavaggio** è nel codice (15-12, `technical_sheet`, 0 $): da provare sul PC
-  con `leggi-dt`, `prova-ej200 --dt --diagnosi` e `prova-ej200 --dt` (COPILOT compiti 11-18, ramo `feature/dt`). Il DT non si
-  ingestiona (arriva con la validazione, resta in memoria); gli RN sì, devono essere su S3. Non
-  ancora visti: il testo vero del DT (righe riconosciute dal data module) e come l'ingestion
-  scrive «Cleaning Procedure» negli RN (sezioni riconosciute anche su una riga o in tabella).
+- **Frontend con DT e DM** (fatto dal collega che lo cura): pulsanti facoltativi «Dettaglio
+  tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico
+  (DT)» da `technicalDetail` (anche nel CSV). La v2 riempie `technicalDetail` nel lavaggio; i DM
+  per ora solo contati (D16).
+- **Documenti nel repository aziendale:** oltre a `DOCUMENTAZIONE.md` anche
+  `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
+  della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git.
+- **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, in ordine di priorità con le scadenze
+  (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la generazione da RDR
+  entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
+- **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero (COPILOT
+  gruppo D). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
+  devono essere su S3. Non ancora visti: il testo vero del DT e come l'ingestion scrive
+  «Cleaning Procedure» negli RN.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
-  EJ200; il frontend lo cambia da solo chi lo cura (15-12, per le migliorie del cliente): la v2
-  aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
+  EJ200; la v2 aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
   che costa più del 10% di tempo per ciclo si tiene solo se trova errori in più; nel frontend
   testi corti (120 caratteri, frase del manuale 80, descrizione circa 150); EJ200 dal frontend
   sì; prove QA una validazione alla volta, insieme; `tests/fixtures/CONFRONTO_V1_14_CICLI.md`
-  può andare anche nel repository aziendale con Salvare (15-12).
+  può andare anche nel repository aziendale con Salvare.
 
 | | MOS e DR | EJ200 |
 |---|---|---|
@@ -61,8 +53,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14; AWS con SSO e `--profile`,
   `eu-south-1`; proxy Zscaler (COPILOT 0).
 - Incollando un blocco le righe partono una alla volta: `} else {` sulla stessa riga della `}`;
-  niente `Read-Host`; un blocco che può fare danni scrive `FERMO`; i valori veri si leggono dai
-  file del PC. `tests/test_copilot_blocks.py` controlla i blocchi.
+  un blocco con `Read-Host` (il percorso di un file) sta dentro `if ($true) { … }`, mai un
+  percorso d'esempio da cambiare; un blocco che può fare danni scrive `FERMO`; i valori veri si
+  leggono dai file del PC. `tests/test_copilot_blocks.py` controlla i blocchi.
 - **Copilot** su **Ask** (se nelle foto è su Agent, ricordarlo); non legge `data/` né EJ200.
   Eccezione: **Agent** nella cartella `ingestion_v2`, aperta da sola, per code review e
   correzioni, senza «Allow all».
@@ -87,8 +80,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   (MG108, 3269 macchine). Dal PC l'host del secret non si raggiunge: in locale `diretta` con
   l'host di DBeaver o `file`.
 - **Redshift in QA:** la v2 si collega come la v1 (host e porta del secret, SSL). «Server refuses
-  SSL» vuol dire anche «il server chiude subito»: il cluster è in pausa (visto il 12-12: stato
-  *Paused*, snapshot automatici alle 21 quando si ferma). Non serve `REDSHIFT_SSL=no`.
+  SSL» vuol dire anche «il server chiude subito»: il cluster è in pausa (stato *Paused*, a volte
+  per giorni; non lo riprende l'utente). Non serve `REDSHIFT_SSL=no`.
 - **CloudWatch in QA:** `AccessDenied`, al ruolo del task manca `cloudwatch:PutMetricData`; non
   ferma niente. Mai fotografare i valori dei secret (solo la scheda *Panoramica*).
 - **Secret:** nel Dockerfile solo `CV_ENV_SECRET`; il resto nel secret di ambiente (`qa` lo
@@ -127,7 +120,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   schede `PG …` non controllate (N/A grigio); codici SP.ORIG. che non sono nelle RDR (MG89);
   codici scritti attaccati nella stampa e con i trattini nei documenti (MG160, MG187; i non
   trovati con la forma dei trovati, MG188). Sotto la scheda il frontend scrive «–» (campo
-  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT compito 9.
+  SP.ORIG. vuoto negli EJ200): cosa disegna lo chiede COPILOT compito 8.
 
 ## 6. Regole del programma decise
 
@@ -172,9 +165,11 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 ## 8. Migliorie
 
-Fatte: MG01-MG188 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
-**Da vedere in QA:** MG184 e MG186 (COPILOT compiti 6-7), MG179 (testo intero delle celle: serve una
-modifica del frontend, oggi non prevista).
+Fatte: MG01-MG192 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
+**Da vedere in QA** (COPILOT compiti 4-6): MG184, MG186, MG192; MG189 (quanto dura la ricerca
+nel catalogo: riga del log), MG190 (se crescono i «il manuale non basta»), MG191 (se i testi
+EJ200 hanno titoli). MG179 (testo intero delle celle) serve una modifica del frontend, oggi non
+prevista.
 
 **Da fare, in ordine** (importanza 5 = serve per la produzione … 1 = forse):
 
@@ -188,15 +183,11 @@ modifica del frontend, oggi non prevista).
 | MG50 | DR senza serial: le recommendation da decidere con le persone | 3 | in QA |
 | MG63 | prova ombra: la v2 riceve una copia delle richieste della v1 | 3 | in QA |
 | MG57 | numeri e classi della descrizione confrontati dal codice | 3 | dopo MG73 |
-| — | riga DR Case: nella colonna Task i task che il DR cita (proposta dell'11-12) | 3 | se l'utente vuole |
+| — | riga DR Case: nella colonna Task i task che il DR cita | 3 | se l'utente vuole |
 | MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | messa da parte |
 | MG70 | cicli veri con esito atteso riga per riga | 2 | in QA |
-| MG189 | EJ200: codici non trovati nel documento citato (la 070 dell'A3) cercati in tutto il catalogo; dire dove sono, sempre Warning da guardare | 3 | fatto (17-12), da vedere in QA: tempo della ricerca nel log |
-| MG190 | EJ200: al modello solo le parti della pubblicazione con i codici dell'operazione, non il documento intero (meno costo, meno «non ha risposto in tempo») | 3 | fatto (17-12): pagina del codice ± 1; da vedere in QA se crescono i «non basta» |
-| MG191 | EJ200: «Trovato in …, pag. 4» uguale su tutte le righe; dire il punto del documento (titolo del paragrafo o codice vicino) | 2 | fatto (17-12): titolo del paragrafo; da vedere in QA se i testi EJ200 hanno titoli |
-| MG192 | «presa in carico da perizia» N/A dal codice, come MG180 (oggi lo dice il modello con una sessione) | 2 | fatto (17-12), da vedere in QA |
 | MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» controllato dal codice invece di «Da guardare a mano» | 2 | dopo MG57 |
-| MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede, se il cliente dice che sono le stesse dei civili (domanda 5.6) | 2 | dopo il 14-12 |
+| MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede | 2 | se il cliente dice che sono le stesse dei civili |
 | MG62 | `kb-check` nell'ingestion: una conoscenza rotta non si pubblica | 4 | dopo la produzione |
 | MG89 | codici SP.ORIG. EJ200 (0 su 11 nelle RDR): trovarli o non controllarli | 3 | dopo la produzione |
 | MG94 | regole proposte dal modello, provate a 0 $ con `eval rigioca` | 3 | dopo la produzione |
@@ -243,7 +234,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 11-12 | `3896…` MOS st.6, con errori | A1 | 6 | 7 su 7 | 0 | 4, perde 010 e 050 | — |
 | 11-12 | `f355dc3c` MOS st.7, con errori | A1 | 5 | 6 su 8 + 1 Warning | 0 | 1 vero, 1 falso | «rugosità» solo nella frase dei numeri |
 | 11-12 | `04ecaabe` MOS st.7, giusta | A1 | 0 | — | 0 | 1 falso (040) | 040 e 060 Warning che cambiano (MG130) |
-| 11-12 | stadio 5, stampa nuova | A1 | 0 | — | 0 | 2 sulle schede (040 falso, 050 da guardare) | riprova con 010 N/A non ancora fatta |
+| 11-12 | stadio 5, stampa nuova | A1 | 0 | — | 0 | 2 sulle schede (040 falso, 050 da guardare) | riprova con 010 N/A: COPILOT compito 5 |
 | 11-12 | stadio 6 B1, stampa nuova giusta | B1 | 0 | — | 0 | 0, 5 Warning | — |
 | 11-12 | `737dec71` DR, S/N vuoto, cond. 2 | A6 | 1 | 1 su 1 (060) | 0 | — | serial non scelto: 2 pale con la cond. 2 (giusto) |
 | 11-12 | DR st.7, S/N dato, cond. 2 | A9 | 1 | 060 (lente «superiore a 4X», il DR dice «not to exceed») | 0 | — | 010 Warning «non basta» |
@@ -266,7 +257,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | Manuale motore st.6: REPAIR 001 (sezione 31); task `…220-265`, `…220-267`, `…200-268`; SPM `…340-031` | stadio 6 | da cercare |
 | Manuale motore st.5: testo del subtask `…220-001` (c'è solo il titolo) | stadio 5 060 | da reingestionare |
 | Documento della classe dell'acido | 2 errori noti non trovati | da cercare |
-| DT delle operazioni (docx, non su S3) | 050/070 di molti cicli | funzionalità futura |
+| DT delle operazioni (non su S3) | 050/070 di molti cicli | li carica l'utente con la validazione (lavaggio, ramo `dt`) |
 | Dettagli tecnici dell'officina; checklist del collaudo finale | stadio 5 010; `e9b74c84` 060 | restano a mano |
 
 ## 11. Da correggere nell'indice (con MG73)

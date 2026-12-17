@@ -33,7 +33,7 @@ $c = @(Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Directory -Depth 1 -Filt
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 con il ramo feature/ingestion-v2 trovate: " + $c.Count }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo develop` (o `feature/dt` nel gruppo E della sezione 1)
+- **Deve uscire:** `Sei nella v2, ramo develop` (o `feature/dt` nel gruppo D della sezione 1)
   oppure `Sei in ingestion_v2, ramo feature/ingestion-v2`.
 - **Se nella v2 esce un altro ramo** (per tornare da `feature/dt`: 2.3 Blocco 2):
 
@@ -71,71 +71,57 @@ $env:NODE_EXTRA_CA_CERTS = (Get-ChildItem "$HOME\Desktop\ProgettoDocumenti" -Dep
 
 Un compito alla volta, dall'alto. Dopo ogni **Mandami** manda la foto a Claude e aspetta la
 risposta: Claude segna il compito con ✅ e dice se andare avanti. Dove c'è «niente foto» vai
-subito al compito dopo.
+subito al compito dopo. Prima di tutto: Copilot su **Ask**, niente «Allow all».
 
 | Gruppo | Compiti | Dove | Scadenza |
 |---|---|---|---|
-| ✅ A · Prima di tutto | 1 | VS Code | — |
-| B · La v2 nuova in QA | ✅ 2-5; 5b, 6, 7, 7b quando torna il PC | ramo `develop` | — |
-| C · Le stampe PVRM340 | 8 (quando arriva una stampa PVRM340) | ramo `develop`, sul PC | 22-12 |
-| D · Domande a Copilot sul frontend | 9-10 | cartella del frontend, Copilot su **Ask** | — |
-| E · Il lavaggio con il DT | 11-18 | ramo `feature/dt` (non va in QA) | 22-12 |
-| F · Altre prove in QA | 19-21 | frontend QA | — |
+| A · La v2 nuova in QA | 1-6 (quando torna il PC) | ramo `develop`, frontend QA | — |
+| B · Le stampe PVRM340 | 7 (quando arriva una stampa PVRM340) | ramo `develop`, sul PC | 22-12 |
+| C · Domande a Copilot sul frontend | 8-9 | cartella del frontend, Copilot su **Ask** | — |
+| D · Il lavaggio con il DT | 10-17 | ramo `feature/dt` (non va in QA) | 22-12 |
+| E · Altre prove in QA | 18-20 | frontend QA | — |
 
-### A · Prima di tutto
+### A · La v2 nuova in QA (ramo `develop`)
 
-✅ **1. Copilot su Ask.** Nella chat di Copilot, in basso: **Ask** al posto di **Agent**, e
-niente «Allow all». Agent solo in `ingestion_v2` (sezione 5).
-- **Deve uscire:** in basso nella chat la scritta **Ask**.
-- **Mandami:** niente foto.
+Arriva il codice nuovo: la «presa in carico da perizia» N/A senza modello (MG192); i codici
+EJ200 non nel documento citato cercati in tutto il catalogo (MG189); al modello EJ200 solo le
+pagine con i codici (MG190); in «Trovato in» EJ200 anche il paragrafo (MG191). In QA il
+lavaggio resta **spento** (si prova nel gruppo D).
 
-### B · La v2 nuova in QA (ramo `develop`)
-
-Arrivano i log più ricchi (una riga per ogni controllo e per ogni sessione del modello) e il
-lavaggio **spento** in QA (si prova nel gruppo E).
-
-✅ **2. Redshift acceso.** Console AWS, account **QA**, **Amazon Redshift** → **Cluster**.
-- **Deve uscire:** lo stato **Available**. Se è *Paused*: chiedi al collega quando riparte,
-  **non riprenderlo tu**, e intanto fai i gruppi C e D.
-- **Mandami:** niente foto se è Available.
-
-✅ **3. Aggiornare.** Entra nella v2 (0.1), poi **2.1**.
+**1. Aggiornare.** Entra nella v2 (0.1), poi **2.1**.
 - **Deve uscire:** `Sei nella v2, ramo develop`; poi forse qualche `tolto: ...` e `... passed`,
   **nessun** `failed`.
 - **Mandami:** la foto dell'ultima riga e delle righe `tolto:`.
 
-✅ **4. Salvare.** **2.2**, Blocco 1 e Blocco 2.
+**2. Salvare.** **2.2**, Blocco 1 e Blocco 2.
 - **Deve uscire:** la riga del push e `## develop...origin/develop` senza `[ahead ...]`.
 - **Mandami:** la foto della parte finale.
 
-✅ **5. Pipeline e nuovo deploy.** **4.1**, punti 1-3 (pipeline verde, immagine nuova in ECR,
+**3. Pipeline e nuovo deploy.** **4.1**, punti 1-3 (pipeline verde, immagine nuova in ECR,
 **Force new deployment**).
 - **Deve uscire:** nel log del task nuovo `Knowledge loaded in N s` e la riga `Configurazione:
   modello …, sessioni insieme …, EJ200 acceso`.
 - **Mandami:** la foto della pipeline verde, dell'immagine nuova e della riga `Configurazione`.
 
-**5b. (quando torna il PC) Di nuovo 3, 4 e 5.** Dal 17-12 c'è codice nuovo: la «presa in
-carico da perizia» N/A senza modello (MG192); i codici EJ200 non nel documento citato cercati
-in tutto il catalogo (MG189); al modello EJ200 solo le pagine con i codici (MG190); in
-«Trovato in» EJ200 anche il paragrafo (MG191).
-- **Deve uscire:** come nei compiti 3, 4 e 5.
-- **Mandami:** come nei compiti 3, 4 e 5.
-
-**6. Prova QA: «A3 errori»** (`e9b74c84`), dal frontend QA.
+**4. Prova QA: «A3 errori»** (`e9b74c84`), dal frontend QA.
 - **Deve uscire:** sempre 3 Error; nel Task Code della 025 «Task code non nel manuale,
   probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo
   visivo del lavoro dell'operazione 25»; la 020 N/A «presa in carico del pezzo da perizia»;
-  fonti «SPM · » e la sigla del manuale motore; **targhe OK**. Nel log: `Macchine attive: N lette in X s`, poi righe rientrate come `   controllo
-  machine_tag finito: …`, `   modello, tornata 1: …` e una `   modello: op. 025 risposta …,
-  4.1 s, token … (finite 3 di 9)` per ogni sessione, fino a `4/4 fine`.
-- **Mandami:** l'intestazione del risultato, le righe 025 e 035 e il log da `0/4` a `4/4`.
+  fonti «SPM · » e la sigla del manuale motore; **targhe OK**. Nel log: `Macchine attive: N
+  lette in X s`, poi righe rientrate come `   controllo machine_tag finito: …`, `   modello,
+  tornata 1: …` e una `   modello: op. 025 risposta …, 4.1 s, token … (finite 3 di 9)` per ogni
+  sessione, fino a `4/4 fine`.
+- **Se le targhe escono Warning** e nel log c'è `Server refuses SSL`: Redshift in pausa (console
+  AWS, account **QA**, **Amazon Redshift** → **Cluster**, stato *Paused*). Chiedi al collega
+  quando riparte, **non riprenderlo tu**.
+- **Mandami:** l'intestazione del risultato, le righe 020, 025 e 035 e il log da `0/4` a `4/4`.
 
-**7. Prova QA: «stadio 5 A1»** (stampa nuova), dal frontend QA.
+**5. Prova QA: «stadio 5 A1»** (stampa nuova), dal frontend QA.
 - **Deve uscire:** la 010 N/A «prelievo e identificazione del pezzo»; se c'è, la «presa in
   carico da perizia» N/A; sempre 0 Error.
 - **Mandami:** l'intestazione del risultato e la riga 010.
 
-**7b. Prova QA: «EJ200 A3»** (la stampa nuova dell'11-12), dal frontend QA, modulo EJ200.
+**6. Prova QA: «EJ200 A3»** (la stampa nuova dell'11-12), dal frontend QA, parte EJ200.
 - **Deve uscire:** la 070 Warning: «[da guardare] Codici in un documento non citato dal ciclo»
   con «Nel catalogo: … pag. N», se i 2 codici sono in un'altra pubblicazione; se non ci sono,
   «[non controllabile] Codici non trovati» come prima. Negli OK «Trovato in …, pag. N» con il
@@ -147,11 +133,11 @@ in tutto il catalogo (MG189); al modello EJ200 solo le pagine con i codici (MG19
 Le righe del log `Failed to publish CloudWatch metric … AccessDenied` non fermano niente (al
 ruolo del task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
 
-### C · Le stampe PVRM340 (ramo `develop`, sul PC)
+### B · Le stampe PVRM340 (ramo `develop`, sul PC)
 
-**8. (in attesa di una stampa PVRM340) Come la v2 legge una PVRM340.** Dopo il compito 3, nella cartella della v2. Prima copia il
-percorso di una stampa PVRM340 (in Esplora file: tasto destro sul PDF, «Copia come percorso»);
-il blocco lo chiede: incollalo (**Ctrl+V**) e **Invio**.
+**7. (in attesa di una stampa PVRM340) Come la v2 legge una PVRM340.** Dopo il compito 1,
+nella cartella della v2. Prima copia il percorso di una stampa PVRM340 (in Esplora file: tasto
+destro sul PDF, «Copia come percorso»); il blocco lo chiede: incollalo (**Ctrl+V**) e **Invio**.
 
 ```powershell
 if ($true) {
@@ -169,9 +155,9 @@ if ($true) {
 - **Mandami:** la foto delle due uscite (con `--struttura` solo la parte in alto, fino alla riga
   di `=`). Se puoi, anche 2-3 stampe diverse con `--breve`.
 
-### D · Domande a Copilot sul frontend (Copilot su **Ask**, cartella del frontend aperta)
+### C · Domande a Copilot sul frontend (Copilot su **Ask**, cartella del frontend aperta)
 
-**9. Il trattino sotto la scheda.** Incolla:
+**8. Il trattino sotto la scheda.** Incolla:
 
 ```text
 Nel frontend Cycle Validation, tabella Operations, colonna Scheda: cosa viene scritto sotto il
@@ -184,7 +170,7 @@ modificare niente.
 - **Deve uscire:** il file e le poche righe che disegnano la cella, con i campi usati.
 - **Mandami:** la foto della risposta.
 
-**10. I file DT e DM e la colonna DT.** Incolla:
+**9. I file DT e DM e la colonna DT.** Incolla:
 
 ```text
 Nel frontend Cycle Validation, con le modifiche per i file DT e DM: 1) a quali rotte del
@@ -198,22 +184,22 @@ modificare niente.
 - **Deve uscire:** per ogni domanda il file, le righe e il codice.
 - **Mandami:** la foto della risposta.
 
-### E · Il lavaggio con il DT (ramo `feature/dt`)
+### D · Il lavaggio con il DT (ramo `feature/dt`)
 
 Per un ciclo con «CLEANING» nella descrizione la v2 legge il cartellino (DT) e cerca P/N e data
 module negli RN su S3. Il frontend manda i DT (`dt_files`) e i DM (`dm_files`) e mostra la
 colonna «Dettaglio tecnico (DT)» (`technicalDetail`); i DM per ora la v2 li conta soltanto. Il
 DT e il ciclo restano fuori dalle cartelle git. Su questo ramo il push non va in QA.
 
-**11. Andare su `feature/dt`.** **2.3 Blocco 1** (la prima volta crea il ramo).
+**10. Andare su `feature/dt`.** **2.3 Blocco 1** (la prima volta crea il ramo).
 - **Deve uscire:** `Sei nella v2, ramo feature/dt`.
 - **Mandami:** niente foto (con `FERMO`: la foto).
 
-**12. Aggiornare sul ramo.** **2.1**: sul ramo scarica da solo la versione `dt`.
+**11. Aggiornare sul ramo.** **2.1**: sul ramo scarica da solo la versione `dt`.
 - **Deve uscire:** `versione: …` (7 caratteri), poi `... passed`, **nessun** `failed`.
 - **Mandami:** la foto della riga `versione` e dell'ultima riga.
 
-**13. Come la v2 legge il DT** (0 $, senza codici). Il blocco chiede il percorso del DT
+**12. Come la v2 legge il DT** (0 $, senza codici). Il blocco chiede il percorso del DT
 («Copia come percorso», poi **Ctrl+V** e **Invio**):
 
 ```powershell
@@ -234,28 +220,28 @@ if ($true) {
   pagina 1 come `[RN] [PN] [DM]` (o `-`). Se esce `non letto` o `righe 0`, fermati qui.
 - **Mandami:** la foto delle due uscite e quanti pezzi vedi tu nel DT, pagina per pagina.
 
-**14. Il DT contro gli RN su S3** (0 $, senza codici), nello stesso terminale. Il blocco
+**13. Il DT contro gli RN su S3** (0 $, senza codici), nello stesso terminale. Il blocco
 chiede il percorso della stampa del ciclo di lavaggio:
 
 ```powershell
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
   $ciclo = (Read-Host "Percorso della stampa del lavaggio (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $ciclo)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il compito 13." } else {
+  if (-not (Test-Path -LiteralPath $ciclo)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il compito 12." } else {
     uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
   }
 }
 ```
 
 - **Deve uscire:** `ciclo di lavaggio (parola nella descrizione del ciclo): sì` (con `no` sei
-  su `develop`: torna al compito 11); poi per ogni riga del DT `RN 1: righe …, sezioni Cleaning
+  su `develop`: torna al compito 10); poi per ogni riga del DT `RN 1: righe …, sezioni Cleaning
   1 …; P/N 1 pag. 1; data module sotto Cleaning pag. 2`. `non nella conoscenza` = l'RN non è
   stato ingestionato; `sezioni Cleaning 0` = il titolo nell'RN è scritto in un modo che la v2
   non riconosce ancora.
 - **Mandami:** la foto di tutta l'uscita dopo la riga `Catalogo`.
 
-**15. La validazione** (0 $: il lavaggio non usa il modello), nello stesso terminale (usa il
-DT e la stampa dei compiti 13 e 14):
+**14. La validazione** (0 $: il lavaggio non usa il modello), nello stesso terminale (usa il
+DT e la stampa dei compiti 12 e 13):
 
 ```powershell
 uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
@@ -266,7 +252,7 @@ uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/b
   senza DT; gli altri controlli `ESCLUSO_DA_REGOLA`.
 - **Mandami:** la foto dei conteggi.
 
-**16. Dal frontend in locale.** VS Code → **Run and Debug** → **«CV v2»**; il frontend in
+**15. Dal frontend in locale.** VS Code → **Run and Debug** → **«CV v2»**; il frontend in
 locale con le modifiche del collega, `http://localhost:3000`, parte EJ200: carica la stampa del
 lavaggio, con «Dettaglio tecnico (DT)» il DT e, se puoi, con «Data Module (DM)» un DM.
 - **Deve uscire:** nella colonna «Dettaglio tecnico (DT)» l'esito del cartellino
@@ -277,31 +263,31 @@ lavaggio, con «Dettaglio tecnico (DT)» il DT e, se puoi, con «Data Module (DM
   alle operazioni …`.
 - **Mandami:** la foto della tabella e delle righe `Ciclo …` del terminale.
 
-**17. Salvare sul ramo.** Ferma «CV v2», poi **2.2 Blocco 1** (commit) e **2.3 Blocco 3**
+**16. Salvare sul ramo.** Ferma «CV v2», poi **2.2 Blocco 1** (commit) e **2.3 Blocco 3**
 (push su `feature/dt`).
 - **Deve uscire:** la riga del push e `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
 - **Mandami:** la foto della parte finale.
 
-**18. Tornare su `develop`.** **2.3 Blocco 2**, poi **Aggiornare** (2.1): rimette la v2 di
+**17. Tornare su `develop`.** **2.3 Blocco 2**, poi **Aggiornare** (2.1): rimette la v2 di
 `main`, con il lavaggio spento.
 - **Deve uscire:** `Sei nella v2, ramo develop`, poi `... passed`, **nessun** `failed`.
 - **Mandami:** niente foto (con `FERMO` o `failed`: la foto).
 
-### F · Altre prove in QA (frontend QA, un ciclo alla volta)
+### E · Altre prove in QA (frontend QA, un ciclo alla volta)
 
 Per ogni ciclo, come nella sezione 3: l'intestazione e tutte le righe, poi i Warning e gli Error
 controllati a mano (3.1, 3.2).
 
-**19. Il ciclo MOS più lungo.**
+**18. Il ciclo MOS più lungo.**
 - **Deve uscire:** il risultato in meno di **10 minuti**.
 - **Mandami:** l'intestazione, i minuti e per ogni Warning o Error «giusto», «sbagliato» o «da
   capire» con il numero dell'operazione.
 
-**20. Un DR scegliendo MOS.**
+**19. Un DR scegliendo MOS.**
 - **Deve uscire:** «Modulo sbagliato».
 - **Mandami:** la foto del messaggio.
 
-**21. La prima validazione di una chat nuova.**
+**20. La prima validazione di una chat nuova.**
 - **Deve uscire:** il risultato, senza blocchi. Se si blocca: F12 → **Network** → la riga
   rossa o in attesa.
 - **Mandami:** l'intestazione (o la foto della riga di Network).
@@ -358,7 +344,7 @@ restano fuori; `main` non cambia). Su `feature/dt` il Blocco 1 è lo stesso, il 
 3 di 2.3. **Il push su `develop` fa partire la pipeline di QA:** dopo,
 4.1. Due blocchi: commit e push.
 Di `docs/` vanno nel repository aziendale `DOCUMENTAZIONE.md`, `NUOVE_FUNZIONALITA.md` e la
-cartella degli appunti (`docs/Appunti…`, Excel compresi; deciso il 16-12): lo dice il
+cartella degli appunti (`docs/Appunti…`, Excel compresi): lo dice il
 `.gitignore` della v2. Gli altri documenti (COPILOT, MEMORIA, le funzionalità future, foto ed
 esempi) restano sul PC, ma fuori da git.
 
@@ -458,20 +444,19 @@ else { git push -u origin feature/dt; git log --oneline -1; git status -sb | Sel
 ## 3. Prove dal frontend e controllo a mano
 
 **In locale:** VS Code → **Run and Debug** → **«CV v2»**; nel browser `http://localhost:3000`.
-**In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Vanno bene: un OK con «Da
-guardare a mano: …» e i Warning `[da guardare]` o `[non controllabile]`.
+**In QA:** il frontend di QA. Costa qualche centesimo per ciclo. Le prove da fare sono nella
+sezione 1; qui cosa guardare. Vanno bene: un OK con «Da guardare a mano: …» e i Warning
+`[da guardare]` o `[non controllabile]`.
 
-1. **Il ciclo MOS più lungo:** risultato in meno di **10 minuti**.
-2. **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
-   **`-`**, o presi da `dr_recommendations.json`. OK = `Repair`; Error «nessuna corrispondenza»
-   = serial o condition senza recommendation; Info azzurro = `Reject` o `Accept as is`.
-3. **EJ200:** la parte EJ200 del frontend («Carica il ciclo EJ200»), solo il PDF: al massimo
-   20 MB e 60 pagine, con la scritta «EJ200». Fonti «RDR · …»; schede `PG …` N/A grigio.
-4. **File sbagliato:** un DR scegliendo MOS → «Modulo sbagliato».
-5. **Storico:** riapri, rinomina, cancella una chat. **Download** del CSV.
-6. **Log** (in locale, terminale di «CV v2»; in QA, i log del servizio): righe `Ciclo <8
-   caratteri>: 0/4 …` fino a `4/4 fine: …`, oppure `FALLITA dopo N s: <motivo>` (per il file
-   sbagliato `FALLITA … WrongModuleError`).
+- **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») oppure
+  **`-`**, o presi da `dr_recommendations.json`. OK = `Repair`; Error «nessuna corrispondenza»
+  = serial o condition senza recommendation; Info azzurro = `Reject` o `Accept as is` (3.2).
+- **EJ200:** la parte EJ200 del frontend («Carica il ciclo EJ200»): al massimo 20 MB e 60
+  pagine, con la scritta «EJ200». Fonti «RDR · …»; schede `PG …` N/A grigio.
+- **Storico:** riapri, rinomina, cancella una chat. **Download** del CSV.
+- **Log** (in locale, terminale di «CV v2»; in QA, i log del servizio): righe `Ciclo <8
+  caratteri>: 0/4 …` fino a `4/4 fine: …`, oppure `FALLITA dopo N s: <motivo>` (per il file
+  sbagliato `FALLITA … WrongModuleError`).
 
 **Mandami:** l'intestazione dei risultati e le righe `Ciclo …`. Il tuo `[sso: …]` nelle righe va
 bene in foto, io non lo ripeto.
@@ -483,16 +468,21 @@ Costa 0 $ (niente modello).
 
 **Ciclo civile (MOS o DR).** Il programma scrive il foglio di analisi: per ogni operazione
 descrizione, targa, task, scheda (con «nella conoscenza: sì/no»), cosa fa la v2 e i link ai
-testi dei manuali (Ctrl+clic apre il manuale alla riga). Nella seconda riga metti il percorso
-della stampa (in Esplora file: tasto destro sul PDF, «Copia come percorso»).
+testi dei manuali (Ctrl+clic apre il manuale alla riga). Prima copia il percorso della stampa
+(in Esplora file: tasto destro sul PDF, «Copia come percorso»); il blocco lo chiede: incollalo
+(**Ctrl+V**) e **Invio**.
 
 ```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-$pdf = "C:\percorso\della\stampa.pdf"
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-New-Item -ItemType Directory -Force runs/analisi | Out-Null; $out = "runs/analisi/" + [IO.Path]::GetFileNameWithoutExtension($pdf.Trim('"')) + ".md"
-uv run cycle-validation leggi $pdf.Trim('"') --testi $v --analisi $out; code $out
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $pdf = (Read-Host "Percorso della stampa (Ctrl+V, Invio)").Trim().Trim('"')
+  $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+  if (-not (Test-Path -LiteralPath $pdf)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } else {
+    $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+    New-Item -ItemType Directory -Force runs/analisi | Out-Null; $out = "runs/analisi/" + [IO.Path]::GetFileNameWithoutExtension($pdf) + ".md"
+    uv run cycle-validation leggi $pdf --testi $v --analisi $out; code $out
+  }
+}
 ```
 
 - **Deve uscire:** il nome della stampa e la riga con il percorso del foglio, che si apre in VS
@@ -607,7 +597,7 @@ Il push su `develop` fa partire la pipeline di QA (come per la v1). Si controlla
 ### 4.2 Se la v2 in QA non parte
 
 Se non parte o dà errori su tutti i cicli: si torna alla v1 annullando su `develop`, con `git
-revert` (commit nuovi), prima il commit che ha tolto la v1 (16-12) e poi quello della v2, che
+revert` (commit nuovi), prima il commit che ha tolto la v1 e poi quello della v2, che
 rimette il buildspec della v1. **Mandami** la foto dell'errore: Claude dà il blocco. Le chiavi
 della v2 nel secret possono restare.
 
