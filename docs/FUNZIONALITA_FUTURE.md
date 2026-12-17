@@ -182,9 +182,9 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
   - se non c'è revisione, vale l'emissione.
 - **Come:** il codice legge la data dal cartiglio del DT e quella scritta nell'operazione.
   Revisione non successiva all'emissione → Warning. Data del ciclo diversa da quella del DT →
-  **Warning** per ora.
-- **Da chiarire (D4):** la data del ciclo deve essere **uguale** o può essere anche
-  **successiva**? Se deve essere uguale, la data diversa diventa Error.
+  **Error** (D4).
+- **Deciso (D4, 17-12):** la data del ciclo deve essere **uguale** a quella del DT: diversa →
+  **Error**.
 
 ### 2.5 Frontespizio del DT (1.1)
 
@@ -403,7 +403,7 @@ giusti, costo e tempo.
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
 | D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT compiti 13-16). |
 | D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
-| D4 | ✅ Data del DT nel ciclo diversa da quella del DT: Warning per ora (2.4). Resta da sapere se deve essere uguale o può essere successiva. |
+| D4 | ✅ La data del DT scritta nel ciclo deve essere **uguale** a quella del DT (revisione se c'è, se no emissione): diversa → Error (detto dall'utente il 17-12, 2.4). |
 | D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
 | D6 | Codici SAP: da dove si prende l'elenco giusto? (l'utente lo chiede) |
 | D7 | ✅ Firma mancante: Error (2.10). |
@@ -415,5 +415,5 @@ giusti, costo e tempo.
 | D13 | ✅ La presentazione non serve più: tolta. |
 | D14 | ✅ I controlli dal solo codice sul DT (RN doppio, revisione, foto) non servono. |
 | D15 | ✅ Il data module deve stare sotto «Cleaning Procedure». P/N assente: Error; data module assente: Warning (2.2). |
-| D16 | Data module (pulsante «Data Module (DM)», 16-12): cosa deve farne la v2? Leggere il task citato (3.2), confrontarli col data module del DT, o altro? (l'utente lo chiede) |
+| D16 | ✅ I data module caricati: si useranno per altri controlli, da decidere più avanti (detto dall'utente il 17-12); per ora solo contati. |
 
