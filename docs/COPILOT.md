@@ -210,7 +210,9 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** `pagine 6, operazione 020, righe N` e una riga per pezzo della tabella, come
+- **Deve uscire:** `pagine 6, operazione 020, righe N`; la riga `cartiglio: ciclo sì,
+  descrizione sì, revisione sì, emissione sì, revisione dopo l'emissione sì, «ATTENZIONE» no`
+  (i `no` dimmeli: lì il cartiglio non si legge ancora); poi una riga per pezzo della tabella, come
   `riga 1 (pag. 1): RN 1, P/N 1, data module sì, metodo A`; con `--struttura 1` ogni riga della
   pagina 1 come `[RN] [PN] [DM]` (o `-`). Se esce `non letto` o `righe 0`, fermati qui.
 - **Mandami:** la foto delle due uscite e quanti pezzi vedi tu nel DT, pagina per pagina.

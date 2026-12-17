@@ -175,6 +175,10 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 ### 2.4 Date del DT (1.1)
 
+- **Stato (17-12):** scritto sul ramo `dt` (cartiglio letto, data confrontata con le date
+  scritte nell'operazione), provato con dati inventati. Da vedere con una stampa vera dove la
+  data del DT è scritta nel ciclo.
+
 - **Cosa (detto dall'utente il 15-12):** l'operazione del ciclo che cita il DT ne scrive la
   data. Quella data deve tornare con il DT:
   - se il DT ha la **revisione** (*Revision*, «N del gg/mm/aaaa»), vale quella, e deve essere
@@ -187,6 +191,9 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
   **Error**.
 
 ### 2.5 Frontespizio del DT (1.1)
+
+- **Stato (17-12):** scritto sul ramo `dt`: ciclo (*Router*) diverso → Error; descrizione
+  senza parole in comune → Warning da guardare (non Error finché non si vede un DT vero).
 
 - **Cosa:** sul frontespizio del DT numero dell'operazione e descrizione del ciclo devono essere
   quelli del ciclo.
@@ -215,6 +222,9 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
   il file della SP collega task e scheda.
 
 ### 2.8 Avvisi nuovi nel DT: verbale e «ATTENZIONE» (1.3)
+
+- **Stato (17-12):** le scritte «ATTENZIONE» sono Warning da guardare (ramo `dt`). Il resto
+  (verbale, RN ↔ DT con il modello) è da fare.
 
 - **Cosa:**
   - la scheda deve essere applicabile al **contenuto** del DT (esempio: il verbale CND parla di
