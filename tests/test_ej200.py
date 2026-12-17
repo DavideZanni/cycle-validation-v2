@@ -609,3 +609,89 @@ def test_forget_removes_the_texts_from_the_disk_and_reads_them_again(tmp_path: P
     assert not any(tmp_path.rglob("*.txt")) and not path.exists()
     assert kb.find_manuals("EF-200")[0].path.is_file()  # la volta dopo si rilegge da S3
     assert len(store.text_reads()) == 2
+
+
+def _codes_ctx(kb: Ej200KnowledgeBase, *codes: list[str]) -> Any:
+    from cycle_validation.checks.base import CheckContext
+
+    cycle = Cycle(
+        engine_model="EJ200",
+        sources=[Source(manual="RN-100", issue="2")],
+        operations=[
+            Operation(operation_number=f"0{n}0", task_codes=list(group))
+            for n, group in enumerate(codes, start=1)
+        ],
+    )
+    return CheckContext(cycle=cycle, kb=kb, machines=StaticMachineRegistry([]), profile=EJ)
+
+
+def test_codes_missing_from_the_cited_document_are_searched_in_the_whole_catalog(
+    tmp_path: Path,
+) -> None:
+    """MG189: un codice che non è nel documento citato ma è in un'altra pubblicazione del
+    catalogo è un Warning da guardare, con dove sta; quello che non è da nessuna parte lo dice.
+    Una sola ricerca per ciclo, ricordata per la versione del catalogo."""
+    from cycle_validation.checks.task_code import check_task_codes
+    from cycle_validation.domain.check import WarningKind, shown_kind
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    kb, store = make_kb(tmp_path)
+    ctx = _codes_ctx(kb, [DM_C, "ZZ-NIENTE-99"], [DM_A])
+    other, found = check_task_codes(ctx)
+    assert (other.reason, other.verdict) == (Reason.CODICE_IN_ALTRO_DOCUMENTO, Verdict.WARNING)
+    assert shown_kind(other) is WarningKind.DA_GUARDARE
+    assert other.rationale == (
+        f"Codici {DM_C}, ZZ-NIENTE-99 (cercati in RN-100). Nel catalogo: {DM_C} in EF "
+        "EF-200-1 pag. 1. Non in altre pubblicazioni: ZZ-NIENTE-99."
+    )
+    assert feedback_text(other).startswith(
+        "Warning: [da guardare] Codici in un documento non citato dal ciclo: controllare."
+    )
+    assert found.reason is Reason.VERIFICATO
+    # le pubblicazioni non pubblicate e le issue vecchie non si leggono
+    reads = store.text_reads()
+    assert text_key("rn400") not in reads and text_key("rn100-1") not in reads
+    # la seconda volta niente letture nuove
+    before = len(store.text_reads())
+    assert check_task_codes(ctx)[0].rationale == other.rationale
+    assert len(store.text_reads()) == before
+
+
+def test_codes_only_missing_everywhere_keep_the_old_warning(tmp_path: Path) -> None:
+    """MG189: nessun'altra pubblicazione ha il codice: resta «non trovati», non controllabile;
+    se tutti i codici sono nel documento citato non si legge il resto del catalogo."""
+    from cycle_validation.checks.task_code import check_task_codes
+
+    kb, store = make_kb(tmp_path)
+    (alone,) = check_task_codes(_codes_ctx(kb, ["ZZ-NIENTE-99"]))
+    assert alone.reason is Reason.EVIDENZA_NON_TROVATA
+    assert alone.rationale == "Codici ZZ-NIENTE-99 (cercati in RN-100)."
+
+    kb, store = make_kb(tmp_path / "solo")
+    (ok,) = check_task_codes(_codes_ctx(kb, [DM_A]))
+    assert ok.reason is Reason.VERIFICATO
+    assert store.text_reads() == [text_key("rn100-2")]
+
+
+def test_an_unreadable_publication_does_not_stop_the_search(tmp_path: Path) -> None:
+    """MG189: una pubblicazione che S3 non dà non ferma il controllo; il risultato non si
+    ricorda, così la volta dopo si cerca di nuovo."""
+    from cycle_validation.checks.task_code import check_task_codes
+
+    class Flaky(RecordingStore):
+        failures = 1
+
+        def get_bytes(self, key: str) -> bytes:
+            if key == text_key("rdr300-1") and self.failures:
+                self.failures -= 1
+                raise RuntimeError("S3 non risponde")
+            return super().get_bytes(key)
+
+    store = Flaky({DEFAULT_CATALOG_KEY: catalog_entries(), **text_objects()})
+    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store)
+    ctx = _codes_ctx(kb, [DM_C])
+    (first,) = check_task_codes(ctx)
+    assert first.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO
+    reads = len(store.text_reads())
+    check_task_codes(ctx)
+    assert len(store.text_reads()) > reads

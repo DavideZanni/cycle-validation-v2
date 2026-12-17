@@ -83,6 +83,9 @@ class Reason(StrEnum):
     # lavaggio (15-12): il data module di una riga del cartellino non è sotto «Cleaning
     # Procedure» dell'RN (né degli RN a cui rimanda). Deciso dall'utente: Warning
     DATA_MODULE_ASSENTE_NELL_RN = "DATA_MODULE_ASSENTE_NELL_RN"
+    # EJ200 (MG189): un codice dell'operazione non è nei documenti citati ma è in un'altra
+    # pubblicazione del catalogo. Da guardare: forse il ciclo cita il documento sbagliato
+    CODICE_IN_ALTRO_DOCUMENTO = "CODICE_IN_ALTRO_DOCUMENTO"
     # lavaggio: l'operazione non ha il cartellino caricato, o il cartellino non ha righe lette
     CARTELLINO_MANCANTE = "CARTELLINO_MANCANTE"
     CARTELLINO_NON_LETTO = "CARTELLINO_NON_LETTO"

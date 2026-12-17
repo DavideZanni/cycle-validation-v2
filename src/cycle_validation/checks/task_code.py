@@ -12,7 +12,8 @@ liquidi penetranti, pulizia) è un altro processo e non si confronta.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
 from cycle_validation.domain.check import (
@@ -25,8 +26,9 @@ from cycle_validation.domain.check import (
     Target,
 )
 from cycle_validation.domain.cycle import Cycle, Operation
+from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.documents import folded_text
-from cycle_validation.kb.port import DocumentInfo
+from cycle_validation.kb.port import CodeHit, DocumentInfo, codes_elsewhere
 from cycle_validation.resolve.civil import (
     cited_documents,
     cited_section,
@@ -195,7 +197,50 @@ def _written_otherwise(found: dict[str, tuple[Evidence, str] | None]) -> str:
     return f" Scritti con i trattini in modo diverso dal documento: {', '.join(other)}."
 
 
-def _by_document(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
+_ELSEWHERE_SHOWN = 3
+
+
+def _search_elsewhere(ctx: CheckContext) -> dict[str, list[CodeHit]]:
+    """MG189: i codici del ciclo che non sono nei documenti citati, cercati una volta sola in
+    tutte le altre pubblicazioni del catalogo. {} se non ce ne sono o se il catalogo non
+    risponde: la ricerca è un'aggiunta e non cambia il resto del controllo."""
+    try:
+        documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
+        if not documents:
+            return {}
+        missing = dict.fromkeys(
+            code
+            for operation in ctx.cycle.operations
+            for code in operation.task_codes
+            if _find_in_text(code, documents) is None
+        )
+        if not missing:
+            return {}
+        patterns = {code: _code_pattern(code) for code in missing}
+        return codes_elsewhere(ctx.kb, patterns, {document.key for document in documents})
+    except SourceUnavailableError:
+        return {}
+
+
+def _where_else(code: str, hits: Sequence[CodeHit]) -> str:
+    """MG189: «CODICE in RDR X-02 pag. 3, …» per un codice trovato fuori dai documenti citati."""
+    places = []
+    for hit in hits[:_ELSEWHERE_SHOWN]:
+        page = f" pag. {hit.page}" if hit.page is not None else ""
+        places.append(f"{hit.kind + ' ' if hit.kind else ''}{hit.key}{page}")
+    more = len(hits) - _ELSEWHERE_SHOWN
+    tail = f" e altre {more}" if more > 0 else ""
+    written = hits[0].written.upper()
+    shown = code if squash(code) == hits[0].written else f"{code} (scritto {written})"
+    return f"{shown} in {', '.join(places)}{tail}"
+
+
+def _by_document(
+    ctx: CheckContext,
+    target: Target,
+    operation: Operation,
+    elsewhere: Mapping[str, list[CodeHit]],
+) -> CheckResult:
     documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
     if not documents:
         return make_result(
@@ -210,11 +255,19 @@ def _by_document(ctx: CheckContext, target: Target, operation: Operation) -> Che
     if missing:
         # MG164: quali codici e in quali documenti si sono cercati
         searched = ", ".join(dict.fromkeys(item.code or item.key for item in documents))
+        text = f"Codici {', '.join(missing)} (cercati in {searched})."
+        # MG189: dove stanno nel resto del catalogo, se ci sono
+        other = [_where_else(code, hits) for code in missing if (hits := elsewhere.get(code))]
+        if other:
+            nowhere = [code for code in missing if not elsewhere.get(code)]
+            text += f" Nel catalogo: {'; '.join(other)}."
+            if nowhere:
+                text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."
         return make_result(
             CHECK,
             target,
-            Reason.EVIDENZA_NON_TROVATA,
-            f"Codici {', '.join(missing)} (cercati in {searched}).{note}",
+            Reason.CODICE_IN_ALTRO_DOCUMENTO if other else Reason.EVIDENZA_NON_TROVATA,
+            f"{text}{note}",
             evidence=[hit[0] for hit in found.values() if hit is not None],  # MG187
         )
     return make_result(
@@ -257,7 +310,12 @@ def header_task_mismatch(cycle: Cycle, operation: Operation) -> tuple[str, str] 
     return (code, same[0]) if same else None
 
 
-def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
+def _check_one(
+    ctx: CheckContext,
+    target: Target,
+    operation: Operation,
+    elsewhere: Mapping[str, list[CodeHit]],
+) -> CheckResult:
     if ctx.profile.reference_mode != "document" and (
         pair := header_task_mismatch(ctx.cycle, operation)
     ):
@@ -271,10 +329,11 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
     if not operation.task_codes:
         return make_result(CHECK, target, Reason.CAMPO_ASSENTE, "Nessun task code citato.")
     if ctx.profile.reference_mode == "document":
-        return _by_document(ctx, target, operation)
+        return _by_document(ctx, target, operation, elsewhere)
     return _by_task(ctx, target, operation)
 
 
 def check_task_codes(ctx: CheckContext) -> list[CheckResult]:
     """Il controllo dei codici dei task: una riga per operazione."""
-    return per_operation(ctx, CHECK, _check_one)
+    elsewhere = _search_elsewhere(ctx) if ctx.profile.reference_mode == "document" else {}
+    return per_operation(ctx, CHECK, partial(_check_one, elsewhere=elsewhere))

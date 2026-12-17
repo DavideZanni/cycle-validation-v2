@@ -275,6 +275,14 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
    documenti citati: controllare a mano. Codici … (cercati in …).» Un codice trovato scritto con
    trattini diversi ha la nota «Scritti con i trattini in modo diverso dal documento». Nella
    colonna Task Code i codici si scrivono con i trattini del documento (13.4).
+   I codici non trovati si cercano una volta per ciclo nell'ultima issue pubblicata di tutte le
+   altre pubblicazioni del catalogo (testi letti da S3 in memoria, 8 alla volta, mai su disco;
+   si ricorda dove sta ogni codice per la versione del catalogo, se tutte le pubblicazioni si
+   sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «Codici in un
+   documento non citato dal ciclo: controllare.», con «Nel catalogo: CODICE in RDR X-02 pag. 3»
+   (al massimo 3 pubblicazioni per codice) e «Non in altre pubblicazioni: …» per gli altri. Nel
+   log solo i conteggi: «Codici cercati in tutto il catalogo EJ200: N codici, M pubblicazioni
+   (K non lette), trovati T, t s».
 
 **Come si trova un task nel testo** (`kb/task_text.py`, se l'indice non lo ha): una riga apre il
 task se comincia con il codice (tolti spazi, `#`, grassetto, `TASK` o `CIR`); negli SPM basta la
@@ -542,6 +550,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `DR_NON_VERIFICATA` | mancano serial o condition |
 | | `SCHEDA_FORSE_MANCANTE`, `SCHEDA_TIPO_DA_GUARDARE` | scheda mancante / locale contro intera |
 | | `LINGUE_DA_GUARDARE`, `RIMANDO_DA_GUARDARE` | punto dell'elenco diverso / rimando sbagliato |
+| | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette |

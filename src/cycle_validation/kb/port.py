@@ -5,6 +5,7 @@ Un adattatore nuovo (snapshot S3, catalogo EJ200) deve solo implementarla
 e superare la suite `tests/test_kb_contract.py`.
 """
 
+import re
 from pathlib import Path
 from typing import Protocol
 
@@ -81,6 +82,24 @@ class DrRecommendation(_Entry):
     manual: str | None = None
     tasks: tuple[str, ...] = ()
     uncertain: tuple[str, ...] = ()
+
+
+class CodeHit(_Entry):
+    """MG189: un codice trovato in una pubblicazione che il ciclo non cita (EJ200)."""
+
+    key: str
+    kind: str | None = None
+    page: int | None = None
+    written: str = ""  # il codice come lo scrive il documento, senza spazi
+
+
+def codes_elsewhere(
+    kb: object, patterns: dict[str, re.Pattern[str]], skip: set[str]
+) -> dict[str, list[CodeHit]]:
+    """MG189: dove stanno i codici nelle altre pubblicazioni, se la conoscenza sa cercarli
+    (solo EJ200); {} per le altre."""
+    method = getattr(kb, "codes_elsewhere", None)
+    return dict(method(patterns, skip)) if callable(method) else {}
 
 
 def process_sheets(kb: object) -> list[ProcessSheetEntry]:

@@ -19,6 +19,7 @@ import shutil
 import threading
 import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal
 
@@ -26,9 +27,10 @@ from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
-from cycle_validation.kb.documents import digest, file_name
+from cycle_validation.kb.documents import PAGE_MARKER, digest, file_name
 from cycle_validation.kb.pointer import read_pointer
 from cycle_validation.kb.port import (
+    CodeHit,
     DocumentInfo,
     DrRecommendation,
     MachineTagEntry,
@@ -37,7 +39,7 @@ from cycle_validation.kb.port import (
 )
 from cycle_validation.kb.stores import ObjectNotFoundError, ObjectStore
 from cycle_validation.kb.structured import StructuredData, StructuredLayout, load_structured
-from cycle_validation.text import normalize_code
+from cycle_validation.text import normalize_code, normalize_quote, squash
 
 log = get_logger(__name__)
 
@@ -303,6 +305,8 @@ class Ej200KnowledgeBase:
         self._documents: dict[str, DocumentInfo] = {}
         self._building: dict[str, threading.Lock] = {}
         self._data: StructuredData | None = None
+        # MG189: dove si è già cercato un codice, per versione del catalogo
+        self._elsewhere: dict[tuple[str, str], list[CodeHit]] = {}
 
     @property
     def version(self) -> str:
@@ -379,6 +383,17 @@ class Ej200KnowledgeBase:
             uncertain=entry.uncertain,
         )
 
+    def _text_or_none(self, entry: CatalogEntry) -> str | None:
+        """MG189: il testo per la ricerca in tutto il catalogo; None se S3 non risponde (la
+        ricerca è un'aggiunta: una pubblicazione non letta non ferma il controllo)."""
+        try:
+            return self._read_text(entry)
+        except Exception as exc:  # qualunque errore di S3 su una sola voce
+            log.warning(
+                "Pubblicazione EJ200 non letta nella ricerca dei codici: %s", type(exc).__name__
+            )
+            return None
+
     def _read_text(self, entry: CatalogEntry) -> str:
         prefix = entry.text_prefix or self._text_prefix
         key = f"{prefix}{entry.document_id}/{entry.content_hash}.md"
@@ -418,6 +433,66 @@ class Ej200KnowledgeBase:
         codes = dict.fromkeys(entry.code for entry in self._catalog.similar(manual))
         return sorted(codes)[:limit]
 
+    def codes_elsewhere(
+        self, patterns: dict[str, re.Pattern[str]], skip: set[str]
+    ) -> dict[str, list[CodeHit]]:
+        """MG189: dove compaiono i codici nell'ultima issue pubblicata di ogni pubblicazione
+        del catalogo, tranne quelle con la chiave in `skip` (i documenti citati, già cercati).
+        I testi si leggono da S3 in memoria, in parallelo, senza scriverli su disco (MG88).
+        Si ricorda solo dove sta ogni codice, per la versione del catalogo; se una
+        pubblicazione non si legge, il risultato non si ricorda e si riprova la volta dopo."""
+        version = self.version
+        with self._lock:
+            known = {
+                code: hits
+                for code, pattern in patterns.items()
+                if (hits := self._elsewhere.get((version, pattern.pattern))) is not None
+            }
+        todo = {code: pattern for code, pattern in patterns.items() if code not in known}
+        if todo:
+            known |= self._search_catalog(version, todo)
+        return {code: [hit for hit in known[code] if hit.key not in skip] for code in patterns}
+
+    def _search_catalog(
+        self, version: str, patterns: dict[str, re.Pattern[str]]
+    ) -> dict[str, list[CodeHit]]:
+        latest: dict[str, CatalogEntry] = {}
+        for entry in self._catalog.entries():
+            if entry.published and (
+                entry.code not in latest
+                or _issue_key(entry.issue) > _issue_key(latest[entry.code].issue)
+            ):
+                latest[entry.code] = entry
+        chosen = list(latest.values())
+        started = time.monotonic()
+        found: dict[str, list[CodeHit]] = {code: [] for code in patterns}
+        unread = 0
+        with ThreadPoolExecutor(max_workers=_SEARCH_WORKERS) as pool:
+            texts = pool.map(self._text_or_none, chosen)
+            for entry, text in zip(chosen, texts, strict=True):
+                if text is None:
+                    unread += 1
+                    continue
+                for code, page, written in _hits(text, patterns):
+                    found[code].append(
+                        CodeHit(key=entry.key, kind=entry.kind, page=page, written=written)
+                    )
+        # solo conteggi: i codici EJ200 non vanno nel log
+        log.info(
+            "Codici cercati in tutto il catalogo EJ200: %d codici, %d pubblicazioni "
+            "(%d non lette), trovati %d, %.1f s",
+            len(patterns),
+            len(chosen),
+            unread,
+            sum(1 for hits in found.values() if hits),
+            time.monotonic() - started,
+        )
+        if not unread:
+            with self._lock:
+                for code, pattern in patterns.items():
+                    self._elsewhere[(version, pattern.pattern)] = found[code]
+        return found
+
     def find_task(self, manual: str, task: str) -> TaskLocation | None:
         return None  # EJ200: i riferimenti sono pubblicazioni intere, non task
 
@@ -453,6 +528,32 @@ class Ej200KnowledgeBase:
             "issue": len(entries),
             "targhe": len(self._tags()),
         }
+
+
+_SEARCH_WORKERS = 8
+
+
+def _hits(text: str, patterns: dict[str, re.Pattern[str]]) -> list[tuple[str, int | None, str]]:
+    """(codice, pagina, codice come lo scrive il testo) per la prima volta che ogni codice
+    compare nel testo, normalizzato come i documenti citati (`folded_text`)."""
+    lines = text.splitlines()
+    folded = "\n".join("" if PAGE_MARKER.match(line) else normalize_quote(line) for line in lines)
+    out: list[tuple[str, int | None, str]] = []
+    for code, pattern in patterns.items():
+        match = pattern.search(folded)
+        if match is None:
+            continue
+        line = folded.count("\n", 0, match.start())
+        page = next(
+            (
+                int(marker.group(1))
+                for index in range(line, -1, -1)
+                if (marker := PAGE_MARKER.match(lines[index])) is not None
+            ),
+            None,
+        )
+        out.append((code, page, squash(match.group(0))))
+    return out
 
 
 def one_edit_apart(a: str, b: str) -> bool:
