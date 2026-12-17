@@ -187,7 +187,7 @@ modifica del frontend, oggi non prevista).
 | — | riga DR Case: nella colonna Task i task che il DR cita (proposta dell'11-12) | 3 | se l'utente vuole |
 | MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | messa da parte |
 | MG70 | cicli veri con esito atteso riga per riga | 2 | in QA |
-| MG189 | EJ200: codici non trovati nel documento citato (la 070 dell'A3) cercati in tutto il catalogo; dire dove sono, sempre Warning da guardare | 3 | in QA |
+| MG189 | EJ200: codici non trovati nel documento citato (la 070 dell'A3) cercati in tutto il catalogo; dire dove sono, sempre Warning da guardare | 3 | fatto (17-12), da vedere in QA: tempo della ricerca nel log |
 | MG190 | EJ200: al modello solo le parti della pubblicazione con i codici dell'operazione, non il documento intero (meno costo, meno «non ha risposto in tempo») | 3 | in QA |
 | MG191 | EJ200: «Trovato in …, pag. 4» uguale su tutte le righe; dire il punto del documento (titolo del paragrafo o codice vicino) | 2 | in QA |
 | MG192 | «presa in carico da perizia» N/A dal codice, come MG180 (oggi lo dice il modello con una sessione) | 2 | fatto (17-12), da vedere in QA |

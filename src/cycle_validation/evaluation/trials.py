@@ -622,6 +622,8 @@ WARNING_MEANING = {
     "SCHEDA_FORSE_MANCANTE": "processo speciale senza scheda di processo",
     "SCHEDA_TIPO_DA_GUARDARE": "scheda locale con task del pezzo intero, o il contrario",
     "LINGUE_DA_GUARDARE": "lo stesso punto dell'elenco diverso tra le due lingue",
+    "CODICE_IN_ALTRO_DOCUMENTO": "codice EJ200 non nel documento citato, ma in un'altra "
+    "pubblicazione del catalogo",
 }
 
 

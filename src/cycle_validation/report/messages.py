@@ -76,6 +76,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.RIMANDO_DA_GUARDARE: "Rimando a un'altra operazione da guardare.",
     Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
     Reason.LINGUE_DA_GUARDARE: "Punto dell'elenco diverso tra italiano e inglese: controllare.",
+    Reason.CODICE_IN_ALTRO_DOCUMENTO: "Codici in un documento non citato dal ciclo: controllare.",
     Reason.PN_ASSENTE_NELL_RN: "P/N del cartellino non presente nell'RN.",
     Reason.DATA_MODULE_ASSENTE_NELL_RN: (
         "Data module del cartellino non trovato sotto «Cleaning Procedure» dell'RN."
