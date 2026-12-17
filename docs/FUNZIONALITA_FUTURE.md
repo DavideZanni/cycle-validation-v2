@@ -1,6 +1,6 @@
 # Funzionalità future
 
-Le migliorie chieste dal cliente (appunti dell'utente del 15-12 e lista delle priorità), con:
+Le migliorie chieste dal cliente (appunti dell'utente e lista delle priorità), con:
 cosa chiede, come si farebbe nella v2, cosa serve, cosa resta da chiarire. Esempi inventati
 (`RN-100`, `E2-A-xx-…`, `DT-0042`): i codici veri stanno solo negli appunti sul PC.
 
@@ -22,30 +22,30 @@ cosa chiede, come si farebbe nella v2, cosa serve, cosa resta da chiarire. Esemp
 ## 1. Il piano, dalla lista delle priorità
 
 Priorità: 1 = la più importante. Le scadenze della lista sono indicative: prima si fa, meglio è
-(detto dall'utente il 15-12).
+(detto dall'utente).
 
-| # | Cosa | Priorità | Scadenza | Sezione |
-|:-:|---|:-:|---|:-:|
-| 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 |
-| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN (nel codice, da provare) | 1.0 | 22-12 | 2.2 |
-| 3 | DT caricato dall'utente (se manca, ciclo fermo) + colonna DT | 1.1 | 23-01 | 2.3 |
-| 4 | Date di emissione e revisione del DT | 1.1 | 23-01 | 2.4 |
-| 5 | Frontespizio: numero e descrizione dell'operazione | 1.1 | 23-01 | 2.5 |
-| 6 | P/N indicato nell'RN | 1.2 | 23-01 | 2.6 |
-| 7 | Task code della descrizione presente nell'RN, con la SP giusta | 1.2 | 23-01 | 2.7 |
-| 8 | Come il 7, seguendo i rimandi da un RN a un altro | 1.3 | 23-01 | 2.7 |
-| 9 | Avvisi nuovi nel DT: verbale e «ATTENZIONE» | 1.3 | 23-01 | 2.8 |
-| 10 | Prodotto chimico e codice SAP | 1.3 | 23-01 | 2.9 |
-| 11 | Firme presenti e leggibili | 1.5 | 23-01 | 2.10 |
-| 12 | Verbale CND: P/N e scheda FPI | 1.5 | 23-01 | 2.11 |
-| 13 | Schede di processo aggiornate: dal NAS a S3, ingestion, versioni | 2 | — | 3.1 |
-| 14 | Lettura dei data module (DMC) caricati dall'utente | 2 | — | 3.2 |
-| 15 | Lettura delle RDR-QA | 2 | — | 3.3 |
-| 16 | Controllo del timbro | 3 | — | 4 |
-| 17 | Pagina (e riga) dove si è trovato, anche nei Warning | 4 | — | 5 |
-| 18 | Leggibilità: colori e testi più corti | 4 | — | 5 |
-| 19 | Controllo dei documenti su S3 | — | — | 3.5 |
-| 20 | Generazione del ciclo da un RDR | 5 | 26-02 | 6 |
+| # | Cosa | Priorità | Scadenza | Sezione | Stato |
+|:-:|---|:-:|---|:-:|---|
+| 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 | fatto; da provare con una stampa vera (COPILOT compito 7) |
+| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN | 1.0 | 22-12 | 2.2 | ramo `dt`; da provare sul PC (COPILOT gruppo D) |
+| 3 | DT caricato dall'utente (se manca, ciclo fermo) + colonna DT | 1.1 | 23-01 | 2.3 | caricamento e colonna fatti (frontend e v2); ciclo fermo e DT nel controllo della descrizione da fare |
+| 4 | Date di emissione e revisione del DT | 1.1 | 23-01 | 2.4 | ramo `dt`; da provare |
+| 5 | Frontespizio: numero e descrizione dell'operazione | 1.1 | 23-01 | 2.5 | ramo `dt`; da provare |
+| 6 | P/N indicato nell'RN | 1.2 | 23-01 | 2.6 | nel lavaggio sì (2.2); per la riparazione da fare |
+| 7 | Task code della descrizione presente nell'RN, con la SP giusta | 1.2 | 23-01 | 2.7 | da fare |
+| 8 | Come il 7, seguendo i rimandi da un RN a un altro | 1.3 | 23-01 | 2.7 | nel lavaggio sì (2.2); il resto da fare |
+| 9 | Avvisi nuovi nel DT: verbale e «ATTENZIONE» | 1.3 | 23-01 | 2.8 | «ATTENZIONE» sul ramo `dt`; il verbale da fare |
+| 10 | Prodotto chimico e codice SAP | 1.3 | 23-01 | 2.9 | aspetta D6 |
+| 11 | Firme presenti e leggibili | 1.5 | 23-01 | 2.10 | da fare |
+| 12 | Verbale CND: P/N e scheda FPI | 1.5 | 23-01 | 2.11 | serve un estratto del verbale |
+| 13 | Schede di processo aggiornate: dal NAS a S3, ingestion, versioni | 2 | — | 3.1 | aspetta D8 |
+| 14 | Lettura dei data module (DMC) caricati dall'utente | 2 | — | 3.2 | caricati e contati; l'uso da decidere (D16) |
+| 15 | Lettura delle RDR-QA | 2 | — | 3.3 | da fare (ingestion) |
+| 16 | Controllo del timbro | 3 | — | 4 | aspetta D10 |
+| 17 | Pagina (e riga) dove si è trovato, anche nei Warning | 4 | — | 5 | in parte (MG189, MG191) |
+| 18 | Leggibilità: colori e testi più corti | 4 | — | 5 | colori fatti dal frontend; testi da accorciare |
+| 19 | Controllo dei documenti su S3 | — | — | 3.5 | da fare |
+| 20 | Generazione del ciclo da un RDR | 5 | 26-02 | 6 | da fare |
 
 Le note «Errori EJ200» (avvisi da togliere, scheda mancante, ingestion del logo) non sono nella
 lista: stanno nella sezione 5, da mettere in ordine con l'utente.
@@ -70,7 +70,7 @@ dettaglio tecnico» e, per il ciclo fermo, il messaggio che chiede il DT. Il fro
 chi lo cura, da solo (D1): la v2 manda i campi nuovi accanto a quelli di oggi, senza toglierne
 né rinominarne, così il frontend vecchio continua a funzionare.
 
-### 2.0 Com'è fatto un DT (visto dall'utente il 15-12)
+### 2.0 Com'è fatto un DT (visto dall'utente)
 
 Esempio: il cartellino dell'operazione 020 di un ciclo di lavaggio EJ200, PDF di 6 pagine. Il
 formato è lo stesso per tutte le operazioni. Lo carica l'utente.
@@ -103,35 +103,34 @@ Cosa ne segue:
 - **Righe (2.2, 2.6):** sono le coppie RN ↔ P/N ↔ data module da controllare.
 
 Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, riga senza foto):
-**non servono** (deciso dall'utente il 15-12, D14).
+**non servono** (deciso dall'utente, D14).
 
 ### 2.1 Correzione del PDF PVRM340 (1.0, 22-12)
 
 - **Cosa:** esiste un formato di stampa nuovo, PVRM340. È come la PVRM320: cambia solo la parte
-  in alto (detto dall'utente il 15-12).
+  in alto (detto dall'utente).
 - **Fatto:** il parser riconosce anche la scritta «PVRM340» (prima la stampa finiva letta dal
   modello). Colonne e operazioni si leggono come la PVRM320.
 - **Da provare sul PC:** se la parte in alto ha etichette diverse (CICLO, DESCR.CICLO,
   PROGETTO, RIPARAZIONE, NOTE), codice del ciclo, motore o riparazione possono uscire vuoti:
-  COPILOT compito 8.
+  COPILOT compito 7.
 
 ### 2.2 Il ciclo di lavaggio (1.0, 22-12)
 
-- **Stato (15-12):** scritto nel codice (`technical_sheet`, `DOCUMENTAZIONE.md` 6.7), provato
-  solo con dati inventati. Acceso solo sul ramo `dt` (16-12, su `main` spento). Da provare sul
-  PC con il DT vero (COPILOT compiti 13-16). Il frontend (16-12) manda `dt_files` e `dm_files` e
-  mostra la colonna «Dettaglio tecnico (DT)» da `technicalDetail`: la v2 li usa (i DM solo
-  contati, D16).
+- **Stato:** scritto nel codice (`technical_sheet`, `DOCUMENTAZIONE.md` 6.7), provato solo con
+  dati inventati. Acceso solo sul ramo `dt` (su `main` spento). Da provare sul PC con il DT vero
+  (COPILOT compiti 12-15). Il frontend manda `dt_files` e `dm_files` e mostra la colonna
+  «Dettaglio tecnico (DT)» da `technicalDetail`: la v2 li usa (i DM solo contati, D16).
 - **Cosa:** la pipeline deve distinguere un ciclo (o un'operazione) di **lavaggio** da uno di
   **riparazione**. Solo per il lavaggio:
   1. si prende il cartellino operativo del lavaggio (caricato dall'utente);
   2. si controlla l'RN citato e il **data module** dentro l'RN;
   3. se tornano, l'operazione è OK, con scritto «controllato solo cartellino, RN e data module»;
   4. su quelle operazioni non si controlla altro.
-- **Come si riconosce (D3, deciso dall'utente il 15-12):** è di lavaggio **tutto il ciclo**
+- **Come si riconosce (D3, deciso dall'utente):** è di lavaggio **tutto il ciclo**
   quando la descrizione del ciclo dice «CLEANING». Allora tutte le sue operazioni si
   controllano così.
-- **Il controllo, riga per riga del DT (2.0), spiegato dall'utente il 15-12:**
+- **Il controllo, riga per riga del DT (2.0), spiegato dall'utente:**
   1. dalla riga si prendono l'RN (colonna *Particolare*), il P/N e il data module (colonna
      *Scheda applicabile*, solo il codice `E2-…`: scheda e metodo non si controllano sull'RN);
   2. l'RN si apre dalla conoscenza su S3 (già ingestionato). Il DT lo cita senza revisione:
@@ -148,7 +147,7 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
      conoscenza»;
   6. se l'RN non ha il P/N o il data module ma **rimanda a un altro RN**, si segue il rimando
      (al massimo 2-3 salti, come 2.7) e si dice il percorso «trovato in RN-100 → RN-200»
-     (D11, detto dall'utente il 15-12);
+     (D11, detto dall'utente);
   7. gli altri controlli dell'operazione sono N/A «lavaggio: controllato solo il cartellino».
 - **Esempio (riga 1, corpo scatola ingranaggi):** nell'RN il P/N della riga è a pagina 1
   (accanto a un secondo P/N), il data module a pagina 2 sotto «Cleaning Procedure» → OK.
@@ -175,30 +174,23 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 ### 2.4 Date del DT (1.1)
 
-- **Stato (17-12):** scritto sul ramo `dt` (cartiglio letto, data confrontata con le date
-  scritte nell'operazione), provato con dati inventati. Da vedere con una stampa vera dove la
-  data del DT è scritta nel ciclo.
-
-- **Cosa (detto dall'utente il 15-12):** l'operazione del ciclo che cita il DT ne scrive la
-  data. Quella data deve tornare con il DT:
-  - se il DT ha la **revisione** (*Revision*, «N del gg/mm/aaaa»), vale quella, e deve essere
-    successiva all'**emissione** (*Date*): vuol dire che il DT è stato rivisto e aggiornato;
-  - se non c'è revisione, vale l'emissione.
-- **Come:** il codice legge la data dal cartiglio del DT e quella scritta nell'operazione.
-  Revisione non successiva all'emissione → Warning. Data del ciclo diversa da quella del DT →
-  **Error** (D4).
-- **Deciso (D4, 17-12):** la data del ciclo deve essere **uguale** a quella del DT: diversa →
-  **Error**.
+- **Cosa (detto dall'utente):** l'operazione del ciclo che cita il DT ne scrive la data. Quella
+  data deve essere **uguale** a quella del DT (D4): la **revisione** (*Revision*, «N del
+  gg/mm/aaaa») se c'è, se no l'**emissione** (*Date*). La revisione deve essere successiva
+  all'emissione: vuol dire che il DT è stato rivisto e aggiornato.
+- **Come (ramo `dt`, dal codice):** si leggono le date dal cartiglio del DT e quelle scritte
+  nell'operazione. Data del ciclo diversa → **Error**; revisione non successiva all'emissione →
+  Warning da guardare.
+- **Stato:** provato con dati inventati. Serve una stampa vera dove l'operazione scrive la data
+  del DT.
 
 ### 2.5 Frontespizio del DT (1.1)
 
-- **Stato (17-12):** scritto sul ramo `dt`: ciclo (*Router*) diverso → Error; descrizione
-  senza parole in comune → Warning da guardare (non Error finché non si vede un DT vero).
-
-- **Cosa:** sul frontespizio del DT numero dell'operazione e descrizione del ciclo devono essere
+- **Cosa:** sul frontespizio del DT ciclo, numero dell'operazione e descrizione devono essere
   quelli del ciclo.
-- **Come:** dal codice, senza modello: numero uguale, descrizione con le stesse parole chiave.
-  Diverso → Error «DT di un'altra operazione».
+- **Come (ramo `dt`, dal codice):** ciclo (*Router*) diverso → **Error**; descrizione senza
+  parole in comune → Warning da guardare (non Error finché non si vede un DT vero). Il numero
+  dell'operazione serve già a collegare il DT all'operazione.
 
 ### 2.6 P/N nell'RN (1.2)
 
@@ -223,8 +215,8 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 ### 2.8 Avvisi nuovi nel DT: verbale e «ATTENZIONE» (1.3)
 
-- **Stato (17-12):** le scritte «ATTENZIONE» sono Warning da guardare (ramo `dt`). Il resto
-  (verbale, RN ↔ DT con il modello) è da fare.
+- **Stato:** le scritte «ATTENZIONE» sono Warning da guardare (ramo `dt`). Il resto (verbale,
+  RN ↔ DT con il modello) è da fare.
 
 - **Cosa:**
   - la scheda deve essere applicabile al **contenuto** del DT (esempio: il verbale CND parla di
@@ -246,7 +238,7 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 - **Cosa:** le firme sul DT devono esserci; lettura della firma obbligatoria.
 - **Come:** il modello guarda l'immagine del campo firma: c'è / non c'è (non chi ha firmato).
-  Manca → **Error** (deciso dall'utente il 15-12, D7).
+  Manca → **Error** (deciso dall'utente, D7).
 
 ### 2.11 Verbale CND: P/N e scheda FPI (1.5, 23-01)
 
@@ -286,9 +278,9 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 ### 3.4 Targhe aggiornate
 
-- **Cosa:** le macchine attive da Redshift (D9, detto dall'utente il 15-12).
-- **Come:** in QA la v2 le legge già da Redshift, come la v1: si verifica lunedì con il
-  cluster di nuovo acceso (COPILOT compiti 2-7).
+- **Cosa:** le macchine attive da Redshift (D9).
+- **Stato:** fatto: in QA la v2 le legge da Redshift, come la v1. Con il cluster in pausa le
+  targhe escono Warning.
 
 ### 3.5 Documenti su S3
 
@@ -313,10 +305,11 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 ## 5. Leggibilità e avvisi da togliere (priorità 4, e note «Errori EJ200»)
 
 **Dalla lista (4):**
-- **Pagina e riga dove si è trovato**, anche nei Warning (oggi solo negli OK: «Trovato in …,
-  pag. N»).
+- **Pagina e riga dove si è trovato**, anche nei Warning. Oggi: negli OK «Trovato in …, pag. N»
+  (negli EJ200 anche il paragrafo, MG191); nei Warning dei codici EJ200 trovati in un altro
+  documento la pagina (MG189). Negli altri Warning ancora no.
 - **Colori solo su Info, OK ed Error**; il testo dentro in nero o bianco, più leggibile. È il
-  frontend: serve il collega (D1).
+  frontend: lo cambia chi lo cura (D1); in parte fatto (stato colorato, testo bianco su blu).
 
 **Dalle note «Errori EJ200»:**
 - **OK più corti:** togliere ridondanze e consigli (esempio della 005: «collaudo su macchina di
@@ -406,24 +399,23 @@ giusti, costo e tempo.
 
 ---
 
-## 7. Da chiarire con l'utente
+## 7. Da chiarire con l'utente (prima le aperte, poi le decise ✅)
 
 | # | Domanda |
 |:-:|---|
-| D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
-| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT compiti 13-16). |
-| D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
-| D4 | ✅ La data del DT scritta nel ciclo deve essere **uguale** a quella del DT (revisione se c'è, se no emissione): diversa → Error (detto dall'utente il 17-12, 2.4). |
-| D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
 | D6 | Codici SAP: da dove si prende l'elenco giusto? (l'utente lo chiede) |
-| D7 | ✅ Firma mancante: Error (2.10). |
 | D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? (l'utente lo chiede) |
-| D9 | ✅ Targhe: le macchine attive da Redshift (3.4). |
 | D10 | Timbro: dove sono le tabelle pre e post? Cosa vuol dire «se controllo p/n a il contenuto del se»? (l'utente lo chiede) |
+| D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
+| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT compiti 12-15). |
+| D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
+| D4 | ✅ La data del DT scritta nel ciclo deve essere **uguale** a quella del DT (revisione se c'è, se no emissione): diversa → Error (detto dall'utente, 2.4). |
+| D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
+| D7 | ✅ Firma mancante: Error (2.10). |
+| D9 | ✅ Targhe: le macchine attive da Redshift (3.4). |
 | D11 | ✅ «Ramificate»: RN che rimandano ad altri RN, dove si cercano P/N e data module (2.2, 2.7). |
 | D12 | ✅ Scadenze giuste, ma indicative: prima si fa, meglio è. |
 | D13 | ✅ La presentazione non serve più: tolta. |
 | D14 | ✅ I controlli dal solo codice sul DT (RN doppio, revisione, foto) non servono. |
 | D15 | ✅ Il data module deve stare sotto «Cleaning Procedure». P/N assente: Error; data module assente: Warning (2.2). |
-| D16 | ✅ I data module caricati: si useranno per altri controlli, da decidere più avanti (detto dall'utente il 17-12); per ora solo contati. |
-
+| D16 | ✅ I data module caricati: si useranno per altri controlli, da decidere più avanti (detto dall'utente); per ora solo contati. |
