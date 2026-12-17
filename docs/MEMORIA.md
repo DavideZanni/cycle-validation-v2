@@ -5,8 +5,12 @@ programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git. 
 pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motore» e task accorciati
 (`…350-029`).
 
-## 1. Dove siamo (16-12-2026)
+## 1. Dove siamo (17-12-2026)
 
+- **PC aziendale fermo per qualche giorno** (17-12). Intanto fatti senza PC: sul ramo `dt` il
+  cartiglio del DT (ciclo, data uguale = Error, revisione, descrizione, «ATTENZIONE»); su
+  `main` MG189, MG190, MG191, MG192. Quando torna: COPILOT compito 5b (di nuovo Aggiornare,
+  Salvare, deploy), poi 6, 7, 7b in QA.
 - **La v2 è in QA**, su `develop` del repository aziendale (il push di Salvare fa partire la
   pipeline, poi «Force new deployment»). **La v1 è stata tolta da `develop` il 16-12** (da
   Copilot, su richiesta dell'utente) e il ramo `feature/cycle-validation-v2` cancellato.
