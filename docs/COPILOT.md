@@ -76,7 +76,7 @@ subito al compito dopo.
 | Gruppo | Compiti | Dove | Scadenza |
 |---|---|---|---|
 | ✅ A · Prima di tutto | 1 | VS Code | — |
-| B · La v2 nuova in QA | ✅ 2-5; 6-7 domani (17-12) | ramo `develop` | — |
+| B · La v2 nuova in QA | ✅ 2-5; 5b, 6, 7, 7b quando torna il PC | ramo `develop` | — |
 | C · Le stampe PVRM340 | 8 (quando arriva una stampa PVRM340) | ramo `develop`, sul PC | 22-12 |
 | D · Domande a Copilot sul frontend | 9-10 | cartella del frontend, Copilot su **Ask** | — |
 | E · Il lavaggio con il DT | 11-18 | ramo `feature/dt` (non va in QA) | 22-12 |
@@ -114,18 +114,35 @@ lavaggio **spento** in QA (si prova nel gruppo E).
   modello …, sessioni insieme …, EJ200 acceso`.
 - **Mandami:** la foto della pipeline verde, dell'immagine nuova e della riga `Configurazione`.
 
-**6. (domani, 17-12) Prova QA: «A3 errori»** (`e9b74c84`), dal frontend QA.
+**5b. (quando torna il PC) Di nuovo 3, 4 e 5.** Dal 17-12 c'è codice nuovo: la «presa in
+carico da perizia» N/A senza modello (MG192); i codici EJ200 non nel documento citato cercati
+in tutto il catalogo (MG189); al modello EJ200 solo le pagine con i codici (MG190); in
+«Trovato in» EJ200 anche il paragrafo (MG191).
+- **Deve uscire:** come nei compiti 3, 4 e 5.
+- **Mandami:** come nei compiti 3, 4 e 5.
+
+**6. Prova QA: «A3 errori»** (`e9b74c84`), dal frontend QA.
 - **Deve uscire:** sempre 3 Error; nel Task Code della 025 «Task code non nel manuale,
   probabilmente sbagliato: …350-070; il ciclo cita …350-029.»; la 035 OK o N/A «Controllo
-  visivo del lavoro dell'operazione 25»; fonti «SPM · » e la sigla del manuale motore; **targhe
-  OK**. Nel log: `Macchine attive: N lette in X s`, poi righe rientrate come `   controllo
+  visivo del lavoro dell'operazione 25»; la 020 N/A «presa in carico del pezzo da perizia»;
+  fonti «SPM · » e la sigla del manuale motore; **targhe OK**. Nel log: `Macchine attive: N lette in X s`, poi righe rientrate come `   controllo
   machine_tag finito: …`, `   modello, tornata 1: …` e una `   modello: op. 025 risposta …,
   4.1 s, token … (finite 3 di 9)` per ogni sessione, fino a `4/4 fine`.
 - **Mandami:** l'intestazione del risultato, le righe 025 e 035 e il log da `0/4` a `4/4`.
 
-**7. (domani, 17-12) Prova QA: «stadio 5 A1»** (stampa nuova), dal frontend QA.
-- **Deve uscire:** la 010 N/A «prelievo e identificazione del pezzo»; sempre 0 Error.
+**7. Prova QA: «stadio 5 A1»** (stampa nuova), dal frontend QA.
+- **Deve uscire:** la 010 N/A «prelievo e identificazione del pezzo»; se c'è, la «presa in
+  carico da perizia» N/A; sempre 0 Error.
 - **Mandami:** l'intestazione del risultato e la riga 010.
+
+**7b. Prova QA: «EJ200 A3»** (la stampa nuova dell'11-12), dal frontend QA, modulo EJ200.
+- **Deve uscire:** la 070 Warning: «[da guardare] Codici in un documento non citato dal ciclo»
+  con «Nel catalogo: … pag. N», se i 2 codici sono in un'altra pubblicazione; se non ci sono,
+  «[non controllabile] Codici non trovati» come prima. Negli OK «Trovato in …, pag. N» con il
+  titolo del paragrafo, se la pubblicazione ne ha. Nel log una riga `Codici cercati in tutto il
+  catalogo EJ200: 2 codici, N pubblicazioni (0 non lette), trovati T, t s`.
+- **Mandami:** l'intestazione, le righe 050, 070 e 080 e la riga `Codici cercati` del log, con i
+  secondi.
 
 Le righe del log `Failed to publish CloudWatch metric … AccessDenied` non fermano niente (al
 ruolo del task manca `cloudwatch:PutMetricData`: lo dà chi gestisce AWS).
