@@ -234,7 +234,7 @@ class Target(BaseModel):
 
 
 class Evidence(BaseModel):
-    """La prova di un esito: documento, versione, pagina, riga e frase citata."""
+    """La prova di un esito: documento, versione, pagina, riga, frase citata e paragrafo."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -243,6 +243,8 @@ class Evidence(BaseModel):
     page: int | None = None
     line: int | None = None
     quote: str = ""
+    # MG191: il titolo del paragrafo della riga, se il documento ne ha
+    heading: str = ""
 
 
 class Usage(BaseModel):

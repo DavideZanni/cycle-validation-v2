@@ -756,3 +756,44 @@ def test_the_operation_sees_only_the_cited_documents_with_its_codes(tmp_path: Pa
     assert "(documento intero, righe 1-6)" in "\n".join(reference_lines([only]))
     shorter = only.model_copy(update={"line_end": 3})
     assert "le pagine con i codici dell'operazione" in reference_lines([shorter])[2]
+
+
+def test_found_in_says_the_paragraph_of_the_document(tmp_path: Path) -> None:
+    """MG191: «Trovato in …, pag. N» con il titolo del paragrafo (markdown o numerato), solo
+    nei cicli EJ200; le righe di misure non sono titoli."""
+    from cycle_validation.checks.base import evidence_at, make_result
+    from cycle_validation.domain.check import CheckName, Target
+    from cycle_validation.kb.documents import heading_at
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    document = _paged(
+        tmp_path,
+        [
+            ["Introduzione", "## 1.2 Scopo del documento"],
+            [
+                "2.1 RACCORDATURA DEI DIFETTI",
+                "0.31 mm massimo",
+                "45.00 Mm di diametro",
+                f"Data module {DM_A}.",
+            ],
+            ["PAR. 3.4 Lavaggio finale con solvente tipo A del componente intero, a mano"],
+        ],
+    )
+    path = document.path
+    assert heading_at(path, 2) == ""  # prima di ogni titolo
+    assert heading_at(path, 3) == heading_at(path, 4) == "1.2 Scopo del documento"
+    assert heading_at(path, 8) == "2.1 RACCORDATURA DEI DIFETTI"  # riga del data module
+    assert heading_at(path, 10).startswith("PAR. 3.4 Lavaggio") and heading_at(path, 10)[-1] == "…"
+    assert len(heading_at(path, 10)) <= 50
+
+    ok = make_result(
+        CheckName.TASK_CODE,
+        Target.cycle(),
+        Reason.VERIFICATO,
+        "Tutti i codici citati compaiono nei documenti citati.",
+        evidence=[evidence_at(document, 8)],
+    )
+    assert feedback_text(ok, headings=True) == (
+        "No errors found. Trovato in rdr.md, pag. 2, «2.1 RACCORDATURA DEI DIFETTI»."
+    )
+    assert feedback_text(ok) == "No errors found. Trovato in rdr.md, pag. 2."

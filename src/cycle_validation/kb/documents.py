@@ -4,6 +4,7 @@ Una riga di file per riga di testo; `<!-- page N -->` segna l'inizio della pagin
 Le righe si contano da 1, come fanno Read e Grep.
 """
 
+import bisect
 import hashlib
 import re
 from functools import lru_cache
@@ -77,6 +78,45 @@ def folded_text(path: Path) -> str:
         return _cached_folded(str(path), path.stat().st_mtime_ns)
     except (OSError, UnicodeDecodeError) as exc:
         raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
+
+
+# MG191: il titolo del paragrafo, per dire il punto del documento oltre alla pagina. Un titolo
+# markdown («## 2.1 Raccordatura») o un paragrafo numerato («2.1 RACCORDATURA», «PAR. 2.1
+# Raccordatura»: numero senza zero davanti, poi una parola maiuscola di almeno 3 lettere).
+_HEADING = re.compile(
+    r"^\s*(?:#{1,6}\s+(?P<md>\S.*?)|(?P<par>(?:PAR\.?\s*)?[1-9]\d?(?:\.\d{1,2})+\.?\s+"
+    r"[A-Z][A-Za-z\u00c0-\u00ff']{2,}.*?))\s*#*\s*$"
+)
+_HEADING_MAX = 50
+
+
+@lru_cache(maxsize=64)
+def _cached_headings(path: str, mtime_ns: int) -> tuple[tuple[int, ...], tuple[str, ...]]:
+    numbers: list[int] = []
+    titles: list[str] = []
+    for number, line in enumerate(_cached_lines(path, mtime_ns), start=1):
+        match = _HEADING.match(line)
+        if match is None:
+            continue
+        title = " ".join((match["md"] or match["par"]).replace("*", "").split())
+        if title:
+            numbers.append(number)
+            titles.append(title)
+    return tuple(numbers), tuple(titles)
+
+
+def heading_at(path: Path, line: int) -> str:
+    """MG191: il titolo del paragrafo che contiene la riga (l'ultimo prima di lei, o lei
+    stessa), accorciato; vuoto se il documento non ha titoli prima."""
+    try:
+        numbers, titles = _cached_headings(str(path), path.stat().st_mtime_ns)
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
+    at = bisect.bisect_right(numbers, line) - 1
+    if at < 0:
+        return ""
+    title = titles[at]
+    return title if len(title) <= _HEADING_MAX else title[: _HEADING_MAX - 1].rstrip() + "…"
 
 
 def page_at(path: Path, line: int) -> int | None:
