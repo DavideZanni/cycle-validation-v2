@@ -2,6 +2,7 @@
 inventato: codici, P/N, nomi e date non sono veri."""
 
 import hashlib
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.extract.technical_sheet import (
     SheetRow,
     TechnicalSheet,
+    describe_sheet,
     line_shape,
     parse_technical_sheet,
 )
@@ -226,9 +228,11 @@ def washing_cycle() -> Cycle:
     )
 
 
-def results_for(tmp_path: Path, sheet: TechnicalSheet, **kb_texts: Any) -> list[Any]:
+def results_for(
+    tmp_path: Path, sheet: TechnicalSheet, cycle: Cycle | None = None, **kb_texts: Any
+) -> list[Any]:
     ctx = CheckContext(
-        washing_cycle(),
+        cycle or washing_cycle(),
         rn_kb(tmp_path, **kb_texts),
         StaticMachineRegistry([]),
         EJ,
@@ -277,6 +281,97 @@ def test_an_rn_not_in_the_knowledge_is_not_checkable(tmp_path: Path) -> None:
 def test_a_sheet_without_rows_is_not_read(tmp_path: Path) -> None:
     _, checked = results_for(tmp_path, TechnicalSheet("c.pdf", "020", (), 1))
     assert checked.reason is Reason.CARTELLINO_NON_LETTO
+
+
+# --- il cartiglio del DT (17-12) ------------------------------------------------------------
+
+
+def with_header(page: list[str], **changes: str) -> list[str]:
+    """La pagina 1 con alcune righe del cartiglio cambiate (vecchia riga → nuova)."""
+    return [changes.get(line, line) for line in page]
+
+
+def operation_020(description: str) -> Cycle:
+    cycle = washing_cycle()
+    operations = [
+        cycle.operations[0],
+        Operation(operation_number="020", operation_description=description),
+    ]
+    return cycle.model_copy(update={"operations": operations})
+
+
+def test_the_header_of_the_sheet_is_read() -> None:
+    sheet = parse_technical_sheet(sheet_document([PAGE_1, PAGE_2]))
+    assert sheet.router == "XX-AA-0001"
+    assert sheet.description == "LAVAGGIO ITEM MEDIANTE PG 100"
+    assert sheet.revision == "3"
+    assert sheet.revision_date == date(2026, 6, 30)
+    assert sheet.issue_date == date(2022, 6, 11)  # non la data della tabella Revision
+    assert sheet.date == date(2026, 6, 30)  # vale la revisione
+    assert sheet.attention_pages == ()
+    assert describe_sheet(sheet)[1] == (
+        "  cartiglio: ciclo sì, descrizione sì, revisione sì, emissione sì, revisione dopo "
+        "l'emissione sì, «ATTENZIONE» no"
+    )
+    assert line_shape("TECHNICAL DATA SHEET Revision 3 del 30/06/2026") == (
+        "[Revision N del data] [data]"
+    )
+
+
+def test_a_matching_header_says_what_it_compared(tmp_path: Path) -> None:
+    sheet = parse_technical_sheet(sheet_document([PAGE_1]))
+    cycle = operation_020("LAVAGGIO ITEM SECONDO DT DEL 30/06/2026")
+    _, checked = results_for(tmp_path, sheet, cycle)
+    assert checked.verdict is Verdict.CORRETTO, checked.rationale
+    assert "Cartiglio uguale al ciclo: ciclo, data, descrizione." in checked.rationale
+
+
+def test_a_sheet_of_another_cycle_is_an_error(tmp_path: Path) -> None:
+    page = with_header(PAGE_1, **{"XX-AA-0001 CLEANING PROVA": "XX-AA-0099 CLEANING PROVA"})
+    _, checked = results_for(tmp_path, parse_technical_sheet(sheet_document([page])))
+    assert checked.verdict is Verdict.ERRATO
+    assert checked.reason is Reason.DT_ALTRO_CICLO
+    assert "Il DT è del ciclo XX-AA-0099, la stampa è del ciclo XX-AA-0001." in checked.rationale
+
+
+def test_a_different_date_in_the_operation_is_an_error(tmp_path: Path) -> None:
+    """D4 (17-12): la data scritta nel ciclo deve essere quella del DT (qui la revisione)."""
+    sheet = parse_technical_sheet(sheet_document([PAGE_1]))
+    _, checked = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM DT DEL 11/06/2022"))
+    assert checked.reason is Reason.DT_DATA_DIVERSA
+    assert checked.verdict is Verdict.ERRATO
+    assert "la data del DT è 11/06/2022, il DT è del 30/06/2026 (revisione)" in checked.rationale
+
+
+def test_without_a_revision_the_issue_date_counts(tmp_path: Path) -> None:
+    page = with_header(
+        PAGE_1, **{"TECHNICAL DATA SHEET Revision 3 del 30/06/2026": "TECHNICAL DATA SHEET"}
+    )
+    sheet = parse_technical_sheet(sheet_document([page]))
+    assert sheet.revision_date is None and sheet.date == date(2022, 6, 11)
+    _, checked = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM DT DEL 11.06.2022"))
+    assert checked.verdict is Verdict.CORRETTO, checked.rationale
+
+
+def test_header_doubts_are_warnings_to_look_at(tmp_path: Path) -> None:
+    page = with_header(
+        PAGE_1,
+        **{
+            "TECHNICAL DATA SHEET Revision 3 del 30/06/2026": "TECHNICAL DATA SHEET Revision 3 del 01/06/2022",
+            "LAVAGGIO ITEM MEDIANTE PG 100": "SABBIATURA PEZZO",
+            "Corpo Scatola AB12345G01 1 PG100": "ATTENZIONE: Corpo Scatola AB12345G01 1 PG100",
+        },
+    )
+    sheet = parse_technical_sheet(sheet_document([page]))
+    assert sheet.attention_pages == (1,)
+    _, checked = results_for(tmp_path, sheet)
+    assert checked.verdict is Verdict.WARNING
+    assert checked.reason is Reason.DT_REVISIONE_DA_GUARDARE
+    assert "la revisione 3 del 01/06/2022 non è successiva all'emissione del 11/06/2022" in (
+        checked.rationale
+    )
+    assert "non ha parole in comune" in checked.rationale
+    assert "Il DT ha scritte «ATTENZIONE» (pag. 1): da guardare." in checked.rationale
 
 
 # --- dalla stampa al frontend ---------------------------------------------------------------

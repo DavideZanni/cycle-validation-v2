@@ -5,6 +5,12 @@ il numero dell'operazione (campo *Operation*); poi una tabella con una riga per 
 *Particolare (RN)*, *P/N*, *Q.tà*, *Scheda applicabile* (scheda, data module `E2-…`, metodo) e
 la foto; in fondo la tabella *Revision*, che cita anche RN e P/N e non è una riga.
 
+Dal cartiglio si leggono anche (17-12, `FUNZIONALITA_FUTURE.md` 2.4, 2.5, 2.8): il ciclo
+(*Router*), la descrizione dell'operazione, la revisione («3 del gg/mm/aaaa»), la data di
+emissione (*Date*) e le pagine con la scritta «ATTENZIONE». Etichette su una riga e valori
+sulla riga sotto, nello stesso ordine; ogni valore si prende da tutte le pagine (il cartiglio
+è uguale su ognuna) e vale il più frequente.
+
 Il testo viene da PDFium con le righe rimesse nell'ordine della pagina: le celle di una riga
 della tabella finiscono su righe di testo vicine, non sempre nello stesso ordine. Per questo
 ogni riga della tabella si riconosce dal suo data module (uno per riga) e RN, P/N e metodo
@@ -13,7 +19,9 @@ vanno al data module più vicino. Niente modello: solo il codice.
 
 import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 
 from cycle_validation.ingest.pdf import PdfDocument
 
@@ -38,6 +46,20 @@ _THREE_DIGITS = re.compile(r"(?<![\w/.,-])(\d{3})(?![\w/.,-])")
 _AFTER_CODE = re.compile(r"[A-Z]{1,4}\s*$")
 # Più lontano di così da un data module, un codice non è della riga
 _MAX_DISTANCE = 8
+# Le date del cartiglio e del ciclo: gg/mm/aaaa (anche con «.» o «-», anno di due cifre)
+_DATE = r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})"
+DATE = re.compile(rf"(?<![\d/.-]){_DATE}(?![\d/.-]*\d)")
+# La revisione del cartiglio: «Revision 3 del 30/06/2026» (anche «of»)
+_REVISION = re.compile(rf"\bRevision\b\s*:?\s*(\d{{1,3}})\s+(?:del|of)\s+{_DATE}", re.IGNORECASE)
+_ROUTER_LABEL = re.compile(r"\bRouter\b", re.IGNORECASE)
+_DESCRIPTION_LABEL = re.compile(r"\bOperation\s+Description\b", re.IGNORECASE)
+_DATE_LABEL = re.compile(r"\bDate\b", re.IGNORECASE)
+# Un codice del ciclo: lettere, cifre e trattini, con almeno una cifra
+_CODE = re.compile(r"(?<![\w-])(?=[A-Z0-9./-]*\d)[A-Z0-9][A-Z0-9./-]{3,}(?![\w-])")
+# «ATTENZIONE» scritto in maiuscolo (anche in inglese): un avviso del DT da guardare
+_ATTENTION = re.compile(r"\b(?:ATTENZIONE|ATTENTION)\b")
+# Dove finisce il cartiglio: la testata della tabella dei pezzi
+_TABLE_HEAD = re.compile(r"\bParticolare\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -70,6 +92,17 @@ class TechnicalSheet:
     operation: str | None
     rows: tuple[SheetRow, ...]
     pages: int
+    router: str | None = None  # il codice del ciclo (*Router*)
+    description: str | None = None  # *Operation Description*
+    revision: str | None = None  # il numero della revisione
+    revision_date: date | None = None
+    issue_date: date | None = None  # *Date*: l'emissione
+    attention_pages: tuple[int, ...] = ()  # le pagine con la scritta «ATTENZIONE»
+
+    @property
+    def date(self) -> date | None:
+        """La data che vale per il ciclo: la revisione se c'è, se no l'emissione (2.4)."""
+        return self.revision_date or self.issue_date
 
 
 @dataclass(frozen=True)
@@ -152,14 +185,99 @@ def _operation(pages: list[list[str]]) -> str | None:
     return votes.most_common(1)[0][0] if votes else None
 
 
+def to_date(day: str, month: str, year: str) -> date | None:
+    """Una data dai suoi pezzi; None se non esiste (31/02)."""
+    try:
+        return date(int(year) + (2000 if len(year) == 2 else 0), int(month), int(day))
+    except ValueError:
+        return None
+
+
+def dates_in(text: str) -> list[date]:
+    """Le date scritte in un testo (gg/mm/aaaa)."""
+    return [d for m in DATE.finditer(text) if (d := to_date(*m.groups())) is not None]
+
+
+def _header(lines: list[str]) -> list[str]:
+    """Le righe del cartiglio: fino alla tabella dei pezzi (o alla tabella *Revision*)."""
+    for number, line in enumerate(lines):
+        if _TABLE_HEAD.search(line) or _DATA_MODULE.search(line) or _REVISION_TABLE.search(line):
+            return lines[:number]
+    return lines
+
+
+def _most[T](values: Iterable[T]) -> T | None:
+    votes = Counter(values)
+    return votes.most_common(1)[0][0] if votes else None
+
+
+def _below(header: list[str], label: re.Pattern[str]) -> Iterable[tuple[str, str]]:
+    """Per ogni etichetta: il resto della sua riga e la riga sotto."""
+    for number, line in enumerate(header):
+        match = label.search(line)
+        if match:
+            after = line[match.end() :]
+            yield after, header[number + 1] if number + 1 < len(header) else ""
+
+
+def _router(header: list[str]) -> Iterable[str]:
+    for after, below in _below(header, _ROUTER_LABEL):
+        found = _CODE.search(after.upper()) or _CODE.search(below.upper())
+        if found:
+            yield found.group(0)
+
+
+def _description(header: list[str]) -> Iterable[str]:
+    for after, below in _below(header, _DESCRIPTION_LABEL):
+        value = after.split(":", 1)[1] if ":" in after else below
+        value = " ".join(value.split())
+        if value:
+            yield value
+
+
+def _revision(header: list[str]) -> Iterable[tuple[str, date]]:
+    for line in header:
+        for match in _REVISION.finditer(line):
+            when = to_date(*match.groups()[1:])
+            if when is not None:
+                yield match.group(1), when
+
+
+def _issue(header: list[str]) -> Iterable[date]:
+    """*Date* del cartiglio: la data sulla riga dell'etichetta o l'ultima della riga sotto
+    (la colonna *Date* è l'ultima), mai quella della revisione."""
+    for number, line in enumerate(header):
+        if not _DATE_LABEL.search(line):
+            continue
+        own = _REVISION.sub(" ", line)
+        found = dates_in(own) or dates_in(header[number + 1] if number + 1 < len(header) else "")
+        if found:
+            yield found[-1]
+
+
 def parse_technical_sheet(document: PdfDocument) -> TechnicalSheet:
-    """Il cartellino letto dal testo del PDF: operazione e righe, pagina per pagina."""
+    """Il cartellino letto dal testo del PDF: cartiglio e righe, pagina per pagina."""
     pages = [page.text.splitlines() for page in document.pages]
+    headers = [_header(lines) for lines in pages]
     rows: list[SheetRow] = []
     for page, lines in zip(document.pages, pages, strict=True):
         rows += _page_rows(lines, page.number, len(rows) + 1)
+    revision = _most(item for header in headers for item in _revision(header))
     return TechnicalSheet(
-        name=document.name, operation=_operation(pages), rows=tuple(rows), pages=len(pages)
+        name=document.name,
+        operation=_operation(pages),
+        rows=tuple(rows),
+        pages=len(pages),
+        router=_most(item for header in headers for item in _router(header)),
+        description=_most(item for header in headers for item in _description(header)),
+        revision=revision[0] if revision else None,
+        revision_date=revision[1] if revision else None,
+        issue_date=_most(item for header in headers for item in _issue(header)),
+        attention_pages=tuple(
+            page.number
+            for page, lines in zip(document.pages, pages, strict=True)
+            if any(_ATTENTION.search(line) for line in lines)
+        ),
     )
 
 
@@ -175,6 +293,11 @@ def line_shape(line: str) -> str:
             (_METHOD, "[METODO]"),
             (_OPERATION_LABEL, "[Operation]"),
             (_REVISION_TABLE, "[Revision]"),
+            (_REVISION, "[Revision N del data]"),
+            (_ROUTER_LABEL, "[Router]"),
+            (_DATE_LABEL, "[Date]"),
+            (DATE, "[data]"),
+            (_ATTENTION, "[ATTENZIONE]"),
         )
         for match in pattern.finditer(line)
     ]
@@ -184,9 +307,22 @@ def line_shape(line: str) -> str:
 def describe_sheet(sheet: TechnicalSheet) -> list[str]:
     """Il cartellino letto, senza codici: per riga quanti RN e P/N, se c'è il data module
     (intero o spezzato) e il metodo (per `leggi-dt`, da mandare in foto)."""
+
+    def yes(value: object) -> str:
+        return "sì" if value else "no"
+
+    after = (
+        yes(sheet.revision_date > sheet.issue_date)
+        if sheet.revision_date and sheet.issue_date
+        else "-"
+    )
     lines = [
         f"  pagine {sheet.pages}, operazione {sheet.operation or 'non trovata'}, "
-        f"righe {len(sheet.rows)}"
+        f"righe {len(sheet.rows)}",
+        f"  cartiglio: ciclo {yes(sheet.router)}, descrizione {yes(sheet.description)}, "
+        f"revisione {yes(sheet.revision_date)}, emissione {yes(sheet.issue_date)}, revisione "
+        f"dopo l'emissione {after}, «ATTENZIONE» "
+        + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no"),
     ]
     for row in sheet.rows:
         module = "no"

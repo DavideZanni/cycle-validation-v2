@@ -468,7 +468,26 @@ tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
 - una riga della tabella è riconosciuta dal suo **data module** (`E2-…`); RN (`RN-…`), P/N e
   `METODO X` vanno al data module più vicino (al massimo 8 righe; a pari distanza quello sopra);
 - un data module che va a capo resta l'inizio del codice (finisce con `-`) e si cerca come inizio;
-- la tabella `Revision` in fondo alla pagina non si legge.
+- la tabella `Revision` in fondo alla pagina non si legge;
+- dal **cartiglio** (le righe prima della tabella dei pezzi; etichette su una riga e valori
+  sulla riga sotto; vale il valore più frequente tra le pagine): il ciclo (*Router*, il primo
+  codice con una cifra), la descrizione dell'operazione (*Operation Description*), la revisione
+  («Revision 3 del gg/mm/aaaa»), l'emissione (*Date*: l'ultima data della riga sotto
+  l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo.
+
+**Il cartiglio** contro il ciclo, prima delle righe:
+
+- *Router* diverso dal codice del ciclo della stampa: ERRATO `DT_ALTRO_CICLO`;
+- la data del DT (la revisione se c'è, se no l'emissione) deve essere **uguale** a una data
+  scritta nella descrizione dell'operazione (gg/mm/aaaa, anche con `.` o `-`): se no ERRATO
+  `DT_DATA_DIVERSA`; se l'operazione non scrive date, non si confronta;
+- revisione (non la 0) non successiva all'emissione: WARNING `DT_REVISIONE_DA_GUARDARE`;
+- descrizione del DT senza parole in comune (di almeno 4 lettere) con quella dell'operazione:
+  WARNING `DT_DESCRIZIONE_DA_GUARDARE`;
+- scritte «ATTENZIONE»: WARNING `DT_ATTENZIONE` con le pagine.
+
+Con tutto in ordine il CORRETTO dice anche cosa ha confrontato («Cartiglio uguale al ciclo:
+ciclo, data, descrizione.»).
 
 **Il controllo** (`checks/technical_sheet.py`), per ogni riga:
 
@@ -487,8 +506,8 @@ tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
    per tutti i P/N.
 
 Un esito per operazione: CORRETTO «Lavaggio: controllati solo cartellino, RN e data module. N
-righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (P/N, poi data module,
-poi fonte) e tutte le righe con un problema. Operazione senza cartellino: WARNING
+righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, P/N, data
+module, poi i dubbi del cartiglio e la fonte) e tutte le righe con un problema. Operazione senza cartellino: WARNING
 `CARTELLINO_MANCANTE` «Manca il cartellino operativo (DT) di questa operazione: caricalo insieme
 al ciclo.». Cartellino senza righe lette: WARNING `CARTELLINO_NON_LETTO`. Un cartellino che non si
 legge (anche un .docx: non ferma la validazione) o la cui operazione non è nel ciclo diventa una
@@ -512,6 +531,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `SCHEDA_INESISTENTE`, `SCHEDA_ALTRO_MOTORE`, `SCHEDA_MATERIALE_DIVERSO` | scheda non coerente |
 | | `DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`, `DR_DIVERSO` | DR |
 | | `PN_ASSENTE_NELL_RN` | lavaggio: il P/N del cartellino non è nell'RN |
+| | `DT_ALTRO_CICLO`, `DT_DATA_DIVERSA` | lavaggio: il DT è di un altro ciclo / la data scritta nell'operazione non è quella del DT |
 | **WARNING** | `FONTE_ASSENTE` | documento, task, targa o scheda non nella conoscenza |
 | | `EVIDENZA_NON_TROVATA` | il testo non basta per decidere |
 | | `TARGA_SCONOSCIUTA` | targa né nei dati TM né tra le attive |
@@ -523,6 +543,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette |
+| | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE`, `DT_ATTENZIONE` | lavaggio, cartiglio del DT: revisione non dopo l'emissione / descrizione diversa / scritte «ATTENZIONE» |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |
@@ -985,7 +1006,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 |---|---|:-:|
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
-| `leggi-dt <pdf>…` | legge i cartellini operativi (DT) come il lavaggio: operazione e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo; `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
+| `leggi-dt <pdf>…` | legge i cartellini operativi (DT) come il lavaggio: operazione, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo; `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
 | `manuali <percorsi>…` | i manuali che servono ai cicli e, con `--conoscenza`, quali mancano; a schermo M1, M2…, i codici solo in `--out` | no |

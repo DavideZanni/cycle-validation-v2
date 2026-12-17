@@ -9,18 +9,24 @@ Regole dette dall'utente il 15-12 (`FUNZIONALITA_FUTURE.md` 2.2):
 - due RN e due P/N nella stessa riga vanno a coppie (`SheetRow.pairs`);
 - un RN che non ha il P/N o il data module ma rimanda a un altro RN: si segue il rimando, al
   massimo `MAX_HOPS` salti, e si dice il percorso;
+- dal cartiglio del DT (17-12, 2.4, 2.5, 2.8): il ciclo (*Router*) deve essere quello della
+  stampa (se no Error); la data del DT (revisione, se no emissione) deve essere uguale a quella
+  scritta nell'operazione, quando l'operazione ne scrive una (D4: se no Error); revisione non
+  successiva all'emissione, descrizione senza parole in comune e scritte «ATTENZIONE»:
+  Warning da guardare;
 - tutto dal codice, senza modello.
 """
 
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import date
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Operation
-from cycle_validation.extract.technical_sheet import RN_CODE, SheetRow, TechnicalSheet
+from cycle_validation.extract.technical_sheet import RN_CODE, SheetRow, TechnicalSheet, dates_in
 from cycle_validation.kb.documents import PAGE_MARKER, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.civil import resolve_document
@@ -45,13 +51,20 @@ _HEADING_MAX = 60
 _SECTION_MAX = 80
 # Dalla più grave: il motivo dell'esito è il primo che compare
 _PRIORITY = (
+    Reason.DT_ALTRO_CICLO,
+    Reason.DT_DATA_DIVERSA,
     Reason.PN_ASSENTE_NELL_RN,
     Reason.DATA_MODULE_ASSENTE_NELL_RN,
+    Reason.DT_REVISIONE_DA_GUARDARE,
+    Reason.DT_DESCRIZIONE_DA_GUARDARE,
+    Reason.DT_ATTENZIONE,
     Reason.RIFERIMENTO_AMBIGUO,
     Reason.FONTE_ASSENTE,
     Reason.CARTELLINO_NON_LETTO,
 )
 WASHING_OK = "Lavaggio: controllati solo cartellino, RN e data module."
+# Le parole che contano per confrontare due descrizioni: almeno 4 lettere
+_WORD = re.compile(r"[A-Z]{4,}")
 
 
 def is_washing(cycle_description: str | None, words: list[str]) -> bool:
@@ -287,8 +300,77 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
             outcome.hops.append(f"data module{via}")
 
 
+def _words(text: str) -> set[str]:
+    return set(_WORD.findall(text.upper()))
+
+
+def _day(when: date) -> str:
+    return when.strftime("%d/%m/%Y")
+
+
+def _check_header(
+    ctx: CheckContext, operation: Operation, sheet: TechnicalSheet, label: str, outcome: _Outcome
+) -> list[str]:
+    """Il cartiglio del DT contro il ciclo; dice che cosa ha potuto confrontare."""
+    compared: list[str] = []
+    cycle_code = ctx.cycle.cycle_code
+    if sheet.router and cycle_code:
+        compared.append("ciclo")
+        if normalize_code(sheet.router) != normalize_code(cycle_code):
+            outcome.problems.append(
+                _Problem(
+                    Reason.DT_ALTRO_CICLO,
+                    f"{label} è del ciclo {sheet.router}, la stampa è del ciclo {cycle_code}.",
+                )
+            )
+    revision, issue = sheet.revision_date, sheet.issue_date
+    if revision and issue and sheet.revision != "0" and revision <= issue:
+        outcome.problems.append(
+            _Problem(
+                Reason.DT_REVISIONE_DA_GUARDARE,
+                f"{label}: la revisione {sheet.revision} del {_day(revision)} non è successiva "
+                f"all'emissione del {_day(issue)}.",
+            )
+        )
+    written = dates_in(operation.operation_description)
+    if sheet.date and written:
+        compared.append("data")
+        if sheet.date not in written:
+            kind = "revisione" if sheet.revision_date else "emissione"
+            outcome.problems.append(
+                _Problem(
+                    Reason.DT_DATA_DIVERSA,
+                    f"Nell'operazione la data del DT è {', '.join(map(_day, written))}, "
+                    f"{label[0].lower()}{label[1:]} è del {_day(sheet.date)} ({kind}).",
+                )
+            )
+    if sheet.description and _words(operation.operation_description):
+        compared.append("descrizione")
+        if not _words(sheet.description) & _words(operation.operation_description):
+            outcome.problems.append(
+                _Problem(
+                    Reason.DT_DESCRIZIONE_DA_GUARDARE,
+                    f"{label}: la descrizione dell'operazione non ha parole in comune con quella "
+                    "del ciclo.",
+                )
+            )
+    if sheet.attention_pages:
+        pages = ", ".join(str(page) for page in sheet.attention_pages)
+        outcome.problems.append(
+            _Problem(
+                Reason.DT_ATTENZIONE,
+                f"{label} ha scritte «ATTENZIONE» (pag. {pages}): da guardare.",
+            )
+        )
+    return compared
+
+
 def _decide(
-    ctx: CheckContext, rns: _Rns, target: Target, sheets: tuple[TechnicalSheet, ...]
+    ctx: CheckContext,
+    rns: _Rns,
+    target: Target,
+    operation: Operation,
+    sheets: tuple[TechnicalSheet, ...],
 ) -> CheckResult:
     if not sheets:
         return make_result(
@@ -297,25 +379,33 @@ def _decide(
             Reason.CARTELLINO_MANCANTE,
             "Manca il cartellino operativo (DT) di questa operazione: caricalo insieme al ciclo.",
         )
+    outcome = _Outcome()
+    compared: list[str] = []
+    for number, sheet in enumerate(sheets, 1):
+        label = f"Il DT {number} di {len(sheets)}" if len(sheets) > 1 else "Il DT"
+        compared += _check_header(ctx, operation, sheet, label, outcome)
     rows = [row for sheet in sheets for row in sheet.rows]
     if not rows:
-        return make_result(
-            CHECK,
-            target,
-            Reason.CARTELLINO_NON_LETTO,
-            "Il cartellino caricato non ha righe lette (RN, P/N, data module): controllare a mano.",
+        outcome.problems.append(
+            _Problem(
+                Reason.CARTELLINO_NON_LETTO,
+                "Il cartellino caricato non ha righe lette (RN, P/N, data module): controllare "
+                "a mano.",
+            )
         )
-    outcome = _Outcome()
     for row in rows:
         _check_row(rns, row, outcome)
     evidence = list(dict.fromkeys(outcome.evidence))
     hops = f" Rimandi seguiti: {'; '.join(outcome.hops)}." if outcome.hops else ""
     if not outcome.problems:
+        header = (
+            f" Cartiglio uguale al ciclo: {', '.join(dict.fromkeys(compared))}." if compared else ""
+        )
         return make_result(
             CHECK,
             target,
             Reason.VERIFICATO,
-            f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{hops}",
+            f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{header}{hops}",
             evidence=evidence,
         )
     reason = next(r for r in _PRIORITY if any(p.reason is r for p in outcome.problems))
@@ -327,7 +417,7 @@ def _decide(
 def _one(
     ctx: CheckContext, rns: _Rns, index: int, target: Target, operation: Operation
 ) -> CheckResult:
-    return _decide(ctx, rns, target, ctx.technical_sheets.get(index, ()))
+    return _decide(ctx, rns, target, operation, ctx.technical_sheets.get(index, ()))
 
 
 def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:

@@ -49,6 +49,10 @@ class Reason(StrEnum):
     # lavaggio (15-12): il P/N di una riga del cartellino non è nell'RN della riga (né negli RN
     # a cui rimanda). Deciso dall'utente: Error
     PN_ASSENTE_NELL_RN = "PN_ASSENTE_NELL_RN"
+    # cartiglio del DT (17-12): il ciclo (*Router*) non è quello della stampa; la data del DT
+    # scritta nell'operazione non è quella del DT (D4: deve essere uguale). Error
+    DT_ALTRO_CICLO = "DT_ALTRO_CICLO"
+    DT_DATA_DIVERSA = "DT_DATA_DIVERSA"
 
     EVIDENZA_NON_TROVATA = "EVIDENZA_NON_TROVATA"
     FONTE_ASSENTE = "FONTE_ASSENTE"
@@ -82,6 +86,11 @@ class Reason(StrEnum):
     # lavaggio: l'operazione non ha il cartellino caricato, o il cartellino non ha righe lette
     CARTELLINO_MANCANTE = "CARTELLINO_MANCANTE"
     CARTELLINO_NON_LETTO = "CARTELLINO_NON_LETTO"
+    # cartiglio del DT (17-12), da guardare: revisione non successiva all'emissione,
+    # descrizione dell'operazione senza parole in comune, scritte «ATTENZIONE»
+    DT_REVISIONE_DA_GUARDARE = "DT_REVISIONE_DA_GUARDARE"
+    DT_DESCRIZIONE_DA_GUARDARE = "DT_DESCRIZIONE_DA_GUARDARE"
+    DT_ATTENZIONE = "DT_ATTENZIONE"
     BUDGET_ESAURITO = "BUDGET_ESAURITO"
     ERRORE_TECNICO = "ERRORE_TECNICO"
     BLOCCATO_A_MONTE = "BLOCCATO_A_MONTE"
@@ -118,6 +127,8 @@ _ERRATO = (
     Reason.DR_DIVERSO,
     Reason.LIMITE_CONTRO_CITAZIONE,
     Reason.PN_ASSENTE_NELL_RN,
+    Reason.DT_ALTRO_CICLO,
+    Reason.DT_DATA_DIVERSA,
 )
 _NON_APPLICABILE = (
     Reason.CAMPO_ASSENTE,
