@@ -695,3 +695,64 @@ def test_an_unreadable_publication_does_not_stop_the_search(tmp_path: Path) -> N
     reads = len(store.text_reads())
     check_task_codes(ctx)
     assert len(store.text_reads()) > reads
+
+
+def _paged(tmp_path: Path, pages: list[list[str]], name: str = "rdr.md") -> Any:
+    from cycle_validation.kb.port import DocumentInfo
+
+    body: list[str] = []
+    for number, page in enumerate(pages, start=1):
+        body += [f"<!-- page {number} -->", *page]
+    path = tmp_path / name
+    path.write_text("\n".join(body) + "\n", encoding="utf-8")
+    return DocumentInfo(key=name, path=path, kind="RDR")
+
+
+def test_only_the_pages_with_the_codes_go_to_the_model(tmp_path: Path) -> None:
+    """MG190: per l'EJ200 al modello vanno le pagine con i codici dell'operazione, con quella
+    prima e quella dopo, unite quando si toccano; un codice che non c'è non dà parti."""
+    from cycle_validation.checks.operation import code_parts
+
+    pages = [[f"pagina {n} riga {r}" for r in range(3)] for n in range(1, 9)]
+    pages[3][1] = f"Raccordatura: data module {DM_A}."  # pagina 4
+    pages[4][0] = f"Lavaggio: data module {DM_C}."  # pagina 5
+    document = _paged(tmp_path, pages)
+    lines = document.path.read_text(encoding="utf-8").splitlines()
+
+    (part,) = code_parts(document, [DM_A])
+    assert lines[part.line_start - 1] == "<!-- page 3 -->"
+    assert lines[part.line_end - 1] == "pagina 5 riga 2"
+    (both,) = code_parts(document, [DM_A, DM_C])  # pagine 3-5 e 4-6: una parte sola
+    assert (both.line_start, lines[both.line_end - 1]) == (part.line_start, "pagina 6 riga 2")
+    assert code_parts(document, ["ZZ-NIENTE-99"]) == []
+    assert code_parts(document, []) == []
+    (first,) = code_parts(_paged(tmp_path, [[DM_A], ["altro"], ["altro"]], "a.md"), [DM_A])
+    assert (first.line_start, first.line_end) == (1, 4)  # pagina 1 e 2
+
+
+def test_the_operation_sees_only_the_cited_documents_with_its_codes(tmp_path: Path) -> None:
+    """MG190: l'operazione con un codice nell'RN non riceve l'EF; senza codici trovati, i
+    documenti interi come prima. Nel messaggio la parte si chiama per quello che è."""
+    from cycle_validation.agent.prompt import reference_lines
+    from cycle_validation.checks.base import CheckContext
+    from cycle_validation.checks.operation import _locations
+
+    kb, _ = make_kb(tmp_path)
+    cycle = Cycle(
+        engine_model="EJ200",
+        sources=[Source(manual="RN-100", issue="2"), Source(manual="EF-200")],
+        operations=[
+            Operation(operation_number="010", task_codes=[DM_A]),
+            Operation(operation_number="020", task_codes=["ZZ-NIENTE-99"]),
+        ],
+    )
+    ctx = CheckContext(cycle=cycle, kb=kb, machines=StaticMachineRegistry([]), profile=EJ)
+    (only,) = _locations(ctx, cycle.operations[0])
+    assert only.document.key == "RN-100-2"
+    assert {item.document.key for item in _locations(ctx, cycle.operations[1])} == {
+        "RN-100-2",
+        "EF-200-1",
+    }
+    assert "(documento intero, righe 1-6)" in "\n".join(reference_lines([only]))
+    shorter = only.model_copy(update={"line_end": 3})
+    assert "le pagine con i codici dell'operazione" in reference_lines([shorter])[2]

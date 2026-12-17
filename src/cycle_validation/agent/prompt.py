@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.errors import ConfigError
-from cycle_validation.kb.documents import numbered_lines
+from cycle_validation.kb.documents import numbered_lines, read_lines
 from cycle_validation.kb.port import TaskLocation
 from cycle_validation.verdict.citations import Citation
 
@@ -383,7 +383,12 @@ SECOND_SEARCH_NOTE = (
 
 
 def _where(location: TaskLocation) -> str:
-    label = f"task {location.task}" if location.task else "documento intero"
+    if location.task:
+        label = f"task {location.task}"
+    elif location.line_start == 1 and location.line_end >= len(read_lines(location.document.path)):
+        label = "documento intero"
+    else:
+        label = "le pagine con i codici dell'operazione"  # MG190
     return f"{location.document.path} ({label}, righe {location.line_start}-{location.line_end})"
 
 

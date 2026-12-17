@@ -68,6 +68,7 @@ from cycle_validation.checks.languages import (
 )
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
 from cycle_validation.checks.references import wrong_references
+from cycle_validation.checks.task_code import code_pattern
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
@@ -85,6 +86,7 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import PipelineError
 from cycle_validation.errors import SourceUnavailableError
+from cycle_validation.kb.documents import PAGE_MARKER, folded_text, read_lines
 from cycle_validation.kb.port import DocumentInfo, TaskLocation
 from cycle_validation.progress import report as report_progress
 from cycle_validation.resolve.civil import (
@@ -254,6 +256,56 @@ def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
     return facts
 
 
+# MG190 (EJ200): al modello solo le pagine dove compaiono i codici dell'operazione, con quella
+# prima e quella dopo (i limiti stanno spesso accanto al data module), non la pubblicazione
+# intera. Senza i segni di pagina: queste righe prima e dopo il codice.
+_PAGES_AROUND = 1
+_LINES_AROUND = 60
+
+
+def code_parts(document: DocumentInfo, codes: Sequence[str]) -> list[TaskLocation]:
+    """MG190: le parti del documento con i codici, unite quando si toccano; [] se nessun
+    codice è nel documento."""
+    if not codes:
+        return []
+    lines = read_lines(document.path)
+    text = folded_text(document.path)
+    hits = sorted(
+        {
+            text.count("\n", 0, match.start()) + 1
+            for code in codes
+            for match in code_pattern(code).finditer(text)
+        }
+    )
+    if not hits:
+        return []
+    markers = [n for n, line in enumerate(lines, start=1) if PAGE_MARKER.match(line)]
+    spans: list[tuple[int, int]] = []
+    for hit in hits:
+        if markers:
+            page = sum(1 for marker in markers if marker <= hit) - 1  # indice della pagina
+            first = max(page - _PAGES_AROUND, 0)
+            start = markers[first] if page >= 0 else 1
+            after = page + _PAGES_AROUND + 1
+            end = markers[after] - 1 if after < len(markers) else len(lines)
+        else:
+            start, end = max(hit - _LINES_AROUND, 1), min(hit + _LINES_AROUND, len(lines))
+        if spans and start <= spans[-1][1] + 1:
+            spans[-1] = (spans[-1][0], max(spans[-1][1], end))
+        else:
+            spans.append((start, end))
+    return [
+        TaskLocation(
+            manual_key=document.key,
+            task="",
+            document=document,
+            line_start=start,
+            line_end=end,
+        )
+        for start, end in spans
+    ]
+
+
 def _locations(
     ctx: CheckContext, operation: Operation, max_lines: int | None = None
 ) -> tuple[TaskLocation, ...]:
@@ -262,7 +314,10 @@ def _locations(
     famiglia per ultimi, con le righe che restano entro `max_lines` (MG118)."""
     if ctx.profile.reference_mode == "document":
         documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
-        return tuple(whole_document(document) for document in documents)
+        parts = tuple(
+            part for document in documents for part in code_parts(document, operation.task_codes)
+        )
+        return parts or tuple(whole_document(document) for document in documents)
     procedures = dr_documents(ctx.kb, ctx.selectors, ctx.cycle)
     cited = context_locations(
         ctx.cycle,

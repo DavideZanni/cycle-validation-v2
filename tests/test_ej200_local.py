@@ -487,7 +487,7 @@ def test_the_probe_reads_code_and_issue_like_the_service() -> None:
 def blind_judge(request: Any, attempt: int) -> dict[str, Any]:
     """Trova il numero cambiato e il limite invertito, non la negazione tolta."""
     wrong = "90,00" in request.prompt or "diametro 45,00 mm almeno" in request.prompt
-    if request.session_id.endswith("0030"):
+    if "-0030" in request.session_id:  # anche le conferme (MG190: solo i testi con i codici)
         cited = ("EF-200-1.md", "Rettificare la sede fino al diametro 45,00 mm.")
     else:
         cited = ("RN-100-2.md", "Pulire la pala con solvente tipo A.")
