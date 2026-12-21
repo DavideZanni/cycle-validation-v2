@@ -12,7 +12,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   ha portato `main` su `develop`: ora pipeline e deploy (COPILOT A3), poi il gruppo R.
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192; PVRM340 letta come PVRM320
-  (intestazione facoltativa: manca solo la prova con una stampa vera, COPILOT 7).
+  con la testata in più forme (MG196, 21-12: stampe vere non ci saranno).
 - **Presentazione del 22-12:** rivedere le risposte una per una (troppi testi ripetuti, detto
   dall'utente). Comando `risposte` (testi per colonna senza codici, quante volte e dove);
   COPILOT gruppo R: stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su

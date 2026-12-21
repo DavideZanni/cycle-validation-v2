@@ -26,7 +26,7 @@ Priorità: 1 = la più importante. Le scadenze della lista sono indicative: prim
 
 | # | Cosa | Priorità | Scadenza | Sezione | Stato |
 |:-:|---|:-:|---|:-:|---|
-| 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 | fatto; da provare con una stampa vera (COPILOT compito 7) |
+| 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 | fatto (MG196, 21-12): testata letta anche con etichette e posizioni diverse; stampe vere non ci saranno |
 | 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN | 1.0 | 22-12 | 2.2 | ramo `dt`; da provare sul PC (COPILOT gruppo D) |
 | 3 | DT caricato dall'utente (se manca, ciclo fermo) + colonna DT | 1.1 | 23-01 | 2.3 | caricamento e colonna fatti (frontend e v2); ciclo fermo e DT nel controllo della descrizione da fare |
 | 4 | Date di emissione e revisione del DT | 1.1 | 23-01 | 2.4 | ramo `dt`; da provare |
@@ -111,9 +111,11 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
   in alto (detto dall'utente).
 - **Fatto:** il parser riconosce anche la scritta «PVRM340» (prima la stampa finiva letta dal
   modello). Colonne e operazioni si leggono come la PVRM320.
-- **Da provare sul PC:** se la parte in alto ha etichette diverse (CICLO, DESCR.CICLO,
-  PROGETTO, RIPARAZIONE, NOTE), codice del ciclo, motore o riparazione possono uscire vuoti:
-  COPILOT compito 7.
+- **Testata (MG196, 21-12):** stampe vere non ci saranno (detto dall'utente), quindi la parte
+  in alto si legge in più modi: etichette scritte in altro modo e in qualsiasi punto della
+  riga, etichette in una riga con i valori sotto, riparazione dal piè di pagina, EJ200 dalla
+  testata. Riconosciuta anche senza il nome del programma, dalla tabella (`DOCUMENTAZIONE.md`
+  5.4).
 
 ### 2.2 Il ciclo di lavaggio (1.0, 22-12)
 
