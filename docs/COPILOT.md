@@ -7,9 +7,9 @@ Cosa fare sul PC, un passo alla volta. Come funziona il programma: `DOCUMENTAZIO
 ## PC nuovo: rimettere tutto come prima
 
 Il PC aziendale è nuovo (21-12). Prima della lista dei compiti (sezione 1) si rifà tutto, dal
-passo P1 al P12, uno alla volta. Quando sono tutti ✅ il capitolo si toglie. Link, nomi
-dei repository, dei profili e delle cartelle restano sul PC: nei messaggi a Claude non si
-scrivono (nelle foto vanno bene). I blocchi fino a P5 partono dal terminale di VS Code aperto
+passo P1 al P12, uno alla volta, copiando i blocchi da qui (in chat Claude dice solo il passo).
+Quando sono tutti ✅ il capitolo si toglie. Link, nomi dei repository, dei profili e delle
+cartelle restano sul PC: nei messaggi a Claude non si scrivono (nelle foto vanno bene). I blocchi fino a P5 partono dal terminale di VS Code aperto
 sulla cartella del workspace; da P6 nella cartella della v2 (0.1).
 
 **I repository da clonare** (tutti nell'organizzazione su GitHub, pulsante **Code** → HTTPS):
@@ -23,7 +23,10 @@ sulla cartella del workspace; da P6 nella cartella della v2 (0.1).
 
 Il repository personale non si clona: lo scarica Aggiornare (2.1) ogni volta.
 
-**P1. I programmi.**
+**P1. I programmi.** Tre blocchi, in ordine, nel terminale di VS Code (va bene anche il
+«powershell» vecchio che c'è all'inizio).
+
+**Blocco 1: controllo.** ✅ (21-12: mancano tutti)
 
 ```powershell
 foreach ($p in "git", "pwsh", "uv", "aws", "node") { if (Get-Command $p -ErrorAction SilentlyContinue) { "${p}: " + (& $p --version 2>&1 | Select-Object -First 1) } else { "${p}: MANCA" } }
@@ -32,14 +35,23 @@ foreach ($p in "git", "pwsh", "uv", "aws", "node") { if (Get-Command $p -ErrorAc
 
 - **Deve uscire:** una versione per riga; per python `Python 3.14.…` (serve proprio la 3.14:
   `uv` non la scarica da solo).
-- **Se qualcosa manca:** questo blocco installa (quelli già presenti li salta), poi chiudi e
-  riapri VS Code e rilancia il blocco qui sopra. Se `winget` è bloccato: Software Center o IT.
+
+**Blocco 2: installare** quelli che mancano (quelli già presenti li salta). Qualche minuto; se
+Windows chiede il permesso di amministratore: **Sì**.
 
 ```powershell
 foreach ($id in "Git.Git", "Microsoft.PowerShell", "Python.Python.3.14", "astral-sh.uv", "Amazon.AWSCLI", "OpenJS.NodeJS.LTS") { winget install --id $id -e --source winget --accept-package-agreements --accept-source-agreements }
 ```
 
-- **Mandami:** la foto delle righe del primo blocco.
+- **Deve uscire:** per ogni programma `Successfully installed` (o «già installato»).
+- **Se `winget` non esiste o un programma dà errore** (accesso negato): quel programma dal
+  Software Center, se c'è; se no richiesta all'IT. Foto dell'errore a Claude.
+
+**Blocco 3: di nuovo il controllo.** Chiudi **tutto** VS Code e riaprilo (solo così il
+terminale vede i programmi nuovi), poi rilancia il **Blocco 1**.
+
+- **Deve uscire:** una versione per riga, nessun `MANCA`.
+- **Mandami:** la foto delle righe del controllo.
 
 **P2. VS Code.** Niente blocchi, niente foto.
 
