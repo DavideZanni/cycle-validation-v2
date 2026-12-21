@@ -69,47 +69,52 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 
 ### PC nuovo
 
-**P3. AWS.** Collega il PC ad AWS con il tuo account aziendale. Niente nome utente né password
-nel terminale: l'accesso lo fai nel browser, come per la console AWS. Il blocco scrive prima
-il profilo e, se li trova nei repository, il link e la regione da dare ad AWS.
+**P3. AWS.** Collega il PC ad AWS. Niente utente né password nel terminale: l'accesso lo fai
+nel browser con l'account aziendale. Niente più domande di `aws configure sso`: il blocco
+scrive da solo il profilo (nome dalla guida), poi:
 
-Poi `aws configure sso` fa delle domande; rispondi così:
+1. se te lo chiede, incolla il **link del portale AWS** (la pagina del browser con l'elenco
+   degli account; va bene il link intero, il blocco tiene solo la parte fino a `/start`);
+2. se ti chiede la **regione SSO**: solo **Invio** (vuol dire `eu-south-1`);
+3. nel browser: accesso aziendale, conferma il codice, **Allow**;
+4. sceglie da solo l'account di QA e il ruolo data science; se ce n'è più di uno scrive un
+   elenco numerato: scrivi il numero e **Invio**.
 
-| Domanda | Cosa scrivi |
-|---|---|
-| `SSO session name` | `sso` (è solo un nome: lo scegli tu) |
-| `SSO start URL` | il link scritto dal blocco; se non c'è: nel browser apri la pagina da cui entri in AWS (quella con l'elenco degli account), copia il link fino a `/start` compreso |
-| `SSO region` | la regione scritta dal blocco; se non c'è, `eu-south-1` |
-| `SSO registration scopes` | solo **Invio** |
-| (si apre il browser) | entra con l'account aziendale, **Allow** |
-| elenco degli account | con le frecce quello di **QA**, **Invio** |
-| elenco dei ruoli | quello **data science**, **Invio** |
-| `Default client Region` | `eu-south-1` |
-| `CLI default output format` | `json` |
+Si può rilanciare quante volte serve.
 
 ```powershell
 if ($true) {
+  Remove-Item env:AWS_PROFILE -ErrorAction SilentlyContinue
   $h = Get-ChildItem $env:CV_PROGETTI -Recurse -Depth 1 -Filter "HOW TO RUN*.md" -ErrorAction SilentlyContinue | Select-Object -First 1
   $p = if ($h) { [regex]::Match((Get-Content $h.FullName -Raw), '"AWS_PROFILE"\s*:\s*"([^"]+)"').Groups[1].Value }
-  if (-not $p) { "FERMO: guida o profilo nella guida non trovati. Niente cambiato." } else {
-    "Profilo: " + $p; Remove-Item env:AWS_PROFILE -ErrorAction SilentlyContinue
-    $tutto = foreach ($r in Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { Test-Path (Join-Path $_.FullName ".git") }) { git -C $r.FullName grep -h -I -i -E "awsapps\.com/start|sso_region" 2>$null }
-    $url = [regex]::Matches(($tutto -join "`n"), 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start') | ForEach-Object Value | Select-Object -Unique
-    $reg = [regex]::Matches(($tutto -join "`n"), 'sso_region\W+([a-z]{2}-[a-z]+-\d)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
-    "SSO start URL: " + $(if ($url) { $url -join "  oppure  " } else { "non trovato nei repository: prendilo dal browser" })
-    "SSO region: " + $(if ($reg) { $reg -join "  oppure  " } else { "non trovata: prova eu-south-1" })
-    if ($p -notin @(aws configure list-profiles)) { aws configure sso --profile $p }
-    [Environment]::SetEnvironmentVariable("AWS_PROFILE", $p, "User"); $env:AWS_PROFILE = $p
-    aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { aws sso login }
-    aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { "FERMO: accesso AWS non riuscito." } else { "Accesso AWS riuscito con il profilo della guida." }
+  $tutto = @(foreach ($r in Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { Test-Path (Join-Path $_.FullName ".git") }) { git -C $r.FullName grep -h -I -i -E "awsapps\.com/start|sso_region" 2>$null }) -join "`n"
+  $u = [regex]::Match($tutto, 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start').Value
+  if (-not $u) { $u = [regex]::Match((Read-Host "Link del portale AWS (Ctrl+V, Invio)"), 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start').Value }
+  $reg = [regex]::Match($tutto, 'sso_region\W+([a-z]{2}-[a-z]+-\d)').Groups[1].Value
+  if (-not $reg) { $reg = (Read-Host "Regione SSO (Invio = eu-south-1)").Trim(); if (-not $reg) { $reg = "eu-south-1" } }
+  $scegli = { param($lista, $campo, $filtro, $cosa) $f = @($lista | Where-Object { $_.$campo -match $filtro }); if ($f.Count -eq 1) { return $f[0] }; $i = 0; foreach ($x in $lista) { $i++; Write-Host ("  " + $i + ") " + $x.$campo) }; $n = (Read-Host ("Numero " + $cosa)).Trim(); if ($n -match '^\d+$' -and [int]$n -ge 1 -and [int]$n -le $lista.Count) { $lista[[int]$n - 1] } }
+  if (-not $p) { "FERMO: guida o profilo nella guida non trovati. Niente cambiato." } elseif (-not $u) { "FERMO: il link deve contenere .awsapps.com/start. Rilancia e incolla il link del portale." } elseif ($reg -notmatch '^[a-z]{2}-[a-z]+-\d$') { "FERMO: regione SSO scritta male (esempio: eu-south-1). Rilancia." } else {
+    "Profilo: " + $p + " · link: " + $u + " · regione SSO: " + $reg
+    foreach ($k in ([ordered]@{ sso_start_url = $u; sso_region = $reg; region = "eu-south-1"; output = "json" }).GetEnumerator()) { aws configure set $k.Key $k.Value --profile $p }
+    aws sso login --profile $p
+    $c = Get-ChildItem (Join-Path $HOME ".aws/sso/cache") -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json } | Where-Object { $_.accessToken -and $_.startUrl -eq $u } | Select-Object -First 1
+    if (-not $c) { "FERMO: accesso non riuscito. Se nel browser, durante l'accesso, il link comincia con una regione (per esempio eu-west-1.signin.aws), rilancia e scrivi quella come regione SSO." } else {
+      $acc = @((aws sso list-accounts --access-token $c.accessToken --region $reg --output json | ConvertFrom-Json).accountList)
+      $a = if ($acc) { & $scegli $acc "accountName" '(?i)qa' "dell'account di QA" }
+      $ro = if ($a) { $rl = @((aws sso list-account-roles --access-token $c.accessToken --account-id $a.accountId --region $reg --output json | ConvertFrom-Json).roleList); if ($rl) { & $scegli $rl "roleName" '(?i)data.?science' "del ruolo data science" } }
+      if (-not ($a -and $ro)) { "FERMO: account o ruolo non scelti (account visti: " + $acc.Count + "). Rilancia." } else {
+        aws configure set sso_account_id $a.accountId --profile $p; aws configure set sso_role_name $ro.roleName --profile $p
+        [Environment]::SetEnvironmentVariable("AWS_PROFILE", $p, "User"); $env:AWS_PROFILE = $p
+        "Account: " + $a.accountName + " · ruolo: " + $ro.roleName
+        aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { "FERMO: accesso AWS non riuscito." } else { "Accesso AWS riuscito con il profilo della guida." }
+      }
+    }
   }
 }
 ```
 
-- **Deve uscire:** `Profilo: …`, `SSO start URL: …`, `SSO region: …`, le domande, alla fine
+- **Deve uscire:** `Profilo: … · link: … · regione SSO: …`, poi `Account: … · ruolo: …` e
   `Accesso AWS riuscito con il profilo della guida.`
-- **Se sbagli una risposta:** **Ctrl+C**, poi `aws configure sso --profile` seguito dal nome
-  scritto in `Profilo:`, e rispondi di nuovo; poi rilancia il blocco.
 - **Mandami:** la foto delle ultime righe (con un errore: la foto dell'errore).
 
 **P4. La v2: librerie e Aggiornare.** Questo blocco, poi **2.1 Aggiornare** nello stesso
