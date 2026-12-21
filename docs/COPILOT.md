@@ -60,8 +60,8 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 | Gruppo | Passi | Stato |
 |---|---|---|
 | PC nuovo | P1-P3 (programmi, repository, certificati, AWS) | ✅ 21-12 |
-| PC nuovo | P4-P5 (v2, login, frontend, `launch.json`) | ✅ 21-12 |
-| PC nuovo | P5.1-P6 (fotografia, prova) | **adesso** |
+| PC nuovo | P4-P5.1 (v2, login, frontend, `launch.json`, fotografia) | ✅ 21-12 |
+| PC nuovo | P6 (la prova) | **adesso** |
 | A · La v2 nuova in QA | 1-6 | dopo |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
 | C · Domande a Copilot sul frontend | 8-9 | dopo |
@@ -73,7 +73,7 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 **P3. AWS.** ✅ (21-12: regione SSO `us-east-1`, account di QA «noprod», ruolo data science). I
 blocchi dei passi fatti sono nella cronologia di git.
 
-**P4. La v2: librerie e Aggiornare.** ✅ (21-12) Questo blocco, poi **2.1 Aggiornare** nello stesso
+**P4. La v2: librerie e Aggiornare.** ✅ (21-12; il riepilogo dei test non si vedeva: ora sì) Questo blocco, poi **2.1 Aggiornare** nello stesso
 terminale.
 
 ```powershell
@@ -142,7 +142,7 @@ if ($true) {
 - **Deve uscire:** `Scritti data/bucket.txt e data/settings.yaml …`, `launch.json scritto: …`,
   `login: … librerie: OK · uvicorn: sì`, `frontend: npm install OK`.
 
-**P5.1 La fotografia della conoscenza civile** (stesso terminale, nella v2; qualche minuto,
+**P5.1 La fotografia della conoscenza civile** ✅ (stesso terminale, nella v2; qualche minuto,
 0 $). Il 21-12 nella cartella della v2 si superavano i 260 caratteri di Windows: la fotografia
 va in `C:\cv2-conoscenza` (variabile `CV_CONOSCENZA`, la leggono 3.1, 3.2 e i comandi). Toglie
 la fotografia a metà di oggi, la rifà, poi **2.1 Aggiornare** (porta il codice che usa
@@ -158,6 +158,7 @@ if ($true) {
 ```
 
 - **Deve uscire:** `Fotografia in C:\cv2-conoscenza\foto-… : N oggetti`; poi da 2.1 `... passed`.
+  ✅ (21-12: 41 oggetti; Aggiornare senza `F`)
 - **Le stampe:** ricopiale tu: civili nella cartella dei progetti (fuori dai repository), EJ200
   e DT in `C:\stampe-ej200`.
 - **Mandami:** la riga `Fotografia …` e la fine di Aggiornare.
@@ -350,7 +351,7 @@ if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pypro
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; Remove-Variable versione -ErrorAction SilentlyContinue
-if ($ok) { uv run pytest -q }
+if ($ok) { uv run pytest }
 ```
 
 - **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`, nessun `failed`. Con `FERMO`:
