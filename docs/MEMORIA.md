@@ -53,6 +53,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 - Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14; AWS con SSO e `--profile`,
   `eu-south-1`; proxy Zscaler (COPILOT 0).
+- Ogni comando per il PC si scrive in `COPILOT.md`, con *Deve uscire* e *Mandami*: l'utente copia
+  da lì (deciso il 21-12); in chat solo il passo da fare.
 - Incollando un blocco le righe partono una alla volta: `} else {` sulla stessa riga della `}`;
   un blocco con `Read-Host` (il percorso di un file) sta dentro `if ($true) { … }`, mai un
   percorso d'esempio da cambiare; un blocco che può fare danni scrive `FERMO`; i valori veri si
