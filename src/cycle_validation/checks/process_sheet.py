@@ -360,7 +360,8 @@ def _check_sheet(ctx: CheckContext, target: Target, operation: Operation) -> Che
             CHECK,
             target,
             Reason.FONTE_ASSENTE,
-            f"La scheda {sheet.code} non è presente nei dati delle schede di processo.",
+            f"Scheda {sheet.code} non presente nei dati delle schede di processo: controllo non "
+            "possibile.",
         )
     family = engine_family(ctx.cycle.engine_model, ctx.profile.engine_families)
     allowed = {normalize_code(item) for item in entry.engine_families}

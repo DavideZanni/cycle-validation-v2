@@ -63,11 +63,11 @@ nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
 |---|---|---|
 | A · La v2 nuova in QA | 1-2 (Aggiornare, Salvare) | ✅ 21-12 |
 | A · La v2 nuova in QA | 3 (pipeline e deploy) | **adesso** |
-| R · Le risposte (per la presentazione) | R1-R4 | **subito dopo A3** |
+| R · Le risposte (per la presentazione) | R1-R2 ✅ 21-12 · R2.1 · R3-R4 | **adesso** |
 | A · La v2 nuova in QA | 4-6 | dopo R |
 | P · Produzione | Claude scrive i passi | 22-12 |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
-| C · Domande a Copilot sul frontend | 8-9 ✅ 21-12 · 9.1 | dopo R |
+| C · Domande a Copilot sul frontend | 8-9.1 ✅ 21-12 | fatto |
 | D · Il lavaggio con il DT (`feature/dt`) | 10-17 | scade 22-12 |
 | E · Altre prove in QA | 18-20 | dopo |
 
@@ -164,6 +164,13 @@ if ($true) {
 - **Mandami:** tutta l'uscita da `Risposte:` in giù (più foto, scorrendo). Se vedi un codice
   vero, coprilo.
 
+**R2.1 Le risposte dopo le modifiche** (MG195, 21-12). **2.1 Aggiornare**, poi di nuovo **R2**
+con **Invio** (3 cicli nuovi: i testi cambiano solo nei cicli validati di nuovo).
+- **Deve uscire:** meno testi diversi nella Descrizione; negli OK `Da guardare a mano` solo con
+  numeri o limiti; le preservazioni tutte `N/A - Preservazione del componente secondo la
+  scheda tecnica, …`.
+- **Mandami:** le righe `Risposte:` e `== Descrizione:` e le prime righe di ogni colonna.
+
 **R3. Le risposte di un CSV del frontend** (se il frontend lo fa scaricare; 0 $). Il blocco
 chiede il percorso del CSV.
 
@@ -236,7 +243,8 @@ modificare niente.
 
 - **Deve uscire:** file, righe e codice. **Mandami:** la foto di ogni risposta.
 
-**9.1 Dove sono le modifiche DT e DM del frontend** (0 $, terminale, nella cartella del
+**9.1 Dove sono le modifiche DT e DM del frontend** ✅ 21-12: solo sul ramo `develop` del
+frontend. Per provarle in locale (15) il frontend va su `develop`: Claude scrive il passo. (0 $, terminale, nella cartella del
 frontend). Cerca `dt_files` in tutti i rami scaricati, senza cambiare ramo.
 
 ```powershell

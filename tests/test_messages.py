@@ -3,7 +3,14 @@
 import pytest
 
 from cycle_validation.checks.base import make_result
-from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
+from cycle_validation.domain.check import (
+    MANUAL_CHECK,
+    CheckName,
+    CheckResult,
+    Evidence,
+    Reason,
+    Target,
+)
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.report.legacy_payload import feedback_text
 from cycle_validation.report.messages import HEADLINES, message, shorten
@@ -36,12 +43,68 @@ def test_every_reason_with_text_has_a_headline() -> None:
 def test_languages_error_is_short_and_keeps_the_numbers() -> None:
     result = _result(
         Reason.INCOERENZA_LINGUE,
-        "La descrizione italiana e quella inglese non dicono gli stessi numeri (italiano → "
-        "inglese: 38 → 58): una delle due è sbagliata.",
+        "Italiano e inglese con numeri diversi (italiano → inglese: 38 → 58): una delle due è "
+        "sbagliata.",
     )
-    text = feedback_text(result)
-    assert text.startswith("Error found: Italiano e inglese non dicono la stessa cosa. ")
-    assert "38 → 58" in text
+    # MG195: una frase sola, senza il titolo «non dicono la stessa cosa» davanti
+    assert feedback_text(result) == (
+        "Error found: Italiano e inglese con numeri diversi (italiano → inglese: 38 → 58): una "
+        "delle due è sbagliata."
+    )
+
+
+def test_fixed_na_rules_say_it_once() -> None:
+    """MG195: le N/A del codice senza «il manuale non tratta questa operazione» davanti."""
+    result = make_result(
+        CheckName.OPERATION_DESCRIPTION,
+        TARGET,
+        Reason.FUORI_TEMA,
+        "Niente da confrontare: prelievo e identificazione del pezzo, senza limiti né task "
+        "citati; non è nei manuali.",
+    )
+    assert feedback_text(result) == (
+        "N/A - Prelievo e identificazione del pezzo, senza limiti né task citati; non è nei "
+        "manuali."
+    )
+
+
+def test_sheet_not_in_the_data_is_one_sentence() -> None:
+    result = _result(
+        Reason.FONTE_ASSENTE,
+        "Scheda AB 12 non presente nei dati delle schede di processo: controllo non possibile.",
+        CheckName.PROCESS_SHEET,
+    )
+    assert feedback_text(result) == (
+        "Warning: [non controllabile] Scheda AB 12 non presente nei dati delle schede di "
+        "processo: controllo non possibile."
+    )
+
+
+def test_not_enough_without_the_description_said_again() -> None:
+    """MG195: «La descrizione … è stata confrontata» non dice niente: resta il titolo."""
+    said_again = _result(
+        Reason.EVIDENZA_NON_TROVATA,
+        "La descrizione (mascherare le aree) è stata confrontata con il task.",
+    )
+    assert message(said_again) == "Il manuale non basta per decidere: controllare a mano."
+    useful = _result(
+        Reason.EVIDENZA_NON_TROVATA, "Il testo riguarda l'applicazione di un lubrificante."
+    )
+    assert message(useful).endswith("Il testo riguarda l'applicazione di un lubrificante.")
+
+
+def test_ok_note_stays_only_with_numbers_or_limits() -> None:
+    """MG195 (scelta dell'utente, 21-12): «X non nominato» non va nella cella OK."""
+    words = _result(
+        Reason.VERIFICATO, f"Coerente. {MANUAL_CHECK}Dovetail e riporto non nominati nel testo."
+    )
+    numbers = _result(
+        Reason.VERIFICATO, f"Coerente. {MANUAL_CHECK}Limite spessore 25 micron sul provino."
+    )
+    assert "Da guardare" not in feedback_text(words)
+    assert feedback_text(numbers).endswith(
+        "Da guardare a mano: Limite spessore 25 micron sul provino."
+    )
 
 
 def test_contradiction_shows_the_manual_line() -> None:

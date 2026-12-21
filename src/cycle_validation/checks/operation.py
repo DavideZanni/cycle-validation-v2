@@ -505,6 +505,25 @@ def is_survey_intake(operation: Operation) -> bool:
     )
 
 
+# MG195: la preservazione del componente secondo la scheda tecnica (DT). Senza limiti e senza
+# task citati il modello diceva sempre N/A, ogni volta con parole diverse (5 cicli MOS, 21-12).
+_PRESERVATION = re.compile(r"\bpreserva(?:zione|re)\b|\bpreserv(?:ation|e)\b", re.IGNORECASE)
+PRESERVATION_NOTE = (
+    "Niente da confrontare: preservazione del componente secondo la scheda tecnica, senza limiti "
+    "né task citati; non è nei manuali."
+)
+
+
+def is_preservation(operation: Operation) -> bool:
+    """La preservazione del componente, senza task citati, limiti né divieti."""
+    text = operation.operation_description or ""
+    return (
+        not operation.task_codes
+        and _PRESERVATION.search(text) is not None
+        and not _has_rule(operation)
+    )
+
+
 # MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
 # modello a volte dava «verifiche in disaccordo» (QA, 11-12); i task li controlla il Task Code.
 _ACCORDING_TO = re.compile(r"\bsecondo\b|\bi\.\s*a\.\s*w\.|\baccording\s+to\b", re.IGNORECASE)
@@ -539,6 +558,8 @@ def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
         return IDENTIFICATION_NOTE
     if is_survey_intake(operation):
         return SURVEY_INTAKE_NOTE
+    if is_preservation(operation):
+        return PRESERVATION_NOTE
     return None
 
 
@@ -617,8 +638,8 @@ def plan_operation_checks(
                 f"Numeri diversi (italiano → inglese: {pairs}) e {also}: una delle due lingue "
                 "è sbagliata."
                 if also
-                else "La descrizione italiana e quella inglese non dicono gli stessi numeri "
-                f"(italiano → inglese: {pairs}): una delle due è sbagliata."
+                else f"Italiano e inglese con numeri diversi (italiano → inglese: {pairs}): una "
+                "delle due è sbagliata."
             )
             immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, text))
             continue
@@ -1318,9 +1339,8 @@ def _with_languages(
                 CHECK,
                 result.target,
                 Reason.INCOERENZA_LINGUE,
-                "La descrizione italiana e quella inglese non dicono la stessa cosa (confronto "
-                f"tra le due lingue): italiano «{judgement.italian_quote}», inglese "
-                f"«{judgement.english_quote}». {judgement.rationale}",
+                f"Italiano e inglese dicono cose diverse: italiano «{judgement.italian_quote}», "
+                f"inglese «{judgement.english_quote}». {judgement.rationale}",
                 # le citazioni vengono dal ciclo, ritrovate dal codice nelle due lingue
                 evidence=[
                     Evidence(document_key="CICLO (italiano)", quote=judgement.italian_quote),

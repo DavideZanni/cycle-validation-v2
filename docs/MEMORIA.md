@@ -16,7 +16,12 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - **Presentazione del 22-12:** rivedere le risposte una per una (troppi testi ripetuti, detto
   dall'utente). Comando `risposte` (testi per colonna senza codici, quante volte e dove);
   COPILOT gruppo R: stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su
-  qualche ciclo MOS e `risposte`. Poi si cambiano `messages.py` e `legacy_payload.py`.
+  qualche ciclo MOS e `risposte`. 21-12, 5 cicli MOS: 218 celle, 51 testi diversi (37 nella
+  Descrizione, 20 per le note «Da guardare a mano» degli OK). Scelte dell'utente (MG195): nota
+  sugli OK solo con numeri o limiti; preservazione N/A fissa; una frase sola dove titolo e
+  frase dicevano la stessa cosa (N/A fisse, scheda non nei dati, lingue, «non basta» che ripete
+  la descrizione). Targhe 45× «Macchine attive non disponibili qui»: solo in locale (senza
+  `data/macchine_attive.json`), in QA c'è Redshift.
 - **Produzione (dal 22-12):** in prod il bucket con la conoscenza ingestionata è un altro
   (detto dall'utente il 21-12): bucket, prefissi e secret della conoscenza vanno puntati lì.
   Poi la v2 anche dentro il Copilot (più avanti).
@@ -34,7 +39,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico
   (DT)» da `technicalDetail`. **Il 21-12 Copilot non li trova** nel frontend della cartella dei
   progetti (solo `/validation` con `file`, `civil_type`, `dr_serial_number`, `dr_condition`):
-  sono su un altro ramo o non ancora caricati (COPILOT 9.1). Colori del frontend
+  sono solo sul ramo `develop` del frontend (commit del 16-12; la cartella è su `main`, 9.1). Colori del frontend
   (`feedbackSeverity`, maiuscole ignorate): vuoto o «N/A» grigio, inizia con «error» rosso,
   «warning» arancione, «no error» verde, il resto blu «Info». Colonna Scheda (`SchedaCell`):
   sotto il codice `task` e «Class …»; `task` null = «–», `""` = niente (dal 21-12 la v2 manda
