@@ -650,3 +650,23 @@ def test_leggi_analisi_writes_the_sheet_for_the_manual_check(
     assert "- Task NON trovati nei manuali:" in sheet
     alone = runner.invoke(cli.app, ["leggi", str(printed), "--analisi", str(out)])
     assert alone.exit_code != 0
+
+
+def test_snapshots_folder_comes_from_cv_conoscenza(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sul PC nuovo le fotografie stanno in una cartella corta (`CV_CONOSCENZA`, 21-12)."""
+    from cycle_validation.cli.common import (
+        KNOWLEDGE_SNAPSHOTS,
+        knowledge_snapshots,
+        latest_knowledge,
+    )
+
+    monkeypatch.delenv("CV_CONOSCENZA", raising=False)
+    assert knowledge_snapshots() == KNOWLEDGE_SNAPSHOTS
+    civil = tmp_path / "foto-oggi" / "knowledge" / "civil"
+    civil.mkdir(parents=True)
+    (civil / "current.json").write_text('{"path": "v/1"}', "utf-8")
+    monkeypatch.setenv("CV_CONOSCENZA", str(tmp_path))
+    assert knowledge_snapshots() == tmp_path
+    assert latest_knowledge() == civil / "v" / "1"

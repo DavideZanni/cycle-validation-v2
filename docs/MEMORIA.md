@@ -9,7 +9,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): prima si rifà tutto con
   COPILOT «PC nuovo» (P1-P6: programmi, repository, certificati, AWS, `data/`, «CV v2», login e
-  frontend; fatti P1-P3; COPILOT riscritto corto il 21-12), poi il gruppo A.
+  frontend; fatti P1-P5, manca la fotografia P5.1; COPILOT riscritto corto il 21-12), poi il gruppo A.
   Fatto intanto senza PC: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192.
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
@@ -71,7 +71,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   (`app_frontend_react`, Vite, con la guida «HOW TO RUN…» per avviarli sul PC) in due repository
   a parte; il repository dell'infrastruttura (Terraform) non si tocca. Stampe
   civili nella cartella dei progetti, EJ200 in `C:\stampe-ej200`, `zscaler.pem` nella cartella
-  dei progetti, fotografie della conoscenza civile in `eval/casi/aziendali/conoscenza/foto-*`.
+  dei progetti, fotografie della conoscenza civile in `C:\cv2-conoscenza\foto-*` (variabile `CV_CONOSCENZA`:
+  nella cartella della v2 i percorsi superavano i 260 caratteri di Windows, 21-12).
 - Variabili dell'utente sul PC: `CV_PROGETTI`, `AWS_PROFILE` (profilo SSO di QA, con lo stesso
   nome della guida «HOW TO RUN…»: i blocchi lo leggono da lì, non si scrive; P3 lo scrive senza
   `aws configure sso`, che il 21-12 falliva: session name, link senza `/start` esatto, regione

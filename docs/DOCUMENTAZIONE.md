@@ -936,6 +936,7 @@ Dockerfile scritto da `qa`).
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` |
 | `EJ200_VALIDATION_ENABLED` | no (acceso) | `false` spegne EJ200; in azienda non si mette |
 | `KNOWLEDGE_WORKDIR`, `CYCLE_VALIDATION_CONFIG` | no | dove scaricare la conoscenza; file delle impostazioni |
+| `CV_CONOSCENZA` | no | cartella delle fotografie della conoscenza (`eval fotografia`) usata dai comandi sul PC; vuota = `eval/casi/aziendali/conoscenza`. Sul PC una cartella corta (`C:\cv2-conoscenza`): i percorsi lunghi superano i 260 caratteri di Windows |
 | `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`, `CV_TRANSCRIBE_MODEL_ID` | no | modello, regione e trascrittore al posto di quelli del file |
 | `CV_TESTO_CELLE` | no | `intero`: testi delle celle non accorciati |
 | `ENABLE_CLOUDWATCH_METRICS` | no (spento) | `true`: costo e richieste su CloudWatch (`Chatbot/CV`); serve `cloudwatch:PutMetricData` |
