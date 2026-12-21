@@ -69,13 +69,23 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 
 ### PC nuovo
 
-**P3. AWS.** Il nome del profilo lo legge dalla guida (uguale ai colleghi). A `aws configure
-sso` rispondi:
+**P3. AWS.** Collega il PC ad AWS con il tuo account aziendale. Niente nome utente né password
+nel terminale: l'accesso lo fai nel browser, come per la console AWS. Il blocco scrive prima
+il profilo e, se li trova nei repository, il link e la regione da dare ad AWS.
 
-1. *SSO session name* `sso`; *SSO start URL* il link della scheda «AWS access portal» fino a
-   `/start`; *SSO region* `eu-south-1`; *Registration scopes* **Invio**.
-2. Nel browser **Allow**; nel terminale account **QA**, ruolo **data science**; *Default client
-   Region* `eu-south-1`; *Output format* `json`.
+Poi `aws configure sso` fa delle domande; rispondi così:
+
+| Domanda | Cosa scrivi |
+|---|---|
+| `SSO session name` | `sso` (è solo un nome: lo scegli tu) |
+| `SSO start URL` | il link scritto dal blocco; se non c'è: nel browser apri la pagina da cui entri in AWS (quella con l'elenco degli account), copia il link fino a `/start` compreso |
+| `SSO region` | la regione scritta dal blocco; se non c'è, `eu-south-1` |
+| `SSO registration scopes` | solo **Invio** |
+| (si apre il browser) | entra con l'account aziendale, **Allow** |
+| elenco degli account | con le frecce quello di **QA**, **Invio** |
+| elenco dei ruoli | quello **data science**, **Invio** |
+| `Default client Region` | `eu-south-1` |
+| `CLI default output format` | `json` |
 
 ```powershell
 if ($true) {
@@ -83,6 +93,11 @@ if ($true) {
   $p = if ($h) { [regex]::Match((Get-Content $h.FullName -Raw), '"AWS_PROFILE"\s*:\s*"([^"]+)"').Groups[1].Value }
   if (-not $p) { "FERMO: guida o profilo nella guida non trovati. Niente cambiato." } else {
     "Profilo: " + $p; Remove-Item env:AWS_PROFILE -ErrorAction SilentlyContinue
+    $tutto = foreach ($r in Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { Test-Path (Join-Path $_.FullName ".git") }) { git -C $r.FullName grep -h -I -i -E "awsapps\.com/start|sso_region" 2>$null }
+    $url = [regex]::Matches(($tutto -join "`n"), 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start') | ForEach-Object Value | Select-Object -Unique
+    $reg = [regex]::Matches(($tutto -join "`n"), 'sso_region\W+([a-z]{2}-[a-z]+-\d)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
+    "SSO start URL: " + $(if ($url) { $url -join "  oppure  " } else { "non trovato nei repository: prendilo dal browser" })
+    "SSO region: " + $(if ($reg) { $reg -join "  oppure  " } else { "non trovata: prova eu-south-1" })
     if ($p -notin @(aws configure list-profiles)) { aws configure sso --profile $p }
     [Environment]::SetEnvironmentVariable("AWS_PROFILE", $p, "User"); $env:AWS_PROFILE = $p
     aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { aws sso login }
@@ -91,8 +106,11 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** `Profilo: …`, poi `Accesso AWS riuscito con il profilo della guida.`
-- **Mandami:** la foto delle ultime righe.
+- **Deve uscire:** `Profilo: …`, `SSO start URL: …`, `SSO region: …`, le domande, alla fine
+  `Accesso AWS riuscito con il profilo della guida.`
+- **Se sbagli una risposta:** **Ctrl+C**, poi `aws configure sso --profile` seguito dal nome
+  scritto in `Profilo:`, e rispondi di nuovo; poi rilancia il blocco.
+- **Mandami:** la foto delle ultime righe (con un errore: la foto dell'errore).
 
 **P4. La v2: librerie e Aggiornare.** Questo blocco, poi **2.1 Aggiornare** nello stesso
 terminale.
