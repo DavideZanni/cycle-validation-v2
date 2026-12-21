@@ -54,31 +54,27 @@ terminale vede i programmi nuovi), poi rilancia il **Blocco 1**.
 - **Deve uscire:** una versione per riga, nessun `MANCA`.
 - **Mandami:** la foto delle righe del controllo.
 
-**P2. Tutto il resto in un blocco solo.** Nel terminale di VS Code, aperto sulla cartella del
-workspace (quella che resta la cartella dei progetti). Se il terminale è ancora il
-«powershell» vecchio, prima scrivi `pwsh` e **Invio**. Prepara prima i link HTTPS dei
-repository: per ognuno pagina su GitHub → **Code** → HTTPS → copia. Il blocco chiede nome ed
-email per i commit, poi un link alla volta (**Ctrl+V**, **Invio**; alla fine **Invio** vuoto),
-nell'ordine della tabella. Poi fa tutto da solo:
+**P2. Clonare e preparare tutto** (un blocco solo).
 
-- VS Code: estensioni Python, Python Debugger e Copilot Chat; terminale predefinito PowerShell 7;
-- git: nome, email, certificati di Windows (il proxy), percorsi lunghi;
-- variabili dell'utente: `CV_PROGETTI` (questa cartella; la usano i blocchi di 0.1) e
-  `UV_SYSTEM_CERTS` (`uv` con i certificati di Windows); la cartella `C:\stampe-ej200`;
-- clona i repository nella cartella dei progetti (quelli già clonati li salta; al primo si
-  apre il browser per l'accesso a GitHub: accedi come sempre);
-- mette i rami: `feature/ingestion-v2` dove c'è, `develop` dove c'è la v2;
-- mette `zscaler.pem` nella cartella dei progetti (dai repository o dalla storia di git);
-- scrive cosa c'è in ogni repository ed entra nella cartella della v2.
+1. Nel terminale scrivi `pwsh` e **Invio** (PowerShell 7).
+2. Copia il blocco qui sotto, **Ctrl+V**, **Invio**.
+3. Ti chiede un link alla volta. Per ogni repository della tabella: pagina su GitHub → pulsante
+   verde **Code** → copia il link **HTTPS** → nel terminale **Ctrl+V**, **Invio**. Dopo
+   l'ultimo, **Invio** a vuoto.
+4. Se si apre il browser per GitHub, accedi. Poi aspetta la fine.
 
-Si può rilanciare: rifà solo quello che manca.
+Cosa fa da solo (non serve leggerlo): estensioni e terminale di VS Code, git (nome ed email
+dall'account di Windows; li chiede solo se non li trova), `CV_PROGETTI`, `UV_SYSTEM_CERTS`,
+`C:\stampe-ej200`, clone nella cartella aperta in VS Code, rami giusti, `zscaler.pem`, poi
+entra nella v2. Si può rilanciare: i repository già clonati li salta.
 
 ```powershell
 if ($true) {
   $w = (Get-Location).ProviderPath
   if ($PSVersionTable.PSVersion.Major -lt 7) { "FERMO: è il powershell vecchio. Scrivi pwsh, Invio, e rilancia il blocco. Niente cambiato." } elseif ($w -eq $HOME -or $w -match '\\Windows\\') { "FERMO: il terminale non è nella cartella del workspace. Niente cambiato." } else {
-    $nome = Read-Host "Nome e cognome per i commit"; $mail = Read-Host "Email aziendale per i commit"
-    $link = @(); while ($u = (Read-Host "Link HTTPS di un repository (Ctrl+V, Invio; Invio vuoto per finire)").Trim()) { $link += $u }
+    $link = @(); while ($u = (Read-Host "Link HTTPS di un repository (Ctrl+V, Invio; Invio a vuoto per finire)").Trim()) { $link += $u }
+    $mail = git config --global user.email; if (-not $mail) { $mail = (whoami /upn 2>$null) }; if (-not $mail) { $mail = Read-Host "Email aziendale per i commit" }
+    $nome = git config --global user.name; if (-not $nome) { try { Add-Type -AssemblyName System.DirectoryServices.AccountManagement; $nome = [System.DirectoryServices.AccountManagement.UserPrincipal]::Current.DisplayName } catch { } }; if (-not $nome) { $nome = Read-Host "Nome e cognome per i commit" }
     if (Get-Command code -ErrorAction SilentlyContinue) { foreach ($x in "ms-python.python", "ms-python.debugpy", "GitHub.copilot-chat") { code --install-extension $x --force *> $null }; "estensioni di VS Code: installate" } else { "estensioni di VS Code: a mano (Ctrl+Shift+X)" }
     $sf = "$env:APPDATA\Code\User\settings.json"; $set = @{}; $raw = if (Test-Path $sf) { Get-Content $sf -Raw }
     if ($raw -and $raw.Trim()) { try { $set = $raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop } catch { $set = $null } }
@@ -107,15 +103,11 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** `estensioni di VS Code: installate`, `terminale predefinito: PowerShell 7`,
-  `git, CV_PROGETTI, ... fatti`, `clonato: …` per ogni repository, una riga per repository (la
-  v2 con `ramo develop · v2`, l'ingestion con `ramo feature/ingestion-v2 · ingestion`),
-  `zscaler.pem: c'è, certificati 1` (o più), `Sei nella v2, ramo develop`.
-- **Con un `FERMO`:** leggi il motivo; per un clone non riuscito controlla il link e l'accesso a
-  GitHub, poi rilancia (il resto non si rifà).
-- **Poi:** chiudi tutto VS Code e riaprilo (così vale il terminale nuovo e le variabili);
-  accedi a Copilot con l'account aziendale e mettilo su **Ask**.
-- **Mandami:** la foto di tutte le righe: da lì Claude scrive P7 (login e frontend).
+- **Deve uscire:** alla fine `Sei nella v2, ramo develop`. Sopra: `clonato: …` per ogni
+  repository e `zscaler.pem: c'è`.
+- **Con un `FERMO`:** foto a Claude.
+- **Poi:** chiudi VS Code e riaprilo; Copilot su **Ask**.
+- **Mandami:** la foto di tutte le righe.
 
 **P3. AWS.** Prima `aws configure sso` e rispondi così:
 
