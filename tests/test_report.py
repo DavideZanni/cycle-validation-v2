@@ -378,7 +378,7 @@ def test_ej200_payload_has_the_columns_of_the_results_table() -> None:
             "code": "PG 300",
             "sp_orig": "X1Y22300001Z999ZZ",
             "tabNumber": "PG 300",
-            "task": None,
+            "task": "",
             "class": None,
         },
         "operationFeedback": "N/A",

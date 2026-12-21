@@ -67,7 +67,7 @@ nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
 | A · La v2 nuova in QA | 4-6 | dopo R |
 | P · Produzione | Claude scrive i passi | 22-12 |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
-| C · Domande a Copilot sul frontend | 8-9 | dopo |
+| C · Domande a Copilot sul frontend | 8-9 ✅ 21-12 · 9.1 | dopo R |
 | D · Il lavaggio con il DT (`feature/dt`) | 10-17 | scade 22-12 |
 | E · Altre prove in QA | 18-20 | dopo |
 
@@ -133,22 +133,26 @@ if ($true) {
 - **Deve uscire:** `MOS: N PDF in C:\stampe-civili\MOS` e `DR: N PDF …`, senza `ERRORE`.
 - **Mandami:** le due righe.
 
-**R2. Le risposte su qualche ciclo MOS** (modello vero: qualche centesimo a ciclo, qualche
-minuto a ciclo). Chiede quanti cicli (Invio = 3), li valida uno dopo l'altro in
-`runs/risposte` (resta sul PC, non si manda) e stampa le risposte senza codici. Prima **2.1
-Aggiornare** (porta il comando `risposte`).
+**R2. Le risposte su qualche ciclo MOS** (modello vero: qualche centesimo e qualche minuto a
+ciclo). Prima **2.1 Aggiornare** (porta il comando `risposte`). Chiede quanti cicli (Invio = 3;
+**0 = usa quelli già validati**), li valida uno dopo l'altro in `runs/risposte` (resta sul PC,
+non si manda) e stampa le risposte senza codici. 21-12: 5 cicli validati, mancava Aggiornare:
+dopo 2.1 rilancia e scrivi **0**.
 
 ```powershell
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  uv run cycle-validation risposte --help *> $null; $cmd = -not $LASTEXITCODE
   $foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
   $pdfs = @(Get-ChildItem "C:\stampe-civili\MOS" -Recurse -File -Filter *.pdf -ErrorAction SilentlyContinue | Sort-Object Name)
-  if (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } elseif (-not $pdfs) { "FERMO: nessuna stampa in C:\stampe-civili\MOS: prima R1." } else {
-    $q = Read-Host "Quanti cicli (Invio = 3)"; $q = if ($q -match '^\d+$') { [int]$q } else { 3 }
-    $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-    $m = if (Test-Path data/macchine_attive.json) { @("--machines", "data/macchine_attive.json") } else { @() }
-    Remove-Item -Recurse -Force runs/risposte -ErrorAction SilentlyContinue; $i = 0
-    foreach ($p in ($pdfs | Select-Object -First $q)) { $i++; "== ciclo $i"; uv run cycle-validation run $p.FullName --profile mos --knowledge $v --config data/settings.yaml --out "runs/risposte/ciclo-$i" @m }
+  if (-not $cmd) { "FERMO: manca il comando risposte: prima 2.1 Aggiornare." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } elseif (-not $pdfs) { "FERMO: nessuna stampa in C:\stampe-civili\MOS: prima R1." } else {
+    $q = Read-Host "Quanti cicli (Invio = 3, 0 = quelli gia validati)"; $q = if ($q -match '^\d+$') { [int]$q } else { 3 }
+    if ($q -gt 0) {
+      $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+      $m = if (Test-Path data/macchine_attive.json) { @("--machines", "data/macchine_attive.json") } else { @() }
+      Remove-Item -Recurse -Force runs/risposte -ErrorAction SilentlyContinue; $i = 0
+      foreach ($p in ($pdfs | Select-Object -First $q)) { $i++; "== ciclo $i"; uv run cycle-validation run $p.FullName --profile mos --knowledge $v --config data/settings.yaml --out "runs/risposte/ciclo-$i" @m }
+    }
     uv run cycle-validation risposte runs/risposte
   }
 }
@@ -207,7 +211,8 @@ if ($true) {
 
 ### C · Domande a Copilot sul frontend (Copilot su **Ask**, cartella del frontend)
 
-**8. Il trattino sotto la scheda.** Incolla:
+**8. Il trattino sotto la scheda.** ✅ 21-12 (con `task` null il frontend scrive «–»: ora la v2
+manda `""`). Incolla:
 
 ```text
 Nel frontend Cycle Validation, tabella Operations, colonna Scheda: cosa viene scritto sotto il
@@ -217,7 +222,8 @@ stringa vuota? Rispondi con il nome del file, le righe e il codice che lo disegn
 modificare niente.
 ```
 
-**9. I file DT e DM.** Incolla:
+**9. I file DT e DM.** ✅ 21-12: nel frontend della cartella non ci sono (niente `dt_files`,
+`dm_files`, `technicalDetail`; solo `/validation` con `file`). Poi **9.1**. Incolla:
 
 ```text
 Nel frontend Cycle Validation, con le modifiche per i file DT e DM: 1) a quali rotte del
@@ -229,6 +235,25 @@ modificare niente.
 ```
 
 - **Deve uscire:** file, righe e codice. **Mandami:** la foto di ogni risposta.
+
+**9.1 Dove sono le modifiche DT e DM del frontend** (0 $, terminale, nella cartella del
+frontend). Cerca `dt_files` in tutti i rami scaricati, senza cambiare ramo.
+
+```powershell
+if ($true) {
+  $fe = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_frontend_react)
+  if ($fe.Count -ne 1) { "FERMO: cartelle app_frontend_react trovate: " + $fe.Count } else {
+    Push-Location $fe[0].FullName; git fetch --all --prune --quiet
+    "ramo attuale: " + (git branch --show-current)
+    $c = @(git log --all --format="%h %ad" --date=short -S dt_files)
+    if (-not $c) { "dt_files: in nessun ramo" } else { "dt_files compare in " + $c.Count + " commit, il primo: " + $c[-1]; "rami che lo contengono:"; git branch -a --contains ($c[-1].Split(" ")[0]) }
+    Pop-Location
+  }
+}
+```
+
+- **Deve uscire:** `ramo attuale: main` e o `dt_files: in nessun ramo` o l'elenco dei rami.
+- **Mandami:** la foto (copri i nomi di persone, se ci sono nei rami).
 
 ### D · Il lavaggio con il DT (ramo `feature/dt`, non va in QA)
 
@@ -282,7 +307,7 @@ uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/b
 - **Deve uscire:** righe `technical_sheet` (CORRETTO, ERRATO o WARNING); `CARTELLINO_MANCANTE`
   dove manca il DT. **Mandami:** i conteggi.
 
-**15. Dal frontend in locale.** «CV v2», `http://localhost:3000`, parte EJ200: stampa del
+**15. Dal frontend in locale** (serve il frontend con DT e DM: 9.1). «CV v2», `http://localhost:3000`, parte EJ200: stampa del
 lavaggio, il DT in «Dettaglio tecnico (DT)», se puoi un DM.
 - **Deve uscire:** nella colonna DT l'esito del cartellino; sulle altre righe `Warning: [non
   controllabile] Manca il cartellino …`. Nel terminale `cartellini 1, data module 1`.
