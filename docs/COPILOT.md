@@ -63,7 +63,7 @@ nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
 |---|---|---|
 | A · La v2 nuova in QA | 1-2 (Aggiornare, Salvare) | ✅ 21-12 |
 | A · La v2 nuova in QA | 3 (pipeline e deploy) | **adesso** |
-| R · Le risposte (per la presentazione) | R1-R2 ✅ 21-12 · R2.1 · R3-R4 | **adesso** |
+| R · Le risposte (per la presentazione) | R1-R2.1 ✅ 21-12 · R3-R4 | dopo A3 |
 | A · La v2 nuova in QA | 4-6 | dopo R |
 | P · Produzione | Claude scrive i passi | 22-12 |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
@@ -164,7 +164,7 @@ if ($true) {
 - **Mandami:** tutta l'uscita da `Risposte:` in giù (più foto, scorrendo). Se vedi un codice
   vero, coprilo.
 
-**R2.1 Le risposte dopo le modifiche** (MG195, 21-12). **2.1 Aggiornare**, poi di nuovo **R2**
+**R2.1 Le risposte dopo le modifiche** ✅ 21-12 (MG195: da 51 a 24 testi diversi). **2.1 Aggiornare**, poi di nuovo **R2**
 con **Invio** (3 cicli nuovi: i testi cambiano solo nei cicli validati di nuovo).
 - **Deve uscire:** meno testi diversi nella Descrizione; negli OK `Da guardare a mano` solo con
   numeri o limiti; le preservazioni tutte `N/A - Preservazione del componente secondo la

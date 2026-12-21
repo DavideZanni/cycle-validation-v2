@@ -179,8 +179,7 @@ def test_unstable_keeps_only_how_many_checks_agreed() -> None:
         "mano. Verifica 1: CONTRADDIZIONE. Lungo testo. Verifica 2: VERIFICATO. Altro testo.",
     )
     assert message(result) == (
-        "Verifiche in disaccordo: controllare a mano. "
-        "Contraddizione ritrovata in 2 verifiche su 3, da controllare a mano."
+        "Verifiche in disaccordo: controllare a mano. Contraddizione ritrovata in 2 verifiche su 3."
     )
 
 

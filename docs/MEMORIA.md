@@ -22,6 +22,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   frase dicevano la stessa cosa (N/A fisse, scheda non nei dati, lingue, «non basta» che ripete
   la descrizione). Targhe 45× «Macchine attive non disponibili qui»: solo in locale (senza
   `data/macchine_attive.json`), in QA c'è Redshift.
+  Dopo MG195 (3 cicli): 131 celle, 24 testi diversi; Descrizione 14 su 31 celle, OK senza
+  note inutili, preservazione fissa. «Trovato in» uguale in Descrizione e Task: si tengono
+  tutti e due (scelta dell'utente).
 - **Produzione (dal 22-12):** in prod il bucket con la conoscenza ingestionata è un altro
   (detto dall'utente il 21-12): bucket, prefissi e secret della conoscenza vanno puntati lì.
   Poi la v2 anche dentro il Copilot (più avanti).
