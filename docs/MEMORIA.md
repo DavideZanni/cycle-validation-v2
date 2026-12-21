@@ -32,8 +32,13 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   unisce `main` in `dt` dopo ogni commit.
 - **Frontend con DT e DM** (fatto dal collega che lo cura): pulsanti facoltativi «Dettaglio
   tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico
-  (DT)» da `technicalDetail` (anche nel CSV). La v2 riempie `technicalDetail` nel lavaggio; i DM
-  per ora solo contati (D16).
+  (DT)» da `technicalDetail`. **Il 21-12 Copilot non li trova** nel frontend della cartella dei
+  progetti (solo `/validation` con `file`, `civil_type`, `dr_serial_number`, `dr_condition`):
+  sono su un altro ramo o non ancora caricati (COPILOT 9.1). Colori del frontend
+  (`feedbackSeverity`, maiuscole ignorate): vuoto o «N/A» grigio, inizia con «error» rosso,
+  «warning» arancione, «no error» verde, il resto blu «Info». Colonna Scheda (`SchedaCell`):
+  sotto il codice `task` e «Class …»; `task` null = «–», `""` = niente (dal 21-12 la v2 manda
+  `""`).
 - **Documenti nel repository aziendale:** oltre a `DOCUMENTAZIONE.md` anche
   `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
   della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git.

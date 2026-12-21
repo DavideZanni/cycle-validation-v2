@@ -887,7 +887,8 @@ o una riga «Controllo non finito su N operazioni»).
   l'utente, il testo dice «Serial … preso dalla stampa (S/N).» o «… preso dal DR citato (un solo
   pezzo).»
 - `operations`: `operationNumber`, `repairCode`, `operationDescription`, `targaCResp`,
-  `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG., `class`) e i feedback
+  `taskCodeCited`, `scheda` (`tabNumber`, `task` = SP.ORIG. o `""` se non c'è, mai null: con null il frontend
+  scrive «–»; `class`) e i feedback
   (`operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`). EJ200: in
   `taskCodeCited` i codici con i trattini del documento; quelli non trovati prendono i trattini
   dei trovati con la stessa forma, se no restano come la stampa. Lo stesso Warning lungo nella

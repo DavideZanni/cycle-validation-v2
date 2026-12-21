@@ -220,12 +220,14 @@ def _scheda(operation_sheet: Any, ej200: bool) -> dict[str, Any] | None:
     """La scheda con i campi che il frontend mostra, riempiti come nella v1 (risposta di
     Copilot C13): `tabNumber` è il codice; `task` è il codice dopo «SP.ORIG.» della riga
     SCHEDA nei cicli civili, vuoto negli EJ200 (lì è un task code dell'operazione); `class`
-    è la lettera dopo quel codice (MG133), vuota se non c'è."""
+    è la lettera dopo quel codice (MG133), vuota se non c'è. `task` mancante è `""`, non
+    null: con null il frontend scrive «–» sotto il codice, con `""` niente (risposta di Copilot
+    del 21-12, `SchedaCell`)."""
     if operation_sheet is None:
         return None
     sheet: dict[str, Any] = operation_sheet.model_dump(exclude_none=True)
     sheet.setdefault("tabNumber", sheet.get("code"))
-    sheet.setdefault("task", None if ej200 else sheet.get("sp_orig"))
+    sheet.setdefault("task", "" if ej200 else sheet.get("sp_orig") or "")
     sheet.setdefault("class", None)
     return sheet
 
