@@ -1088,3 +1088,22 @@ def test_a_technical_error_stays_under_a_code_note() -> None:
     [merged] = _with_references(ctx([first, second]), [failed])
     assert merged.reason is Reason.ERRORE_TECNICO
     assert merged.rationale.startswith("Tempo scaduto. Inoltre: La descrizione rimanda")
+
+
+def test_preservation_without_tasks_or_limits_is_a_fixed_na() -> None:
+    """MG195: la preservazione secondo la scheda tecnica, N/A senza modello."""
+    from cycle_validation.checks.operation import is_preservation
+
+    plain = Operation(
+        operation_number="070",
+        operation_description=(
+            "PRESERVAZIONE DEL COMPONENTE SECONDO SCHEDA TECNICA. / "
+            "PRESERVATION OF THE COMPONENT ACCORDING TO TECHNICAL SHEET."
+        ),
+    )
+    with_limit = Operation(
+        operation_number="070",
+        operation_description="PRESERVAZIONE DEL COMPONENTE, MAX 2 ORE.",
+    )
+    assert is_preservation(plain)
+    assert not is_preservation(with_limit)

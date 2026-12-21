@@ -394,6 +394,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
     divieto.
   - presa in carico del pezzo da perizia («handling of the part to the repair area»), senza
     task citati: «presa in carico del pezzo da perizia».
+  - preservazione del componente («preservazione», «preservation»), senza task citati:
+    «preservazione del componente secondo la scheda tecnica».
 
 **Testi di riferimento** (`resolve/civil.py`, `context_locations`), il primo che c'è:
 
@@ -903,7 +905,7 @@ o una riga «Controllo non finito su N operazioni»).
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri), poi `Da guardare a mano: …` se c'è | OK verde |
+| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri), poi `Da guardare a mano: …` solo se la nota parla di un numero con la sua unità o di un limite (`has_measure`; le altre note restano nel report) | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] …` o `Warning: [non controllabile] …` | Warning giallo |
 | N/A per campo assente, blocco DR o scheda EJ200 | `N/A` | grigio |
@@ -917,6 +919,13 @@ o una riga «Controllo non finito su N operazioni»).
    dal modello la prima frase su cosa ha trovato; per una fonte EJ200 a un carattere da un codice
    del catalogo anche «Forse intendevi …?»;
 3. per gli ERRATO, **la prova**: `Manuale <documento>, riga N: «…»` (frase fino a 80 caratteri).
+
+Senza titolo, solo la frase, quando il titolo la ripeterebbe: italiano contro inglese
+(«Italiano e inglese con numeri diversi (…)»), le N/A senza sessione qui sopra («Prelievo e
+identificazione del pezzo, …»), la scheda che non è nei dati («Scheda … non presente nei dati
+delle schede di processo: controllo non possibile.»). Nel «Il manuale non basta» la frase del
+modello non si mostra se ripete solo la descrizione («La descrizione …», «… è stata
+confrontata»).
 
 Con `CV_TESTO_CELLE=intero` non si accorcia niente (serve un frontend che tagli la cella da
 solo). Il testo intero resta sempre in `report.json`.

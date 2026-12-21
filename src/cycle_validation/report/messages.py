@@ -252,6 +252,38 @@ def proof(result: CheckResult) -> str:
     return ""
 
 
+# MG195: frasi del «non basta» che ripetono la descrizione invece di dire cosa tratta il manuale
+_RESTATES = re.compile(
+    r"^La descrizione\b|\bè\s+stat[aoie]\s+(?:confrontat|verificat|controllat|lett)",
+    re.IGNORECASE,
+)
+# MG195: nella nota «Da guardare a mano» delle celle OK restano solo numeri e limiti (scelta
+# dell'utente, 21-12): «X non nominato nel testo» resta nel report, non nella cella.
+_MEASURE = re.compile(
+    r"\d+(?:[.,]\d+)?\s*(?:mm|µm|um|micron\w*|min\b|minut\w*|ore\b|h\b|°|%|volte|in\b|"
+    r"inch\w*|bar\b|psi\b|nm\b)|\b(?:limit|massim|minim|toller)\w*",
+    re.IGNORECASE,
+)
+
+
+def has_measure(text: str) -> bool:
+    """La nota parla di un numero con la sua unità o di un limite."""
+    return _MEASURE.search(text) is not None
+
+
+def _says_it_alone(result: CheckResult) -> bool:
+    """MG195: titolo e frase direbbero la stessa cosa due volte: resta la frase."""
+    return (
+        result.reason is Reason.INCOERENZA_LINGUE
+        or (result.reason is Reason.FUORI_TEMA and result.decided_by == "code")
+        or (
+            result.reason is Reason.FONTE_ASSENTE
+            and result.check is CheckName.PROCESS_SHEET
+            and result.rationale.startswith("Scheda ")
+        )
+    )
+
+
 def message(result: CheckResult) -> str:
     """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
     if (
@@ -264,12 +296,17 @@ def message(result: CheckResult) -> str:
         # il task c'è ma scritto a metà, o il manuale non è ancora caricato (MG165): la frase
         # dice già cosa succede, senza il titolo generico
         return fit(result.rationale)
+    if _says_it_alone(result):
+        # MG195: la frase dice già quello che direbbe il titolo (scelta dell'utente, 21-12)
+        return detail(result) or fit(result.rationale)
     if out_of_scope_refused(result):
         headline = OUT_OF_SCOPE_HEADLINE
     else:
         headline = _BY_CHECK.get((result.reason, result.check)) or HEADLINES.get(result.reason, "")
     parts = [headline] if headline else []
     why = detail(result)
+    if result.reason is Reason.EVIDENZA_NON_TROVATA and _RESTATES.search(why):
+        why = ""  # MG195: il modello ripete la descrizione, non dice cosa c'è nel manuale
     if why and why != headline:
         parts.append(why)
     where = proof(result)

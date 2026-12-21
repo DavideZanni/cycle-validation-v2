@@ -31,7 +31,13 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Source
 from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report
-from cycle_validation.report.messages import detail, fit, message, short_description
+from cycle_validation.report.messages import (
+    detail,
+    fit,
+    has_measure,
+    message,
+    short_description,
+)
 from cycle_validation.resolve.dr import SERIAL_FROM_DR, SERIAL_FROM_PRINT
 from cycle_validation.text import normalize_code
 
@@ -158,9 +164,9 @@ def feedback_text(result: CheckResult | None, *, headings: bool = False) -> str:
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result, headings=headings):
                 parts.append(where)
-            note = result.rationale.partition(MANUAL_CHECK)[2]
-            if note:
-                parts.append(f"{MANUAL_CHECK}{fit(note)}")
+            note = fit(result.rationale.partition(MANUAL_CHECK)[2])
+            if note and has_measure(note):  # MG195: solo numeri e limiti
+                parts.append(f"{MANUAL_CHECK}{note}")
             return " ".join(parts)
         case Verdict.ERRATO:
             return f"Error found: {message(result)}"
