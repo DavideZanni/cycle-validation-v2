@@ -23,8 +23,9 @@ sulla cartella del workspace; da P6 nella cartella della v2 (0.1).
 
 Il repository personale non si clona: lo scarica Aggiornare (2.1) ogni volta.
 
-**P1. I programmi.** Tre blocchi, in ordine, nel terminale di VS Code (va bene anche il
-«powershell» vecchio che c'è all'inizio).
+**P1. I programmi.** ✅ (21-12: git, PowerShell 7.7, uv 0.14, aws 2, node 26, Python 3.14).
+Tre blocchi, in ordine, nel terminale di VS Code (va bene anche il «powershell» vecchio che c'è
+all'inizio).
 
 **Blocco 1: controllo.** ✅ (21-12: mancano tutti)
 
