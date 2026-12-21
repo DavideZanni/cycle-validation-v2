@@ -17,9 +17,10 @@ parte dal terminale aperto sulla cartella del workspace, gli altri dalla cartell
 | Repository | Serve per | Ramo |
 |---|---|---|
 | cycle validation con i trattini bassi (`app_cycle_validation`, `buildspec.yml`) | la v2 (`app_cycle_validation_v2/`), la pipeline di QA | `develop`; per il DT `feature/dt` (2.3) |
-| infrastruttura (`accounts`, `factories`, `scripts`…) | l'ingestion (`ingestion_v2/`), il «Centralizer»: P2 lo controlla | `feature/ingestion-v2` |
-| cycle validation con i trattini normali | da vedere in P2 (forse il frontend) | quello che ha |
-| frontend e login, se non sono nei tre qui sopra | lo dice P2 | — |
+| infrastruttura (`accounts`, `factories`, `scripts`…) | l'infrastruttura AWS; l'ingestion: P2.1 dice dove | — |
+| login (nome con «login») | il login in locale | quello che ha |
+| frontend (nome con «frontend») | il frontend in locale (porta 3000) | quello che ha |
+| cycle validation con i trattini normali | P2.1 dice cosa c'è | quello che ha |
 
 Il repository personale non si clona: lo scarica Aggiornare (2.1) ogni volta.
 
@@ -54,7 +55,8 @@ terminale vede i programmi nuovi), poi rilancia il **Blocco 1**.
 - **Deve uscire:** una versione per riga, nessun `MANCA`.
 - **Mandami:** la foto delle righe del controllo.
 
-**P2. Clonare e preparare tutto** (un blocco solo).
+**P2. Clonare e preparare tutto** (un blocco solo). ✅ (21-12: 5 repository clonati, la v2 su
+`develop`, `zscaler.pem` c'è; ingestion e `launch.json` non trovati: P2.1).
 
 1. Nel terminale scrivi `pwsh` e **Invio** (PowerShell 7).
 2. Copia il blocco qui sotto, **Ctrl+V**, **Invio**.
@@ -108,6 +110,29 @@ if ($true) {
 - **Con un `FERMO`:** foto a Claude.
 - **Poi:** chiudi VS Code e riaprilo; Copilot su **Ask**.
 - **Mandami:** la foto di tutte le righe.
+
+**P2.1 Cosa c'è nei repository** (sola lettura, 0 $). Dopo P2 nessun repository ha il ramo
+`feature/ingestion-v2` e nessuno ha un `launch.json`: il blocco cerca `ingestion_v2` in tutti
+i rami e scrive come partono login e frontend (gli script di `package.json`). Dopo aver
+riaperto VS Code, da qualunque cartella.
+
+```powershell
+if ($true) {
+  foreach ($r in Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { Test-Path (Join-Path $_.FullName ".git") }) {
+    $g = $r.FullName; "=== " + $r.Name + " (ramo " + (git -C $g branch --show-current) + ")"
+    $rami = @(git -C $g branch -r --format "%(refname:short)" | Where-Object { $_ -and $_ -notmatch 'HEAD|^origin$' })
+    "rami: " + ($rami -join ", ")
+    foreach ($b in $rami) { $p = git -C $g ls-tree -r -d --name-only $b | Where-Object { $_ -match '(^|/)ingestion_v2$' } | Select-Object -First 1; if ($p) { "ingestion_v2 nel ramo " + $b + ": " + $p } }
+    "in alto: " + ((Get-ChildItem $g -Force | Where-Object Name -ne ".git" | ForEach-Object Name) -join ", ")
+    foreach ($pk in Get-ChildItem $g -Recurse -Depth 2 -Filter package.json -ErrorAction SilentlyContinue | Where-Object FullName -notmatch 'node_modules') { $s = (Get-Content $pk.FullName -Raw | ConvertFrom-Json).scripts; "package.json in ." + $pk.DirectoryName.Substring($g.Length) + ": " + (($s.PSObject.Properties | ForEach-Object { $_.Name + " = " + $_.Value }) -join " | ") }
+  }
+}
+```
+
+- **Deve uscire:** per ogni repository `=== nome`, i rami, le cartelle in alto e, dove ci sono,
+  `ingestion_v2 nel ramo …` e gli script di `package.json`.
+- **Mandami:** la foto di tutte le righe (anche in due foto, scorrendo). Da lì Claude scrive
+  P7 (login e frontend) e il ramo dell'ingestion.
 
 **P3. AWS.** Prima `aws configure sso` e rispondi così:
 
@@ -211,7 +236,7 @@ if ($true) {
   (dopo P7 anche `login, app_frontend`).
 - **Mandami:** la foto della riga.
 
-**P7. Login e frontend.** Claude lo scrive dopo la foto di P2: dove stanno `login`,
+**P7. Login e frontend.** Claude lo scrive dopo la foto di P2.1: dove stanno `login`,
 `app_frontend` e il «Centralizer», e come si installano (`npm install`). Poi si rilancia P6.
 
 **P8. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
