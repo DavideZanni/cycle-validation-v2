@@ -641,11 +641,13 @@ def test_codes_missing_from_the_cited_document_are_searched_in_the_whole_catalog
     assert (other.reason, other.verdict) == (Reason.CODICE_IN_ALTRO_DOCUMENTO, Verdict.WARNING)
     assert shown_kind(other) is WarningKind.DA_GUARDARE
     assert other.rationale == (
-        f"Codici {DM_C}, ZZ-NIENTE-99 (cercati in RN-100). Nel catalogo: {DM_C} in EF "
-        "EF-200-1 pag. 1. Non in altre pubblicazioni: ZZ-NIENTE-99."
+        f"Nel catalogo: {DM_C} in EF EF-200-1 pag. 1 (non in RN-100). Non in altre "
+        "pubblicazioni: ZZ-NIENTE-99."
     )
-    assert feedback_text(other).startswith(
-        "Warning: [da guardare] Codici in un documento non citato dal ciclo: controllare."
+    # MG197: la cella mostra una frase sola, quella con dove stanno i codici
+    assert feedback_text(other) == (
+        "Warning: [da guardare] Codici in un documento non citato dal ciclo: controllare. "
+        f"Nel catalogo: {DM_C} in EF EF-200-1 pag. 1 (non in RN-100)."
     )
     assert found.reason is Reason.VERIFICATO
     # le pubblicazioni non pubblicate e le issue vecchie non si leggono

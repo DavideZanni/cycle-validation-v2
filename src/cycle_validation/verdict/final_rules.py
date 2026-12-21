@@ -40,6 +40,17 @@ FinalRule = Callable[[Cycle, list[CheckResult]], list[CheckResult]]
 # motivo vero non si vedeva.
 _OWN_SOURCE = frozenset({CheckName.MACHINE_TAG, CheckName.PROCESS_SHEET})
 
+# MG197 (21-12, QA): nella cella il nome della colonna del frontend, non quello interno
+# («(machine_tag)» si leggeva così nel frontend).
+_COLUMN = {
+    CheckName.SOURCE: "Sources",
+    CheckName.TASK_CODE: "Task Code",
+    CheckName.MACHINE_TAG: "Targa",
+    CheckName.PROCESS_SHEET: "Scheda",
+    CheckName.OPERATION_DESCRIPTION: "Op.",
+    CheckName.TECHNICAL_SHEET: "Dettaglio tecnico",
+}
+
 
 def once_missing_source(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
     """MG83 (28-11): la fonte assente si dice una volta sola. Sul grande di `quasi_finale` due
@@ -76,7 +87,7 @@ def once_missing_source(cycle: Cycle, results: list[CheckResult]) -> list[CheckR
                 result.target,
                 Reason.GIA_SEGNALATO,
                 f"Fonte assente, già nell'avviso dell'operazione {kept.target.label} "
-                f"({kept.check}): {result.rationale}",
+                f"(colonna {_COLUMN.get(kept.check, kept.check)}): {result.rationale}",
                 usage=result.usage,
             )
         )
