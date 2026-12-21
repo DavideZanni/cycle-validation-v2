@@ -8,7 +8,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 ## 1. Dove siamo (21-12-2026)
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): prima si rifà tutto con
-  COPILOT «PC nuovo» (P1-P8: programmi, repository, AWS, `data/`, «CV v2»), poi il gruppo A.
+  COPILOT «PC nuovo» (P1-P8: programmi, repository, certificati, AWS, `data/`, «CV v2», login e
+  frontend; fatti P1-P2.2), poi il gruppo A.
   Fatto intanto senza PC: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192.
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
@@ -71,12 +72,18 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   a parte; il repository dell'infrastruttura (Terraform) non si tocca. Stampe
   civili nella cartella dei progetti, EJ200 in `C:\stampe-ej200`, `zscaler.pem` nella cartella
   dei progetti, fotografie della conoscenza civile in `eval/casi/aziendali/conoscenza/foto-*`.
-- Variabili dell'utente sul PC: `CV_PROGETTI`, `AWS_PROFILE` (profilo SSO di QA),
-  `UV_SYSTEM_CERTS=true` (proxy; nei `uv` vecchi era `UV_NATIVE_TLS`). Git con `http.sslBackend schannel`. Python 3.14 va installato
+- Variabili dell'utente sul PC: `CV_PROGETTI`, `AWS_PROFILE` (profilo SSO di QA, con lo stesso
+  nome della guida «HOW TO RUN…»: i blocchi lo leggono da lì, non si scrive), certificati in
+  `Documenti\certs` (P2.3: `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `AWS_CA_BUNDLE` col
+  bundle certifi + Zscaler; `NODE_EXTRA_CA_CERTS`, `CERT_FILE` col solo Zscaler: mai il solo
+  Zscaler per pip o Python),   `UV_SYSTEM_CERTS=true` (proxy; nei `uv` vecchi era `UV_NATIVE_TLS`). Git con `http.sslBackend schannel`. Python 3.14 va installato
   (`python-preference = "only-system"`: `uv` non lo scarica).
 - Solo sul PC, fuori da git: `data/settings.yaml` e `data/bucket.txt` (dal secret di ambiente,
   COPILOT P5), `data/pc.env`, `data/macchine_attive.json` (comando `macchine`, con DBeaver),
-  `.vscode/launch.json` nella cartella dei progetti («CV v2», COPILOT P6).
+  `.vscode/launch.json` nella cartella dei progetti (COPILOT P6: `login` e `app_frontend` presi
+  dalla guida, più «CV v2 (porta 8003)»). Dalla guida: il ramo `develop` va in QA, `main` in
+  produzione; il login in locale torna su `localhost:3000` e serve essere nel `permissions.json`
+  di QA; i tunnel di OpenSearch e il modello di embedding alla v2 non servono.
 - **Cercare nella conoscenza:** Ctrl+Shift+F nella cartella `documents/`; `tasks.json` dice file
   e righe di ogni task; schede in `process_sheets.json` (cercare solo il numero).
 - Nel repository aziendale di `docs/` va solo `DOCUMENTAZIONE.md` (Salvare toglie gli altri).

@@ -7,7 +7,7 @@ Cosa fare sul PC, un passo alla volta. Come funziona il programma: `DOCUMENTAZIO
 ## PC nuovo: rimettere tutto come prima
 
 Il PC aziendale è nuovo (21-12). Prima della lista dei compiti (sezione 1) si rifà tutto, dal
-passo P1 al P8, uno alla volta, copiando i blocchi da qui (in chat Claude dice solo il passo).
+passo P1 al P8 (con P2.1-P2.3), uno alla volta, copiando i blocchi da qui (in chat Claude dice solo il passo).
 Quando sono tutti ✅ il capitolo si toglie. Link, nomi dei repository, dei profili e delle
 cartelle restano sul PC: nei messaggi a Claude non si scrivono (nelle foto vanno bene). P2
 parte dal terminale aperto sulla cartella del workspace, gli altri dalla cartella della v2 (0.1).
@@ -134,7 +134,7 @@ if ($true) {
 - **Mandami:** la foto di tutte le righe (anche in due foto, scorrendo). Da lì Claude scrive
   P7 (login e frontend) e il ramo dell'ingestion.
 
-**P2.2 L'ingestion e la guida del frontend.** Da P2.1: l'ingestion sta nel repository della
+**P2.2 L'ingestion e la guida del frontend.** ✅ (21-12) Da P2.1: l'ingestion sta nel repository della
 cycle validation con i trattini normali (accanto a `indexing`), ramo `develop`
 (`feature/ingestion-v2` non c'è più: è già unito). Login e frontend sono in due repository a
 parte; quello del frontend ha una guida per avviarli sul PC («HOW TO RUN…»). Il blocco mette
@@ -155,32 +155,67 @@ if ($true) {
 - **Mandami:** la foto delle righe del terminale e le foto di tutta la guida (anche più foto):
   da lì Claude scrive P7 (login e frontend in «CV v2»).
 
-**P3. AWS.** Prima `aws configure sso` e rispondi così:
-
-1. *SSO session name*: `sso`. *SSO start URL*: il link della scheda «AWS access portal»
-   fino a `/start` compreso. *SSO region*: `eu-south-1` (se dà errore, chiedila all'IT).
-   *Registration scopes*: **Invio**.
-2. Si apre il browser: **Allow**. Nel terminale scegli l'account di **QA** e il ruolo di
-   sempre. *Default client Region*: `eu-south-1`. *Output format*: `json`. *Profile name*: lo
-   stesso di prima, se lo ricordi; se no uno corto, per esempio `qa`.
-
-Poi questo blocco: salva il profilo in `AWS_PROFILE` (così basta `aws sso login`, senza
-`--profile`) e prova l'accesso.
+**P2.3 Certificati e script** (dalla guida «HOW TO RUN…», parti 3 e 4; 0 $). Permette gli
+script di PowerShell (`RemoteSigned`, serve a `npm` e ai `.venv`), mette il certificato
+Zscaler del frontend in `zscaler.pem`, fa in `Documenti\certs` il bundle «CA pubbliche +
+Zscaler» e lo salva nelle variabili dell'utente (`SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`,
+`PIP_CERT`, `AWS_CA_BUNDLE`; `NODE_EXTRA_CA_CERTS` e `CERT_FILE` col solo Zscaler), poi prova
+`pip`. Da qualunque cartella.
 
 ```powershell
 if ($true) {
-  $p = (Read-Host "Nome del profilo appena creato").Trim()
-  if ($p -notin @(aws configure list-profiles)) { "FERMO: profilo non trovato. Niente cambiato." } else {
-    [Environment]::SetEnvironmentVariable("AWS_PROFILE", $p, "User"); $env:AWS_PROFILE = $p
-    aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { aws sso login }
-    aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { "FERMO: accesso AWS non riuscito." } else { "Accesso AWS riuscito con il profilo salvato." }
+  $w = $env:CV_PROGETTI; $z = Join-Path $w "zscaler.pem"
+  Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+  $zf = Get-ChildItem $w -Recurse -Depth 2 -Filter "Zscaler*.pem" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne $z } | Select-Object -First 1; if ($zf) { Copy-Item $zf.FullName $z -Force }
+  $certifi = py -3.14 -c "from pip._vendor import certifi; print(certifi.where())" 2>$null
+  if (-not (Test-Path $z)) { "FERMO: manca zscaler.pem (P2). Niente cambiato." } elseif (-not $certifi) { "FERMO: certifi di pip non trovato (Python 3.14 di P1?). Niente cambiato." } else {
+    $cd = Join-Path $HOME "Documents\certs"; New-Item -ItemType Directory -Force $cd | Out-Null
+    $cf = Join-Path $cd "zscaler.pem"; $cb = Join-Path $cd "ca-bundle-zscaler.pem"; Copy-Item $z $cf -Force
+    Get-Content $certifi, $cf | Set-Content $cb -Encoding ascii
+    $vars = [ordered]@{ CERT_DIR = $cd; CERT_FILE = $cf; NODE_EXTRA_CA_CERTS = $cf; PIP_CERT = $cb; SSL_CERT_FILE = $cb; REQUESTS_CA_BUNDLE = $cb; AWS_CA_BUNDLE = $cb }
+    foreach ($k in $vars.Keys) { [Environment]::SetEnvironmentVariable($k, $vars[$k], "User"); Set-Item "env:$k" $vars[$k] }
+    py -3.14 -m pip config set global.cert $cb *> $null
+    py -3.14 -m pip download certifi --no-deps -d (Join-Path $env:TEMP "piptest") *> $null; $pip = if ($LASTEXITCODE) { "ERRORE" } else { "OK" }
+    "certificati: Zscaler" + $(if ($zf) { " del frontend" } else { " di P2" }) + ", bundle con " + @(Select-String -Path $cb -Pattern "BEGIN CERTIFICATE").Count + " certificati, 7 variabili salvate"
+    "prova di pip: " + $pip + " · script di PowerShell: " + (Get-ExecutionPolicy -Scope CurrentUser)
   }
 }
 ```
 
-- **Deve uscire:** `Accesso AWS riuscito con il profilo salvato.` Con un errore sui
-  certificati: la riga di 0.2, poi rilancia. L'account CI/CD serve solo nella console (4.1).
-- **Mandami:** la foto della riga finale.
+- **Deve uscire:** `certificati: Zscaler del frontend, bundle con … certificati, 7 variabili
+  salvate` e `prova di pip: OK · script di PowerShell: RemoteSigned`.
+- **Poi:** chiudi VS Code e riaprilo (le variabili nuove valgono nei terminali nuovi).
+- **Mandami:** la foto delle due righe.
+
+**P3. AWS.** Il profilo ha lo stesso nome che usa la guida (il blocco lo legge da lì e lo
+scrive a schermo), così `launch.json` e gli script dei colleghi vanno senza cambiare niente.
+Il blocco lancia `aws configure sso` per quel profilo, lo salva in `AWS_PROFILE` (così basta
+`aws sso login`, senza `--profile`) e prova l'accesso. A `aws configure sso` rispondi così:
+
+1. *SSO session name*: `sso`. *SSO start URL*: il link della scheda «AWS access portal»
+   fino a `/start` compreso. *SSO region*: `eu-south-1` (se dà errore, chiedila all'IT).
+   *Registration scopes*: **Invio**.
+2. Si apre il browser: **Allow**. Nel terminale scegli l'account di **QA** e il ruolo **data
+   science** (quello della guida). *Default client Region*: `eu-south-1`. *Output format*:
+   `json`.
+
+```powershell
+if ($true) {
+  $h = Get-ChildItem $env:CV_PROGETTI -Recurse -Depth 1 -Filter "HOW TO RUN*.md" -ErrorAction SilentlyContinue | Select-Object -First 1
+  $p = if ($h) { [regex]::Match((Get-Content $h.FullName -Raw), '"AWS_PROFILE"\s*:\s*"([^"]+)"').Groups[1].Value }
+  if (-not $p) { "FERMO: guida o profilo nella guida non trovati. Niente cambiato." } else {
+    "Profilo: " + $p; Remove-Item env:AWS_PROFILE -ErrorAction SilentlyContinue
+    if ($p -notin @(aws configure list-profiles)) { aws configure sso --profile $p }
+    [Environment]::SetEnvironmentVariable("AWS_PROFILE", $p, "User"); $env:AWS_PROFILE = $p
+    aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { aws sso login }
+    aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { "FERMO: accesso AWS non riuscito." } else { "Accesso AWS riuscito con il profilo della guida." }
+  }
+}
+```
+
+- **Deve uscire:** `Profilo: …`, le domande di `aws configure sso`, alla fine `Accesso AWS
+  riuscito con il profilo della guida.` L'account CI/CD serve solo nella console (4.1).
+- **Mandami:** la foto delle ultime righe.
 
 **P4. La v2** (cartella della v2). Prima le librerie (la libreria d'accesso viene da
 `vendor/`), poi **2.1 Aggiornare**.
@@ -190,7 +225,7 @@ uv sync --all-groups --extra aws --extra redshift
 ```
 
 - **Deve uscire:** `Installed … packages`, senza errori. Con `No interpreter found for Python
-  3.14`: P1. Con un errore sui certificati: chiudi e riapri VS Code (P2) e rilancia.
+  3.14`: P1. Con un errore sui certificati: chiudi e riapri VS Code (P2.3) e rilancia.
 - Poi 2.1: **Deve uscire** `... passed`, nessun `failed`.
 - **Mandami:** la foto della fine di Aggiornare.
 
@@ -227,41 +262,75 @@ uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) -
   da rifare). In locale le targhe escono N/A «controllo spento»; in QA la v2 legge Redshift.
 - **Mandami:** la foto delle righe dei due blocchi.
 
-**P6. «CV v2» in Run and Debug** (cartella della v2). Scrive in `.vscode\launch.json` della
-cartella dei progetti la configurazione «CV v2 (porta 8003)» (DOCUMENTAZIONE 13.7) e la voce
-composta «CV v2», con `login` e `app_frontend` se ci sono già. Il nome del secret lo prende
-dal `Dockerfile`, il profilo da `AWS_PROFILE`. Se il file c'era, prima ne fa una copia
-(`launch.json.prima-di-cv2`).
+**P6. «CV v2» in Run and Debug** (cartella della v2). Scrive `.vscode\launch.json` nella
+cartella dei progetti con tre configurazioni: `login` e `app_frontend` prese dalla guida
+«HOW TO RUN…» (con le cartelle di questo PC e il profilo di P3) e «CV v2 (porta 8003)»
+(DOCUMENTAZIONE 13.7; nome del secret dal `Dockerfile`), più la voce composta «CV v2» con
+tutte e tre. Le altre app della guida e il task «Centralizer prerequisites» (tunnel di
+OpenSearch) alla v2 non servono. Se il file c'era, la prima volta ne fa una
+copia (`launch.json.prima-di-cv2`). Si può rilanciare.
 
 ```powershell
 if ($true) {
   $w = $env:CV_PROGETTI; $v2 = (Get-Location).ProviderPath; $f = Join-Path $w ".vscode\launch.json"
   $s = [regex]::Match((Get-Content Dockerfile -Raw), 'CV_ENV_SECRET=("[^"]*"|[^\s"]+)').Groups[1].Value.Trim('"')
-  if (-not ($s -and $env:AWS_PROFILE -and $v2.StartsWith("$w\") -and (Split-Path -Leaf $v2) -eq "app_cycle_validation_v2")) { "FERMO: secret, profilo o cartella della v2 mancanti. Niente cambiato." } else {
-    $rel = $v2.Substring($w.Length + 1).Replace('\', '/'); New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
-    if (Test-Path $f) { Copy-Item $f "$f.prima-di-cv2" -Force; $j = Get-Content $f -Raw | ConvertFrom-Json } else { $j = [pscustomobject]@{ version = "0.2.0"; configurations = @() } }
+  $h = Get-ChildItem $w -Recurse -Depth 1 -Filter "HOW TO RUN*.md" -ErrorAction SilentlyContinue | Select-Object -First 1; $g = $null
+  if ($h) { foreach ($m in [regex]::Matches((Get-Content $h.FullName -Raw), '(?s)`{3}[a-z]*\r?\n\s*(\{.*?)`{3}')) { if ($m.Groups[1].Value -match '"configurations"') { try { $g = $m.Groups[1].Value | ConvertFrom-Json; break } catch { } } } }
+  $lg = @(Get-ChildItem $w -Directory -Depth 1 -Filter login | Where-Object { Test-Path (Join-Path $_.FullName "app_backend.py") }); $fe = @(Get-ChildItem $w -Directory -Depth 1 -Filter app_frontend_react)
+  $login = $g.configurations | Where-Object { $_.name -eq "login" } | Select-Object -First 1; $front = $g.configurations | Where-Object { $_.name -eq "app_frontend" } | Select-Object -First 1
+  if (-not ($s -and $env:AWS_PROFILE -and $login -and $front -and $lg.Count -eq 1 -and $fe.Count -eq 1 -and $v2.StartsWith("$w\") -and (Split-Path -Leaf $v2) -eq "app_cycle_validation_v2")) { "FERMO: manca qualcosa. Secret: " + [bool]$s + " · profilo: " + [bool]$env:AWS_PROFILE + " · guida: " + [bool]$g + " · login: " + $lg.Count + " · frontend: " + $fe.Count + " · nella v2: " + ((Split-Path -Leaf $v2) -eq "app_cycle_validation_v2") + ". Niente cambiato." } else {
+    $rel = { param($p) "`${workspaceFolder}/" + $p.Substring($w.Length + 1).Replace('\', '/') }
+    $login.cwd = & $rel $lg[0].FullName; $login.python = (& $rel $lg[0].FullName) + "/.venv/Scripts/python.exe"; if ($login.env) { $login.env.AWS_PROFILE = $env:AWS_PROFILE }; $login.PSObject.Properties.Remove("preLaunchTask"); $front.cwd = & $rel $fe[0].FullName
+    New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+    if (Test-Path $f) { if (-not (Test-Path "$f.prima-di-cv2")) { Copy-Item $f "$f.prima-di-cv2" }; $j = Get-Content $f -Raw | ConvertFrom-Json } else { $j = [pscustomobject]@{ version = "0.2.0"; configurations = @() } }
     if (-not $j.PSObject.Properties["compounds"]) { $j | Add-Member compounds @() }
     $e = [ordered]@{ AWS_PROFILE = $env:AWS_PROFILE; CV_ENV_SECRET = $s; FRONTEND_URL = "http://localhost:3000"; CYCLE_VALIDATION_CONFIG = "data/settings.yaml"; REDSHIFT_DATABASE = "" }
     if (Test-Path data/macchine_attive.json) { $e.MACHINES_SOURCE = "file"; $e.MACHINES_FILE = "data/macchine_attive.json" } else { $e.MACHINES_SOURCE = "nessuna" }
-    $c = [pscustomobject][ordered]@{ name = "CV v2 (porta 8003)"; type = "debugpy"; request = "launch"; module = "uvicorn"; args = @("app_backend:app", "--port", "8003"); cwd = "`${workspaceFolder}/$rel"; python = "`${workspaceFolder}/$rel/.venv/Scripts/python.exe"; env = $e }
-    $j.configurations = @($j.configurations | Where-Object { $_.name -ne $c.name }) + $c
-    $parti = @(@("login", "app_frontend") | Where-Object { $_ -in $j.configurations.name }) + $c.name
-    $j.compounds = @($j.compounds | Where-Object { $_.name -ne "CV v2" }) + [pscustomobject]@{ name = "CV v2"; configurations = $parti }
+    $c = [pscustomobject][ordered]@{ name = "CV v2 (porta 8003)"; type = "debugpy"; request = "launch"; module = "uvicorn"; args = @("app_backend:app", "--port", "8003"); cwd = & $rel $v2; python = (& $rel $v2) + "/.venv/Scripts/python.exe"; env = $e }
+    $j.configurations = @($j.configurations | Where-Object { $_.name -notin "login", "app_frontend", $c.name }) + $login + $front + $c
+    $j.compounds = @($j.compounds | Where-Object { $_.name -ne "CV v2" }) + [pscustomobject]@{ name = "CV v2"; configurations = @("login", "app_frontend", $c.name) }
     $j | ConvertTo-Json -Depth 20 | Set-Content $f -Encoding utf8
-    "launch.json scritto: configurazioni " + @($j.configurations).Count + " · CV v2 con: " + ($parti -join ", ") + " · macchine: " + $e.MACHINES_SOURCE
+    "launch.json scritto: " + (@($j.configurations).name -join ", ") + " · voce composta CV v2 · macchine: " + $e.MACHINES_SOURCE
   }
 }
 ```
 
-- **Deve uscire:** `launch.json scritto: ... CV v2 con: CV v2 (porta 8003) · macchine: nessuna`
-  (dopo P7 anche `login, app_frontend`).
+- **Deve uscire:** `launch.json scritto: login, app_frontend, CV v2 (porta 8003) · voce
+  composta CV v2 · macchine: nessuna`.
 - **Mandami:** la foto della riga.
 
-**P7. Login e frontend.** Claude lo scrive dopo le foto di P2.2: dove stanno `login`,
-`app_frontend` e il «Centralizer», e come si installano (`npm install`). Poi si rilancia P6.
+**P7. Login e frontend: installare.** Per il login fa il `.venv` nella sua cartella con la
+versione di Python del suo `Dockerfile` (se manca la scarica `uv`) e installa il suo
+`requirements.txt`; per il frontend `npm install` (con il certificato di P2.3). Qualche
+minuto. Da qualunque cartella.
 
-**P8. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
-accedi, carica un ciclo MOS di esempio.
+```powershell
+if ($true) {
+  $w = $env:CV_PROGETTI
+  $lg = @(Get-ChildItem $w -Directory -Depth 1 -Filter login | Where-Object { Test-Path (Join-Path $_.FullName "app_backend.py") }); $fe = @(Get-ChildItem $w -Directory -Depth 1 -Filter app_frontend_react)
+  if ($lg.Count -ne 1 -or $fe.Count -ne 1) { "FERMO: cartelle login " + $lg.Count + ", app_frontend_react " + $fe.Count + ". Niente cambiato." } else {
+    $d = $lg[0].FullName; $df = Get-ChildItem $d, (Split-Path $d) -File -Filter "Dockerfile*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $ver = if ($df) { [regex]::Match((Get-Content $df.FullName -Raw), 'python:(\d+\.\d+)').Groups[1].Value }; if (-not $ver) { $ver = "3.12" }
+    Push-Location $d
+    if (-not (Test-Path .venv\Scripts\python.exe)) { uv venv .venv --python $ver --seed --quiet }
+    if (Test-Path requirements.txt) { uv pip install --quiet --python .venv\Scripts\python.exe -r requirements.txt; $req = if ($LASTEXITCODE) { "ERRORE" } else { "OK" } } else { $req = "requirements.txt NON trovato" }
+    & .venv\Scripts\python.exe -c "import uvicorn" 2>$null; $uv = if ($LASTEXITCODE) { "NO" } else { "sì" }
+    "login: Python " + (& .venv\Scripts\python.exe --version) + " (Dockerfile: " + $ver + ") · librerie: " + $req + " · uvicorn: " + $uv
+    Pop-Location; Push-Location $fe[0].FullName
+    npm.cmd install --no-fund --no-audit --loglevel=error; "frontend: npm install " + $(if ($LASTEXITCODE) { "ERRORE" } else { "OK" })
+    Pop-Location
+  }
+}
+```
+
+- **Deve uscire:** `login: Python 3.… · librerie: OK · uvicorn: sì` e `frontend: npm install
+  OK`.
+- **Mandami:** la foto delle righe (con un `ERRORE`, anche le righe rosse sopra).
+
+**P8. La prova.** Run and Debug → **«CV v2»** → play (parte anche `aws sso login`, se serve,
+con P3). Nel browser `http://localhost:3000`, pulsante **SSO**, carica un ciclo MOS di esempio.
+Il login in locale torna su `localhost:3000` (`REDIRECT_URI` e `FRONTEND_URL` della guida); per
+vedere la cycle validation serve essere nei permessi di QA (`permissions.json`).
 
 - **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe; targhe N/A.
 - **Mandami:** la foto del risultato. Poi si riparte dalla sezione 1, gruppo A.
@@ -326,7 +395,7 @@ blocchi non si cambiano, tranne i valori indicati.
 | `failed` nei test, `Errore` in rosso, terminale fermo da minuti | fermati (**Ctrl+C**) e foto a Claude |
 
 ```powershell
-$env:NODE_EXTRA_CA_CERTS = "$env:CV_PROGETTI\zscaler.pem"; $env:AWS_CA_BUNDLE = $env:NODE_EXTRA_CA_CERTS
+$env:NODE_EXTRA_CA_CERTS = "$HOME\Documents\certs\zscaler.pem"; $env:AWS_CA_BUNDLE = "$HOME\Documents\certs\ca-bundle-zscaler.pem"
 ```
 
 ---
