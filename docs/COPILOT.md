@@ -66,7 +66,6 @@ nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
 | R · Le risposte (per la presentazione) | R1-R2.1 ✅ 21-12 · R3-R4 | dopo A3 |
 | A · La v2 nuova in QA | 4-6 | dopo R |
 | P · Produzione | Claude scrive i passi | 22-12 |
-| B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
 | C · Domande a Copilot sul frontend | 8-9.1 ✅ 21-12 | fatto |
 | D · Il lavaggio con il DT (`feature/dt`) | 10-17 | scade 22-12 |
 | E · Altre prove in QA | 18-20 | dopo |
@@ -199,26 +198,6 @@ browser `http://localhost:3000`, pulsante **SSO**, un ciclo di `C:\stampe-civili
 
 I passi li scrive Claude il 22-12. Da ricordare: in produzione il bucket con la conoscenza
 ingestionata è un altro, quindi i puntamenti alla conoscenza vanno cambiati. Oggi niente.
-
-### B · Stampe PVRM340 (sul PC)
-
-**7. Come la v2 legge una PVRM340** (quando arriva la stampa). Nella v2; il blocco chiede il
-percorso (Esplora file: tasto destro sul PDF, «Copia come percorso»).
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $pdf = (Read-Host "Percorso della stampa PVRM340 (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $pdf)) { "FERMO: file non trovato, ricopia il percorso." } else {
-    uv run cycle-validation leggi $pdf --breve
-    uv run cycle-validation leggi $pdf --struttura 1
-  }
-}
-```
-
-- **Deve uscire:** con `--breve` numero di operazioni e parser; con `--struttura 1` le righe
-  della pagina 1.
-- **Mandami:** le due uscite (`--struttura` fino alla riga di `=`).
 
 ### C · Domande a Copilot sul frontend (Copilot su **Ask**, cartella del frontend)
 

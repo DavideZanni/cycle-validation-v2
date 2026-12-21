@@ -48,6 +48,70 @@ def test_the_pvrm340_print_is_read_like_the_pvrm320() -> None:
     assert [op.operation_number for op in cycle.operations] == list(ops(civil()))
 
 
+# il codice del ciclo delle pagine di prova, preso dalla stampa e non riscritto
+CODE = parse_pvrm320_report(as_document(civil_pages())).cycle_code or ""
+
+
+def _with_header(make_header) -> list[str]:
+    """Le pagine civili con un'altra testata (le prime 11 righe di ogni pagina)."""
+    pages = []
+    for number, text in enumerate(civil_pages(), start=1):
+        lines = text.split("\n")
+        pages.append("\n".join([*make_header(number), *lines[11:]]))
+    return pages
+
+
+def test_pvrm340_header_with_other_labels_is_read_like_the_pvrm320() -> None:
+    """MG196: testata PVRM340 con etichette scritte in un altro modo, in qualsiasi punto."""
+
+    def other(number: int) -> list[str]:
+        return [
+            " PGM PVRM340",
+            f"  CICLO DI LAVORAZIONE      PAG. {number}",
+            f"COD. CICLO: {CODE}     DESCRIZIONE CICLO: TEST BLADE STAGE 1",
+            "TIPO CICLO : NORMALE                MOTORE : MOTORE-1/MOTORE-2",
+            "COD. RIPARAZIONE: B1".ljust(36) + "72-00-00 REPAIR 001",
+            "=" * 90,
+        ]
+
+    assert parse_pvrm320_report(as_document(_with_header(other))) == civil()
+
+
+def test_pvrm340_header_with_labels_in_a_row_and_values_below() -> None:
+    """MG196: etichette in una riga, valori sotto nelle stesse colonne, senza il programma."""
+
+    def columns(number: int) -> list[str]:
+        return [
+            f"  CICLO DI LAVORAZIONE      PAG. {number}",
+            "CICLO".ljust(22) + "DESCRIZIONE CICLO".ljust(28) + "MOTORE".ljust(22) + "RIPARAZIONE",
+            CODE.ljust(22) + "TEST BLADE STAGE 1".ljust(28) + "MOTORE-1/MOTORE-2".ljust(22) + "B1",
+            "NOTE : 72-00-00 REPAIR 001",
+            "=" * 90,
+        ]
+
+    pages = _with_header(columns)
+    assert not any("PVRM" in text for text in pages)
+    assert is_pvrm320_report(as_document(pages))
+    assert parse_pvrm320_report(as_document(pages)) == civil()
+
+
+def test_pvrm340_header_without_repair_takes_it_from_the_footer() -> None:
+    """MG196: riparazione dal piè di pagina («RIP: B1»), EJ200 se la testata lo scrive."""
+
+    def bare(number: int) -> list[str]:
+        return [
+            f"  CICLO DI LAVORAZIONE   PROGRAMMA MOTORE EJ200   PAG. {number}",
+            f"CICLO :   {CODE}",
+            "=" * 90,
+        ]
+
+    cycle = parse_pvrm320_report(as_document(_with_header(bare)))
+    assert cycle.cycle_code == CODE
+    assert cycle.repair_code == "B1"
+    assert cycle.engine_model == "EJ200"
+    assert [op.operation_number for op in cycle.operations] == list(ops(civil()))
+
+
 def test_header_fields() -> None:
     cycle = civil()
     assert cycle.cycle_code == "ABCD-12345678A100-1"

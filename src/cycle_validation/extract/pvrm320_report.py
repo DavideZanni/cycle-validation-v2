@@ -155,6 +155,86 @@ _PAGE_REPAIR_NOTE = re.compile(
 )
 
 
+# MG196: la PVRM340 ha la tabella della PVRM320 e una testata diversa, mai vista (21-12: non
+# ci saranno stampe vere). La PVRM320 si legge come sempre; i campi che restano vuoti si
+# cercano con etichette scritte in altri modi, in qualsiasi punto della riga, con «:» o con i
+# puntini, oppure in una riga di sole etichette con i valori sotto, in colonna.
+_TABLE_HEAD = re.compile(r"\bTARGA\s*\*\s*NUM\.?\s*\*\s*DESCRIZIONE\s+OPERAZIONE\b", re.IGNORECASE)
+_LOOSE_LABELS = {
+    # prima la descrizione: contiene la parola CICLO
+    "cycle_description": r"DESCR(?:IZIONE|\.)?\s*(?:DEL\s+)?CICLO|CYCLE\s+DESCR(?:IPTION|\.)?",
+    "cycle_code": (
+        r"(?:COD(?:ICE|\.)?\s*|N(?:UM(?:ERO|\.)?|\.|R\.?)?\s*)?CICLO"
+        r"|CYCLE(?:\s+(?:CODE|N(?:O|R|UMBER)?\.?))?"
+    ),
+    "engine_model": r"PROGETTO|MODELLO(?:\s+MOTORE)?|MOTORE|ENGINE(?:\s+MODEL)?",
+    "repair_code": r"(?:COD(?:ICE|\.)?\s*)?RIPARAZIONE|REPAIR(?:\s+CODE)?",
+    "note": r"NOTE|NOTES",
+}
+_LOOSE_LABEL = "|".join(f"(?P<{key}>{value})" for key, value in _LOOSE_LABELS.items())
+# un'etichetta comincia la riga o viene dopo almeno due spazi; poi «:» o i puntini
+_LOOSE_FIELD = re.compile(
+    rf"(?:^|(?<=\s\s))\s*(?:{_LOOSE_LABEL})\s*(?:\.{{2,}}\s*:?|\.?\s*:)\s*", re.IGNORECASE
+)
+# un'etichetta qualsiasi (anche non conosciuta) dopo due spazi: lì finisce il valore
+_ANY_LABEL = re.compile(r"\s{2,}(?=[A-Z][A-Z0-9 ./]{0,30}?\s*(?:\.{2,}|:)(?:\s|$))")
+# riga di sole etichette: i valori sono nella riga sotto, nelle stesse colonne
+_LABEL_ONLY = re.compile(rf"(?:^|(?<=\s\s))(?:{_LOOSE_LABEL})(?=\s{{2,}}|\s*$)", re.IGNORECASE)
+
+
+def _header_lines(page_text: str) -> list[str]:
+    """Le righe sopra la tabella (tutta la pagina se la tabella non c'è)."""
+    lines = page_text.translate(_STAR_GLYPHS).splitlines()
+    end = next(
+        (i for i, line in enumerate(lines) if _TABLE_HEAD.search(line) or "C.RESP" in line),
+        len(lines),
+    )
+    return lines[:end]
+
+
+def _field_name(match: re.Match[str]) -> str:
+    return next(key for key in _LOOSE_LABELS if match[key] is not None)
+
+
+def loose_header(page_text: str) -> dict[str, str]:
+    """MG196: i campi della testata scritti in un altro modo (PVRM340)."""
+    fields: dict[str, str] = {}
+    lines = _header_lines(page_text)
+    for index, line in enumerate(lines):
+        found = list(_LOOSE_FIELD.finditer(line))
+        for number, match in enumerate(found):
+            end = found[number + 1].start() if number + 1 < len(found) else len(line)
+            value = _ANY_LABEL.split(line[match.end() : end], maxsplit=1)[0].strip()
+            if value and not _EQUALS.match(value):
+                fields.setdefault(_field_name(match), value)
+        labels = list(_LABEL_ONLY.finditer(line))
+        if found or len(labels) < 2 or _LABEL_ONLY.sub("", line).strip():
+            continue
+        below = next((item for item in lines[index + 1 :] if item.strip()), "")
+        for number, match in enumerate(labels):
+            end = labels[number + 1].start() if number + 1 < len(labels) else len(below)
+            value = below[match.start() : end].strip()
+            if value:
+                fields.setdefault(_field_name(match), value)
+    return fields
+
+
+def _repair_and_note(value: str) -> tuple[str, str | None]:
+    """«B1   72-00-00 REPAIR 001» → riparazione e nota (il resto della riga)."""
+    repair, _, note = value.partition(" ")
+    return repair, note.strip() or None
+
+
+def page_repair_note(page_text: str) -> tuple[str, str | None] | None:
+    """La riparazione della testata della pagina e la nota accanto: come nella PVRM320, poi
+    scritta in un altro modo (MG196)."""
+    if (match := _PAGE_REPAIR_NOTE.search(page_text)) is not None:
+        return match["repair"], match["note"]
+    if (value := loose_header(page_text).get("repair_code")) is not None:
+        return _repair_and_note(value)
+    return None
+
+
 def note_task(note: str | None) -> str | None:
     """Il task citato nella nota della testata, nella forma dei task del ciclo
     (`72-00-00 REPAIR 001`, `72-00-00-200-801`), oppure la sola sezione (`72-00-00`)."""
@@ -249,11 +329,18 @@ def _section_near(text: str, start: int, end: int) -> str | None:
 def is_pvrm320_report(pdf: PdfDocument) -> bool:
     """La stampa ha il layout PVRM320 a colonne TARGA / NUM. OPER.
 
-    Anche la PVRM340: stesse colonne, cambia solo la parte in alto (detto dall'utente).
+    Anche la PVRM340: stesse colonne, cambia solo la parte in alto (detto dall'utente). Si
+    riconosce dal nome del programma o, se la testata non lo scrive, dalla riga dei titoli della
+    tabella (MG196).
     """
     text = pdf.text
     return bool(
-        (re.search(r"PVRM3[24]0", text, re.IGNORECASE) or _COMBINED.search(text))
+        (
+            re.search(r"PVRM3[24]0", text, re.IGNORECASE)
+            or _COMBINED.search(text)
+            # MG196: la testata può non scrivere il programma; la tabella è la stessa
+            or _TABLE_HEAD.search(text.translate(_STAR_GLYPHS))
+        )
         and "C.RESP" in text
         and re.search(r"\bTARGA\b", text)
     )
@@ -482,8 +569,29 @@ def _header_fields(pdf: PdfDocument) -> dict[str, str]:
     return fields
 
 
+def _fill_from_loose_header(
+    head: dict[str, str], pdf: PdfDocument, repair_oems: dict[str, str]
+) -> None:
+    """MG196: i campi rimasti vuoti dalla testata scritta in un altro modo (PVRM340); la
+    riparazione, se manca anche lì, dal piè di pagina; EJ200 se la testata lo scrive."""
+    for page in pdf.pages:
+        for key, value in loose_header(page.text).items():
+            if key == "repair_code" and "repair_code" not in head:
+                head["repair_code"], note = _repair_and_note(value)
+                if note:
+                    head.setdefault("note", note)
+            elif key != "repair_code":
+                head.setdefault(key, value)
+    if "repair_code" not in head and repair_oems:
+        head["repair_code"] = next(iter(repair_oems))
+    if "engine_model" not in head and any(
+        "EJ200" in normalize_code(" ".join(_header_lines(page.text))) for page in pdf.pages
+    ):
+        head["engine_model"] = "EJ200"
+
+
 def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
-    """Legge la stampa PVRM320 a colonne: testata, fonti e operazioni."""
+    """Legge la stampa PVRM320 (e PVRM340) a colonne: testata, fonti e operazioni."""
     if not is_pvrm320_report(pdf):
         raise ExtractionError("Il PDF non ha il layout PVRM320 a colonne TARGA / NUM. OPER.")
     operations: dict[str, _Op] = {}
@@ -508,17 +616,20 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         if footer is not None and (m := _FOOTER.match(footer)) is not None:
             oem = oem or m["oem"]
             repair_oems.setdefault(m["repair"], m["oem"])
-        if (m := _PAGE_REPAIR_NOTE.search(page.text)) is not None and not repair_notes.get(
-            m["repair"]
-        ):
-            repair_notes[m["repair"]] = m["note"]
+        found_repair = page_repair_note(page.text)
+        if found_repair is not None and not repair_notes.get(found_repair[0]):
+            repair_notes[found_repair[0]] = found_repair[1]
         current = carry
         pending = _Op("", page.number)
         # operazione che la pagina dichiara di continuare ("CONTINUA ALLA PAGINA SEGUENTE"):
         # resta aperta anche se dopo c'è il tratteggio di fine pagina
         continuing: _Op | None = None
         after_banner = False
-        page_repair = m["repair"] if (m := _PAGE_REPAIR.search(page.text)) else None
+        page_repair = (
+            m["repair"]
+            if (m := _PAGE_REPAIR.search(page.text))
+            else (found_repair[0] if found_repair else None)
+        )
         for raw in body:
             line = raw.rstrip()
             if not line.strip() or _EQUALS.match(line):
@@ -590,6 +701,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
     head.setdefault("engine_model", head.pop("model", ""))
     if not head["engine_model"]:
         del head["engine_model"]
+    _fill_from_loose_header(head, pdf, repair_oems)
     ej200 = "EJ200" in normalize_code(head.get("engine_model") or "")
     built: list[Operation] = []
     for op in operations.values():

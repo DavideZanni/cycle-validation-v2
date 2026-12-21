@@ -140,12 +140,24 @@ marcatori DR (`module_check.dr_markers`) distinguono DR da MOS. Tipo diverso da 
 
 ### 5.4 Estrazione (`extract/`)
 
-Prima il **parser PVRM320** (`extract/pvrm320_report.py`, 0 $; riconosce anche la PVRM340); il **modello** (`extract/llm.py`,
+Prima il **parser PVRM320** (`extract/pvrm320_report.py`, 0 $; anche la PVRM340, sotto); il **modello** (`extract/llm.py`,
 `prompts/extract_cycle.md` o `extract_cycle_ej200.md`, ragionamento `high`, 300 s) solo se il
 parser non riconosce il layout, non trova operazioni o si guasta.
 
 Il parser legge testata (`CICLO`, `DESCR.CICLO`, `PROGETTO`, `RIPARAZIONE`, `NOTE`), tabella
 (TARGA, NUM. OPER, DESCRIZIONE), righe `SCHEDA :` e `SP.ORIG.`, piè di pagina (`RIP: … OEM: …`).
+
+**PVRM340** (stessa tabella, testata diversa, mai vista: `loose_header`). Si riconosce dal nome
+del programma o, se manca, dalla riga dei titoli `TARGA * NUM. * DESCRIZIONE OPERAZIONE`. La
+testata si legge prima come la PVRM320; i campi rimasti vuoti si cercano:
+- con etichette scritte in altri modi (`COD. CICLO`, `N. CICLO`, `CYCLE`; `DESCRIZIONE CICLO`,
+  `CYCLE DESCRIPTION`; `MOTORE`, `MODELLO`, `ENGINE`; `COD. RIPARAZIONE`, `REPAIR`; `NOTE`), in
+  qualsiasi punto della riga (all'inizio o dopo due spazi), seguite da `:` o dai puntini; il
+  valore finisce alla prossima etichetta;
+- in una riga di sole etichette, con i valori nella riga sotto, nelle stesse colonne;
+- la riparazione, se manca, dal piè di pagina (`RIP:`); il motore EJ200 se la testata scrive
+  EJ200 da qualche parte.
+
 In più:
 
 - il **ciclo combinato** («C I C L O  C O M B I N A T O»): numero nuovo dell'operazione con
