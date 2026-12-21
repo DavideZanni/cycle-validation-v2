@@ -75,7 +75,8 @@ scrive da solo il profilo (nome dalla guida), poi:
 
 1. se te lo chiede, incolla il **link del portale AWS** (la pagina del browser con l'elenco
    degli account; va bene il link intero, il blocco tiene solo la parte fino a `/start`);
-2. se ti chiede la **regione SSO**: solo **Invio** (vuol dire `eu-south-1`);
+2. la **regione SSO** la cerca da solo (il 21-12 `eu-south-1` era sbagliata); la chiede solo se
+   non la trova;
 3. nel browser: accesso aziendale, conferma il codice, **Allow**;
 4. sceglie da solo l'account di QA e il ruolo data science; se ce n'è più di uno scrive un
    elenco numerato: scrivi il numero e **Invio**.
@@ -91,14 +92,15 @@ if ($true) {
   $u = [regex]::Match($tutto, 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start').Value
   if (-not $u) { $u = [regex]::Match((Read-Host "Link del portale AWS (Ctrl+V, Invio)"), 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start').Value }
   $reg = [regex]::Match($tutto, 'sso_region\W+([a-z]{2}-[a-z]+-\d)').Groups[1].Value
-  if (-not $reg) { $reg = (Read-Host "Regione SSO (Invio = eu-south-1)").Trim(); if (-not $reg) { $reg = "eu-south-1" } }
+  if (-not $reg -and $u) { Write-Host "Cerco la regione SSO (fino a un minuto)..."; foreach ($r in "eu-south-1", "eu-west-1", "eu-central-1", "us-east-1", "eu-west-2", "eu-west-3", "eu-north-1", "eu-south-2", "eu-central-2", "us-east-2", "us-west-2") { $cl = aws sso-oidc register-client --client-name cv2-prova --client-type public --region $r --output json 2>$null | ConvertFrom-Json; if ($cl) { aws sso-oidc start-device-authorization --client-id $cl.clientId --client-secret $cl.clientSecret --start-url $u --region $r *> $null; if (-not $LASTEXITCODE) { $reg = $r; break } } } }
+  if (-not $reg) { $reg = (Read-Host "Regione SSO non trovata: scrivila (esempio eu-west-1) e Invio").Trim() }
   $scegli = { param($lista, $campo, $filtro, $cosa) $f = @($lista | Where-Object { $_.$campo -match $filtro }); if ($f.Count -eq 1) { return $f[0] }; $i = 0; foreach ($x in $lista) { $i++; Write-Host ("  " + $i + ") " + $x.$campo) }; $n = (Read-Host ("Numero " + $cosa)).Trim(); if ($n -match '^\d+$' -and [int]$n -ge 1 -and [int]$n -le $lista.Count) { $lista[[int]$n - 1] } }
   if (-not $p) { "FERMO: guida o profilo nella guida non trovati. Niente cambiato." } elseif (-not $u) { "FERMO: il link deve contenere .awsapps.com/start. Rilancia e incolla il link del portale." } elseif ($reg -notmatch '^[a-z]{2}-[a-z]+-\d$') { "FERMO: regione SSO scritta male (esempio: eu-south-1). Rilancia." } else {
     "Profilo: " + $p + " · link: " + $u + " · regione SSO: " + $reg
     foreach ($k in ([ordered]@{ sso_start_url = $u; sso_region = $reg; region = "eu-south-1"; output = "json" }).GetEnumerator()) { aws configure set $k.Key $k.Value --profile $p }
     aws sso login --profile $p
     $c = Get-ChildItem (Join-Path $HOME ".aws/sso/cache") -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json } | Where-Object { $_.accessToken -and $_.startUrl -eq $u } | Select-Object -First 1
-    if (-not $c) { "FERMO: accesso non riuscito. Se nel browser, durante l'accesso, il link comincia con una regione (per esempio eu-west-1.signin.aws), rilancia e scrivi quella come regione SSO." } else {
+    if (-not $c) { "FERMO: accesso non riuscito (regione SSO " + $reg + "). Foto a Claude." } else {
       $acc = @((aws sso list-accounts --access-token $c.accessToken --region $reg --output json | ConvertFrom-Json).accountList)
       $a = if ($acc) { & $scegli $acc "accountName" '(?i)qa' "dell'account di QA" }
       $ro = if ($a) { $rl = @((aws sso list-account-roles --access-token $c.accessToken --account-id $a.accountId --region $reg --output json | ConvertFrom-Json).roleList); if ($rl) { & $scegli $rl "roleName" '(?i)data.?science' "del ruolo data science" } }
@@ -113,7 +115,8 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** `Profilo: … · link: … · regione SSO: …`, poi `Account: … · ruolo: …` e
+- **Deve uscire:** `Cerco la regione SSO…`, `Profilo: … · link: … · regione SSO: …`, poi
+  `Account: … · ruolo: …` e
   `Accesso AWS riuscito con il profilo della guida.`
 - **Mandami:** la foto delle ultime righe (con un errore: la foto dell'errore).
 
