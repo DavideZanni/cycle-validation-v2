@@ -9,7 +9,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): prima si rifà tutto con
   COPILOT «PC nuovo» (P1-P8: programmi, repository, certificati, AWS, `data/`, «CV v2», login e
-  frontend; fatti P1-P2.2), poi il gruppo A.
+  frontend; fatti P1-P2.3; COPILOT riscritto corto il 21-12), poi il gruppo A.
   Fatto intanto senza PC: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192.
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
