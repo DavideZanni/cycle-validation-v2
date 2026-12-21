@@ -59,8 +59,8 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 
 | Gruppo | Passi | Stato |
 |---|---|---|
-| PC nuovo | P1-P2.3 (programmi, repository, certificati) | ✅ 21-12 |
-| PC nuovo | P3-P8 (AWS, v2, file del PC, «CV v2», login e frontend, prova) | **adesso** |
+| PC nuovo | P1-P3 (programmi, repository, certificati, AWS) | ✅ 21-12 |
+| PC nuovo | P4-P6 (v2, tutto il resto, prova) | **adesso** |
 | A · La v2 nuova in QA | 1-6 | dopo |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
 | C · Domande a Copilot sul frontend | 8-9 | dopo |
@@ -69,55 +69,8 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 
 ### PC nuovo
 
-**P3. AWS.** Collega il PC ad AWS. Niente utente né password nel terminale: l'accesso lo fai
-nel browser con l'account aziendale. Niente più domande di `aws configure sso`: il blocco
-scrive da solo il profilo (nome dalla guida), poi:
-
-1. se te lo chiede, incolla il **link del portale AWS** (la pagina del browser con l'elenco
-   degli account; va bene il link intero, il blocco tiene solo la parte fino a `/start`);
-2. la **regione SSO** la cerca da solo (è `us-east-1`); la chiede solo se non la trova;
-3. nel browser: accesso aziendale, conferma il codice, **Allow**;
-4. sceglie da solo l'account di QA (quello con «noprod» nel nome) e il ruolo data science; se ce n'è più di uno scrive un
-   elenco numerato: scrivi il numero e **Invio**.
-
-Si può rilanciare quante volte serve.
-
-```powershell
-if ($true) {
-  Remove-Item env:AWS_PROFILE -ErrorAction SilentlyContinue
-  $h = Get-ChildItem $env:CV_PROGETTI -Recurse -Depth 1 -Filter "HOW TO RUN*.md" -ErrorAction SilentlyContinue | Select-Object -First 1
-  $p = if ($h) { [regex]::Match((Get-Content $h.FullName -Raw), '"AWS_PROFILE"\s*:\s*"([^"]+)"').Groups[1].Value }
-  $tutto = @(foreach ($r in Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { Test-Path (Join-Path $_.FullName ".git") }) { git -C $r.FullName grep -h -I -i -E "awsapps\.com/start|sso_region" 2>$null }) -join "`n"
-  $u = [regex]::Match($tutto, 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start').Value
-  if (-not $u) { $u = [regex]::Match((Read-Host "Link del portale AWS (Ctrl+V, Invio)"), 'https://[a-zA-Z0-9.-]+\.awsapps\.com/start').Value }
-  $reg = [regex]::Match($tutto, 'sso_region\W+([a-z]{2}-[a-z]+-\d)').Groups[1].Value
-  if (-not $reg -and $u) { Write-Host "Cerco la regione SSO (fino a un minuto)..."; foreach ($r in "us-east-1", "eu-south-1", "eu-west-1", "eu-central-1", "eu-west-2", "eu-west-3", "eu-north-1", "eu-south-2", "eu-central-2", "us-east-2", "us-west-2") { $cl = aws sso-oidc register-client --client-name cv2-prova --client-type public --region $r --output json 2>$null | ConvertFrom-Json; if ($cl) { aws sso-oidc start-device-authorization --client-id $cl.clientId --client-secret $cl.clientSecret --start-url $u --region $r *> $null; if (-not $LASTEXITCODE) { $reg = $r; break } } } }
-  if (-not $reg) { $reg = (Read-Host "Regione SSO non trovata: scrivila (esempio eu-west-1) e Invio").Trim() }
-  $scegli = { param($lista, $campo, $filtro, $cosa) $f = @($lista | Where-Object { $_.$campo -match $filtro }); if ($f.Count -eq 1) { return $f[0] }; $i = 0; foreach ($x in $lista) { $i++; Write-Host ("  " + $i + ") " + $x.$campo) }; $n = (Read-Host ("Numero " + $cosa)).Trim(); if ($n -match '^\d+$' -and [int]$n -ge 1 -and [int]$n -le $lista.Count) { $lista[[int]$n - 1] } }
-  if (-not $p) { "FERMO: guida o profilo nella guida non trovati. Niente cambiato." } elseif (-not $u) { "FERMO: il link deve contenere .awsapps.com/start. Rilancia e incolla il link del portale." } elseif ($reg -notmatch '^[a-z]{2}-[a-z]+-\d$') { "FERMO: regione SSO scritta male (esempio: eu-south-1). Rilancia." } else {
-    "Profilo: " + $p + " · link: " + $u + " · regione SSO: " + $reg
-    foreach ($k in ([ordered]@{ sso_start_url = $u; sso_region = $reg; region = "eu-south-1"; output = "json" }).GetEnumerator()) { aws configure set $k.Key $k.Value --profile $p }
-    aws sso login --profile $p
-    $c = Get-ChildItem (Join-Path $HOME ".aws/sso/cache") -Filter *.json -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | ForEach-Object { Get-Content $_.FullName -Raw | ConvertFrom-Json } | Where-Object { $_.accessToken -and $_.startUrl -eq $u } | Select-Object -First 1
-    if (-not $c) { "FERMO: accesso non riuscito (regione SSO " + $reg + "). Foto a Claude." } else {
-      $acc = @((aws sso list-accounts --access-token $c.accessToken --region $reg --output json | ConvertFrom-Json).accountList)
-      $a = if ($acc) { & $scegli $acc "accountName" '(?i)qa|noprod|non-?prod' "dell'account di QA (noprod)" }
-      $ro = if ($a) { $rl = @((aws sso list-account-roles --access-token $c.accessToken --account-id $a.accountId --region $reg --output json | ConvertFrom-Json).roleList); if ($rl) { & $scegli $rl "roleName" '(?i)data.?science' "del ruolo data science" } }
-      if (-not ($a -and $ro)) { "FERMO: account o ruolo non scelti (account visti: " + $acc.Count + "). Rilancia." } else {
-        aws configure set sso_account_id $a.accountId --profile $p; aws configure set sso_role_name $ro.roleName --profile $p
-        [Environment]::SetEnvironmentVariable("AWS_PROFILE", $p, "User"); $env:AWS_PROFILE = $p
-        "Account: " + $a.accountName + " · ruolo: " + $ro.roleName
-        aws sts get-caller-identity *> $null; if ($LASTEXITCODE) { "FERMO: accesso AWS non riuscito." } else { "Accesso AWS riuscito con il profilo della guida." }
-      }
-    }
-  }
-}
-```
-
-- **Deve uscire:** `Cerco la regione SSO…`, `Profilo: … · link: … · regione SSO: …`, poi
-  `Account: … · ruolo: …` e
-  `Accesso AWS riuscito con il profilo della guida.`
-- **Mandami:** la foto delle ultime righe (con un errore: la foto dell'errore).
+**P3. AWS.** ✅ (21-12: regione SSO `us-east-1`, account di QA «noprod», ruolo data science). I
+blocchi dei passi fatti sono nella cronologia di git.
 
 **P4. La v2: librerie e Aggiornare.** Questo blocco, poi **2.1 Aggiornare** nello stesso
 terminale.
@@ -130,8 +83,11 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; uv sync --all-groups --extra 
 - **Deve uscire:** `Installed … packages`; poi da 2.1 `... passed`, nessun `failed`.
 - **Mandami:** la foto della fine di Aggiornare.
 
-**P5. I file del PC** (nello stesso terminale, nella v2). Bucket, modello e regione dal secret;
-a schermo nessun valore.
+**P5. Tutto il resto in un blocco** (stesso terminale di P4, nella v2; 5-10 minuti, 0 $). Fa
+in ordine: i file del PC dal secret (`data/bucket.txt`, `data/settings.yaml`), `launch.json`
+con «CV v2» (login, frontend e v2 insieme), il `.venv` del login, `npm install` del frontend e
+la fotografia della conoscenza civile. Se un pezzo scrive `FERMO`, gli altri vanno avanti lo
+stesso: mandami la foto.
 
 ```powershell
 if ($true) {
@@ -144,26 +100,6 @@ if ($true) {
     "Scritti data/bucket.txt e data/settings.yaml (modello e regione del secret)."; git status --short data
   }
 }
-```
-
-- **Deve uscire:** `Scritti data/bucket.txt e data/settings.yaml …`.
-
-Poi la fotografia della conoscenza civile (0 $, qualche minuto):
-
-```powershell
-uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --prefisso "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/" --out "eval/casi/aziendali/conoscenza/foto-$(Get-Date -Format yyyyMMdd)"
-```
-
-- **Deve uscire:** `Fotografia in eval/casi/aziendali/conoscenza/foto-… : N oggetti`.
-- **Le stampe:** ricopiale: civili nella cartella dei progetti (fuori dai repository), EJ200 e
-  DT in `C:\stampe-ej200`. Le macchine attive per ora no (targhe N/A in locale).
-- **Mandami:** la foto delle righe dei due blocchi.
-
-**P6. «CV v2» in Run and Debug** (nella v2). Scrive `.vscode\launch.json` nella cartella dei
-progetti: `login` e `app_frontend` dalla guida, «CV v2 (porta 8003)», e la voce «CV v2» che
-li avvia tutti e tre. Si può rilanciare.
-
-```powershell
 if ($true) {
   $w = $env:CV_PROGETTI; $v2 = (Get-Location).ProviderPath; $f = Join-Path $w ".vscode\launch.json"
   $s = [regex]::Match((Get-Content Dockerfile -Raw), 'CV_ENV_SECRET=("[^"]*"|[^\s"]+)').Groups[1].Value.Trim('"')
@@ -186,15 +122,6 @@ if ($true) {
     "launch.json scritto: " + (@($j.configurations).name -join ", ") + " · voce composta CV v2 · macchine: " + $e.MACHINES_SOURCE
   }
 }
-```
-
-- **Deve uscire:** `launch.json scritto: login, app_frontend, CV v2 (porta 8003) · voce
-  composta CV v2 · macchine: nessuna`.
-- **Mandami:** la foto della riga.
-
-**P7. Login e frontend: installare** (qualche minuto, da qualunque cartella).
-
-```powershell
 if ($true) {
   $w = $env:CV_PROGETTI
   $lg = @(Get-ChildItem $w -Directory -Depth 1 -Filter login | Where-Object { Test-Path (Join-Path $_.FullName "app_backend.py") }); $fe = @(Get-ChildItem $w -Directory -Depth 1 -Filter app_frontend_react)
@@ -211,13 +138,21 @@ if ($true) {
     Pop-Location
   }
 }
+uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --prefisso "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/" --out "eval/casi/aziendali/conoscenza/foto-$(Get-Date -Format yyyyMMdd)"
 ```
 
-- **Deve uscire:** `login: Python 3.… · librerie: OK · uvicorn: sì` e `frontend: npm install
-  OK`.
-- **Mandami:** la foto delle righe (con `ERRORE` anche le righe rosse sopra).
+- **Deve uscire**, in quest'ordine:
+  - `Scritti data/bucket.txt e data/settings.yaml …`;
+  - `launch.json scritto: login, app_frontend, CV v2 (porta 8003) · voce composta CV v2 ·
+    macchine: nessuna`;
+  - `login: Python 3.… · librerie: OK · uvicorn: sì`;
+  - `frontend: npm install OK`;
+  - `Fotografia in eval/casi/aziendali/conoscenza/foto-… : N oggetti`.
+- **Le stampe:** ricopiale tu: civili nella cartella dei progetti (fuori dai repository), EJ200
+  e DT in `C:\stampe-ej200`.
+- **Mandami:** la foto di queste righe (con `FERMO` o `ERRORE` anche le righe rosse sopra).
 
-**P8. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
+**P6. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
 pulsante **SSO**, carica un ciclo MOS di esempio. Serve essere nei permessi di QA.
 
 - **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe; targhe N/A.

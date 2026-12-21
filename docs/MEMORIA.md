@@ -8,8 +8,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 ## 1. Dove siamo (21-12-2026)
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): prima si rifà tutto con
-  COPILOT «PC nuovo» (P1-P8: programmi, repository, certificati, AWS, `data/`, «CV v2», login e
-  frontend; fatti P1-P2.3; COPILOT riscritto corto il 21-12), poi il gruppo A.
+  COPILOT «PC nuovo» (P1-P6: programmi, repository, certificati, AWS, `data/`, «CV v2», login e
+  frontend; fatti P1-P3; COPILOT riscritto corto il 21-12), poi il gruppo A.
   Fatto intanto senza PC: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192.
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
@@ -83,7 +83,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   (`python-preference = "only-system"`: `uv` non lo scarica).
 - Solo sul PC, fuori da git: `data/settings.yaml` e `data/bucket.txt` (dal secret di ambiente,
   COPILOT P5), `data/pc.env`, `data/macchine_attive.json` (comando `macchine`, con DBeaver),
-  `.vscode/launch.json` nella cartella dei progetti (COPILOT P6: `login` e `app_frontend` presi
+  `.vscode/launch.json` nella cartella dei progetti (COPILOT P5: `login` e `app_frontend` presi
   dalla guida, più «CV v2 (porta 8003)»). Dalla guida: il ramo `develop` va in QA, `main` in
   produzione; il login in locale torna su `localhost:3000` e serve essere nel `permissions.json`
   di QA; i tunnel di OpenSearch e il modello di embedding alla v2 non servono.
