@@ -5,11 +5,12 @@ programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git. 
 pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motore» e task accorciati
 (`…350-029`).
 
-## 1. Dove siamo (17-12-2026)
+## 1. Dove siamo (21-12-2026)
 
-- **PC aziendale fermo** per qualche giorno (dal 17-12). Fatto intanto senza PC: sul ramo `dt`
-  il cartiglio del DT (ciclo, data uguale = Error, revisione, descrizione, «ATTENZIONE»); su
-  `main` MG189-MG192. Quando torna: COPILOT gruppo A (Aggiornare, Salvare, deploy, prove QA).
+- **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): prima si rifà tutto con
+  COPILOT «PC nuovo» (P1-P12: programmi, repository, AWS, `data/`, «CV v2»), poi il gruppo A.
+  Fatto intanto senza PC: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
+  revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192.
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
 - **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
@@ -59,10 +60,18 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - **Copilot** su **Ask** (se nelle foto è su Agent, ricordarlo); non legge `data/` né EJ200.
   Eccezione: **Agent** nella cartella `ingestion_v2`, aperta da sola, per code review e
   correzioni, senza «Allow all».
-- VS Code su `ProgettoDocumenti` (Desktop): la v2 in `app_cycle_validation_v2/`, l'ingestion in
-  `ingestion_v2` (un altro repository, ramo `feature/ingestion-v2`, poi `develop`). Stampe civili
-  in `ProgettoDocumenti`, EJ200 in `C:\stampe-ej200`, fotografie della conoscenza civile in
-  `eval/casi/aziendali/conoscenza/foto-*`.
+- VS Code sulla cartella dei progetti, salvata nella variabile dell'utente `CV_PROGETTI` (il
+  nome non si scrive: contiene quello dell'azienda). Dentro i repository aziendali, tutti su
+  GitHub nella stessa organizzazione: la v2 in `app_cycle_validation_v2/` (ramo `develop`),
+  l'ingestion in `ingestion_v2` (un altro repository, ramo `feature/ingestion-v2`). Stampe
+  civili nella cartella dei progetti, EJ200 in `C:\stampe-ej200`, `zscaler.pem` nella cartella
+  dei progetti, fotografie della conoscenza civile in `eval/casi/aziendali/conoscenza/foto-*`.
+- Variabili dell'utente sul PC: `CV_PROGETTI`, `AWS_PROFILE` (profilo SSO di QA),
+  `UV_SYSTEM_CERTS=true` (proxy; nei `uv` vecchi era `UV_NATIVE_TLS`). Git con `http.sslBackend schannel`. Python 3.14 va installato
+  (`python-preference = "only-system"`: `uv` non lo scarica).
+- Solo sul PC, fuori da git: `data/settings.yaml` e `data/bucket.txt` (dal secret di ambiente,
+  COPILOT P9), `data/pc.env`, `data/macchine_attive.json` (comando `macchine`, con DBeaver),
+  `.vscode/launch.json` nella cartella dei progetti («CV v2», COPILOT P10).
 - **Cercare nella conoscenza:** Ctrl+Shift+F nella cartella `documents/`; `tasks.json` dice file
   e righe di ogni task; schede in `process_sheets.json` (cercare solo il numero).
 - Nel repository aziendale di `docs/` va solo `DOCUMENTAZIONE.md` (Salvare toglie gli altri).
