@@ -62,7 +62,7 @@ nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
 | Gruppo | Passi | Stato |
 |---|---|---|
 | A · La v2 nuova in QA | 1-2 (Aggiornare, Salvare) | ✅ 21-12 |
-| A · La v2 nuova in QA | 3 (pipeline e deploy) | **adesso** |
+| A · La v2 nuova in QA | 2b (Salvare di nuovo), 3 (pipeline e deploy) | **adesso** |
 | R · Le risposte (per la presentazione) | R1-R2.1 ✅ 21-12 · R3-R4 | dopo A3 |
 | A · La v2 nuova in QA | 4-6 | dopo R |
 | P · Produzione | Claude scrive i passi | 22-12 |
@@ -80,6 +80,10 @@ in» (MG191). In QA il lavaggio resta spento.
 **1. Aggiornare.** ✅ 21-12
 
 **2. Salvare.** ✅ 21-12 (push su `develop`: la pipeline parte da sola)
+
+**2b. Salvare di nuovo** (porta in QA le risposte nuove MG195 e la scheda senza «–»). Nella
+v2: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
+- **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`. **Mandami:** la fine.
 
 **3. Pipeline e deploy.** **4.1**, punti 1-3.
 - **Deve uscire:** nel log del task nuovo `Knowledge loaded in N s` e `Configurazione: modello
