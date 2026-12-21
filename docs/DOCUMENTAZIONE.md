@@ -223,7 +223,7 @@ che lavorano sugli esiti già fatti e si provano a 0 $ con `eval rigioca`:
 
 | Regola | Cosa fa |
 |---|---|
-| `fonte_assente_una_volta` | lo stesso `FONTE_ASSENTE` si dice una volta, con l'elenco delle operazioni; le altre righe N/A `GIA_SEGNALATO` (targa e scheda solo con sé stesse) |
+| `fonte_assente_una_volta` | lo stesso `FONTE_ASSENTE` si dice una volta, con l'elenco delle operazioni; le altre righe N/A `GIA_SEGNALATO` (targa e scheda solo con sé stesse), con il nome della colonna del frontend («colonna Targa») |
 | `parola_limite_contro_citazione` | un CORRETTO del modello diventa ERRATO `LIMITE_CONTRO_CITAZIONE` se la descrizione dice «massimo» (o «minimo») in tutte e due le lingue e la riga citata ha solo la parola opposta vicino a un numero in comune |
 | `limite_contro_citazione` | come sopra, con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4»); «sino a» è un massimo |
 
@@ -291,8 +291,9 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
    altre pubblicazioni del catalogo (testi letti da S3 in memoria, 8 alla volta, mai su disco;
    si ricorda dove sta ogni codice per la versione del catalogo, se tutte le pubblicazioni si
    sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «Codici in un
-   documento non citato dal ciclo: controllare.», con «Nel catalogo: CODICE in RDR X-02 pag. 3»
-   (al massimo 3 pubblicazioni per codice) e «Non in altre pubblicazioni: …» per gli altri. Nel
+   documento non citato dal ciclo: controllare.», poi come prima frase (la cella ne mostra una)
+   «Nel catalogo: CODICE in RDR X-02 pag. 3 (non in <documenti citati>).» (al massimo 3
+   pubblicazioni per codice) e «Non in altre pubblicazioni: …» per gli altri. Nel
    log solo i conteggi: «Codici cercati in tutto il catalogo EJ200: N codici, M pubblicazioni
    (K non lette), trovati T, t s».
 

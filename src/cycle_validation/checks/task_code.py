@@ -256,11 +256,12 @@ def _by_document(
         # MG164: quali codici e in quali documenti si sono cercati
         searched = ", ".join(dict.fromkeys(item.code or item.key for item in documents))
         text = f"Codici {', '.join(missing)} (cercati in {searched})."
-        # MG189: dove stanno nel resto del catalogo, se ci sono
+        # MG189: dove stanno nel resto del catalogo, se ci sono. MG197 (21-12, QA): è la prima
+        # frase, perché la cella ne mostra una sola: in coda «Nel catalogo» non si vedeva.
         other = [_where_else(code, hits) for code in missing if (hits := elsewhere.get(code))]
         if other:
             nowhere = [code for code in missing if not elsewhere.get(code)]
-            text += f" Nel catalogo: {'; '.join(other)}."
+            text = f"Nel catalogo: {'; '.join(other)} (non in {searched})."
             if nowhere:
                 text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."
         return make_result(

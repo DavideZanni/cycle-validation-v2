@@ -9,8 +9,11 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): pronto (programmi,
   repository, certificati, AWS, `data/`, «CV v2», login, frontend, fotografia). Il 21-12 Salvare
-  ha portato `main` su `develop`; MG195 e MG196 non ancora: Salvare di nuovo (COPILOT A1),
-  pipeline e deploy (A2), poi il gruppo R. Il ramo lo dice COPILOT 0.1, non la barra di VS Code
+  ha portato `main` su `develop`; la sera del 21-12 il deploy con MG195 è in QA (si vede: la
+  preservazione è N/A fissa). Dopo le prime prove EJ200 in QA, MG197: «Nel catalogo: …» come
+  prima frase del Task Code (la cella ne mostra una sola, prima si perdeva) e nel «Già
+  segnalato» il nome della colonna («colonna Targa», non `machine_tag`): da portare in QA
+  (COPILOT A1, A2), poi il gruppo R. Il ramo lo dice COPILOT 0.1, non la barra di VS Code
   (cartella dei progetti con più repository). 2.3 Blocco 2 porta su `develop` da qualunque ramo
   (mette da parte con `git stash` i file non salvati).
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
@@ -290,6 +293,8 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 11-12 | EJ200 A3, stampa nuova | A3 | 0 | — | 0 | — | rifatta in QA: 050 OK, 080 N/A (MG186), codici con i trattini (MG187); la 070 Warning: 2 codici non nella RDR (MG188, MG189) |
 | 11-12 | EJ200, seconda stampa | — | — | — | — | — | foto solo fino alla 060: mancano le righe dopo e la parte destra |
 | 12-12 | EJ200 A3, con MG188 | A3 | 0 | — | 0 | — | 020, 030, 080-095 N/A; 070 con i trattini, «RDR · »; il motivo del Task Code 070 scrive i codici senza trattini; targhe Warning (Redshift in pausa) |
+| 21-12 | EJ200 rip. D1, stampa finta | D1 | 1 (020 raccordatura, «il manuale dice altro») | da dire (utente) | da dire | — | la prima volta 016, 018, 020 «non ha risposto in tempo» (non si riusa: rifatta, poi niente); 010 Scheda Warning «Manca la scheda» per un rivestimento; 040 Targa «(machine_tag)» (MG197) |
+| 21-12 | EJ200 rip. C3, stampa finta | C3 | 0 | — | — | — | Validation Passed; 080 Task Code «Codici in un documento non citato» senza dove (MG197); 080 Op «non basta»: il documento è una RDR |
 
 **Da controllare a mano** (dove guardare; COPILOT 3.1):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

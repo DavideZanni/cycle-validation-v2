@@ -162,7 +162,7 @@ def test_a_missing_source_is_said_once_per_cycle() -> None:
         f"Task X non trovato. Stesso avviso anche per le operazioni 020, 030. "
         f"Sulle stesse operazioni: {absent}"
     )
-    assert "dell'operazione 010 (task_code)" in out[2].rationale
+    assert "dell'operazione 010 (colonna Task Code)" in out[2].rationale
     assert out[1].verdict is Verdict.NON_APPLICABILE
     assert final_rules.once_missing_source(cycle, results[4:]) == results[4:]
 

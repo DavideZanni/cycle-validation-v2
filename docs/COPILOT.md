@@ -61,7 +61,7 @@ passi fatti sono nella cronologia di git.
 
 | Gruppo | Passi | Stato |
 |---|---|---|
-| A · La v2 nuova in QA (`develop`) | 1-2 (Salvare, pipeline e deploy) | **adesso** |
+| A · La v2 nuova in QA (`develop`) | 1-2 (Aggiornare e salvare, pipeline e deploy) | **adesso** |
 | R · Le risposte (presentazione) | R1-R2 (R3 se Claude lo chiede) | dopo A2 |
 | A · La v2 nuova in QA | 3-5 (prove) | dopo R |
 | P · Produzione (`main`) | Claude scrive i passi | 22-12 |
@@ -75,11 +75,12 @@ Salvare (2.2) fa il push solo da `develop`, mai su `main`. Il ramo giusto lo dic
 
 ### A · La v2 nuova in QA (ramo `develop`)
 
-Codice nuovo da portare in QA: risposte più corte (MG195), sotto la scheda niente «–», PVRM340
-con la testata in più forme (MG196). In QA il lavaggio resta spento.
+Risposte corte (MG195) in QA ✅ 21-12. Codice nuovo da portare: nel Task Code EJ200 «Nel
+catalogo: …» si vede (prima si perdeva) e «Già segnalato» dice la colonna, non `machine_tag`
+(MG197). In QA il lavaggio resta spento.
 
-**1. Salvare.** Nella v2: **0.1 «Entrare nella v2»**.
-- Con `ramo develop`: **2.2** Blocco 1 e Blocco 2 (Aggiornare l'hai già fatto).
+**1. Aggiornare e salvare.** Nella v2: **0.1 «Entrare nella v2»**.
+- Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`. **Mandami:** la fine.
@@ -103,8 +104,8 @@ con la testata in più forme (MG196). In QA il lavaggio resta spento.
 - **Mandami:** intestazione e riga 010.
 
 **5. Prova QA «EJ200 A3»** (parte EJ200).
-- **Deve uscire:** 070 Warning «[da guardare] Codici in un documento non citato dal ciclo» con
-  «Nel catalogo: … pag. N» (oppure «[non controllabile] Codici non trovati»); negli OK «Trovato
+- **Deve uscire:** 070 Warning «[da guardare] Codici in un documento non citato dal ciclo.
+  Nel catalogo: … pag. N (non in …).» (oppure «[non controllabile] Codici non trovati»); negli OK «Trovato
   in …, pag. N» col paragrafo. Nel log `Codici cercati in tutto il catalogo EJ200: …`.
 - **Mandami:** intestazione, righe 050, 070, 080 e la riga `Codici cercati`.
 
