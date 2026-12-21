@@ -9,7 +9,10 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): pronto (programmi,
   repository, certificati, AWS, `data/`, «CV v2», login, frontend, fotografia). Il 21-12 Salvare
-  ha portato `main` su `develop`: ora pipeline e deploy (COPILOT A3), poi il gruppo R.
+  ha portato `main` su `develop`; MG195 e MG196 non ancora: Salvare di nuovo (COPILOT A1),
+  pipeline e deploy (A2), poi il gruppo R. Il ramo lo dice COPILOT 0.1, non la barra di VS Code
+  (cartella dei progetti con più repository). 2.3 Blocco 2 porta su `develop` da qualunque ramo
+  (mette da parte con `git stash` i file non salvati).
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192; PVRM340 letta come PVRM320
   con la testata in più forme (MG196, 21-12: stampe vere non ci saranno).
@@ -42,7 +45,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico
   (DT)» da `technicalDetail`. **Il 21-12 Copilot non li trova** nel frontend della cartella dei
   progetti (solo `/validation` con `file`, `civil_type`, `dr_serial_number`, `dr_condition`):
-  sono solo sul ramo `develop` del frontend (commit del 16-12; la cartella è su `main`, 9.1). Colori del frontend
+  sono solo sul ramo `develop` del frontend (commit del 16-12; la cartella è su `main`: COPILOT 11 la porta su `develop`). Colori del frontend
   (`feedbackSeverity`, maiuscole ignorate): vuoto o «N/A» grigio, inizia con «error» rosso,
   «warning» arancione, «no error» verde, il resto blu «Info». Colonna Scheda (`SchedaCell`):
   sotto il codice `task` e «Class …»; `task` null = «–», `""` = niente (dal 21-12 la v2 manda

@@ -17,7 +17,7 @@ VS Code è aperto sulla cartella dei progetti (`CV_PROGETTI`). Dentro:
 | `app_frontend_react` (guida «HOW TO RUN…») | frontend | `main` |
 
 Il repository dell'infrastruttura non si tocca. Quello personale lo scarica Aggiornare (2.1).
-Stampe: civili in `C:\stampe-civili` (R1), EJ200 e DT in `C:\stampe-ej200`.
+Stampe: civili in `C:\stampe-civili`, EJ200 e DT in `C:\stampe-ej200`.
 
 **Entrare nella v2:**
 
@@ -56,40 +56,40 @@ controlla **Deve uscire** → manda **Mandami**.
 
 ## 1. Da fare, in ordine
 
-Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il passo dopo. Il PC
-nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
+Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il passo dopo. I
+passi fatti sono nella cronologia di git.
 
 | Gruppo | Passi | Stato |
 |---|---|---|
-| A · La v2 nuova in QA | 1-2 (Aggiornare, Salvare) | ✅ 21-12 |
-| A · La v2 nuova in QA | 2b (Salvare di nuovo), 3 (pipeline e deploy) | **adesso** |
-| R · Le risposte (per la presentazione) | R1-R2.1 ✅ 21-12 · R3-R4 | dopo A3 |
-| A · La v2 nuova in QA | 4-6 | dopo R |
-| P · Produzione | Claude scrive i passi | 22-12 |
-| C · Domande a Copilot sul frontend | 8-9.1 ✅ 21-12 | fatto |
-| D · Il lavaggio con il DT (`feature/dt`) | 10-17 | scade 22-12 |
-| E · Altre prove in QA | 18-20 | dopo |
+| A · La v2 nuova in QA (`develop`) | 1-2 (Salvare, pipeline e deploy) | **adesso** |
+| R · Le risposte (presentazione) | R1-R2 (R3 se Claude lo chiede) | dopo A2 |
+| A · La v2 nuova in QA | 3-5 (prove) | dopo R |
+| P · Produzione (`main`) | Claude scrive i passi | 22-12 |
+| D · Il lavaggio con il DT (`feature/dt`) | 6-14 | scade 22-12 |
+| E · Altre prove in QA | 15-17 | dopo |
+
+**Rami del repository aziendale:** `develop` = QA, si prova lì; `main` = produzione, solo dopo
+le prove (gruppo P). Aggiornare (2.1) non cambia ramo: copia il codice nel ramo in cui sei.
+Salvare (2.2) fa il push solo da `develop`, mai su `main`. Il ramo giusto lo dice **0.1
+«Entrare nella v2»**, non la barra in basso di VS Code (può essere di un'altra cartella).
 
 ### A · La v2 nuova in QA (ramo `develop`)
 
-Codice nuovo: «presa in carico da perizia» N/A (MG192); codici EJ200 cercati in tutto il
-catalogo (MG189); al modello EJ200 solo le pagine con i codici (MG190); paragrafo in «Trovato
-in» (MG191). In QA il lavaggio resta spento.
+Codice nuovo da portare in QA: risposte più corte (MG195), sotto la scheda niente «–», PVRM340
+con la testata in più forme (MG196). In QA il lavaggio resta spento.
 
-**1. Aggiornare.** ✅ 21-12
-
-**2. Salvare.** ✅ 21-12 (push su `develop`: la pipeline parte da sola)
-
-**2b. Salvare di nuovo** (porta in QA le risposte nuove MG195 e la scheda senza «–»). Nella
-v2: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
+**1. Salvare.** Nella v2: **0.1 «Entrare nella v2»**.
+- Con `ramo develop`: **2.2** Blocco 1 e Blocco 2 (Aggiornare l'hai già fatto).
+- Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
+  **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`. **Mandami:** la fine.
 
-**3. Pipeline e deploy.** **4.1**, punti 1-3.
+**2. Pipeline e deploy.** **4.1**, punti 1-3.
 - **Deve uscire:** nel log del task nuovo `Knowledge loaded in N s` e `Configurazione: modello
   …, sessioni insieme …, EJ200 acceso`.
 - **Mandami:** pipeline verde, immagine nuova, riga `Configurazione`.
 
-**4. Prova QA «A3 errori»** (`e9b74c84`).
+**3. Prova QA «A3 errori»** (`e9b74c84`).
 - **Deve uscire:** 3 Error; Task Code della 025 «Task code non nel manuale, probabilmente
   sbagliato: …350-070; il ciclo cita …350-029.»; 035 OK o N/A «Controllo visivo del lavoro
   dell'operazione 25»; 020 N/A «presa in carico del pezzo da perizia»; targhe OK. Nel log una
@@ -98,11 +98,11 @@ v2: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
   non riprenderlo tu.
 - **Mandami:** intestazione, righe 020, 025, 035 e il log da `0/4` a `4/4`.
 
-**5. Prova QA «stadio 5 A1».**
+**4. Prova QA «stadio 5 A1».**
 - **Deve uscire:** 010 N/A «prelievo e identificazione del pezzo»; 0 Error.
 - **Mandami:** intestazione e riga 010.
 
-**6. Prova QA «EJ200 A3»** (parte EJ200).
+**5. Prova QA «EJ200 A3»** (parte EJ200).
 - **Deve uscire:** 070 Warning «[da guardare] Codici in un documento non citato dal ciclo» con
   «Nel catalogo: … pag. N» (oppure «[non controllabile] Codici non trovati»); negli OK «Trovato
   in …, pag. N» col paragrafo. Nel log `Codici cercati in tutto il catalogo EJ200: …`.
@@ -110,37 +110,32 @@ v2: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
 
-### R · Rivedere le risposte (nella v2)
+### R · Le risposte (nella v2, per la presentazione)
 
-Tutti i testi che la v2 scrive nelle celle, per colonna, **senza codici** (diventano `#`, le
-citazioni `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella
-stessa cella, lo stesso testo in più colonne. Poi li guardiamo uno per uno e Claude li migliora.
+**R1. La prova in locale.** Run and Debug → **«CV v2»** → play. Nel browser
+`http://localhost:3000`, pulsante **SSO**, un ciclo di `C:\stampe-civili\MOS`.
+- **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe.
+- **Con «Configured debug type 'debugpy' is not supported»:** **Install debugpy Extension**
+  (Microsoft), poi quadrato rosso e di nuovo play su «CV v2».
+- **Mandami:** la foto del risultato.
 
-**R1. Scaricare le stampe di esempio** (cartelle `cicli MOS` e `cicli DR` del bucket di QA; una
-volta, 0 $). Vanno in `C:\stampe-civili\MOS` e `C:\stampe-civili\DR`, fuori dai repository
-(percorso corto per i 260 caratteri). Si può rilanciare: scarica solo quello che manca.
+**R2. Le risposte di un CSV del frontend** (se il frontend lo fa scaricare; 0 $). Il blocco
+chiede il percorso del CSV.
 
 ```powershell
 if ($true) {
-  $b = Get-Content data/bucket.txt -ErrorAction SilentlyContinue; $d = "C:\stampe-civili"
-  if (-not $b) { "FERMO: manca data/bucket.txt. Niente scaricato." } else {
-    foreach ($p in ([ordered]@{ "cicli MOS" = "MOS"; "cicli DR" = "DR" }).GetEnumerator()) {
-      aws s3 sync "s3://$b/Manufacturing AI/$($p.Key)/" "$d\$($p.Value)" --region eu-south-1 --only-show-errors
-      $e = if ($LASTEXITCODE) { " · ERRORE (aws sso login?)" } else { "" }
-      $p.Value + ": " + @(Get-ChildItem "$d\$($p.Value)" -Recurse -File -Filter *.pdf -ErrorAction SilentlyContinue).Count + " PDF in $d\" + $p.Value + $e
-    }
-  }
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $csv = (Read-Host "Percorso del CSV (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $csv)) { "FERMO: file non trovato, ricopia il percorso." } else { uv run cycle-validation risposte $csv }
 }
 ```
 
-- **Deve uscire:** `MOS: N PDF in C:\stampe-civili\MOS` e `DR: N PDF …`, senza `ERRORE`.
-- **Mandami:** le due righe.
+- **Deve uscire e Mandami:** come R3.
 
-**R2. Le risposte su qualche ciclo MOS** (modello vero: qualche centesimo e qualche minuto a
-ciclo). Prima **2.1 Aggiornare** (porta il comando `risposte`). Chiede quanti cicli (Invio = 3;
-**0 = usa quelli già validati**), li valida uno dopo l'altro in `runs/risposte` (resta sul PC,
-non si manda) e stampa le risposte senza codici. 21-12: 5 cicli validati, mancava Aggiornare:
-dopo 2.1 rilancia e scrivi **0**.
+**R3. Rifare l'analisi delle risposte** (solo quando Claude lo chiede; modello vero: qualche
+centesimo e qualche minuto a ciclo). Chiede quanti cicli di `C:\stampe-civili\MOS` (Invio = 3;
+**0 = usa quelli già validati**), li valida in `runs/risposte` (resta sul PC, non si manda) e
+stampa i testi delle celle per colonna, senza codici (diventano `#`, le citazioni `«…»`).
 
 ```powershell
 if ($true) {
@@ -148,7 +143,7 @@ if ($true) {
   uv run cycle-validation risposte --help *> $null; $cmd = -not $LASTEXITCODE
   $foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
   $pdfs = @(Get-ChildItem "C:\stampe-civili\MOS" -Recurse -File -Filter *.pdf -ErrorAction SilentlyContinue | Sort-Object Name)
-  if (-not $cmd) { "FERMO: manca il comando risposte: prima 2.1 Aggiornare." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } elseif (-not $pdfs) { "FERMO: nessuna stampa in C:\stampe-civili\MOS: prima R1." } else {
+  if (-not $cmd) { "FERMO: manca il comando risposte: prima 2.1 Aggiornare." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } elseif (-not $pdfs) { "FERMO: nessuna stampa in C:\stampe-civili\MOS: scaricale dal bucket (cartella cicli MOS)." } else {
     $q = Read-Host "Quanti cicli (Invio = 3, 0 = quelli gia validati)"; $q = if ($q -match '^\d+$') { [int]$q } else { 3 }
     if ($q -gt 0) {
       $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
@@ -167,94 +162,20 @@ if ($true) {
 - **Mandami:** tutta l'uscita da `Risposte:` in giù (più foto, scorrendo). Se vedi un codice
   vero, coprilo.
 
-**R2.1 Le risposte dopo le modifiche** ✅ 21-12 (MG195: da 51 a 24 testi diversi). **2.1 Aggiornare**, poi di nuovo **R2**
-con **Invio** (3 cicli nuovi: i testi cambiano solo nei cicli validati di nuovo).
-- **Deve uscire:** meno testi diversi nella Descrizione; negli OK `Da guardare a mano` solo con
-  numeri o limiti; le preservazioni tutte `N/A - Preservazione del componente secondo la
-  scheda tecnica, …`.
-- **Mandami:** le righe `Risposte:` e `== Descrizione:` e le prime righe di ogni colonna.
-
-**R3. Le risposte di un CSV del frontend** (se il frontend lo fa scaricare; 0 $). Il blocco
-chiede il percorso del CSV.
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $csv = (Read-Host "Percorso del CSV (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $csv)) { "FERMO: file non trovato, ricopia il percorso." } else { uv run cycle-validation risposte $csv }
-}
-```
-
-- **Deve uscire e Mandami:** come R2.
-
-**R4. La prova in locale** (per la presentazione). Run and Debug → **«CV v2»** → play. Nel
-browser `http://localhost:3000`, pulsante **SSO**, un ciclo di `C:\stampe-civili\MOS`.
-- **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe.
-- **Con «Configured debug type 'debugpy' is not supported»:** **Install debugpy Extension**
-  (Microsoft), poi quadrato rosso e di nuovo play su «CV v2».
-- **Mandami:** la foto del risultato.
-
 ### P · Produzione (22-12)
 
 I passi li scrive Claude il 22-12. Da ricordare: in produzione il bucket con la conoscenza
 ingestionata è un altro, quindi i puntamenti alla conoscenza vanno cambiati. Oggi niente.
 
-### C · Domande a Copilot sul frontend (Copilot su **Ask**, cartella del frontend)
-
-**8. Il trattino sotto la scheda.** ✅ 21-12 (con `task` null il frontend scrive «–»: ora la v2
-manda `""`). Incolla:
-
-```text
-Nel frontend Cycle Validation, tabella Operations, colonna Scheda: cosa viene scritto sotto il
-codice della scheda (campo scheda.tabNumber)? Da quali campi dell'oggetto scheda (task, class,
-sp_orig, altri) e cosa mostra quando il campo è null, quando manca del tutto e quando è una
-stringa vuota? Rispondi con il nome del file, le righe e il codice che lo disegna. Non
-modificare niente.
-```
-
-**9. I file DT e DM.** ✅ 21-12: nel frontend della cartella non ci sono (niente `dt_files`,
-`dm_files`, `technicalDetail`; solo `/validation` con `file`). Poi **9.1**. Incolla:
-
-```text
-Nel frontend Cycle Validation, con le modifiche per i file DT e DM: 1) a quali rotte del
-backend vengono mandati dt_files e dm_files (EJ200 /upload, /validation, civili)? 2) nella
-colonna «Dettaglio tecnico (DT)» che tipo si aspetta technicalDetail (testo o oggetto) e come
-sceglie il colore (prefissi «No errors found», «Error found», «Warning», «N/A» come le altre
-colonne?) 3) la colonna c'è anche nei cicli civili? Rispondi con file, righe e codice. Non
-modificare niente.
-```
-
-- **Deve uscire:** file, righe e codice. **Mandami:** la foto di ogni risposta.
-
-**9.1 Dove sono le modifiche DT e DM del frontend** ✅ 21-12: solo sul ramo `develop` del
-frontend. Per provarle in locale (15) il frontend va su `develop`: Claude scrive il passo. (0 $, terminale, nella cartella del
-frontend). Cerca `dt_files` in tutti i rami scaricati, senza cambiare ramo.
-
-```powershell
-if ($true) {
-  $fe = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_frontend_react)
-  if ($fe.Count -ne 1) { "FERMO: cartelle app_frontend_react trovate: " + $fe.Count } else {
-    Push-Location $fe[0].FullName; git fetch --all --prune --quiet
-    "ramo attuale: " + (git branch --show-current)
-    $c = @(git log --all --format="%h %ad" --date=short -S dt_files)
-    if (-not $c) { "dt_files: in nessun ramo" } else { "dt_files compare in " + $c.Count + " commit, il primo: " + $c[-1]; "rami che lo contengono:"; git branch -a --contains ($c[-1].Split(" ")[0]) }
-    Pop-Location
-  }
-}
-```
-
-- **Deve uscire:** `ramo attuale: main` e o `dt_files: in nessun ramo` o l'elenco dei rami.
-- **Mandami:** la foto (copri i nomi di persone, se ci sono nei rami).
-
 ### D · Il lavaggio con il DT (ramo `feature/dt`, non va in QA)
 
-**10. Andare su `feature/dt`:** **2.3 Blocco 1**.
+**6. Andare su `feature/dt`:** **2.3 Blocco 1**.
 - **Deve uscire:** `Sei nella v2, ramo feature/dt`. Niente foto.
 
-**11. Aggiornare:** **2.1** (sul ramo scarica la versione `dt`).
+**7. Aggiornare:** **2.1** (sul ramo scarica la versione `dt`).
 - **Deve uscire:** `versione: …`, `... passed`. **Mandami:** le due righe.
 
-**12. Come la v2 legge il DT** (0 $). Il blocco chiede il percorso del DT.
+**8. Come la v2 legge il DT** (0 $). Il blocco chiede il percorso del DT.
 
 ```powershell
 if ($true) {
@@ -272,24 +193,24 @@ if ($true) {
   o `righe 0` fermati.
 - **Mandami:** le due uscite e quanti pezzi vedi tu nel DT, per pagina.
 
-**13. Il DT contro gli RN su S3** (0 $, stesso terminale). Chiede il percorso della stampa del
+**9. Il DT contro gli RN su S3** (0 $, stesso terminale). Chiede il percorso della stampa del
 lavaggio.
 
 ```powershell
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
   $ciclo = (Read-Host "Percorso della stampa del lavaggio (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $ciclo)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il compito 12." } else {
+  if (-not (Test-Path -LiteralPath $ciclo)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il passo 8." } else {
     uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
   }
 }
 ```
 
-- **Deve uscire:** `ciclo di lavaggio …: sì` (con `no`: torna al 10); per ogni riga `RN 1:
+- **Deve uscire:** `ciclo di lavaggio …: sì` (con `no`: torna al 6); per ogni riga `RN 1:
   righe …, sezioni Cleaning 1 …; P/N 1 pag. 1; data module …`.
 - **Mandami:** l'uscita dopo la riga `Catalogo`.
 
-**14. La validazione** (0 $, stesso terminale).
+**10. La validazione** (0 $, stesso terminale).
 
 ```powershell
 uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
@@ -298,26 +219,50 @@ uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/b
 - **Deve uscire:** righe `technical_sheet` (CORRETTO, ERRATO o WARNING); `CARTELLINO_MANCANTE`
   dove manca il DT. **Mandami:** i conteggi.
 
-**15. Dal frontend in locale** (serve il frontend con DT e DM: 9.1). «CV v2», `http://localhost:3000`, parte EJ200: stampa del
-lavaggio, il DT in «Dettaglio tecnico (DT)», se puoi un DM.
+**11. Il frontend in locale su `develop`** (lì ci sono i pulsanti DT e DM; 0 $, terminale).
+Cambia ramo solo se nel frontend non ci sono modifiche; se `package.json` cambia, `npm install`.
+
+```powershell
+if ($true) {
+  $fe = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_frontend_react)
+  if ($fe.Count -ne 1) { "FERMO: cartelle app_frontend_react trovate: " + $fe.Count } else {
+    Push-Location $fe[0].FullName
+    $sporchi = git status --short --untracked-files=no
+    if ($sporchi) { "FERMO: nel frontend ci sono file cambiati. Niente cambiato:"; $sporchi } else {
+      git fetch --quiet origin develop; $prima = git rev-parse HEAD
+      git checkout --quiet develop; git merge --quiet --ff-only origin/develop
+      if (git diff --name-only $prima HEAD -- package.json package-lock.json) { npm install }
+      "Frontend, ramo " + (git branch --show-current) + "; dt_files nel codice: " + $(if (git grep -q dt_files) { "sì" } else { "no" })
+    }
+    Pop-Location
+  }
+}
+```
+
+- **Deve uscire:** `Frontend, ramo develop; dt_files nel codice: sì`. **Mandami:** la riga (ed
+  eventuali errori di `npm install`).
+
+**12. Dal frontend in locale.** Riavvia il frontend (Run and Debug), poi «CV v2»,
+`http://localhost:3000`, parte EJ200: stampa del lavaggio, il DT in «Dettaglio tecnico (DT)», se
+puoi un DM.
 - **Deve uscire:** nella colonna DT l'esito del cartellino; sulle altre righe `Warning: [non
   controllabile] Manca il cartellino …`. Nel terminale `cartellini 1, data module 1`.
 - **Mandami:** la tabella e le righe `Ciclo …` del terminale.
 
-**16. Salvare sul ramo.** Ferma «CV v2», **2.2 Blocco 1**, poi **2.3 Blocco 3**.
+**13. Salvare sul ramo.** Ferma «CV v2», **2.2 Blocco 1**, poi **2.3 Blocco 3**.
 - **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`. **Mandami:** la fine.
 
-**17. Tornare su `develop`.** **2.3 Blocco 2**, poi **2.1**.
+**14. Tornare su `develop`.** **2.3 Blocco 2**, poi **2.1**.
 - **Deve uscire:** `Sei nella v2, ramo develop`, `... passed`. Niente foto.
 
 ### E · Altre prove in QA (un ciclo alla volta, controllo a mano: 3.1, 3.2)
 
-**18. Il ciclo MOS più lungo.** Deve finire in meno di **10 minuti**. **Mandami:**
+**15. Il ciclo MOS più lungo.** Deve finire in meno di **10 minuti**. **Mandami:**
 intestazione, minuti, e per ogni Warning o Error «giusto», «sbagliato» o «da capire».
 
-**19. Un DR scegliendo MOS.** Deve uscire «Modulo sbagliato». **Mandami:** la foto.
+**16. Un DR scegliendo MOS.** Deve uscire «Modulo sbagliato». **Mandami:** la foto.
 
-**20. La prima validazione di una chat nuova.** Senza blocchi; se si blocca, F12 → **Network**
+**17. La prima validazione di una chat nuova.** Senza blocchi; se si blocca, F12 → **Network**
 → la riga rossa. **Mandami:** l'intestazione (o la riga di Network).
 
 **Dopo, quando Claude lo dice:** ingestion su ECS (5.3, 5.4) e grande ingestion civile.
@@ -398,7 +343,8 @@ if ($branch -ne "develop") {
 
 ### 2.3 Il ramo del cartellino (`feature/dt`)
 
-Lì il lavaggio è acceso; il push non va in QA. Prima di cambiare ramo si salva (2.2 Blocco 1).
+Lì il lavaggio è acceso; il push non va in QA. Prima di andare su `feature/dt` si salva (2.2
+Blocco 1).
 
 **Blocco 1: andare su `feature/dt`** (la prima volta lo crea):
 
@@ -412,11 +358,19 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 }
 ```
 
-**Blocco 2: tornare su `develop`** (poi 2.1):
+**Blocco 2: tornare su `develop`** (da qualunque ramo; poi 2.1). I file cambiati e non
+salvati (per esempio copiati da Aggiornare) li mette da parte con `git stash`: non si perdono,
+e 2.1 li ricopia.
 
 ```powershell
-$sporchi = git status --short --untracked-files=no
-if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente cambiato:"; $sporchi } else { git fetch --quiet origin develop; git checkout --quiet develop; git merge --quiet --ff-only origin/develop; "Sei nella v2, ramo " + (git branch --show-current) }
+if ($true) {
+  $da = git branch --show-current
+  if (git status --short --untracked-files=no) { git stash push --quiet -m "prima di develop, da $da"; "messi da parte i file cambiati su $da (git stash list)" }
+  git fetch --quiet origin develop; git checkout --quiet develop
+  if ($LASTEXITCODE -ne 0) { "FERMO: non riesco a passare su develop (foto a Claude). Sei ancora su " + (git branch --show-current) } else {
+    git merge --quiet --ff-only origin/develop; "Sei nella v2, ramo " + (git branch --show-current)
+  }
+}
 ```
 
 **Blocco 3: push su `feature/dt`:**
