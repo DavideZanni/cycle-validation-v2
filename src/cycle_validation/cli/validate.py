@@ -1,6 +1,8 @@
-"""Comandi per validare: `run` (un ciclo, con i tre file del report) e `kb-check` (una
-conoscenza locale: conteggi e controllo dei file)."""
+"""Comandi per validare: `run` (un ciclo, con i tre file del report), `risposte` (i testi delle
+risposte raccolti per colonna) e `kb-check` (una conoscenza locale: conteggi e controllo dei
+file)."""
 
+import csv
 from pathlib import Path
 from typing import Annotated
 
@@ -17,6 +19,7 @@ from cycle_validation.errors import CycleValidationError
 from cycle_validation.extract.from_file import FileCycleExtractor
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.pipeline import RunRequest, run_validation
+from cycle_validation.report.review import load_cells, review_lines
 from cycle_validation.resolve.dr import parse_selectors
 
 
@@ -97,3 +100,22 @@ def run(
         f"{counts.errato} errati, {counts.non_applicabile} non applicabili."
     )
     typer.echo(f"Risultati in {out}")
+
+
+@app.command("risposte")
+def responses(
+    paths: Annotated[
+        list[Path],
+        typer.Argument(help="payload.json, cartelle di run o CSV scaricati dal frontend."),
+    ],
+) -> None:
+    """I testi delle risposte per colonna, senza codici: quante volte e dove si ripetono."""
+    missing = [path for path in paths if not path.exists()]
+    if missing:
+        raise fail(CycleValidationError(f"Non trovato: {missing[0]}"))
+    try:
+        cells = load_cells(paths)
+    except (OSError, ValueError, csv.Error) as error:
+        raise fail(CycleValidationError(f"File non letto: {error}")) from error
+    for line in review_lines(cells):
+        typer.echo(line)
