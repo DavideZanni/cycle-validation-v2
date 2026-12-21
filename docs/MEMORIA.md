@@ -75,7 +75,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - Variabili dell'utente sul PC: `CV_PROGETTI`, `AWS_PROFILE` (profilo SSO di QA, con lo stesso
   nome della guida «HOW TO RUN…»: i blocchi lo leggono da lì, non si scrive; P3 lo scrive senza
   `aws configure sso`, che il 21-12 falliva: session name, link senza `/start` esatto, regione
-  `eu-south` senza `-1` → `RegisterClient InvalidRequestException`), certificati in
+  `eu-south` senza `-1`; poi con `eu-south-1` `StartDeviceAuthorization InvalidRequest`: la regione
+  SSO non è `eu-south-1`, P3 la cerca da sola), certificati in
   `Documenti\certs` (P2.3: `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `PIP_CERT`, `AWS_CA_BUNDLE` col
   bundle certifi + Zscaler; `NODE_EXTRA_CA_CERTS`, `CERT_FILE` col solo Zscaler: mai il solo
   Zscaler per pip o Python),   `UV_SYSTEM_CERTS=true` (proxy; nei `uv` vecchi era `UV_NATIVE_TLS`). Git con `http.sslBackend schannel`. Python 3.14 va installato
