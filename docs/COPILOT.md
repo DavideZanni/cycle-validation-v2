@@ -17,10 +17,10 @@ parte dal terminale aperto sulla cartella del workspace, gli altri dalla cartell
 | Repository | Serve per | Ramo |
 |---|---|---|
 | cycle validation con i trattini bassi (`app_cycle_validation`, `buildspec.yml`) | la v2 (`app_cycle_validation_v2/`), la pipeline di QA | `develop`; per il DT `feature/dt` (2.3) |
-| infrastruttura (`accounts`, `factories`, `scripts`…) | l'infrastruttura AWS; l'ingestion: P2.1 dice dove | — |
-| login (nome con «login») | il login in locale | quello che ha |
-| frontend (nome con «frontend») | il frontend in locale (porta 3000) | quello che ha |
-| cycle validation con i trattini normali | P2.1 dice cosa c'è | quello che ha |
+| infrastruttura (`accounts`, `factories`, `scripts`…) | l'infrastruttura AWS (non serve toccarlo) | — |
+| login (nome con «login»; cartella `login`) | il login in locale | `main` |
+| frontend (nome con «frontend»; cartella `app_frontend_react`, guida «HOW TO RUN…») | il frontend in locale (porta 3000) | `main` |
+| cycle validation con i trattini normali (`ingestion_v2`, `indexing`) | l'ingestion | `develop` |
 
 Il repository personale non si clona: lo scarica Aggiornare (2.1) ogni volta.
 
@@ -111,7 +111,7 @@ if ($true) {
 - **Poi:** chiudi VS Code e riaprilo; Copilot su **Ask**.
 - **Mandami:** la foto di tutte le righe.
 
-**P2.1 Cosa c'è nei repository** (sola lettura, 0 $). Dopo P2 nessun repository ha il ramo
+**P2.1 Cosa c'è nei repository** (sola lettura, 0 $). ✅ (21-12) Dopo P2 nessun repository ha il ramo
 `feature/ingestion-v2` e nessuno ha un `launch.json`: il blocco cerca `ingestion_v2` in tutti
 i rami e scrive come partono login e frontend (gli script di `package.json`). Dopo aver
 riaperto VS Code, da qualunque cartella.
@@ -133,6 +133,27 @@ if ($true) {
   `ingestion_v2 nel ramo …` e gli script di `package.json`.
 - **Mandami:** la foto di tutte le righe (anche in due foto, scorrendo). Da lì Claude scrive
   P7 (login e frontend) e il ramo dell'ingestion.
+
+**P2.2 L'ingestion e la guida del frontend.** Da P2.1: l'ingestion sta nel repository della
+cycle validation con i trattini normali (accanto a `indexing`), ramo `develop`
+(`feature/ingestion-v2` non c'è più: è già unito). Login e frontend sono in due repository a
+parte; quello del frontend ha una guida per avviarli sul PC («HOW TO RUN…»). Il blocco mette
+l'ingestion su `develop` e apre la guida in VS Code.
+
+```powershell
+if ($true) {
+  $i = @(Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { (Test-Path (Join-Path $_.FullName ".git")) -and (git -C $_.FullName ls-tree -d --name-only origin/develop ingestion_v2 2>$null) })
+  if ($i.Count -ne 1) { "FERMO: repository con ingestion_v2 su develop trovati: " + $i.Count } else { git -C $i[0].FullName checkout --quiet develop; "ingestion: ramo " + (git -C $i[0].FullName branch --show-current) + ", cartella ingestion_v2: " + (Test-Path (Join-Path $i[0].FullName "ingestion_v2")) }
+  $h = Get-ChildItem $env:CV_PROGETTI -Recurse -Depth 1 -Filter "HOW TO RUN*.md" -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($h) { code $h.FullName; "aperta la guida del frontend: Ctrl+Shift+V per leggerla" } else { "guida del frontend NON trovata" }
+}
+```
+
+- **Deve uscire:** `ingestion: ramo develop, cartella ingestion_v2: True` e `aperta la guida
+  del frontend`.
+- **Poi:** nella guida premi **Ctrl+Shift+V** (anteprima) e scorri tutta la pagina.
+- **Mandami:** la foto delle righe del terminale e le foto di tutta la guida (anche più foto):
+  da lì Claude scrive P7 (login e frontend in «CV v2»).
 
 **P3. AWS.** Prima `aws configure sso` e rispondi così:
 
@@ -236,7 +257,7 @@ if ($true) {
   (dopo P7 anche `login, app_frontend`).
 - **Mandami:** la foto della riga.
 
-**P7. Login e frontend.** Claude lo scrive dopo la foto di P2.1: dove stanno `login`,
+**P7. Login e frontend.** Claude lo scrive dopo le foto di P2.2: dove stanno `login`,
 `app_frontend` e il «Centralizer», e come si installano (`npm install`). Poi si rilancia P6.
 
 **P8. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
@@ -257,7 +278,7 @@ terminale parte da lì. Dentro ci sono i repository aziendali. Ne servono due, i
 | Cartella | Ramo | Sezioni |
 |---|---|---|
 | `app_cycle_validation_v2` (accanto a `app_cycle_validation` e `buildspec.yml`) | `develop`; per il DT `feature/dt` (2.3) | 2-4 |
-| `ingestion_v2` (accanto a `indexing`) | `feature/ingestion-v2` | 5 |
+| `ingestion_v2` (accanto a `indexing`) | `develop` | 5 |
 
 **Prima di ogni blocco entra nella cartella giusta** con uno di questi due blocchi (la trovano
 da soli; con `FERMO` niente è cambiato: foto a Claude).
@@ -272,12 +293,12 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 **Entrare nell'ingestion:**
 
 ```powershell
-$c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter ingestion_v2 | Where-Object { git -C $_.FullName rev-parse --quiet --verify refs/remotes/origin/feature/ingestion-v2 2>$null })
-if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 con il ramo feature/ingestion-v2 trovate: " + $c.Count }
+$c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter ingestion_v2)
+if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 trovate: " + $c.Count }
 ```
 
 - **Deve uscire:** `Sei nella v2, ramo develop` (o `feature/dt` nel gruppo D della sezione 1)
-  oppure `Sei in ingestion_v2, ramo feature/ingestion-v2`.
+  oppure `Sei in ingestion_v2, ramo develop`.
 - **Se nella v2 esce un altro ramo** (per tornare da `feature/dt`: 2.3 Blocco 2):
 
 ```powershell
@@ -852,7 +873,9 @@ Civile ed EJ200 sono sempre accesi. Dopo una grande ingestion: nuovi puntatori n
 
 ## 5. Ingestion (`ingestion_v2`)
 
-**Cartella:** `ingestion_v2` (0.1). **Ramo:** `feature/ingestion-v2` (ci lavori solo tu).
+**Cartella:** `ingestion_v2` (0.1). **Ramo:** dal 21-12 sul PC c'è solo `develop`
+(`feature/ingestion-v2` è già unito e non c'è più): prima di correggere l'ingestion chiedi a
+Claude il ramo da usare; i blocchi di 5.1 e 5.2 sono ancora quelli di `feature/ingestion-v2`.
 **Copilot:** su **Ask**; solo per una correzione **Agent**, in una finestra con **solo**
 `ingestion_v2`, niente «Allow all»; poi 5.1 e di nuovo **Ask**. L'ingestion è un **task** che
 parte e finisce (mai **Stop** a mano: il lucchetto resta 24 ore). In QA legge il **campione di
