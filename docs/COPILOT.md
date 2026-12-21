@@ -60,7 +60,8 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 | Gruppo | Passi | Stato |
 |---|---|---|
 | PC nuovo | P1-P3 (programmi, repository, certificati, AWS) | ✅ 21-12 |
-| PC nuovo | P4-P6 (v2, tutto il resto, prova) | **adesso** |
+| PC nuovo | P4-P5 (v2, login, frontend, `launch.json`) | ✅ 21-12 |
+| PC nuovo | P5.1-P6 (fotografia, prova) | **adesso** |
 | A · La v2 nuova in QA | 1-6 | dopo |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
 | C · Domande a Copilot sul frontend | 8-9 | dopo |
@@ -72,7 +73,7 @@ Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il p
 **P3. AWS.** ✅ (21-12: regione SSO `us-east-1`, account di QA «noprod», ruolo data science). I
 blocchi dei passi fatti sono nella cronologia di git.
 
-**P4. La v2: librerie e Aggiornare.** Questo blocco, poi **2.1 Aggiornare** nello stesso
+**P4. La v2: librerie e Aggiornare.** ✅ (21-12) Questo blocco, poi **2.1 Aggiornare** nello stesso
 terminale.
 
 ```powershell
@@ -83,11 +84,9 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; uv sync --all-groups --extra 
 - **Deve uscire:** `Installed … packages`; poi da 2.1 `... passed`, nessun `failed`.
 - **Mandami:** la foto della fine di Aggiornare.
 
-**P5. Tutto il resto in un blocco** (stesso terminale di P4, nella v2; 5-10 minuti, 0 $). Fa
-in ordine: i file del PC dal secret (`data/bucket.txt`, `data/settings.yaml`), `launch.json`
-con «CV v2» (login, frontend e v2 insieme), il `.venv` del login, `npm install` del frontend e
-la fotografia della conoscenza civile. Se un pezzo scrive `FERMO`, gli altri vanno avanti lo
-stesso: mandami la foto.
+**P5. Tutto il resto in un blocco** ✅ (21-12). Stesso terminale di P4, nella v2, 0 $. Fa in
+ordine: i file del PC dal secret (`data/bucket.txt`, `data/settings.yaml`), `launch.json` con
+«CV v2» (login, frontend e v2 insieme), il `.venv` del login e `npm install` del frontend.
 
 ```powershell
 if ($true) {
@@ -138,19 +137,30 @@ if ($true) {
     Pop-Location
   }
 }
-uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --prefisso "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/" --out "eval/casi/aziendali/conoscenza/foto-$(Get-Date -Format yyyyMMdd)"
 ```
 
-- **Deve uscire**, in quest'ordine:
-  - `Scritti data/bucket.txt e data/settings.yaml …`;
-  - `launch.json scritto: login, app_frontend, CV v2 (porta 8003) · voce composta CV v2 ·
-    macchine: nessuna`;
-  - `login: Python 3.… · librerie: OK · uvicorn: sì`;
-  - `frontend: npm install OK`;
-  - `Fotografia in eval/casi/aziendali/conoscenza/foto-… : N oggetti`.
+- **Deve uscire:** `Scritti data/bucket.txt e data/settings.yaml …`, `launch.json scritto: …`,
+  `login: … librerie: OK · uvicorn: sì`, `frontend: npm install OK`.
+
+**P5.1 La fotografia della conoscenza civile** (stesso terminale, nella v2; qualche minuto,
+0 $). Il 21-12 nella cartella della v2 si superavano i 260 caratteri di Windows: la fotografia
+va in `C:\cv2-conoscenza` (variabile `CV_CONOSCENZA`, la leggono 3.1, 3.2 e i comandi). Toglie
+la fotografia a metà di oggi, la rifà, poi **2.1 Aggiornare** (porta il codice che usa
+`CV_CONOSCENZA`).
+
+```powershell
+if ($true) {
+  $k = "C:\cv2-conoscenza"; New-Item -ItemType Directory -Force $k | Out-Null
+  [Environment]::SetEnvironmentVariable("CV_CONOSCENZA", $k, "User"); $env:CV_CONOSCENZA = $k
+  Remove-Item -Recurse -Force "eval\casi\aziendali\conoscenza\foto-$(Get-Date -Format yyyyMMdd)", "$k\foto-$(Get-Date -Format yyyyMMdd)" -ErrorAction SilentlyContinue
+  uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --prefisso "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/" --out "$k\foto-$(Get-Date -Format yyyyMMdd)"
+}
+```
+
+- **Deve uscire:** `Fotografia in C:\cv2-conoscenza\foto-… : N oggetti`; poi da 2.1 `... passed`.
 - **Le stampe:** ricopiale tu: civili nella cartella dei progetti (fuori dai repository), EJ200
   e DT in `C:\stampe-ej200`.
-- **Mandami:** la foto di queste righe (con `FERMO` o `ERRORE` anche le righe rosse sopra).
+- **Mandami:** la riga `Fotografia …` e la fine di Aggiornare.
 
 **P6. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
 pulsante **SSO**, carica un ciclo MOS di esempio. Serve essere nei permessi di QA.
@@ -449,7 +459,7 @@ QA (qualche centesimo a ciclo). Un OK con «Da guardare a mano» e i Warning `[d
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
   $pdf = (Read-Host "Percorso della stampa (Ctrl+V, Invio)").Trim().Trim('"')
-  $foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+  $foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
   if (-not (Test-Path -LiteralPath $pdf)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } else {
     $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
     New-Item -ItemType Directory -Force runs/analisi | Out-Null; $out = "runs/analisi/" + [IO.Path]::GetFileNameWithoutExtension($pdf) + ".md"
@@ -474,7 +484,7 @@ vuoto per finire) e dice in quale documento della conoscenza sta.
 
 ```powershell
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
-$foto = (Get-ChildItem eval/casi/aziendali/conoscenza -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+$foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
 $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
 $man = (Get-Content "$v/manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json).documents
 while (($t = Read-Host "Codice (Invio vuoto per finire)")) {

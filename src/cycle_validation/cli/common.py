@@ -175,9 +175,18 @@ def trial_profile(pdf: Path, settings: Settings, seen: dict[Path, str]) -> str:
 KNOWLEDGE_SNAPSHOTS = Path("eval/casi/aziendali/conoscenza")
 
 
-def latest_knowledge(root: Path = KNOWLEDGE_SNAPSHOTS) -> Path:
+def knowledge_snapshots() -> Path:
+    """Dove stanno le fotografie: `CV_CONOSCENZA` se c'è, se no `eval/casi/aziendali/conoscenza`.
+
+    Sul PC aziendale nuovo (21-12) la cartella della v2 è lunga e con le cartelle della conoscenza
+    si passano i 260 caratteri di Windows: le fotografie vanno in una cartella corta."""
+    return Path(os.environ.get("CV_CONOSCENZA") or KNOWLEDGE_SNAPSHOTS)
+
+
+def latest_knowledge(root: Path | None = None) -> Path:
     """La versione pubblicata della conoscenza civile nell'ultima fotografia (comando `eval fotografia`),
     come la trovano i blocchi PowerShell: `.../knowledge/civil/current.json` → `path`."""
+    root = root or knowledge_snapshots()
     snapshots = sorted(p for p in root.glob("foto-*") if p.is_dir()) if root.is_dir() else []
     if not snapshots:
         raise CycleValidationError(
