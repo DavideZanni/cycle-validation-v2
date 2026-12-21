@@ -7,19 +7,19 @@ Cosa fare sul PC, un passo alla volta. Come funziona il programma: `DOCUMENTAZIO
 ## PC nuovo: rimettere tutto come prima
 
 Il PC aziendale è nuovo (21-12). Prima della lista dei compiti (sezione 1) si rifà tutto, dal
-passo P1 al P12, uno alla volta, copiando i blocchi da qui (in chat Claude dice solo il passo).
+passo P1 al P8, uno alla volta, copiando i blocchi da qui (in chat Claude dice solo il passo).
 Quando sono tutti ✅ il capitolo si toglie. Link, nomi dei repository, dei profili e delle
-cartelle restano sul PC: nei messaggi a Claude non si scrivono (nelle foto vanno bene). I blocchi fino a P5 partono dal terminale di VS Code aperto
-sulla cartella del workspace; da P6 nella cartella della v2 (0.1).
+cartelle restano sul PC: nei messaggi a Claude non si scrivono (nelle foto vanno bene). P2
+parte dal terminale aperto sulla cartella del workspace, gli altri dalla cartella della v2 (0.1).
 
 **I repository da clonare** (tutti nell'organizzazione su GitHub, pulsante **Code** → HTTPS):
 
 | Repository | Serve per | Ramo |
 |---|---|---|
 | cycle validation con i trattini bassi (`app_cycle_validation`, `buildspec.yml`) | la v2 (`app_cycle_validation_v2/`), la pipeline di QA | `develop`; per il DT `feature/dt` (2.3) |
-| infrastruttura (`accounts`, `factories`, `scripts`…) | l'ingestion (`ingestion_v2/`), il «Centralizer»: P5 lo controlla | `feature/ingestion-v2` |
-| cycle validation con i trattini normali | da vedere in P5 (forse il frontend) | quello che ha |
-| frontend e login, se non sono nei tre qui sopra | lo dice P5 | — |
+| infrastruttura (`accounts`, `factories`, `scripts`…) | l'ingestion (`ingestion_v2/`), il «Centralizer»: P2 lo controlla | `feature/ingestion-v2` |
+| cycle validation con i trattini normali | da vedere in P2 (forse il frontend) | quello che ha |
+| frontend e login, se non sono nei tre qui sopra | lo dice P2 | — |
 
 Il repository personale non si clona: lo scarica Aggiornare (2.1) ogni volta.
 
@@ -54,97 +54,70 @@ terminale vede i programmi nuovi), poi rilancia il **Blocco 1**.
 - **Deve uscire:** una versione per riga, nessun `MANCA`.
 - **Mandami:** la foto delle righe del controllo.
 
-**P2. VS Code.** Niente blocchi, niente foto.
+**P2. Tutto il resto in un blocco solo.** Nel terminale di VS Code, aperto sulla cartella del
+workspace (quella che resta la cartella dei progetti). Se il terminale è ancora il
+«powershell» vecchio, prima scrivi `pwsh` e **Invio**. Prepara prima i link HTTPS dei
+repository: per ognuno pagina su GitHub → **Code** → HTTPS → copia. Il blocco chiede nome ed
+email per i commit, poi un link alla volta (**Ctrl+V**, **Invio**; alla fine **Invio** vuoto),
+nell'ordine della tabella. Poi fa tutto da solo:
 
-1. **Ctrl+Shift+P** → «Terminal: Select Default Profile» → **PowerShell** (la 7, non «Windows
-   PowerShell»). **Terminal → New Terminal**: deve partire dalla cartella del workspace.
-2. Estensioni (**Ctrl+Shift+X**): **Python**, **Python Debugger**, **GitHub Copilot Chat**.
-   Accedi a Copilot con l'account aziendale e mettilo su **Ask**.
+- VS Code: estensioni Python, Python Debugger e Copilot Chat; terminale predefinito PowerShell 7;
+- git: nome, email, certificati di Windows (il proxy), percorsi lunghi;
+- variabili dell'utente: `CV_PROGETTI` (questa cartella; la usano i blocchi di 0.1) e
+  `UV_SYSTEM_CERTS` (`uv` con i certificati di Windows); la cartella `C:\stampe-ej200`;
+- clona i repository nella cartella dei progetti (quelli già clonati li salta; al primo si
+  apre il browser per l'accesso a GitHub: accedi come sempre);
+- mette i rami: `feature/ingestion-v2` dove c'è, `develop` dove c'è la v2;
+- mette `zscaler.pem` nella cartella dei progetti (dai repository o dalla storia di git);
+- scrive cosa c'è in ogni repository ed entra nella cartella della v2.
 
-**P3. Git e la cartella dei progetti.** Salva la cartella del workspace nella variabile
-`CV_PROGETTI` (i blocchi di 0.1 la usano), dice a git e a `uv` di usare i certificati di
-Windows (il proxy) e chiede nome ed email per i commit.
+Si può rilanciare: rifà solo quello che manca.
 
 ```powershell
 if ($true) {
   $w = (Get-Location).ProviderPath
-  if ($w -eq $HOME -or $w -match '\\Windows\\') { "FERMO: il terminale non è nella cartella del workspace. Niente cambiato." } else {
-    git config --global user.name (Read-Host "Nome e cognome per i commit")
-    git config --global user.email (Read-Host "Email aziendale per i commit")
-    git config --global http.sslBackend schannel; git config --global core.longpaths true
-    [Environment]::SetEnvironmentVariable("CV_PROGETTI", $w, "User"); $env:CV_PROGETTI = $w
-    [Environment]::SetEnvironmentVariable("UV_SYSTEM_CERTS", "true", "User"); $env:UV_SYSTEM_CERTS = "true"
-    "Cartella dei progetti salvata in CV_PROGETTI; elementi dentro: " + @(Get-ChildItem $w -Force).Count
+  if ($PSVersionTable.PSVersion.Major -lt 7) { "FERMO: è il powershell vecchio. Scrivi pwsh, Invio, e rilancia il blocco. Niente cambiato." } elseif ($w -eq $HOME -or $w -match '\\Windows\\') { "FERMO: il terminale non è nella cartella del workspace. Niente cambiato." } else {
+    $nome = Read-Host "Nome e cognome per i commit"; $mail = Read-Host "Email aziendale per i commit"
+    $link = @(); while ($u = (Read-Host "Link HTTPS di un repository (Ctrl+V, Invio; Invio vuoto per finire)").Trim()) { $link += $u }
+    if (Get-Command code -ErrorAction SilentlyContinue) { foreach ($x in "ms-python.python", "ms-python.debugpy", "GitHub.copilot-chat") { code --install-extension $x --force *> $null }; "estensioni di VS Code: installate" } else { "estensioni di VS Code: a mano (Ctrl+Shift+X)" }
+    $sf = "$env:APPDATA\Code\User\settings.json"; $set = @{}; $raw = if (Test-Path $sf) { Get-Content $sf -Raw }
+    if ($raw -and $raw.Trim()) { try { $set = $raw | ConvertFrom-Json -AsHashtable -ErrorAction Stop } catch { $set = $null } }
+    if ($null -eq $set) { "terminale: settings.json non letto, a mano (Ctrl+Shift+P, Terminal: Select Default Profile, PowerShell)" } else { $set["terminal.integrated.defaultProfile.windows"] = "PowerShell"; New-Item -ItemType Directory -Force (Split-Path $sf) | Out-Null; $set | ConvertTo-Json -Depth 20 | Set-Content $sf -Encoding utf8; "terminale predefinito: PowerShell 7" }
+    git config --global user.name $nome; git config --global user.email $mail; git config --global http.sslBackend schannel; git config --global core.longpaths true
+    foreach ($v in @{ CV_PROGETTI = $w; UV_SYSTEM_CERTS = "true" }.GetEnumerator()) { [Environment]::SetEnvironmentVariable($v.Key, $v.Value, "User"); Set-Item "env:$($v.Key)" $v.Value }
+    New-Item -ItemType Directory -Force C:\stampe-ej200 | Out-Null; "git, CV_PROGETTI, UV_SYSTEM_CERTS e C:\stampe-ej200: fatti"
+    foreach ($u in $link) { $d = Join-Path $w (($u.TrimEnd('/') -split '/')[-1] -replace '\.git$', ''); if (Test-Path $d) { "già clonato: " + (Split-Path -Leaf $d) } else { git -C $w clone --quiet $u; if ($LASTEXITCODE) { "FERMO: clone non riuscito: " + (Split-Path -Leaf $d) } else { "clonato: " + (Split-Path -Leaf $d) } } }
+    $z = Join-Path $w "zscaler.pem"
+    foreach ($r in Get-ChildItem $w -Directory | Where-Object { Test-Path (Join-Path $_.FullName ".git") }) {
+      $g = $r.FullName; git -C $g fetch --quiet origin
+      if (git -C $g branch -r --list "origin/feature/ingestion-v2") { git -C $g checkout --quiet feature/ingestion-v2 }
+      elseif (git -C $g ls-tree --name-only origin/develop app_cycle_validation_v2 2>$null) { git -C $g checkout --quiet develop }
+      if (-not (Test-Path $z)) { $p = git -C $g log --all --format= --name-only -- ":/*zscaler.pem" | Where-Object { $_ } | Select-Object -First 1; if ($p) { $h = git -C $g rev-list --all -1 -- ":/$p"; git -C $g cat-file -e "${h}:$p" 2>$null; if ($LASTEXITCODE) { $h = "$h~1" }; git -C $g show "${h}:$p" | Set-Content $z -Encoding ascii } }
+      $cosa = @(); if (Test-Path (Join-Path $g "app_cycle_validation_v2")) { $cosa += "v2" }; if (Test-Path (Join-Path $g "ingestion_v2")) { $cosa += "ingestion" }
+      $pk = @(Get-ChildItem $g -Recurse -Depth 2 -Force -Filter package.json -ErrorAction SilentlyContinue); if ($pk) { $cosa += "package.json: " + $pk.Count }
+      $ln = @(Get-ChildItem $g -Recurse -Depth 2 -Force -Filter launch.json -ErrorAction SilentlyContinue | ForEach-Object { [regex]::Matches((Get-Content $_.FullName -Raw), '"name"\s*:\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value } })
+      if ($ln) { $cosa += "launch.json: " + ($ln -join ", ") }
+      $r.Name + " · ramo " + (git -C $g branch --show-current) + " · " + ($cosa -join " · ")
+    }
+    if (-not (Test-Path $z)) { $t = Get-ChildItem $w -Recurse -Depth 3 -Filter zscaler.pem -ErrorAction SilentlyContinue | Select-Object -First 1; if ($t) { Copy-Item $t.FullName $z } }
+    if (Test-Path $z) { "zscaler.pem: c'è, certificati " + @(Select-String -Path $z -Pattern "BEGIN CERTIFICATE").Count } else { "zscaler.pem: NON trovato" }
+    $v2 = @(Get-ChildItem $w -Directory -Depth 1 -Filter app_cycle_validation_v2)
+    if ($v2.Count -eq 1) { Set-Location $v2[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $v2.Count }
   }
 }
 ```
 
-- **Deve uscire:** `Cartella dei progetti salvata in CV_PROGETTI; elementi dentro: 0` (o 1, la
-  cartella `.vscode`). Niente foto.
+- **Deve uscire:** `estensioni di VS Code: installate`, `terminale predefinito: PowerShell 7`,
+  `git, CV_PROGETTI, ... fatti`, `clonato: …` per ogni repository, una riga per repository (la
+  v2 con `ramo develop · v2`, l'ingestion con `ramo feature/ingestion-v2 · ingestion`),
+  `zscaler.pem: c'è, certificati 1` (o più), `Sei nella v2, ramo develop`.
+- **Con un `FERMO`:** leggi il motivo; per un clone non riuscito controlla il link e l'accesso a
+  GitHub, poi rilancia (il resto non si rifà).
+- **Poi:** chiudi tutto VS Code e riaprilo (così vale il terminale nuovo e le variabili);
+  accedi a Copilot con l'account aziendale e mettilo su **Ask**.
+- **Mandami:** la foto di tutte le righe: da lì Claude scrive P7 (login e frontend).
 
-**P4. Clonare i repository.** Il blocco chiede un link alla volta: per ogni repository
-della tabella apri la pagina su GitHub, **Code** → HTTPS → copia, poi **Ctrl+V** e **Invio**.
-Alla fine **Invio** vuoto. Al primo clone si apre il browser per l'accesso a GitHub: accedi
-come sempre.
-
-```powershell
-if ($true) {
-  Set-Location $env:CV_PROGETTI
-  while ($u = (Read-Host "Link HTTPS (Ctrl+V, Invio; Invio vuoto per finire)").Trim()) {
-    git clone --quiet $u; if ($LASTEXITCODE) { "FERMO: clone non riuscito (già clonato o niente accesso)." } else { "clonato." }
-  }
-  "Repository nella cartella: " + @(Get-ChildItem -Directory | Where-Object { Test-Path "$($_.FullName)\.git" }).Count
-}
-```
-
-- **Deve uscire:** `clonato.` per ognuno, poi `Repository nella cartella: 3`.
-- **Mandami:** la foto solo con un `FERMO` o un errore.
-
-**P5. I rami giusti e cosa c'è dentro.** Per ogni repository: mette `feature/ingestion-v2`
-dove c'è, `develop` dove c'è la v2, e scrive cosa contiene (v2, ingestion, frontend con
-`package.json`, configurazioni di `launch.json`).
-
-```powershell
-if ($true) {
-  foreach ($r in Get-ChildItem $env:CV_PROGETTI -Directory | Where-Object { Test-Path "$($_.FullName)\.git" }) {
-    $g = $r.FullName; git -C $g fetch --quiet origin
-    if (git -C $g branch -r --list "origin/feature/ingestion-v2") { git -C $g checkout --quiet feature/ingestion-v2 }
-    elseif (git -C $g ls-tree --name-only origin/develop app_cycle_validation_v2 2>$null) { git -C $g checkout --quiet develop }
-    $cosa = @(); if (Test-Path "$g\app_cycle_validation_v2") { $cosa += "v2" }; if (Test-Path "$g\ingestion_v2") { $cosa += "ingestion" }
-    $pk = @(Get-ChildItem $g -Recurse -Depth 2 -Filter package.json -ErrorAction SilentlyContinue); if ($pk) { $cosa += "package.json: " + $pk.Count }
-    $ln = @(Get-ChildItem $g -Recurse -Depth 2 -Filter launch.json -ErrorAction SilentlyContinue | ForEach-Object { [regex]::Matches((Get-Content $_.FullName -Raw), '"name"\s*:\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value } })
-    if ($ln) { $cosa += "launch.json: " + ($ln -join ", ") }
-    $r.Name + " · ramo " + (git -C $g branch --show-current) + " · " + ($cosa -join " · ")
-  }
-}
-```
-
-Poi i due blocchi di 0.1, «Entrare nell'ingestion» e «Entrare nella v2» (in quest'ordine: si
-resta nella v2).
-
-- **Deve uscire:** una riga per repository (la v2 con `ramo develop · v2`, l'ingestion con
-  `ramo feature/ingestion-v2 · ingestion`), poi `Sei in ingestion_v2, ramo
-  feature/ingestion-v2` e `Sei nella v2, ramo develop`.
-- **Mandami:** la foto di tutte le righe: da lì Claude scrive P11 (login e frontend).
-
-**P6. Il certificato del proxy** (nella cartella della v2). Mette `zscaler.pem` nella cartella
-dei progetti: lo cerca nei repository e, se non c'è, nella storia di git (era nella cartella
-della v1).
-
-```powershell
-if ($true) {
-  $z = "$env:CV_PROGETTI\zscaler.pem"
-  if (-not (Test-Path $z)) { $t = Get-ChildItem $env:CV_PROGETTI -Recurse -Depth 3 -Filter zscaler.pem -ErrorAction SilentlyContinue | Select-Object -First 1; if ($t) { Copy-Item $t.FullName $z } }
-  if (-not (Test-Path $z)) { $p = git log --all --format= --name-only -- ":/*zscaler.pem" | Where-Object { $_ } | Select-Object -First 1; if ($p) { $h = git rev-list --all -1 -- ":/$p"; git cat-file -e "${h}:$p" 2>$null; if ($LASTEXITCODE) { $h = "$h~1" }; git show "${h}:$p" | Set-Content $z -Encoding ascii } }
-  if (Test-Path $z) { "zscaler.pem: c'è, certificati " + @(Select-String -Path $z -Pattern "BEGIN CERTIFICATE").Count } else { "zscaler.pem: NON trovato" }
-}
-```
-
-- **Deve uscire:** `zscaler.pem: c'è, certificati 1` (o più). Con `NON trovato`: foto a Claude
-  (nell'organizzazione c'è un repository interno che installa il certificato).
-- **Mandami:** la foto della riga.
-
-**P7. AWS.** Prima `aws configure sso` e rispondi così:
+**P3. AWS.** Prima `aws configure sso` e rispondi così:
 
 1. *SSO session name*: `sso`. *SSO start URL*: il link della scheda «AWS access portal»
    fino a `/start` compreso. *SSO region*: `eu-south-1` (se dà errore, chiedila all'IT).
@@ -171,7 +144,7 @@ if ($true) {
   certificati: la riga di 0.2, poi rilancia. L'account CI/CD serve solo nella console (4.1).
 - **Mandami:** la foto della riga finale.
 
-**P8. La v2** (cartella della v2). Prima le librerie (la libreria d'accesso viene da
+**P4. La v2** (cartella della v2). Prima le librerie (la libreria d'accesso viene da
 `vendor/`), poi **2.1 Aggiornare**.
 
 ```powershell
@@ -179,11 +152,11 @@ uv sync --all-groups --extra aws --extra redshift
 ```
 
 - **Deve uscire:** `Installed … packages`, senza errori. Con `No interpreter found for Python
-  3.14`: P1. Con un errore sui certificati: chiudi e riapri VS Code (P3) e rilancia.
+  3.14`: P1. Con un errore sui certificati: chiudi e riapri VS Code (P2) e rilancia.
 - Poi 2.1: **Deve uscire** `... passed`, nessun `failed`.
 - **Mandami:** la foto della fine di Aggiornare.
 
-**P9. I file che stavano solo sul vecchio PC** (cartella della v2, tutti fuori da git).
+**P5. I file che stavano solo sul vecchio PC** (cartella della v2, tutti fuori da git).
 Bucket, modello e regione si leggono dal secret di ambiente (il nome sta nel `Dockerfile`); a
 schermo nessun valore.
 
@@ -216,7 +189,7 @@ uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) -
   da rifare). In locale le targhe escono N/A «controllo spento»; in QA la v2 legge Redshift.
 - **Mandami:** la foto delle righe dei due blocchi.
 
-**P10. «CV v2» in Run and Debug** (cartella della v2). Scrive in `.vscode\launch.json` della
+**P6. «CV v2» in Run and Debug** (cartella della v2). Scrive in `.vscode\launch.json` della
 cartella dei progetti la configurazione «CV v2 (porta 8003)» (DOCUMENTAZIONE 13.7) e la voce
 composta «CV v2», con `login` e `app_frontend` se ci sono già. Il nome del secret lo prende
 dal `Dockerfile`, il profilo da `AWS_PROFILE`. Se il file c'era, prima ne fa una copia
@@ -243,13 +216,13 @@ if ($true) {
 ```
 
 - **Deve uscire:** `launch.json scritto: ... CV v2 con: CV v2 (porta 8003) · macchine: nessuna`
-  (dopo P11 anche `login, app_frontend`).
+  (dopo P7 anche `login, app_frontend`).
 - **Mandami:** la foto della riga.
 
-**P11. Login e frontend.** Claude lo scrive dopo la foto di P5: dove stanno `login`,
-`app_frontend` e il «Centralizer», e come si installano (`npm install`). Poi si rilancia P10.
+**P7. Login e frontend.** Claude lo scrive dopo la foto di P2: dove stanno `login`,
+`app_frontend` e il «Centralizer», e come si installano (`npm install`). Poi si rilancia P6.
 
-**P12. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
+**P8. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
 accedi, carica un ciclo MOS di esempio.
 
 - **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe; targhe N/A.
@@ -261,7 +234,7 @@ accedi, carica un ciclo MOS di esempio.
 
 ### 0.1 Le cartelle
 
-VS Code è aperto sulla cartella dei progetti (la variabile `CV_PROGETTI`, «PC nuovo» P3) e il
+VS Code è aperto sulla cartella dei progetti (la variabile `CV_PROGETTI`, «PC nuovo» P2) e il
 terminale parte da lì. Dentro ci sono i repository aziendali. Ne servono due, in due repository diversi:
 
 | Cartella | Ramo | Sezioni |
@@ -328,7 +301,7 @@ subito al compito dopo. Prima di tutto: Copilot su **Ask**, niente «Allow all»
 
 | Gruppo | Compiti | Dove | Scadenza |
 |---|---|---|---|
-| PC nuovo | P1-P12 (prima di tutto) | capitolo «PC nuovo» | — |
+| PC nuovo | P1-P8 (prima di tutto) | capitolo «PC nuovo» | — |
 | A · La v2 nuova in QA | 1-6 | ramo `develop`, frontend QA | — |
 | B · Le stampe PVRM340 | 7 (quando arriva una stampa PVRM340) | ramo `develop`, sul PC | 22-12 |
 | C · Domande a Copilot sul frontend | 8-9 | cartella del frontend, Copilot su **Ask** | — |
