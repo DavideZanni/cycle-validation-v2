@@ -43,7 +43,7 @@ Priorità: 1 = la più importante. Le scadenze della lista sono indicative: prim
 | 15 | Lettura delle RDR-QA | 2 | — | 3.3 | da fare (ingestion) |
 | 16 | Controllo del timbro | 3 | — | 4 | aspetta D10 |
 | 17 | Pagina (e riga) dove si è trovato, anche nei Warning | 4 | — | 5 | in parte (MG189, MG191) |
-| 18 | Leggibilità: colori e testi più corti | 4 | — | 5 | colori fatti dal frontend; testi da accorciare |
+| 18 | Leggibilità: colori e testi più corti | 4 | — | 5 | colori fatti dal frontend; testi accorciati (MG195, 21-12) |
 | 19 | Controllo dei documenti su S3 | — | — | 3.5 | da fare |
 | 20 | Generazione del ciclo da un RDR | 5 | 26-02 | 6 | da fare |
 
@@ -312,7 +312,7 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
   frontend: lo cambia chi lo cura (D1); in parte fatto (stato colorato, testo bianco su blu).
 
 **Dalle note «Errori EJ200»:**
-- **OK più corti:** togliere ridondanze e consigli (esempio della 005: «collaudo su macchina di
+- **OK più corti** (fatto il 21-12, MG195: «Da guardare a mano» solo con numeri o limiti): togliere ridondanze e consigli (esempio della 005: «collaudo su macchina di
   contatto: non nominati nel documento fonte»); lasciare solo il riferimento alla pagina. Troppi
   OK con «Da guardare a mano».
 - **Il manuale non basta:** se i punti che mancano nel documento sono nella scheda di processo,
