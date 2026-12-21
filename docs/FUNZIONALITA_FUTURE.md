@@ -121,7 +121,7 @@ Controlli dal solo codice sul DT (stesso RN su due pezzi, numero di revisione, r
 
 - **Stato:** scritto nel codice (`technical_sheet`, `DOCUMENTAZIONE.md` 6.7), provato solo con
   dati inventati. Acceso solo sul ramo `dt` (su `main` spento). Da provare sul PC con il DT vero
-  (COPILOT compiti 12-15). Il frontend manda `dt_files` e `dm_files` e mostra la colonna
+  (COPILOT passi 8-12). Il frontend manda `dt_files` e `dm_files` e mostra la colonna
   «Dettaglio tecnico (DT)» da `technicalDetail`: la v2 li usa (i DM solo contati, D16).
 - **Cosa:** la pipeline deve distinguere un ciclo (o un'operazione) di **lavaggio** da uno di
   **riparazione**. Solo per il lavaggio:
@@ -409,7 +409,7 @@ giusti, costo e tempo.
 | D8 | Riga 15 della lista: «aggiornamento SP da NAS - non mascherat…»: cosa dice tutta? (l'utente lo chiede) |
 | D10 | Timbro: dove sono le tabelle pre e post? Cosa vuol dire «se controllo p/n a il contenuto del se»? (l'utente lo chiede) |
 | D1 | ✅ Il frontend lo cambia da solo chi lo cura. La v2 aggiunge campi, non ne toglie. |
-| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT compiti 12-15). |
+| D2 | ✅ DT e cartellino operativo sono la stessa cosa. È un PDF di più pagine (2.0); resta da vedere se ha il testo o è un'immagine (COPILOT passi 8-12). |
 | D3 | ✅ Lavaggio: tutto il ciclo, quando la descrizione del ciclo dice «CLEANING» (2.2). |
 | D4 | ✅ La data del DT scritta nel ciclo deve essere **uguale** a quella del DT (revisione se c'è, se no emissione): diversa → Error (detto dall'utente, 2.4). |
 | D5 | ✅ I «pair di RN» sono le righe con due RN e due P/N: si controllano a coppie (2.2). |
