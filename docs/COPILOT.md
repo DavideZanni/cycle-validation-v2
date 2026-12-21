@@ -167,6 +167,8 @@ if ($true) {
 pulsante **SSO**, carica un ciclo MOS di esempio. Serve essere nei permessi di QA.
 
 - **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe; targhe N/A.
+- **Con «Configured debug type 'debugpy' is not supported»:** **Install debugpy Extension**
+  (Microsoft), poi ferma tutto (quadrato rosso) e di nuovo play su «CV v2».
 - **Mandami:** la foto del risultato.
 
 ### A · La v2 nuova in QA (ramo `develop`)
