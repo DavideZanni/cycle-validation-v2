@@ -65,8 +65,10 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - VS Code sulla cartella dei progetti, salvata nella variabile dell'utente `CV_PROGETTI` (il
   nome non si scrive: contiene quello dell'azienda). Dentro i repository aziendali, tutti su
   GitHub nella stessa organizzazione: la v2 in `app_cycle_validation_v2/` (ramo `develop`),
-  l'ingestion in `ingestion_v2` (un altro repository, ramo `feature/ingestion-v2`; sul PC nuovo
-  ancora da ritrovare, COPILOT P2.1); login e frontend in due repository a parte. Stampe
+  l'ingestion in `ingestion_v2` (un altro repository, accanto a `indexing`, ramo `develop`:
+  `feature/ingestion-v2` è già unito e non c'è più); login (`login`) e frontend
+  (`app_frontend_react`, Vite, con la guida «HOW TO RUN…» per avviarli sul PC) in due repository
+  a parte; il repository dell'infrastruttura (Terraform) non si tocca. Stampe
   civili nella cartella dei progetti, EJ200 in `C:\stampe-ej200`, `zscaler.pem` nella cartella
   dei progetti, fotografie della conoscenza civile in `eval/casi/aziendali/conoscenza/foto-*`.
 - Variabili dell'utente sul PC: `CV_PROGETTI`, `AWS_PROFILE` (profilo SSO di QA),
