@@ -224,7 +224,9 @@ def detail(result: CheckResult) -> str:
     text = _MOTIVATION.sub("", text)
     unstable = _UNSTABLE.match(text)
     if unstable is not None:
-        return fit(unstable.group("what")[:1].upper() + unstable.group("what")[1:] + ".")
+        # MG195: «da controllare a mano» c'è già nel titolo
+        what = re.sub(r",\s*da controllare a mano$", "", unstable.group("what").strip())
+        return fit(what[:1].upper() + what[1:] + ".")
     for lead in _DROP_LEADS:
         text = text.removeprefix(lead)
     if result.decided_by == "agent":
