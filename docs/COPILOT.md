@@ -17,6 +17,7 @@ VS Code è aperto sulla cartella dei progetti (`CV_PROGETTI`). Dentro:
 | `app_frontend_react` (guida «HOW TO RUN…») | frontend | `main` |
 
 Il repository dell'infrastruttura non si tocca. Quello personale lo scarica Aggiornare (2.1).
+Stampe: civili in `C:\stampe-civili` (R1), EJ200 e DT in `C:\stampe-ej200`.
 
 **Entrare nella v2:**
 
@@ -47,7 +48,7 @@ controlla **Deve uscire** → manda **Mandami**.
 | Cosa vedi | Cosa fare |
 |---|---|
 | `Token has expired`, `SSO session`, `costo 0.00 $` | `aws sso login`, rilancia (e riavvia «CV v2») |
-| errore sui certificati (`SELF_SIGNED_CERT_IN_CHAIN`, `local issuer`) | chiudi e riapri VS Code; se resta, P2.3 |
+| errore sui certificati (`SELF_SIGNED_CERT_IN_CHAIN`, `local issuer`) | chiudi e riapri VS Code; se resta, foto a Claude |
 | `FERMO: ...` | niente è cambiato: leggi il motivo, foto a Claude |
 | `failed`, `Errore` in rosso, terminale fermo da minuti | **Ctrl+C** e foto a Claude |
 
@@ -55,121 +56,20 @@ controlla **Deve uscire** → manda **Mandami**.
 
 ## 1. Da fare, in ordine
 
-Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il passo dopo.
+Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il passo dopo. Il PC
+nuovo è pronto (21-12): i blocchi fatti sono nella cronologia di git.
 
 | Gruppo | Passi | Stato |
 |---|---|---|
-| PC nuovo | P1-P3 (programmi, repository, certificati, AWS) | ✅ 21-12 |
-| PC nuovo | P4-P5.1 (v2, login, frontend, `launch.json`, fotografia) | ✅ 21-12 |
-| PC nuovo | P6 (la prova) | **adesso** |
-| A · La v2 nuova in QA | 1-6 | dopo |
+| A · La v2 nuova in QA | 1-2 (Aggiornare, Salvare) | ✅ 21-12 |
+| A · La v2 nuova in QA | 3 (pipeline e deploy) | **adesso** |
+| R · Le risposte (per la presentazione) | R1-R4 | **subito dopo A3** |
+| A · La v2 nuova in QA | 4-6 | dopo R |
+| P · Produzione | Claude scrive i passi | 22-12 |
 | B · Stampe PVRM340 | 7, quando arriva una stampa | scade 22-12 |
 | C · Domande a Copilot sul frontend | 8-9 | dopo |
 | D · Il lavaggio con il DT (`feature/dt`) | 10-17 | scade 22-12 |
 | E · Altre prove in QA | 18-20 | dopo |
-
-### PC nuovo
-
-**P3. AWS.** ✅ (21-12: regione SSO `us-east-1`, account di QA «noprod», ruolo data science). I
-blocchi dei passi fatti sono nella cronologia di git.
-
-**P4. La v2: librerie e Aggiornare.** ✅ (21-12; il riepilogo dei test non si vedeva: ora sì) Questo blocco, poi **2.1 Aggiornare** nello stesso
-terminale.
-
-```powershell
-$c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_cycle_validation_v2)
-if ($c.Count -eq 1) { Set-Location $c[0].FullName; uv sync --all-groups --extra aws --extra redshift } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
-```
-
-- **Deve uscire:** `Installed … packages`; poi da 2.1 `... passed`, nessun `failed`.
-- **Mandami:** la foto della fine di Aggiornare.
-
-**P5. Tutto il resto in un blocco** ✅ (21-12). Stesso terminale di P4, nella v2, 0 $. Fa in
-ordine: i file del PC dal secret (`data/bucket.txt`, `data/settings.yaml`), `launch.json` con
-«CV v2» (login, frontend e v2 insieme), il `.venv` del login e `npm install` del frontend.
-
-```powershell
-if ($true) {
-  $s = [regex]::Match((Get-Content Dockerfile -Raw), 'CV_ENV_SECRET=("[^"]*"|[^\s"]+)').Groups[1].Value.Trim('"')
-  $j = $null; if ($s) { $j = aws secretsmanager get-secret-value --secret-id $s --region eu-south-1 --query SecretString --output text 2>$null | ConvertFrom-Json }
-  if (-not ($j.BUCKETNAME -and $j.CV_BEDROCK_MODEL_ID)) { "FERMO: secret non letto o senza bucket e modello (aws sso login?). Niente scritto." } else {
-    $r = @($j.CV_BEDROCK_REGION, $j.REGION_NAME, "eu-south-1") | Where-Object { $_ } | Select-Object -First 1
-    New-Item -ItemType Directory -Force data | Out-Null; Set-Content data/bucket.txt $j.BUCKETNAME -Encoding ascii
-    (Get-Content config/settings.yaml) -replace '^  model: haiku$', "  model: $($j.CV_BEDROCK_MODEL_ID)" -replace '^  aws_region:$', "  aws_region: $r" | Set-Content data/settings.yaml -Encoding utf8
-    "Scritti data/bucket.txt e data/settings.yaml (modello e regione del secret)."; git status --short data
-  }
-}
-if ($true) {
-  $w = $env:CV_PROGETTI; $v2 = (Get-Location).ProviderPath; $f = Join-Path $w ".vscode\launch.json"
-  $s = [regex]::Match((Get-Content Dockerfile -Raw), 'CV_ENV_SECRET=("[^"]*"|[^\s"]+)').Groups[1].Value.Trim('"')
-  $h = Get-ChildItem $w -Recurse -Depth 1 -Filter "HOW TO RUN*.md" -ErrorAction SilentlyContinue | Select-Object -First 1; $g = $null
-  if ($h) { foreach ($m in [regex]::Matches((Get-Content $h.FullName -Raw), '(?s)`{3}[a-z]*\r?\n\s*(\{.*?)`{3}')) { if ($m.Groups[1].Value -match '"configurations"') { try { $g = $m.Groups[1].Value | ConvertFrom-Json; break } catch { } } } }
-  $lg = @(Get-ChildItem $w -Directory -Depth 1 -Filter login | Where-Object { Test-Path (Join-Path $_.FullName "app_backend.py") }); $fe = @(Get-ChildItem $w -Directory -Depth 1 -Filter app_frontend_react)
-  $login = $g.configurations | Where-Object { $_.name -eq "login" } | Select-Object -First 1; $front = $g.configurations | Where-Object { $_.name -eq "app_frontend" } | Select-Object -First 1
-  if (-not ($s -and $env:AWS_PROFILE -and $login -and $front -and $lg.Count -eq 1 -and $fe.Count -eq 1 -and $v2.StartsWith("$w\") -and (Split-Path -Leaf $v2) -eq "app_cycle_validation_v2")) { "FERMO: manca qualcosa. Secret: " + [bool]$s + " · profilo: " + [bool]$env:AWS_PROFILE + " · guida: " + [bool]$g + " · login: " + $lg.Count + " · frontend: " + $fe.Count + " · nella v2: " + ((Split-Path -Leaf $v2) -eq "app_cycle_validation_v2") + ". Niente cambiato." } else {
-    $rel = { param($p) "`${workspaceFolder}/" + $p.Substring($w.Length + 1).Replace('\', '/') }
-    $login.cwd = & $rel $lg[0].FullName; $login.python = (& $rel $lg[0].FullName) + "/.venv/Scripts/python.exe"; if ($login.env) { $login.env.AWS_PROFILE = $env:AWS_PROFILE }; $login.PSObject.Properties.Remove("preLaunchTask"); $front.cwd = & $rel $fe[0].FullName
-    New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
-    if (Test-Path $f) { if (-not (Test-Path "$f.prima-di-cv2")) { Copy-Item $f "$f.prima-di-cv2" }; $j = Get-Content $f -Raw | ConvertFrom-Json } else { $j = [pscustomobject]@{ version = "0.2.0"; configurations = @() } }
-    if (-not $j.PSObject.Properties["compounds"]) { $j | Add-Member compounds @() }
-    $e = [ordered]@{ AWS_PROFILE = $env:AWS_PROFILE; CV_ENV_SECRET = $s; FRONTEND_URL = "http://localhost:3000"; CYCLE_VALIDATION_CONFIG = "data/settings.yaml"; REDSHIFT_DATABASE = "" }
-    if (Test-Path data/macchine_attive.json) { $e.MACHINES_SOURCE = "file"; $e.MACHINES_FILE = "data/macchine_attive.json" } else { $e.MACHINES_SOURCE = "nessuna" }
-    $c = [pscustomobject][ordered]@{ name = "CV v2 (porta 8003)"; type = "debugpy"; request = "launch"; module = "uvicorn"; args = @("app_backend:app", "--port", "8003"); cwd = & $rel $v2; python = (& $rel $v2) + "/.venv/Scripts/python.exe"; env = $e }
-    $j.configurations = @($j.configurations | Where-Object { $_.name -notin "login", "app_frontend", $c.name }) + $login + $front + $c
-    $j.compounds = @($j.compounds | Where-Object { $_.name -ne "CV v2" }) + [pscustomobject]@{ name = "CV v2"; configurations = @("login", "app_frontend", $c.name) }
-    $j | ConvertTo-Json -Depth 20 | Set-Content $f -Encoding utf8
-    "launch.json scritto: " + (@($j.configurations).name -join ", ") + " · voce composta CV v2 · macchine: " + $e.MACHINES_SOURCE
-  }
-}
-if ($true) {
-  $w = $env:CV_PROGETTI
-  $lg = @(Get-ChildItem $w -Directory -Depth 1 -Filter login | Where-Object { Test-Path (Join-Path $_.FullName "app_backend.py") }); $fe = @(Get-ChildItem $w -Directory -Depth 1 -Filter app_frontend_react)
-  if ($lg.Count -ne 1 -or $fe.Count -ne 1) { "FERMO: cartelle login " + $lg.Count + ", app_frontend_react " + $fe.Count + ". Niente cambiato." } else {
-    $d = $lg[0].FullName; $df = Get-ChildItem $d, (Split-Path $d) -File -Filter "Dockerfile*" -ErrorAction SilentlyContinue | Select-Object -First 1
-    $ver = if ($df) { [regex]::Match((Get-Content $df.FullName -Raw), 'python:(\d+\.\d+)').Groups[1].Value }; if (-not $ver) { $ver = "3.12" }
-    Push-Location $d
-    if (-not (Test-Path .venv\Scripts\python.exe)) { uv venv .venv --python $ver --seed --quiet }
-    if (Test-Path requirements.txt) { uv pip install --quiet --python .venv\Scripts\python.exe -r requirements.txt; $req = if ($LASTEXITCODE) { "ERRORE" } else { "OK" } } else { $req = "requirements.txt NON trovato" }
-    & .venv\Scripts\python.exe -c "import uvicorn" 2>$null; $uv = if ($LASTEXITCODE) { "NO" } else { "sì" }
-    "login: Python " + (& .venv\Scripts\python.exe --version) + " (Dockerfile: " + $ver + ") · librerie: " + $req + " · uvicorn: " + $uv
-    Pop-Location; Push-Location $fe[0].FullName
-    npm.cmd install --no-fund --no-audit --loglevel=error; "frontend: npm install " + $(if ($LASTEXITCODE) { "ERRORE" } else { "OK" })
-    Pop-Location
-  }
-}
-```
-
-- **Deve uscire:** `Scritti data/bucket.txt e data/settings.yaml …`, `launch.json scritto: …`,
-  `login: … librerie: OK · uvicorn: sì`, `frontend: npm install OK`.
-
-**P5.1 La fotografia della conoscenza civile** ✅ (stesso terminale, nella v2; qualche minuto,
-0 $). Il 21-12 nella cartella della v2 si superavano i 260 caratteri di Windows: la fotografia
-va in `C:\cv2-conoscenza` (variabile `CV_CONOSCENZA`, la leggono 3.1, 3.2 e i comandi). Toglie
-la fotografia a metà di oggi, la rifà, poi **2.1 Aggiornare** (porta il codice che usa
-`CV_CONOSCENZA`).
-
-```powershell
-if ($true) {
-  $k = "C:\cv2-conoscenza"; New-Item -ItemType Directory -Force $k | Out-Null
-  [Environment]::SetEnvironmentVariable("CV_CONOSCENZA", $k, "User"); $env:CV_CONOSCENZA = $k
-  Remove-Item -Recurse -Force "eval\casi\aziendali\conoscenza\foto-$(Get-Date -Format yyyyMMdd)", "$k\foto-$(Get-Date -Format yyyyMMdd)" -ErrorAction SilentlyContinue
-  uv run cycle-validation eval fotografia --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --prefisso "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/" --out "$k\foto-$(Get-Date -Format yyyyMMdd)"
-}
-```
-
-- **Deve uscire:** `Fotografia in C:\cv2-conoscenza\foto-… : N oggetti`; poi da 2.1 `... passed`.
-  ✅ (21-12: 41 oggetti; Aggiornare senza `F`)
-- **Le stampe:** ricopiale tu: civili nella cartella dei progetti (fuori dai repository), EJ200
-  e DT in `C:\stampe-ej200`.
-- **Mandami:** la riga `Fotografia …` e la fine di Aggiornare.
-
-**P6. La prova.** Run and Debug → **«CV v2»** → play. Nel browser `http://localhost:3000`,
-pulsante **SSO**, carica un ciclo MOS di esempio. Serve essere nei permessi di QA.
-
-- **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe; targhe N/A.
-- **Con «Configured debug type 'debugpy' is not supported»:** **Install debugpy Extension**
-  (Microsoft), poi ferma tutto (quadrato rosso) e di nuovo play su «CV v2».
-- **Mandami:** la foto del risultato.
 
 ### A · La v2 nuova in QA (ramo `develop`)
 
@@ -177,11 +77,9 @@ Codice nuovo: «presa in carico da perizia» N/A (MG192); codici EJ200 cercati i
 catalogo (MG189); al modello EJ200 solo le pagine con i codici (MG190); paragrafo in «Trovato
 in» (MG191). In QA il lavaggio resta spento.
 
-**1. Aggiornare.** Entra nella v2 (0.1), poi **2.1**.
-- **Deve uscire:** `... passed`, nessun `failed`. **Mandami:** l'ultima riga e le righe `tolto:`.
+**1. Aggiornare.** ✅ 21-12
 
-**2. Salvare.** **2.2**, Blocco 1 e Blocco 2.
-- **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`. **Mandami:** la fine.
+**2. Salvare.** ✅ 21-12 (push su `develop`: la pipeline parte da sola)
 
 **3. Pipeline e deploy.** **4.1**, punti 1-3.
 - **Deve uscire:** nel log del task nuovo `Knowledge loaded in N s` e `Configurazione: modello
@@ -208,6 +106,84 @@ in» (MG191). In QA il lavaggio resta spento.
 - **Mandami:** intestazione, righe 050, 070, 080 e la riga `Codici cercati`.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
+
+### R · Rivedere le risposte (nella v2)
+
+Tutti i testi che la v2 scrive nelle celle, per colonna, **senza codici** (diventano `#`, le
+citazioni `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella
+stessa cella, lo stesso testo in più colonne. Poi li guardiamo uno per uno e Claude li migliora.
+
+**R1. Scaricare le stampe di esempio** (cartelle `cicli MOS` e `cicli DR` del bucket di QA; una
+volta, 0 $). Vanno in `C:\stampe-civili\MOS` e `C:\stampe-civili\DR`, fuori dai repository
+(percorso corto per i 260 caratteri). Si può rilanciare: scarica solo quello che manca.
+
+```powershell
+if ($true) {
+  $b = Get-Content data/bucket.txt -ErrorAction SilentlyContinue; $d = "C:\stampe-civili"
+  if (-not $b) { "FERMO: manca data/bucket.txt. Niente scaricato." } else {
+    foreach ($p in ([ordered]@{ "cicli MOS" = "MOS"; "cicli DR" = "DR" }).GetEnumerator()) {
+      aws s3 sync "s3://$b/Manufacturing AI/$($p.Key)/" "$d\$($p.Value)" --region eu-south-1 --only-show-errors
+      $e = if ($LASTEXITCODE) { " · ERRORE (aws sso login?)" } else { "" }
+      $p.Value + ": " + @(Get-ChildItem "$d\$($p.Value)" -Recurse -File -Filter *.pdf -ErrorAction SilentlyContinue).Count + " PDF in $d\" + $p.Value + $e
+    }
+  }
+}
+```
+
+- **Deve uscire:** `MOS: N PDF in C:\stampe-civili\MOS` e `DR: N PDF …`, senza `ERRORE`.
+- **Mandami:** le due righe.
+
+**R2. Le risposte su qualche ciclo MOS** (modello vero: qualche centesimo a ciclo, qualche
+minuto a ciclo). Chiede quanti cicli (Invio = 3), li valida uno dopo l'altro in
+`runs/risposte` (resta sul PC, non si manda) e stampa le risposte senza codici. Prima **2.1
+Aggiornare** (porta il comando `risposte`).
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
+  $pdfs = @(Get-ChildItem "C:\stampe-civili\MOS" -Recurse -File -Filter *.pdf -ErrorAction SilentlyContinue | Sort-Object Name)
+  if (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } elseif (-not $pdfs) { "FERMO: nessuna stampa in C:\stampe-civili\MOS: prima R1." } else {
+    $q = Read-Host "Quanti cicli (Invio = 3)"; $q = if ($q -match '^\d+$') { [int]$q } else { 3 }
+    $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
+    $m = if (Test-Path data/macchine_attive.json) { @("--machines", "data/macchine_attive.json") } else { @() }
+    Remove-Item -Recurse -Force runs/risposte -ErrorAction SilentlyContinue; $i = 0
+    foreach ($p in ($pdfs | Select-Object -First $q)) { $i++; "== ciclo $i"; uv run cycle-validation run $p.FullName --profile mos --knowledge $v --config data/settings.yaml --out "runs/risposte/ciclo-$i" @m }
+    uv run cycle-validation risposte runs/risposte
+  }
+}
+```
+
+- **Deve uscire:** per ogni ciclo `Ciclo …: N corretti, N warning, …`; poi `Risposte: N celle,
+  N testi diversi.` e, per colonna, righe come `[D1] 12× No errors found. Trovato in #, pag. #.`
+  con `dove: …`; in fondo `Frasi ripetute …` e `Stesso testo in più colonne …`.
+- **Mandami:** tutta l'uscita da `Risposte:` in giù (più foto, scorrendo). Se vedi un codice
+  vero, coprilo.
+
+**R3. Le risposte di un CSV del frontend** (se il frontend lo fa scaricare; 0 $). Il blocco
+chiede il percorso del CSV.
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $csv = (Read-Host "Percorso del CSV (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $csv)) { "FERMO: file non trovato, ricopia il percorso." } else { uv run cycle-validation risposte $csv }
+}
+```
+
+- **Deve uscire e Mandami:** come R2.
+
+**R4. La prova in locale** (per la presentazione). Run and Debug → **«CV v2»** → play. Nel
+browser `http://localhost:3000`, pulsante **SSO**, un ciclo di `C:\stampe-civili\MOS`.
+- **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe.
+- **Con «Configured debug type 'debugpy' is not supported»:** **Install debugpy Extension**
+  (Microsoft), poi quadrato rosso e di nuovo play su «CV v2».
+- **Mandami:** la foto del risultato.
+
+### P · Produzione (22-12)
+
+I passi li scrive Claude il 22-12. Da ricordare: in produzione il bucket con la conoscenza
+ingestionata è un altro, quindi i puntamenti alla conoscenza vanno cambiati. Oggi niente.
 
 ### B · Stampe PVRM340 (sul PC)
 

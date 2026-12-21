@@ -1003,6 +1003,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
 | `leggi-dt <pdf>…` | legge i cartellini operativi (DT) come il lavaggio: operazione e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo; `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
+| `risposte <file>…` | i testi delle risposte per colonna (Descrizione, Targa, Task, Scheda, DT, Fonti) con i codici e le citazioni tolti (`#`, `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella stessa cella, lo stesso testo in più colonne della stessa riga. Legge `payload.json`, le cartelle di `run` o i CSV scaricati dal frontend | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
 | `manuali <percorsi>…` | i manuali che servono ai cicli e, con `--conoscenza`, quali mancano; a schermo M1, M2…, i codici solo in `--out` | no |

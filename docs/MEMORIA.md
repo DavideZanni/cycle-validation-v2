@@ -7,11 +7,19 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 
 ## 1. Dove siamo (21-12-2026)
 
-- **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): prima si rifà tutto con
-  COPILOT «PC nuovo» (P1-P6: programmi, repository, certificati, AWS, `data/`, «CV v2», login e
-  frontend; fatti P1-P5.1, manca la prova P6; COPILOT riscritto corto il 21-12), poi il gruppo A.
-  Fatto intanto senza PC: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
-  revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192.
+- **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): pronto (programmi,
+  repository, certificati, AWS, `data/`, «CV v2», login, frontend, fotografia). Il 21-12 Salvare
+  ha portato `main` su `develop`: ora pipeline e deploy (COPILOT A3), poi il gruppo R.
+  Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
+  revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192; PVRM340 letta come PVRM320
+  (intestazione facoltativa: manca solo la prova con una stampa vera, COPILOT 7).
+- **Presentazione del 22-12:** rivedere le risposte una per una (troppi testi ripetuti, detto
+  dall'utente). Comando `risposte` (testi per colonna senza codici, quante volte e dove);
+  COPILOT gruppo R: stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su
+  qualche ciclo MOS e `risposte`. Poi si cambiano `messages.py` e `legacy_payload.py`.
+- **Produzione (dal 22-12):** in prod il bucket con la conoscenza ingestionata è un altro
+  (detto dall'utente il 21-12): bucket, prefissi e secret della conoscenza vanno puntati lì.
+  Poi la v2 anche dentro il Copilot (più avanti).
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
 - **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
