@@ -625,6 +625,7 @@ WARNING_MEANING = {
     "LINGUE_DA_GUARDARE": "lo stesso punto dell'elenco diverso tra le due lingue",
     "CODICE_IN_ALTRO_DOCUMENTO": "codice EJ200 non nel documento citato, ma in un'altra "
     "pubblicazione del catalogo",
+    "MARCATURA_NON_RICHIESTA": "il ciclo EJ200 marca il pezzo, la RDR dice di no",
 }
 
 

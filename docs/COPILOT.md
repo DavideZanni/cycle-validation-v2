@@ -7,21 +7,54 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Controllare la RN appena ingestionata | ✅ 22-12 |
-| 2 | Vedere perché MG209 non è in QA | ✅ 22-12: non era sul PC, arriva con il 4 |
-| 3 | Messaggio al cliente | **oggi, in chiamata** |
-| 4 | Aggiornare, salvare, deploy in QA (6 correzioni nuove) | ✅ 22-12, ore 15:48 |
-| 5 | Prove QA: supporto cuscinetto (✅ D1, C3 e A3) | **adesso** |
-| 6 | Prove QA: «A3 errori» e «stadio 5 A1» | **adesso** |
+| 1 | Chat: quante ne ha salvate S3 | **adesso**, 2 minuti |
+| 2 | Chat: domanda a Copilot sul frontend | **adesso** |
+| 3 | Aggiornare, salvare, deploy in QA (marcatura, 0,31 mm, chat) | dopo il 1 |
+| 4 | Prova delle chat in QA | dopo il 3 |
+| 5 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 3 |
+| 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 3 |
+| 7 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: giro di ingestion della RN; «Completed with Warnings» online. **Non adesso:** produzione,
-DT, data module, manuale OEM.
+✅ 22-12: giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
-cliente» (copia anche le righe da 1 a 5, con i codici).
-- **Mandami:** che cosa hai avuto e con che issue.
+**1. Chat: quante ne ha salvate S3.** Entra nella v2 (sezione 2), poi questo blocco. Legge solo: scrive
+numeri e date, mai nomi.
 
-**4. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
+```powershell
+if ($true) {
+  $b = (Get-Content data\bucket.txt -Raw).Trim(); $p = "Manufacturing AI/CycleValidationMemory/"
+  foreach ($c in "ChatSessions", "ChatSessionsComplete", "EJ200/ChatSessions", "EJ200/ChatSessionsComplete") {
+    $r = aws s3api list-objects-v2 --bucket $b --prefix "$p$c/" --query "Contents[].{k:Key,d:LastModified}" --output json --region eu-south-1
+    if ($LASTEXITCODE -ne 0) { "FERMO: S3 non risponde. Fai 'aws sso login' e rilancia."; break }
+    $f = @(($r | Out-String | ConvertFrom-Json) | Where-Object { $_.k -like "*.json" })
+    $date = @($f | ForEach-Object { ([datetime]$_.d).ToLocalTime() } | Sort-Object)
+    $utenti = @($f | ForEach-Object { ($_.k -split "/")[-2] } | Sort-Object -Unique).Count
+    $oggi = @($date | Where-Object { $_.Date -eq (Get-Date).Date }).Count
+    $ultima = if ($date.Count) { $date[-1].ToString("dd-MM HH:mm") } else { "mai" }
+    "{0}: {1} chat, {2} utenti, {3} di oggi, ultima {4}" -f $c, $f.Count, $utenti, $oggi, $ultima
+  }
+}
+```
+
+- **Deve uscire:** quattro righe `…: N chat, N utenti, N di oggi, ultima gg-MM hh:mm`.
+- **Mandami:** le quattro righe.
+
+**2. Domanda a Copilot,** su **Ask**, con aperta la cartella del frontend:
+
+```text
+Rispondi solo leggendo il codice, senza modificare niente. Pagina Cycle Validation, chat EJ200 (militari):
+1) quando parte il salvataggio (POST .../ej200/sessions): alla nascita, dopo l'upload, dopo il risultato? Che cosa può non farlo partire?
+2) all'apertura della pagina, quando chiama GET .../ej200/sessions? Sempre, o solo se una condizione è vera (permesso, modalità militare)? Quale?
+3) quali chat toglie dall'elenco: useCase, data, altri campi?
+4) quando chiama DELETE: può cancellare una chat EJ200, o la copia civile prima che quella EJ200 sia salvata?
+5) dove finisce l'errore se salvataggio o elenco falliscono?
+Per ogni punto: file, funzione e riga. Niente dati.
+```
+
+- **Mandami:** la risposta.
+
+**3. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
 1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
 2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
 3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
@@ -29,15 +62,29 @@ cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
 - **Mandami:** la riga `Configurazione` con l'ora.
 
-**5. Prove QA: supporto cuscinetto.** Una validazione nuova, non quella già aperta.
-- **Deve uscire:** la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e 069
-  controllate (non «Già segnalato»).
-- **Mandami:** le fonti e le righe 067 e 069.
+**4. Prova delle chat in QA.** «New conversation», ciclo EJ200, aspetta il risultato, premi **F5**.
+Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
+- **Deve uscire:** dopo F5 la chat è ancora a sinistra; nel log `Chat saved: cv_ej200, …` e
+  `Chats listed: cv_ej200, N`.
+- **Mandami:** la barra a sinistra dopo F5 e le righe del log con `Chat`.
+
+**5. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
+- **Deve uscire:**
+  - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
+  - A3 070 e C3 080: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
+    scritti nella RDR». Se restano «Già segnalato» e Warning, la scritta della RDR non è stata letta;
+  - supporto cuscinetto: la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
+    069 controllate (non «Già segnalato»).
+- **Mandami:** le righe 020, 040, 070 di A3, la 080 di C3, le fonti e le righe 067, 069, 075 del supporto.
 
 **6. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
 - **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
   sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
 - **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
+
+**7. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+cliente» (copia anche le righe da 1 a 5, con i codici).
+- **Mandami:** che cosa hai avuto e con che issue.
 
 ---
 

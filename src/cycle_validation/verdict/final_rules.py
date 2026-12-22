@@ -20,6 +20,7 @@ from cycle_validation.checks.languages import (
     limit_ways,
     values_in,
 )
+from cycle_validation.checks.marking import is_marking
 from cycle_validation.domain.check import (
     CheckName,
     CheckResult,
@@ -408,9 +409,6 @@ _NUMBER_IN_QUOTE = re.compile(r"(?<![\w.,/-])\d+(?:[.,]\d+)?(?![\w/-]|[.,]\d)")
 
 # MG211: la marcatura EJ200. I suoi limiti (altezza, profondità) stanno nei data module dei
 # codici, che la colonna Task Code segnala già.
-_MARKING = re.compile(
-    r"^\W*(?:\*[^*]*\*+\W*)?(?:eseguire\s+(?:la\s+)?)?(?:ri)?marca(?:re|tura)\b", re.IGNORECASE
-)
 _NOT_COMPARED = (Reason.EVIDENZA_NON_TROVATA, Reason.DETTAGLIO_NON_TROVATO, Reason.FUORI_TEMA)
 MARKING_NOTE = "I limiti della marcatura stanno nei codici della colonna Task Code."
 
@@ -433,7 +431,7 @@ def marking_in_the_codes(cycle: Cycle, results: list[CheckResult]) -> list[Check
             and index is not None
             and index in missing
             and 0 <= index < len(cycle.operations)
-            and _MARKING.match(cycle.operations[index].operation_description or "")
+            and is_marking(cycle.operations[index])
         ):
             result = make_result(
                 result.check,

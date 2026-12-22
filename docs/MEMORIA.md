@@ -87,8 +87,20 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   come previsto. A3 020 e 040: Warning falsi su 0,31 mm, che è 1,25 × 0,25. Prima il conto si riconosceva;
   stavolta il modello ha scritto la nota in un altro modo e `_computed` (`missing_details.py`) non
   la capisce: non legge «×», si ferma se la nota ha due misure in mm (040), vuole il fattore nella
-  nota (020). **Proposto, aspetta il sì dell'utente:** prendere il fattore dalle righe del documento
-  sulla profondità e il valore dalla descrizione; con 0,35 mm al posto di 0,31 l'avviso resta.
+  nota (020). Corretto con MG213.
+- **MG213-MG216 (22-12 sera, «Procedi con tutte e scelta A», da portare in QA):** MG213 il conto 1,25 ×
+  0,25 si riconosce comunque sia scritta la nota; MG214 via «per esempio in …» dai codici in un altro
+  documento; MG215 la marcatura si confronta con la RDR (numero di pagina 1, «Parts to be marked with
+  RDR No»: Yes) e, se torna, i suoi codici sono Info. La scritta vera nella RDR non l'abbiamo vista: se
+  A3 070 resta N/A «Già segnalato» non è stata letta. MG216 le chat: sotto.
+- **Chat che non restano (22-12):** nella barra di QA le civili dal 9 al 16-12 ci sono, delle tante
+  EJ200 del 22-12 solo quella aperta; al cliente nessuna. **Causa non ancora trovata**: il frontend
+  salva senza aspettare e non mostra gli errori, e la v2 non scriveva niente nel log. Con MG216 basta
+  l'id per salvare, un file rovinato non nasconde le altre chat, la copia che non si scrive non ferma
+  il salvataggio, e il log dice `Chat saved`, `Chats listed`, `Chat request refused`. Da sapere (COPILOT
+  1): se su S3 ci sono in `EJ200/ChatSessions` il problema è l'elenco del frontend; se sono solo in
+  `ChatSessionsComplete` il frontend le cancella; se non ci sono non arriva il salvataggio (o al ruolo
+  del task manca il permesso di scrivere lì).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -438,6 +450,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 D1, ore 15:48 (MG212) | D1 | 0 | — | 0 | — | 020 OK, due fonti, Targa 035 per intero |
 | 22-12 | EJ200 C3, ore 15:49 (MG212) | C3 | 0 | — | 0 | — | 037 OK; 035 dice «rugosità 1.6 Ra», da guardare nella figura 1 |
 | 22-12 | EJ200 A3, ore 15:49 (MG212) | A3 | 0 | — | 0 | 020 e 040 Op. (conto 1,25 × 0,25) | niente più avviso su lunghezza e larghezza |
+| 22-12 | EJ200 A3, ore 16:26 (MG212) | A3 | 0 | — | 0 | come alle 15:49 (MG213) | uguale alle 15:49; la RDR è citata alla issue 01, c'è la 02 |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

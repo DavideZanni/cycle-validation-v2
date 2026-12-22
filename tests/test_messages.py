@@ -488,15 +488,12 @@ def test_the_short_warnings_say_what_to_do() -> None:
     assert "decisione mancante" in message(other)
 
 
-def test_the_codes_elsewhere_give_one_example() -> None:
+def test_the_codes_elsewhere_say_only_what_to_check() -> None:
     text = (
         "Nel catalogo: AA-1 in RDR X-02 pag. 3, RDR X-03 e altre 4; BB-2 in RDR X-02 (non in X-09)."
     )
     both = _result(Reason.CODICE_IN_ALTRO_DOCUMENTO, text, CheckName.TASK_CODE)
-    assert message(both) == (
-        "I codici esistono, ma non in X-09 (per esempio in RDR X-02 pag. 3). Controlla che siano "
-        "giusti."
-    )
+    assert message(both) == ("Codici non scritti in X-09: controlla che siano giusti.")
     # se altri codici dell'operazione sono a posto, si dice quali non lo sono
     some = both.model_copy(update={"evidence": (Evidence(document_key="X-09", page=1),)})
-    assert message(some).startswith("AA-1 e BB-2: esistono, ma non in X-09")
+    assert message(some).startswith("Codici AA-1 e BB-2 non scritti in X-09: controlla")
