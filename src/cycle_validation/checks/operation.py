@@ -1387,7 +1387,8 @@ async def check_operations(
     if drawings is not None and drawings.states:
         # solo conteggi: dice se in QA i PDF si trovano e si possono leggere
         states = ", ".join(f"{state} {n}" for state, n in sorted(drawings.states.items()))
-        report_progress(f"   disegni dei manuali, pagine: {states}")
+        measures = ", ".join(f"{name} {n}" for name, n in sorted(drawings.measures.items()))
+        report_progress(f"   disegni dei manuali, pagine: {states}; quote: {measures or 'nessuna'}")
     results = await asyncio.to_thread(with_marking, ctx, results)
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors

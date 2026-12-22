@@ -101,36 +101,54 @@ def _render_page(document: Any, index: int) -> tuple[bytes, str]:
     return _png(image)
 
 
-_VIEW_PX = 1568  # oltre questo lato il modello rimpicciolisce l'immagine
-_HALF = 0.56  # le due metà si sovrappongono: una quota sul taglio si vede intera
+# Sopra questi limiti il modello rimpicciolisce l'immagine e le quote piccole si perdono
+_VIEW_PX = 1568
+_VIEW_AREA = 1_150_000
+_VIEW_BYTES = 1_000_000
+_OVERLAP = 0.12  # i riquadri si sovrappongono: una quota sul taglio si vede intera
 
 
 def page_views(data: bytes, name: str, index: int) -> list[tuple[bytes, str]]:
-    """MG217: una pagina per leggerne i disegni: intera, poi le due metà ingrandite (le quote
-    piccole nella pagina intera non si leggono)."""
+    """MG217: una pagina per leggerne i disegni: intera, poi sei riquadri ingranditi (con la pagina
+    a metà, in QA, le quote piccole non si leggevano)."""
     with PDFIUM_LOCK:
         document = open_pdf(data, name)
         try:
             page = document[index]
             try:
                 width, height = page.get_size()
-                tall = height >= width
-                half = (width, height * _HALF) if tall else (width * _HALF, height)
-                page_image = page.render(scale=_VIEW_PX / max(*half, 1.0)).to_pil().convert("RGB")
+                columns, rows = (2, 3) if height >= width else (3, 2)
+                box = width / columns * (1 + _OVERLAP), height / rows * (1 + _OVERLAP)
+                scale = min(
+                    _VIEW_PX / max(*box, 1.0), (_VIEW_AREA / max(box[0] * box[1], 1)) ** 0.5
+                )
+                image = page.render(scale=scale).to_pil().convert("RGB")
             finally:
                 page.close()
         finally:
             document.close()
-    wide, high = page_image.size
-    if tall:
-        cut = round(high * _HALF)
-        halves = [(0, 0, wide, cut), (0, high - cut, wide, high)]
-    else:
-        cut = round(wide * _HALF)
-        halves = [(0, 0, cut, high), (wide - cut, 0, wide, high)]
-    whole = page_image.copy()
-    whole.thumbnail((_VIEW_PX, _VIEW_PX))
-    return [_png(image) for image in (whole, *(page_image.crop(box) for box in halves))]
+    wide, high = image.size
+    tile = min(wide, round(box[0] * scale)), min(high, round(box[1] * scale))
+    tiles = []
+    for row in range(rows):
+        for column in range(columns):
+            left = (wide - tile[0]) * column // (columns - 1)
+            top = (high - tile[1]) * row // (rows - 1)
+            tiles.append(image.crop((left, top, left + tile[0], top + tile[1])))
+    shrink = min(1.0, _VIEW_PX / max(wide, high), (_VIEW_AREA / (wide * high)) ** 0.5)
+    whole = image.resize((max(1, round(wide * shrink)), max(1, round(high * shrink))))
+    return [_view(view) for view in (whole, *tiles)]
+
+
+def _view(image: Image.Image) -> tuple[bytes, str]:
+    """Una scansione in PNG pesa troppo: sette immagini devono stare in una richiesta."""
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    if buffer.tell() <= _VIEW_BYTES:
+        return buffer.getvalue(), "image/png"
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=90)
+    return buffer.getvalue(), "image/jpeg"
 
 
 def _png(image: Image.Image) -> tuple[bytes, str]:

@@ -27,8 +27,10 @@ _INSTEAD_MAX = 3
 
 _DIMENSIONS = {
     "diametro": r"\bdiametr\w*|\bdia\b|\bdiameter|[ø⌀]",
+    # prima di «raggio»: «raggio degli spigoli» è una grandezza sola
+    "spigoli": r"\b(?:raggi\w*\s+(?:(?:degli|dello|di|sugli|su)\s+)?)?spigol\w*|\bsmuss\w*"
+    r"|\bchamfer\w*|\bbreak\s+edges?|\bedge\s+(?:break|radi(?:us|i))\b",
     "raggio": r"\braggi\w*|\bradi(?:us|i)\b",
-    "spigoli": r"\bspigol\w*|\bsmuss\w*|\bchamfer\w*|\bbreak\s+edges?",
     "rugosità": r"\brugosit\w*|\broughness",
     "lunghezza": r"\blunghezz\w*|\blength",
     "larghezza": r"\blarghezz\w*|\bwidth",
@@ -187,11 +189,17 @@ def _matches(item: Wanted, line: FigureLine) -> bool:
     """La riga del disegno ha la stessa grandezza e gli stessi numeri, con la stessa unità, e non
     il limite opposto."""
     return any(
-        have.dimension == item.dimension
+        (have.dimension == item.dimension or _edge_as_radius(item, have))
         and item.values <= have.values
         and len({item.limit, have.limit} - {""}) < 2
         for have in _read_values(line.text, drawing=True)
     )
+
+
+def _edge_as_radius(item: Wanted, have: Wanted) -> bool:
+    """Uno spigolo da rompere è disegnato spesso come raggio («R 0,1-0,6»): vale solo per un
+    intervallo, che è difficile sia un'altra quota."""
+    return {item.dimension, have.dimension} == {"spigoli", "raggio"} and len(item.values) == 2
 
 
 def _about(item: Wanted, line: FigureLine) -> bool:
@@ -263,6 +271,7 @@ class Drawings:
         self._reader = reader
         self._until = time.monotonic() + seconds
         self.states: Counter[str] = Counter()
+        self.measures: Counter[str] = Counter()  # quote lette, per grandezza
         self._lock = threading.Lock()
 
     def _late(self) -> bool:
@@ -285,7 +294,8 @@ class Drawings:
         figure, pages = pages_to_look(note, description, documents, evidence)
         several = len(documents) > 1
         looked: list[str] = []
-        read: list[tuple[str, FigureLine]] = []
+        cited: list[tuple[str, FigureLine]] = []
+        others: list[tuple[str, FigureLine]] = []  # le altre figure delle stesse pagine
         for document, page in pages:
             reading = self._reader.read(document, page, late=self._late)
             with self._lock:
@@ -294,27 +304,45 @@ class Drawings:
             if reading.state != "letta":
                 continue
             looked.append(_place(document, page, figure, several))
-            read += [
-                (_place(document, page, line.figure, several), line)
-                for line in reading.lines
-                if figure is None or line.figure in (figure, None)
-            ]
+            with self._lock:
+                self.measures.update(_dimension(line) for line in reading.lines)
+            for line in reading.lines:
+                where = _place(document, page, line.figure, several)
+                (cited if figure in (None, line.figure) or line.figure is None else others).append(
+                    (where, line)
+                )
         for item, needed in zip(seen, wanted, strict=True):
             if needed and looked:
                 item.looked = ", ".join(looked)
-                _compare(item, needed, read)
+                _compare(item, needed, cited, others)
         return seen, usage
 
 
-def _compare(item: Seen, needed: Sequence[Wanted], read: Sequence[tuple[str, FigureLine]]) -> None:
+def _dimension(line: FigureLine) -> str:
+    values = _read_values(line.text, drawing=True)
+    return values[0].dimension if values else "altro"
+
+
+def _compare(
+    item: Seen,
+    needed: Sequence[Wanted],
+    cited: Sequence[tuple[str, FigureLine]],
+    others: Sequence[tuple[str, FigureLine]],
+) -> None:
+    """Prima la figura citata, poi le altre della stessa pagina: quale figura guardare lo suppone
+    il modello, e la cella scrive quella vera. «Si legge altro» solo dalla figura citata."""
     matched: list[str] = []
     instead: list[str] = []
     for value in needed:
-        hits = [f"{where}: {_short(line.text)}" for where, line in read if _matches(value, line)]
+        hits = [
+            f"{where}: {_short(line.text)}"
+            for where, line in (*cited, *others)
+            if _matches(value, line)
+        ]
         if hits:
             matched.append(hits[0])
         else:
-            near = [f"{where}: {_short(line.text)}" for where, line in read if _about(value, line)]
+            near = [f"{where}: {_short(line.text)}" for where, line in cited if _about(value, line)]
             instead += near[:_INSTEAD_MAX]
     item.found = len(matched) == len(needed)
     item.text = "; ".join(dict.fromkeys(matched if item.found else instead))

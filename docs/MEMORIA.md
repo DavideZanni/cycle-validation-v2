@@ -92,29 +92,35 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   0,25 si riconosce comunque sia scritta la nota; MG214 via «per esempio in …» dai codici in un altro
   documento; MG215 la marcatura si confronta con la RDR (numero di pagina 1, «Parts to be marked with
   RDR No»: Yes) e, se torna, i suoi codici sono Info. La scritta vera nella RDR non l'abbiamo vista: se
-  A3 070 resta N/A «Già segnalato» non è stata letta. MG216 le chat: sotto.
+  A3 070 resta N/A «Già segnalato» non è stata letta. C3 080 alle 17:37: «la RDR dice di non marcare
+  il pezzo (pag. 5)»: da controllare sul PDF, può essere il «No» di un'altra domanda del modulo; da
+  MG219 la risposta conta solo sulla stessa riga o in righe con solo la risposta. MG216 le chat: sotto.
 - **Chat che non restano (22-12):** nella barra di QA le civili dal 9 al 16-12 ci sono, delle tante
   EJ200 del 22-12 solo quella aperta; al cliente nessuna. **Il salvataggio funziona:** su S3 (16:50)
   `EJ200/ChatSessions` ha 67 chat, 5 utenti, 17 di oggi, ultima 16:40; civili 116 (337 nella copia
   completa). **La causa (F12, 22-12): la v2.** Il frontend chiede l'elenco EJ200 come
   nel civile, `GET /ej200/sessions/<utente>` (Copilot aveva detto `/ej200/sessions`); la v2 leggeva
-  l'utente come id di una chat e rispondeva 404 «Sessione non trovata». **MG218** risponde l'elenco, da
-  portare in QA: le chat già salvate tornano, non si è perso niente. Il frontend toglie le chat oltre i
+  l'utente come id di una chat e rispondeva 404 «Sessione non trovata». **MG218** risponde l'elenco:
+  **✅ in QA alle 17:36**, 50 chat EJ200 di nuovo nella barra. Il frontend toglie le chat oltre i
   30 giorni e le cancella anche dal server (resta la copia completa). MG216: una chat rovinata si salta;
   il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
-- **MG217, disegni dei manuali (22-12, «soluzione A», da portare in QA):** il cliente dice che prima il
+- **MG217, disegni dei manuali (22-12, «soluzione A», in QA dalle 17:35):** il cliente dice che prima il
   sistema leggeva le immagini. Ora, quando un valore EJ200 non è nel testo, la v2 prende la pagina con
   la figura dal PDF originale su S3, il modello trascrive le quote senza sapere cosa si cerca e il
   codice confronta: uguale = OK con figura e pagina, diverso o illeggibile = Warning (DOCUMENTAZIONE,
-  «Disegni dei manuali»). Provato solo con PDF e modello finti. I PDF si
+  «Disegni dei manuali»). I PDF si
   trovano: il 22-12, 693 documenti su 693 per nome, nelle cartelle del codice (copia QA e `raw/`). Il
   `document_id` è il nome del file senza `_revN`, tagliato a 80 caratteri, più 8 caratteri del percorso;
   il numero di pagina è quello del PDF; il percorso del PDF è in `<nome>.source.json` (`source_key`),
-  non nel catalogo. Da vedere in QA (riga `disegni dei manuali` del log): se il ruolo del task li può leggere, se le quote
-  vere si leggono. Prova: C3 020 (spigoli, figura 2) e 035 (rugosità, figura 1), pag. 6. Se le cartelle
+  non nel catalogo. Prima prova, C3 alle 17:37: il PDF si apre
+  (il permesso c'è), ma 020 non è partita («raggio spigoli» preso per due grandezze) e 035 ha guardato la
+  figura 1 senza leggere la rugosità. **MG219** (da portare in QA): «raggio spigoli» è una grandezza
+  sola, sei riquadri ingranditi invece di due metà (oltre 1,15 megapixel il modello rimpicciolisce),
+  anche le altre figure della stessa pagina, e nel log le quote lette. Da confrontare con la foto di
+  pag. 6: 020 (spigoli, figura 2) e 035 (rugosità, figura 1). Se le cartelle
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
-  (COPILOT 6).
+  (COPILOT 5).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -466,6 +472,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 A3, ore 15:49 (MG212) | A3 | 0 | — | 0 | 020 e 040 Op. (conto 1,25 × 0,25) | niente più avviso su lunghezza e larghezza |
 | 22-12 | EJ200 A3, ore 16:26 (MG212) | A3 | 0 | — | 0 | come alle 15:49 (MG213) | uguale alle 15:49; la RDR è citata alla issue 01, c'è la 02 |
 | 22-12 | EJ200 C3, ore 16:40 (MG212) | C3 | 0 | — | 0 | — | 020 e 035 Warning giusti: valori forse nelle figure 2 e 1; 080 aspetta MG214-MG215 |
+| 22-12 | EJ200 C3, ore 17:37 (MG218) | C3 | 0 | — | 0 | 020 e 035 da ripetere con MG219 | 080 Warning nuovo «non marcare (pag. 5)»: da guardare sul PDF |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

@@ -21,8 +21,11 @@ from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.port import DocumentInfo
 
 FIGURE_PROMPT = """\
-Le immagini sono una pagina di un manuale tecnico: prima la pagina intera, poi le sue due metà \
-ingrandite. Guarda solo i DISEGNI (figure, viste, sezioni, dettagli), non il testo intorno.
+Le immagini sono una pagina di un manuale tecnico: prima la pagina intera, poi sei \
+riquadri ingranditi della stessa pagina, da sinistra a destra e dall'alto in basso, che si \
+sovrappongono un po'. Guarda solo i DISEGNI (figure, viste, sezioni, dettagli) con le note e i simboli \
+scritti dentro o accanto, non il testo della procedura. I valori sono spesso piccoli: controlla \
+ogni riquadro.
 
 Per ogni figura scrivi una riga `FIGURA <numero>` (il numero della didascalia, `?` se non c'è), poi \
 una riga per ogni quota o nota scritta nel disegno:
@@ -32,7 +35,10 @@ una riga per ogni quota o nota scritta nel disegno:
 lunghezza, larghezza, profondità, spessore, altezza, distanza, angolo, altro.
 - Copia i numeri come sono scritti. Se c'è «min» o «max» scrivilo prima del valore. Un intervallo \
 va su una riga sola: 0,2-0,5 mm.
-- Per il simbolo di rugosità scrivi il valore seguito da Ra.
+- Il simbolo di rugosità è un segno di spunta (√) con un numero sopra o accanto: scrivi \
+rugosità: <numero> Ra.
+- Un raggio scritto su uno spigolo da rompere o smussare va in spigoli.
+- Una quota che si vede in più riquadri scrivila una volta sola.
 - Se la pagina dice l'unità di tutte le quote, scrivila accanto a ogni valore. Con due unità \
 (mm e pollici) scrivile tutte e due.
 - Non calcolare, non misurare il disegno, non dedurre. Se un carattere non si legge bene scrivi [?].
@@ -40,7 +46,7 @@ va su una riga sola: 0,2-0,5 mm.
 Rispondi solo con le righe."""
 
 MAX_TOKENS = 8000
-READ_TIMEOUT_S = 30
+READ_TIMEOUT_S = 40
 _CACHE_PAGES = 300
 
 Images = Sequence[tuple[bytes, str]]
@@ -125,7 +131,7 @@ class BedrockFigureReader:
             "anthropic_version": BEDROCK_VERSION,
             "max_tokens": MAX_TOKENS,
             "thinking": {"type": "adaptive"},
-            "output_config": {"effort": "low"},
+            "output_config": {"effort": "medium"},
             "messages": [
                 {"role": "user", "content": [*content, {"type": "text", "text": FIGURE_PROMPT}]}
             ],

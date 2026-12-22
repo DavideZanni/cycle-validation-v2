@@ -71,7 +71,7 @@ class Model:
         self.answer, self.calls = answer, 0
 
     def __call__(self, images: Images) -> tuple[str, Usage]:
-        assert len(images) == 3
+        assert len(images) == 7
         self.calls += 1
         return self.answer, Usage(input_tokens=10, sessions=1)
 
@@ -161,9 +161,30 @@ def test_the_values_in_the_drawings_are_ok_and_the_page_is_read_once(
     )
     assert feedback_text(rough).endswith("Letto nel disegno: figura 1, pag. 2: rugosità 1,6 Ra.")
     assert model.calls == 1 and drawings.states == {"letta": 2}
+    assert drawings.measures["rugosità"] == 2 and drawings.measures["altro"] == 0
     assert edges.usage.sessions + rough.usage.sessions == 1
     check(kb, reader, repo_root, (EDGES, EDGES_NOTE))  # un altro ciclo, stessa pagina
     assert model.calls == 1
+
+
+@pytest.mark.parametrize(
+    ("note", "drawn", "read"),
+    [
+        # la nota vera di C3 020: «raggio spigoli» è una grandezza sola
+        ("Raggio spigoli 0.1-0.6 mm non scritto", DRAWN, "spigoli 0,1-0,6 mm (break edges)"),
+        (
+            "Raggio spigoli 0.1-0.6 mm non scritto",
+            "FIGURA 2\nraggio: 0,1-0,6 mm",
+            "raggio 0,1-0,6 mm",
+        ),
+        (EDGES_NOTE, "FIGURA 1\nspigoli: 0,1-0,6 mm", "spigoli 0,1-0,6 mm"),  # stessa pagina
+    ],
+)
+def test_the_edges_are_found_as_a_radius_and_in_the_other_figure_of_the_page(
+    note: str, drawn: str, read: str, tmp_path: Path, repo_root: Path
+) -> None:
+    text = feedback_text(one(tmp_path, repo_root, EDGES, note, drawn))
+    assert text.startswith("No errors found.") and f"pag. 2: {read}." in text
 
 
 def test_a_drawing_without_a_number_is_named_by_its_page(tmp_path: Path, repo_root: Path) -> None:
@@ -183,8 +204,9 @@ def test_a_different_value_stays_a_warning_and_is_shown(tmp_path: Path, repo_roo
     [
         "NESSUN DISEGNO",
         "FIGURA 2\nspigoli: 0,[?]-0,6 mm",
-        "FIGURA 2\nraggio: 0,1-0,6 mm",  # un'altra grandezza
-        "FIGURA 1\nspigoli: 0,1-0,6 mm",  # un'altra figura
+        "FIGURA 2\nprofondità: 0,1-0,6 mm",  # un'altra grandezza
+        "FIGURA 2\nraggio: 0,6 mm",
+        "FIGURA 1\nspigoli: 0,2-0,5 mm",  # un altro valore, in un'altra figura
     ],
 )
 def test_what_the_drawing_does_not_say_stays_a_warning(
@@ -280,11 +302,13 @@ def test_the_highest_revision_and_a_long_name() -> None:
     assert originals.page(cut, "ZZ", 1, PAGE_2) is None  # il nome tagliato da solo non basta
 
 
-def test_the_page_is_sent_whole_and_in_two_enlarged_halves() -> None:
+def test_the_page_is_sent_whole_and_in_six_enlarged_tiles() -> None:
     views = page_views(build_pdf([PAGE_1]), "x", 0)
     sizes = [Image.open(io.BytesIO(data)).size for data, _ in views]
-    assert len(sizes) == 3 and sizes[1] == sizes[2]
-    assert all(max(size) <= 1568 for size in sizes) and sizes[1][0] > sizes[0][0]
+    assert len(sizes) == 7 and len(set(sizes[1:])) == 1
+    assert all(max(size) <= 1568 and size[0] * size[1] <= 1_160_000 for size in sizes)
+    # il riquadro è largo poco più di mezza pagina: più di due volte più grande dell'intera
+    assert sizes[1][0] / 0.56 > 2 * sizes[0][0]
 
 
 # --- le domande e le risposte del modello
