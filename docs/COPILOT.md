@@ -35,7 +35,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
 | 2b | La scritta «Completed with Warnings»: la fa e la mette online il collega | F2, quando è online | il collega ci lavora |
 | 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | I1 cercati ✅; **I2, poi la RN**; chiedere le 3 RI |
-| 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
+| 4 | Produzione (agente e PVRM340) | P1-P5 | **non adesso** (detto il 22-12) |
 | 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
 | 6 | Il DT in QA | 15 | solo quando lo dici tu |
 
@@ -102,8 +102,8 @@ L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. L'ingestion li fai tu. Il DT non s
 | Documento trovato | Si può ingestionare adesso? |
 |---|---|
 | RN, issue 15 | **sì**, dopo I2: la cartella c'è |
-| 2 data module | **non ancora**: manca la cartella e il tipo nell'ingestion (I2, domanda 5) |
-| Manuale OEM, issue 57 | **non ancora**: come i data module |
+| 2 data module | **più avanti** (deciso il 22-12): manca la cartella e il tipo nell'ingestion |
+| Manuale OEM, issue 57 | **più avanti**: come i data module |
 
 **Non** metterli nella cartella di un altro tipo: il tipo lo decide la cartella, e la v2 li
 scriverebbe con il tipo sbagliato.
@@ -124,20 +124,16 @@ Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
 2. Come vedo, senza spendere, quanti file lavorerà il giro prima di lanciarlo?
 3. L'indice pubblicato tiene tutti i documenti di prima?
 4. Come abbasso il tetto di spesa solo per questo giro?
-5. Voglio aggiungere due tipi EJ200: "OEM" (manuale, cartella OEM/raw/) e "DM" (data module con
-   codice "E2-A-...", cartella DM/raw/). Elenca i file e le righe da cambiare, senza cambiarli:
-   cartelle lette, tipo, codice e issue presi dal nome o dal testo, controlli prima di pubblicare.
-6. I file .htm si leggono, o servono i PDF?
-7. C'è nel codice un limite al numero di PDF del campione (400, D-146)? Con più file si ferma?
+5. C'è nel codice un limite al numero di PDF del campione (400, D-146)? Con più file si ferma?
 ```
 
-- **Deve uscire:** 7 risposte. La più importante è la 1: se i «da rivedere» si rifanno tutti, un
+- **Deve uscire:** 5 risposte. La più importante è la 1: se i «da rivedere» si rifanno tutti, un
   giro per un solo file può costare come quello grande (circa 100 $).
 - **Mandami:** la risposta. Chiedi anche al responsabile l'ok scritto per i file in più:
   l'autorizzazione (D-146) arriva a 400 PDF e il campione ne ha già 700.
 
 **I3. Mettere i documenti nel campione di test** (dopo l'ok di Claude su I2). Adesso la **RN**; le
-3 RI quando arrivano; manuale OEM e data module quando l'ingestion ha le loro cartelle.
+3 RI quando arrivano.
 1. Prendi i documenti trovati in I1. Il nome del file deve avere il codice e l'issue.
 2. Console AWS, account **QA** → **S3** → il bucket → `Manufacturing AI/` →
    `ingestion-v2-test-qa/` → per le RI `RI/` → `raw/` → `EF/`, per la RN `RN/` → `raw/` → `RN/`
