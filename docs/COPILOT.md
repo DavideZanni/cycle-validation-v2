@@ -7,41 +7,25 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Aggiornare, salvare, deploy in QA (disegni e marcatura) | **adesso** |
-| 2 | Prove QA: C3, A3 e supporto cuscinetto | dopo l'1 |
-| 3 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo l'1 |
-| 4 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 5 | Messaggio al cliente | in chiamata |
+| 1 | Prova QA: supporto cuscinetto | **adesso** |
+| 2 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo l'1 |
+| 3 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
+| 4 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: deploy con i disegni e prove di C3, A3 e D1 (17:59-18:02), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
-1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
-2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
-3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
-   deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
-- **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
-- **Mandami:** la riga `Configurazione` con l'ora.
+**1. Prova QA: supporto cuscinetto.** Validazione nuova, non quella già aperta.
+- **Deve uscire:** la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e 069
+  controllate (non «Già segnalato»).
+- **Mandami:** le fonti e le righe 067, 069, 075.
 
-**2. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
-- **Deve uscire:**
-  - C3 020: OK «Letto nel disegno: figura 2, pag. 6: spigoli 0,1/0,6 mm»; 035: OK «… rugosità 1,6 Ra». Se è ancora
-    Warning, il testo dice perché; nel log di ECS cerca `disegni dei manuali`;
-  - C3 080: OK, Task Code Info (la RDR a pagina 5 dice YES);
-  - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
-  - A3 070: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
-    scritti nella RDR». Se restano «Già segnalato» e Warning, la scritta della RDR non è stata letta;
-  - supporto cuscinetto: la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
-    069 controllate (non «Già segnalato»).
-- **Mandami:** le righe 020, 040, 070 di A3, le 020, 035, 080 di C3, la riga `disegni dei manuali` del log, le fonti e le righe 067, 069, 075 del supporto.
-
-**3. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
+**2. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
 - **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
   sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
 - **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
 
-**4. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+**3. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
 ```text
 Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
@@ -54,7 +38,7 @@ Per ogni punto: file, funzione e riga.
 
 - **Mandami:** la risposta.
 
-**5. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**4. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 
@@ -133,6 +117,15 @@ if ($branch -ne "develop") {
 
 - **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`. `Everything up-to-date` va
   bene.
+
+### 2.3 Deploy in QA (dopo 2.1 e 2.2, quando lo dice Claude)
+
+1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
+2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
+3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
+   deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
+- **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
+- **Mandami:** la riga `Configurazione` con l'ora.
 
 ---
 
