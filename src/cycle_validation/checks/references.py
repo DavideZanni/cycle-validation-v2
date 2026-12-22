@@ -84,3 +84,32 @@ def other_method(cycle: Cycle, operation: Operation) -> str | None:
         if expected is not None and expected not in named:
             return f"L'operazione dice METODO {match['n']}, la testata METODO {expected}."
     return None
+
+
+_MANUAL = re.compile(r"\b(?P<letters>[A-Z]{2,4})[\s-]?(?P<digits>\d{5,8})\b", re.IGNORECASE)
+
+
+def other_manual(cycle: Cycle, operation: Operation) -> str | None:
+    """MG225: l'operazione cita un manuale del motore che non è tra le fonti del ciclo, al posto di
+    quello del ciclo. «Dello stesso tipo» = stesse lettere e stesso numero di cifre di una fonte.
+    None se l'operazione nomina anche quello del ciclo."""
+    sources = {
+        (match["letters"].upper(), match["digits"])
+        for source in cycle.sources
+        if (match := _MANUAL.fullmatch(source.manual.strip()))
+    }
+    named = [
+        (match["letters"].upper(), match["digits"])
+        for match in _MANUAL.finditer(operation.operation_description or "")
+    ]
+    for letters, digits in named:
+        if (letters, digits) in sources:
+            continue
+        same = [s for s in sorted(sources) if s[0] == letters and len(s[1]) == len(digits)]
+        if same and not set(same) & set(named):
+            of_the_cycle = " e ".join("".join(source) for source in same)
+            return (
+                f"L'operazione cita {letters}{digits}, il ciclo usa {of_the_cycle}: "
+                "controlla quale è giusto."
+            )
+    return None

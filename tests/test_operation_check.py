@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fakes import ONE_CALL, ScriptedSession
 from kb_fixtures import DOC_72, BrokenKnowledge, memory_knowledge, profile
 
@@ -924,6 +925,45 @@ def test_shop_details_give_an_ok_with_what_to_check_by_hand() -> None:
     plain = {**output, "unchecked": ""}
     result, _ = decide_operation(job_for(op()), _outcome(plain), SETTINGS)
     assert feedback_text(result) == "No errors found. Trovato in MAN-DEMO-72, pag. 1."
+
+
+@pytest.mark.parametrize(
+    ("text", "different"),
+    [
+        ("Controllare l'area secondo MAN20002 subtask 72-00-00-220-001", True),  # stadio 5, 060
+        ("Controllare l'area secondo MAN 20002", True),
+        ("Controllare l'area secondo MAN20001", False),
+        ("Controllare secondo MAN20001 o MAN20002", False),
+        ("Raccordare secondo MAN9999, P/N ABC20002", False),  # un altro tipo di codice
+    ],
+)
+def test_a_manual_that_is_not_the_one_of_the_cycle(text: str, different: bool) -> None:
+    """MG225 (scelta dell'utente, 22-12): il manuale di un altro motore copiato nel testo."""
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    context = ctx([op(text)])
+    sources = [Source(manual="MAN1234"), Source(manual="MAN20001")]
+    context = replace(context, cycle=context.cycle.model_copy(update={"sources": sources}))
+    session = ScriptedSession(lambda r, a: answer("coerente", [QUOTE_OK]))
+    (result,), _ = asyncio.run(check_operations(context, session, SETTINGS, "s"))
+    assert (result.reason is Reason.MANUALE_DIVERSO_DALLA_FONTE) is different
+    if different:
+        assert result.verdict is Verdict.WARNING
+        assert feedback_text(result).endswith(
+            "Manuale diverso da quello del ciclo. L'operazione cita MAN20002, il ciclo usa "
+            "MAN20001: controlla quale è giusto."
+        )
+
+
+def test_a_different_action_is_said_in_both_languages() -> None:
+    """MG224 (QA, 22-12): la cella perdeva l'azione inglese."""
+    from cycle_validation.report.legacy_payload import feedback_text
+
+    text = "VERIFICARE CHE SIA STATO RIMOSSO IL METALLO / VERIFY THAT THE METAL HAS BEEN BLENDED"
+    session = ScriptedSession(lambda r, a: answer("coerente", [QUOTE_OK]))
+    (result,), _ = asyncio.run(check_operations(ctx([op(text)]), session, SETTINGS, "s"))
+    assert result.reason is Reason.INCOERENZA_LINGUE
+    assert "solo in italiano: rimuovere; solo in inglese: raccordare" in feedback_text(result)
 
 
 def test_a_reference_to_a_note_row_or_a_missing_operation_is_to_be_checked() -> None:

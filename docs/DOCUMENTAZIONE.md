@@ -413,6 +413,10 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
   l'operazione «METODO 1» dello stesso documento (la issue non conta), WARNING
   `METODO_DIVERSO_DALLA_TESTATA`, come sopra. Si vede anche se il documento manca. Niente se
   l'operazione nomina anche il metodo della testata o è di un'altra riparazione.
+- **Manuale del ciclo** (`other_manual`, MOS e DR): se l'operazione cita un manuale che non è tra le
+  fonti, con le stesse lettere e lo stesso numero di cifre di una di loro, WARNING
+  `MANUALE_DIVERSO_DALLA_FONTE`, come sopra: «L'operazione cita …, il ciclo usa …: controlla quale è
+  giusto.» Di solito è copiato dal ciclo di un altro motore. Niente se nomina anche quello del ciclo.
 - **Punti dell'elenco tra le lingue** (`point_mismatches`): «1)», «(1)» in sequenza si
   confrontano con lo stesso numero dell'altra lingua; valori in un punto di una lingua sola, o
   «ammesso» da una parte e una negazione dall'altra, danno WARNING `LINGUE_DA_GUARDARE`. Lo
@@ -518,7 +522,9 @@ ha sempre i documenti interi.
   | PDF non trovato, S3 o modello non rispondono, tempo finito | Warning come senza disegni |
 - **Valori da controllare (EJ200):** con «Il manuale non basta» la cella aggiunge fino a 3 valori della
   descrizione con la loro grandezza («Valori da controllare: rugosità 1,6 Ra.»): quelli che i
-  documenti non scrivono o, se ci sono tutti, tutti.
+  documenti non scrivono o, se ci sono tutti, tutti. Con due limiti: «altezza min 0,75 max 6,5 mm».
+- **Un'altra issue (EJ200):** un punto della nota che dice solo che la issue citata non è quella
+  caricata («Revisione -09 non presente») non fa Warning: lo dice già la riga della fonte.
 - **I due lati di un Error:** con `contraddetto` il modello scrive anche `cycle_says` e `manual_says`
   (15 parole l'uno). La cella dice «Nel ciclo: … Nel manuale: … (documento, pag. N, passo N).» (il
   passo solo negli EJ200); spiegazione e frase del manuale restano nel report. Se manca un lato la
@@ -642,6 +648,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `SCHEDA_FORSE_MANCANTE`, `SCHEDA_TIPO_DA_GUARDARE` | scheda mancante / locale contro intera |
 | | `LINGUE_DA_GUARDARE`, `RIMANDO_DA_GUARDARE` | punto dell'elenco diverso / rimando sbagliato |
 | | `METODO_DIVERSO_DALLA_TESTATA` | «METODO n» dell'operazione diverso da quello in testata |
+| | `MANUALE_DIVERSO_DALLA_FONTE` | MOS e DR: l'operazione cita un manuale diverso da quello del ciclo |
 | | `DETTAGLIO_NON_TROVATO` | EJ200: numero, limite, materiale o codice della descrizione non nei documenti |
 | | `FIGURA_DIVERSA` | EJ200: ciclo e documento citano figure con numeri diversi, e nient'altro |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |

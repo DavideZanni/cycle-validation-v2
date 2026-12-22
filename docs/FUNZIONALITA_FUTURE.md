@@ -102,7 +102,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 4.5 | RDR-QA | Trovarle dal codice scritto nel ciclo, che sta solo dentro il file | media | 2 | ❌ |
 | 4.6 | Documenti su S3 | Controllare il contenuto di RDR, RN e RI dal 2023 | media | — | ❌ Q11 |
 | 4.7 | Errore sul logo | Un errore visto nell'ingestion | ? | — | ⏸ Q12 |
-| 4.8 | Figure dei manuali | Leggere quote e rugosità scritte nei disegni, non solo nel testo | alta | — | 🔶 durante la validazione: scritto il 22-12, da provare in QA; nell'ingestion: da fare |
+| 4.8 | Figure dei manuali | Leggere quote e rugosità scritte nei disegni, non solo nel testo | alta | — | 🔶 durante la validazione: ✅ in QA il 22-12; nell'ingestion: da fare |
 | – | Targhe aggiornate | Le macchine attive si leggono da Redshift | media | — | ✅ |
 
 ### 5. Produzione
@@ -222,7 +222,7 @@ Non servono: RN doppia, numero di revisione, riga senza foto.
   Ref. No.»: l'ingestion deve leggerlo e metterlo nell'indice.
 - **4.6 Documenti su S3.** Un conteggio per tipo e anno e la lista di quelli incompleti. Non si cancella
   niente senza il sì del cliente.
-- **4.8 Figure dei manuali.** Due tempi. Prima (scritto il 22-12): durante la validazione si legge solo
+- **4.8 Figure dei manuali.** Due tempi. Prima (in QA dal 22-12): durante la validazione si legge solo
   la pagina con la figura, quando un valore non è nel testo. Poi: l'ingestion trascrive le quote una
   volta per tutte. Dove il disegno non si legge bene resta il Warning. Esempio: C3, 020 e 035.
 

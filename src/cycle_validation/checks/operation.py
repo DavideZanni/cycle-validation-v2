@@ -70,7 +70,7 @@ from cycle_validation.checks.languages import (
 from cycle_validation.checks.marking import with_marking
 from cycle_validation.checks.missing_details import with_missing_details
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
-from cycle_validation.checks.references import other_method, wrong_references
+from cycle_validation.checks.references import other_manual, other_method, wrong_references
 from cycle_validation.checks.task_code import code_pattern
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
@@ -1378,6 +1378,7 @@ async def check_operations(
     results = _with_references(ctx, results)
     results = _with_points(ctx, results)
     results = _with_method(ctx, results)
+    results = _with_manual(ctx, results)
     # legge i testi dei documenti: fuori dal loop degli eventi, come la pianificazione
     read = {job.index: job.documents for job in jobs}
     drawings = Drawings(ctx.figures, _time_for_figures()) if ctx.figures is not None else None
@@ -1432,6 +1433,17 @@ def _with_method(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRes
         return other_method(ctx.cycle, operation)
 
     return _with_note(ctx, results, note, Reason.METODO_DIVERSO_DALLA_TESTATA)
+
+
+def _with_manual(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG225: la descrizione cita un manuale diverso da quello del ciclo (MOS e DR)."""
+    if ctx.profile.reference_mode == "document":
+        return results
+
+    def note(operation: Operation) -> str | None:
+        return other_manual(ctx.cycle, operation)
+
+    return _with_note(ctx, results, note, Reason.MANUALE_DIVERSO_DALLA_FONTE)
 
 
 # Un guasto resta com'è sotto un avviso del codice: l'utente deve sapere che va rifatto, e il
