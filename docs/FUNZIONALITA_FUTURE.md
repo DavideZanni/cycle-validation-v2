@@ -34,7 +34,7 @@ manuale EJ200, codice `E2-…` · *SP* = scheda di processo · *verbale CND* = l
 | «Il manuale non basta», ma il punto è nella scheda di processo: non è un avviso | da fare; negli EJ200 servono le schede (1.3) |
 | Tutto il contenuto della descrizione va trovato, se no Warning (o scritto nel DT) | ✅ MG206 (EJ200): Warning solo per numeri, limiti, materiali e codici (deciso il 22-12). Visto in QA il 22-12, affinato con MG209. Nei civili resta OK con la nota |
 | Colonna scheda EJ200: Warning se la scheda non si trova (oggi N/A) | aspetta le schede dal NAS (deciso il 22-12) |
-| Testata «Completed with Warnings» se ci sono solo Warning | la v2 manda il numero dei Warning (MG207); la scritta la fa il collega del frontend (messaggio in COPILOT F1) |
+| Testata «Completed with Warnings» se ci sono solo Warning | la v2 manda il numero dei Warning (MG207); la scritta la fa il collega del frontend (messaggio in COPILOT 4) |
 
 ### 1.2 Controlli nuovi (scadenza 23-01)
 
@@ -67,7 +67,7 @@ manuale EJ200, codice `E2-…` · *SP* = scheda di processo · *verbale CND* = l
 
 Il DT lo carica l'utente con il ciclo; non va su S3. Com'è letto e controllato:
 `DOCUMENTAZIONE.md` 6.7 (sul ramo `dt`). Provato solo con dati inventati: manca la prova con un
-DT vero (COPILOT 6-14).
+DT vero (passi 6-14 di COPILOT nella versione `55aad41`).
 
 | Priorità | Cosa | Stato |
 |:-:|---|---|
