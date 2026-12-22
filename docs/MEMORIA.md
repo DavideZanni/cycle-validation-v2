@@ -72,8 +72,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **MG211 (22-12, «Falle tutte», da portare in QA con MG209 e MG210):** Error «Nel ciclo: … Nel
   manuale: …» (anche civili: cambia la risposta chiesta al modello, **da misurare**); D1 020 Warning
   sulla figura e 022 N/A «già segnalato»; marcatura (C3 080, A3 070) N/A, il Warning resta sui codici;
-  C3 005: la SD si cerca nella RDR; seconda riga OEM di D1 in grigio; D1 040 già tolto da MG209. Da
-  dire all'utente: se la figura 5 di D1 è un errore messo apposta, ora è un Warning, non un Error.
+  C3 005: la SD si cerca nella RDR; seconda riga OEM di D1 in grigio; D1 040 già tolto da MG209. La
+  figura 5 di D1 020 non è un errore messo apposta (detto dall'utente il 22-12): il Warning va bene.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -410,10 +410,10 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 supporto cuscinetto (MG199 in QA) | C1 | 0 | — | 0 | «Forse intendevi» su RI e RN (MG200, MG201) | mancano RI e RN; issue 05 persa nella fonte (MG201); 010 Targa fuori dai dati TM |
 | 22-12 | EJ200 C2 (MG208 in QA) | C2 | 0 | da dire (005, METODO 1 contro 2: Warning) | 0 | — | tutto come atteso; manca la RI |
 | 22-12 | EJ200 supporto cuscinetto (MG208 in QA) | C1 | 0 | — | 0 | — | tutto come atteso; mancano RI e RN |
-| 22-12 | EJ200 D1 (MG208 in QA) | D1 | 1 (020) | da dire (utente) | da dire | 025 Op. (MG209) | la 020 non dice la differenza (MG209); 022 in disaccordo sulla figura 4; 040 Tabella 3 non nel testo: da guardare |
+| 22-12 | EJ200 D1 (MG208 in QA) | D1 | 1 (020) | 0 (figura non messa apposta) | 0 | 025 Op. (MG209) | la 020 non dice la differenza (MG209); 022 in disaccordo sulla figura 4; 040 Tabella 3 non nel testo: da guardare |
 | 22-12 | EJ200 C3 (MG208 in QA) | C3 | 0 | — | 0 | 037 Op. (MG209) | 020 spigoli e 035 rugosità: numeri non nel testo |
 | 22-12 | EJ200 A3 (MG208 in QA) | A3 | 0 | — | 0 | 020, 040 e 050 Op. (MG209) | 070: numeri della marcatura, stanno nei data module |
-| 22-12 | EJ200 D1, ore 14:43 (ancora MG208) | D1 | 1 (020: figura 5 contro 4) | da dire: il ciclo intende la figura del DT? | da dire | 040 «Area A5» da guardare sulla RI | 016 «non basta» senza dire cosa; 022 Warning per la stessa figura della 020; manca la seconda riga OEM |
+| 22-12 | EJ200 D1, ore 14:43 (ancora MG208) | D1 | 1 (020: figura 5 contro 4) | 0 (figura non messa apposta) | 0 | 040 «Area A5» da guardare sulla RI | 016 «non basta» senza dire cosa; 022 Warning per la stessa figura della 020; manca la seconda riga OEM |
 | 22-12 | EJ200 C3, ore 14:44 (ancora MG208) | C3 | 0 | — | 0 | 050 Op. «Macchina» (MG209) | 080 Op. N/A con 3 limiti scritti: doveva essere Warning come A3 070; 020 e 035 giuste |
 | 22-12 | EJ200 A3, ore 14:45 (ancora MG208) | A3 | 0 | — | 0 | 020 e 040 Op. (MG209: 1,25 × 0,25 = 0,31) | 070 giusta; «Completed with Warnings» si vede |
 
