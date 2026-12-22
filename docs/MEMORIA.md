@@ -33,7 +33,10 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   Il modello non è stabile su due righe: D1 020 (prima Error, poi 2 verifiche su 3) e C3 080
   (prima OK, poi «non basta»). Per la 020 serve la pagina 3 della RI con le tabelle 1 e 2.
 - **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
-  l'utente il 22-12, sapendo che il repository è pubblico; è l'unico file di `docs/` in più.
+  l'utente il 22-12, a repository reso privato; è l'unico file di `docs/` in più.
+- **Repository personale privato dal 22-12:** Aggiornare (2.1) la prima volta chiede l'accesso a
+  GitHub con l'account personale. Se il repository torna pubblico, prima si toglie quel file
+  anche dalla cronologia.
 - **Colonna scheda EJ200:** mostra il codice corto scritto nella stampa dopo «SCHEDA :», «—» se
   l'operazione non ne ha; l'esito è N/A perché le schede EJ200 non sono nei nostri dati
   (`verify_process_sheet: false`; FUNZIONALITA_FUTURE 1.3).

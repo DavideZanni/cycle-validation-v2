@@ -244,10 +244,14 @@ Ogni volta che Claude cambia qualcosa. Scarica il repository personale (`main`; 
 `feature/dt` il ramo `dt`), toglie i file che non ci sono più, copia, lancia i test. Non tocca
 `data/`, `runs/`, `eval/casi/aziendali/`, `Dockerfile`, `vendor/`, `uv.lock`.
 
+Il repository è **privato** dal 22-12: la prima volta si apre la finestra di GitHub. Scegli
+**Sign in with your browser** ed entra con l'account **personale**, non quello aziendale. Se la
+finestra non si apre o esce `Repository not found`: niente è cambiato, foto a Claude.
+
 ```powershell
 $ramo = git branch --show-current; if ($ramo -eq "feature/dt" -and -not $versione) { $versione = "dt" }
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
-git clone --quiet --depth 1 https://github.com/DavideZanni/cycle-validation-v2.git $tmp
+git clone --quiet --depth 1 https://DavideZanni@github.com/DavideZanni/cycle-validation-v2.git $tmp
 if ($versione) { git -C $tmp fetch --quiet --depth 1 origin $versione; git -C $tmp checkout --quiet FETCH_HEAD; "versione: " + (git -C $tmp rev-parse --short HEAD) }
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\varianti", "examples"
 $ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2") -and -not ($versione -eq "dt" -and $ramo -ne "feature/dt"); if (-not $ok) { "FERMO: download non riuscito, terminale non nella cartella app_cycle_validation_v2 o versione dt fuori da feature/dt. Niente cambiato." }
