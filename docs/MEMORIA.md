@@ -61,7 +61,11 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero (COPILOT
   gruppo D). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
-  devono essere su S3. Non ancora visti: il testo vero del DT e come l'ingestion scrive
+  devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
+  «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
+  DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT va
+  in QA dopo le prove sul PC e dopo la produzione (COPILOT 15): `dt` si unisce in `main` solo
+  quando lo dice l'utente. Non ancora visti: il testo vero del DT e come l'ingestion scrive
   «Cleaning Procedure» negli RN.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; la v2 aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria

@@ -65,8 +65,8 @@ passi fatti sono nella cronologia di git.
 | R · Le risposte (presentazione) | R1-R2 (R3 se Claude lo chiede) | dopo A2 |
 | A · La v2 nuova in QA | 3-5 (prove) | dopo R |
 | P · Produzione (`main`) | Claude scrive i passi | 22-12 |
-| D · Il lavaggio con il DT (`feature/dt`) | 6-14 | scade 22-12 |
-| E · Altre prove in QA | 15-17 | dopo |
+| D · Il lavaggio con il DT (`feature/dt`, poi QA) | 6-15 | dopo A2, scade 22-12 |
+| E · Altre prove in QA | 16-18 | dopo |
 
 **Rami del repository aziendale:** `develop` = QA, si prova lì; `main` = produzione, solo dopo
 le prove (gruppo P). Aggiornare (2.1) non cambia ramo: copia il codice nel ramo in cui sei.
@@ -168,7 +168,10 @@ if ($true) {
 I passi li scrive Claude il 22-12. Da ricordare: in produzione il bucket con la conoscenza
 ingestionata è un altro, quindi i puntamenti alla conoscenza vanno cambiati. Oggi niente.
 
-### D · Il lavaggio con il DT (ramo `feature/dt`, non va in QA)
+### D · Il lavaggio con il DT (ramo `feature/dt`, in QA solo al passo 15)
+
+Agente e PVRM340 stanno su `develop` (gruppo A); il dettaglio tecnico solo su `feature/dt`,
+finché non è provato con un DT vero.
 
 **6. Andare su `feature/dt`:** **2.3 Blocco 1**.
 - **Deve uscire:** `Sei nella v2, ramo feature/dt`. Niente foto.
@@ -189,7 +192,8 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** `pagine 6, operazione 020, righe N`; la riga `cartiglio: …` (dimmi i `no`);
+- **Deve uscire:** `pagine 6, operazione 020, righe N`; la riga `cartiglio: …` (dimmi i `no` e
+  i `non letta`);
   una riga per pezzo `riga 1 (pag. 1): RN 1, P/N 1, data module sì, metodo A`. Con `non letto`
   o `righe 0` fermati.
 - **Mandami:** le due uscite e quanti pezzi vedi tu nel DT, per pagina.
@@ -207,7 +211,9 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** `ciclo di lavaggio …: sì` (con `no`: torna al 6); per ogni riga `RN 1:
+- **Deve uscire:** `data del DT («D.T.») scritta sopra le operazioni: 020 …` (se dice
+  `nessuna`, guarda sulla stampa dove sta la data del DT e dimmelo);
+  `ciclo di lavaggio …: sì` (con `no`: torna al 6); per ogni riga `RN 1:
   righe …, sezioni Cleaning 1 …; P/N 1 pag. 1; data module …`.
 - **Mandami:** l'uscita dopo la riga `Catalogo`.
 
@@ -218,7 +224,8 @@ uv run cycle-validation prova-ej200 $ciclo --dt $dt --bucket (Get-Content data/b
 ```
 
 - **Deve uscire:** righe `technical_sheet` (CORRETTO, ERRATO o WARNING); `CARTELLINO_MANCANTE`
-  dove manca il DT. **Mandami:** i conteggi.
+  dove manca il DT. Con `DT_DATA_DIVERSA`: guarda tu se la data «D.T.» della stampa è quella
+  della revisione, quella dell'emissione o un'altra. **Mandami:** i conteggi e cosa hai visto.
 
 **11. Il frontend in locale su `develop`** (lì ci sono i pulsanti DT e DM; 0 $, terminale).
 Cambia ramo solo se nel frontend non ci sono modifiche; se `package.json` cambia, `npm install`.
@@ -256,14 +263,19 @@ puoi un DM.
 **14. Tornare su `develop`.** **2.3 Blocco 2**, poi **2.1**.
 - **Deve uscire:** `Sei nella v2, ramo develop`, `... passed`. Niente foto.
 
+**15. Il DT in QA.** Solo quando 8-12 vanno bene **e** la produzione (P) è fatta, se no il DT
+finisce in produzione con il resto. Me lo dici tu: Claude unisce `dt` in `main`, poi rifai
+**A1** e **A2** e in QA carichi la stampa del lavaggio con il suo DT.
+- **Deve uscire:** come al passo 12. **Mandami:** la tabella.
+
 ### E · Altre prove in QA (un ciclo alla volta, controllo a mano: 3.1, 3.2)
 
-**15. Il ciclo MOS più lungo.** Deve finire in meno di **10 minuti**. **Mandami:**
+**16. Il ciclo MOS più lungo.** Deve finire in meno di **10 minuti**. **Mandami:**
 intestazione, minuti, e per ogni Warning o Error «giusto», «sbagliato» o «da capire».
 
-**16. Un DR scegliendo MOS.** Deve uscire «Modulo sbagliato». **Mandami:** la foto.
+**17. Un DR scegliendo MOS.** Deve uscire «Modulo sbagliato». **Mandami:** la foto.
 
-**17. La prima validazione di una chat nuova.** Senza blocchi; se si blocca, F12 → **Network**
+**18. La prima validazione di una chat nuova.** Senza blocchi; se si blocca, F12 → **Network**
 → la riga rossa. **Mandami:** l'intestazione (o la riga di Network).
 
 **Dopo, quando Claude lo dice:** ingestion su ECS (5.3, 5.4) e grande ingestion civile.
