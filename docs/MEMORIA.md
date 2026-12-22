@@ -126,7 +126,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   nell'ingestion (sotto).
 - **MG217-MG221 provate in QA alle 17:59:** C3 020 e 035 OK con il valore letto nella figura 2, 080 OK
   («YES» letto sul PDF).
-- **MG222-MG225 (22-12 sera, sì dell'utente; in QA dalle 18:26, viste MG222 e MG225; MG224 da vedere):** MG222 «min 0,75 max 6,5» letto giusto
+- **MG222-MG225 (22-12 sera, sì dell'utente; in QA dalle 18:26, viste MG222, MG224 e MG225):** MG222 «min 0,75 max 6,5» letto giusto
   nella cella e nel confronto con i disegni; MG223 la issue diversa la dice solo la fonte (supporto 067 e
   069); MG224 la frase «azione diversa» intera («A3 errori» 040); MG225 Warning quando l'operazione cita un
   manuale diverso da quello del ciclo (stadio 5 060: chiedere a chi scrive i cicli). **MG226 non fatta:** la
@@ -324,7 +324,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   dice): da confrontare con il PDF. Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 4. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
+- I documenti EJ200 che mancano (22-12): COPILOT 3. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -515,6 +515,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 C3, ore 18:30 (MG225) | C3 | 0 | — | 0 | — | 080 «altezza min 0,75 max 6,5 mm»; 020 e 035 OK dal disegno |
 | 22-12 | EJ200 supporto cuscinetto, ore 18:31 (MG225) | C1 | 0 | — | 0 | 067: «rev. 15» (MG223, completata dopo) | 069 OK |
 | 22-12 | EJ200 D1, ore 18:32 (MG225) | D1 | 0 | — | 0 | 035 Op. «materiale della soluzione» (MG227) | alle 18:01 la 035 era OK |
+| 22-12 | `e9b74c84` MOS st.6, con errori, ore 18:36 (MG225) | A3 | 3 | 3 su 3 | 0 | — | 040: frase intera, «solo in inglese: raccordare» (MG224); nessun Warning |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
