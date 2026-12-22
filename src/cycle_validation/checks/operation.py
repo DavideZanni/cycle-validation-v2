@@ -403,7 +403,9 @@ def is_final_inspection(operation: Operation) -> bool:
 # Il «se non c'è metallo in rilievo, annullare le op. …» è una condizione del ciclo, non un
 # divieto.
 _IDENTIFICATION = re.compile(
-    r"prelievo\s+ed?\s+identificazione|identification\s+of\s+the\s+(?:blade|part)",
+    # MG199: anche «IDENTIFICAZIONE DEL PARTICOLARE» da sola, all'inizio della descrizione
+    r"prelievo\s+ed?\s+identificazione|identification\s+of\s+the\s+(?:blade|part)"
+    r"|^\W*(?:D\.T\.\s*[\d-]+\s*)?identificazione\s+del\s+(?:particolare|pezzo|componente)\b",
     re.IGNORECASE,
 )
 _APPLICABLE_ONLY = re.compile(r"applicabile\s+solo|applicable\s+only", re.IGNORECASE)

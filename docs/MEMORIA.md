@@ -19,6 +19,16 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192; PVRM340 letta come PVRM320
   con la testata in più forme (MG196, 21-12: stampe vere non ci saranno).
+- **QA del 22-12 (MG197 dentro), tre cicli EJ200:** corretti con MG199 (da portare in QA): la 020
+  dice la differenza e non si ferma dentro una parentesi; i codici trovati altrove scritti una
+  volta, con anche quelli che non ci sono; «Dato incerto» con il motivo; note degli OK solo con
+  numeri o limiti che il manuale non scrive, mai nella 005; «prelievo e identificazione» non
+  chiede la scheda per la parola «rivestimento». I numeri della marcatura (altezza, profondità)
+  stanno in due data module che non sono nella conoscenza. L'utente può dare i cicli EJ200 veri
+  (detto il 22-12: li può divulgare): Claude li tiene fuori dal repository.
+- **Colonna scheda EJ200:** mostra il codice corto scritto nella stampa dopo «SCHEDA :», «—» se
+  l'operazione non ne ha; l'esito è N/A perché le schede EJ200 non sono nei nostri dati
+  (`verify_process_sheet: false`; FUNZIONALITA_FUTURE 1.3).
 - **Presentazione del 22-12:** rivedere le risposte una per una (troppi testi ripetuti, detto
   dall'utente). Comando `risposte` (testi per colonna senza codici, quante volte e dove);
   Stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su
@@ -310,6 +320,9 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 12-12 | EJ200 A3, con MG188 | A3 | 0 | — | 0 | — | 020, 030, 080-095 N/A; 070 con i trattini, «RDR · »; il motivo del Task Code 070 scrive i codici senza trattini; targhe Warning (Redshift in pausa) |
 | 21-12 | EJ200 rip. D1, stampa finta | D1 | 1 (020 raccordatura, «il manuale dice altro») | da dire (utente) | da dire | — | la prima volta 016, 018, 020 «non ha risposto in tempo» (non si riusa: rifatta, poi niente); 010 Scheda Warning «Manca la scheda» per un rivestimento; 040 Targa «(machine_tag)» (MG197) |
 | 21-12 | EJ200 rip. C3, stampa finta | C3 | 0 | — | — | — | Validation Passed; 080 Task Code «Codici in un documento non citato» senza dove (MG197); 080 Op «non basta»: il documento è una RDR |
+| 22-12 | EJ200 A3 (MG197 in QA) | A3 | 0 | — | 0 | — | 10 s; 070 «Nel catalogo: …» si vede; edizione 01 citata, c'è la 02; 0,31 mm di 020 e 040 = 1,25 × 0,25 (giusto) |
+| 22-12 | EJ200 C3 (MG197 in QA) | C3 | 0 | — | 0 | — | manca una RI citata; 080 come la 070 di A3 |
+| 22-12 | EJ200 D1 (MG197 in QA) | D1 | 1 (020) | da dire (utente) | da dire | 010 Scheda falso (MG199); 010 e 035 Targa: attiva ma non nei dati TM | manca un documento citato; RI «dato incerto»; il testo della 020 non diceva la differenza (MG199) |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

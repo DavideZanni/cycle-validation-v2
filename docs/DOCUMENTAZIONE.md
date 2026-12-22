@@ -291,9 +291,10 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
    altre pubblicazioni del catalogo (testi letti da S3 in memoria, 8 alla volta, mai su disco;
    si ricorda dove sta ogni codice per la versione del catalogo, se tutte le pubblicazioni si
    sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «Codici in un
-   documento non citato dal ciclo: controllare.», poi come prima frase (la cella ne mostra una)
-   «Nel catalogo: CODICE in RDR X-02 pag. 3 (non in <documenti citati>).» (al massimo 3
-   pubblicazioni per codice) e «Non in altre pubblicazioni: …» per gli altri. Nel
+   documento non citato dal ciclo: controllare.», poi
+   «Nel catalogo: CODICE in RDR X-02 pag. 3 (non in <documenti citati>).» (codice con i
+   trattini del documento, al massimo 3 pubblicazioni per codice) e «Non in altre
+   pubblicazioni: …» per gli altri. Nel
    log solo i conteggi: «Codici cercati in tutto il catalogo EJ200: N codici, M pubblicazioni
    (K non lette), trovati T, t s».
 
@@ -332,7 +333,8 @@ N/A `CONTROLLO_SPENTO`.
   mai ERRATO. Il processo speciale non conta: nella riga `NOTE`; in una precauzione o un divieto
   («non danneggiare i riporti», «penetrant inspection is not required»); nella nota sul tempo
   fino all'operazione dopo; per rivestimento e lubrificante secco se l'operazione comincia con un
-  controllo («ispezione visiva dell'area rivestita»).
+  controllo («ispezione visiva dell'area rivestita») o con il prelievo o l'identificazione del
+  pezzo.
 - Riga `SCHEDA :` con il codice vuoto: WARNING `SCHEDA_FORSE_MANCANTE`, mai ERRATO.
 - EJ200: N/A `NON_VERIFICATO_PER_PROFILO`. Prefissi `SWJ`, `SSS`, `SPS`: N/A `ESCLUSO_DA_REGOLA`.
 - Codici senza spazi, trattini e maiuscole (`CPEC 100-BR` = `CPEC100BR`).
@@ -402,7 +404,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
     task tra le fonti: «Nota con le fonti del ciclo: niente da confrontare»;
   - collaudo finale con checklist o documenti, senza task citati: «collaudo finale e controllo
     dei documenti»;
-  - prelievo e identificazione del pezzo, senza task citati né elenco dei P/N: «prelievo e
+  - prelievo e identificazione del pezzo (o sola «identificazione del particolare», all'inizio),
+    senza task citati né elenco dei P/N: «prelievo e
     identificazione del pezzo»; «se non c'è metallo in rilievo, annullare le op. …» non è un
     divieto.
   - presa in carico del pezzo da perizia («handling of the part to the repair area»), senza
@@ -920,7 +923,7 @@ o una riga «Controllo non finito su N operazioni»).
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri), poi `Da guardare a mano: …` solo se la nota parla di un numero con la sua unità o di un limite (`has_measure`; le altre note restano nel report) | OK verde |
+| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri), poi `Da guardare a mano: …` solo se la nota parla di un numero con la sua unità o di un limite che il manuale non scrive (`manual_note`: delle parti separate da «;» solo quelle; le altre note restano nel report); mai nella prima riga EJ200 senza targa, codici né scheda («riparazione secondo RI …») | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] …` o `Warning: [non controllabile] …` | Warning giallo |
 | N/A per campo assente, blocco DR o scheda EJ200 | `N/A` | grigio |
@@ -931,7 +934,10 @@ o una riga «Controllo non finito su N operazioni»).
 1. un **titolo** per motivo (`HEADLINES`: «Il manuale dice altro.», «Manca la scheda di
    processo.»…);
 2. **il perché**, una frase sola entro 120 caratteri (`DETAIL_MAX`), fermata all'ultima virgola;
-   dal modello la prima frase su cosa ha trovato; per una fonte EJ200 a un carattere da un codice
+   dal modello la prima frase su cosa ha trovato, in un ERRATO quella con la differenza («ma»,
+   «invece», «mentre»…), senza parentesi se è lunga; per un `DATO_INCERTO` anche il motivo («Il
+   documento X è disponibile, ma: …»); per i codici EJ200 trovati altrove il testo intero, con
+   tutti i codici; per una fonte EJ200 a un carattere da un codice
    del catalogo anche «Forse intendevi …?»;
 3. per gli ERRATO, **la prova**: `Manuale <documento>, riga N: «…»` (frase fino a 80 caratteri).
 

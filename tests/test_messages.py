@@ -301,3 +301,103 @@ def test_the_whole_text_when_the_frontend_cuts_the_cell(monkeypatch: pytest.Monk
     assert "né i requisiti del dettaglio tecnico richiamati dalla descrizione." in whole
     assert "Il resto è coerente." in whole and "Ho confrontato" not in whole
     assert whole.startswith("Warning: [non controllabile] Il manuale non basta")
+
+
+# --- MG199: le celle viste in QA il 22-12 -------------------------------------------------
+
+
+def test_the_contradiction_says_the_difference_not_the_description() -> None:
+    """020 di un ciclo EJ200: la cella si fermava dentro la parentesi, prima della differenza."""
+    why = (
+        "La lavorazione (raccordatura completa del difetto, rimozione della minima quantità di "
+        "materiale di base) è quella del manuale, ma il ciclo chiede un raggio di 2 mm e il "
+        "manuale ne chiede uno di 6 mm."
+    )
+    text = message(_result(Reason.CONTRADDIZIONE, why))
+    assert "raggio di 2 mm" in text and "uno di 6 mm" in text
+    assert text.count("(") == text.count(")")
+    # la differenza in una frase dopo la prima
+    later = message(
+        _result(Reason.CONTRADDIZIONE, "Il punto è nel manuale. Il manuale invece vieta la fiamma.")
+    )
+    assert "Il manuale invece vieta la fiamma." in later
+
+
+def test_a_cut_never_leaves_an_open_parenthesis() -> None:
+    from cycle_validation.report.messages import DETAIL_MAX, fit
+
+    text = (
+        "La descrizione è un'operazione di identificazione del particolare e di pianificazione "
+        "(ordine di esecuzione dei cicli, da fare prima, e di quelli che restano dopo)."
+    )
+    assert len(text) > DETAIL_MAX
+    cut = fit(text)
+    assert cut.count("(") == cut.count(")") and cut.endswith(".")
+
+
+def test_an_uncertain_document_says_why() -> None:
+    """«Il documento X è disponibile.» da solo non diceva qual era il dubbio."""
+    text = message(
+        _result(
+            Reason.DATO_INCERTO,
+            "Il documento EF-200-1 è disponibile. Dato incerto nell'indice: stesso codice e "
+            "issue in due documenti con testo diverso (tenuto il primo).",
+            CheckName.SOURCE,
+        )
+    )
+    assert text.endswith(
+        "Il documento EF-200-1 è disponibile, ma: stesso codice e issue in due documenti con "
+        "testo diverso (tenuto il primo)."
+    )
+
+
+@pytest.mark.parametrize(
+    ("note", "shown"),
+    [
+        ("Limiti delle Tabelle 1-3 non citati nella descrizione; RI senza valori numerici.", ""),
+        ("Il testo non nomina il tipo di acido né la limitazione alla sola zona locale.", ""),
+        ("Limitazione alle aree A1-A2, mappatura OP 10 (non presenti nel testo).", ""),
+        (
+            "Riferimento «DT» non nominato; profondità massima 0,31 mm non scritta.",
+            "profondità massima 0,31 mm non scritta.",
+        ),
+        ("Metodo a penna; altezza 0,75-6,5 mm; profondità 0,15 mm", None),
+    ],
+)
+def test_the_note_of_an_ok_keeps_only_numbers_and_limits(note: str, shown: str | None) -> None:
+    text = feedback_text(_result(Reason.VERIFICATO, f"Coerente. {MANUAL_CHECK}{note}"))
+    if shown is None:
+        shown = "altezza 0,75-6,5 mm; profondità 0,15 mm."
+    assert text == "No errors found." + (f" {MANUAL_CHECK}{shown}" if shown else "")
+
+
+def test_the_first_row_that_presents_an_ej200_cycle_has_no_note() -> None:
+    """005 «riparazione secondo RI …»: solo dove si è trovato; le altre tengono la nota."""
+    from cycle_validation.domain.cycle import Cycle
+    from cycle_validation.report.legacy_payload import _introduces_the_cycle
+
+    intro = Operation(operation_number="005", operation_description="Riparazione secondo RI X.")
+    work = Operation(operation_number="020", operation_description="Raccordare.", machine_tag="A/1")
+    cycle = Cycle(engine_model="EJ200", operations=[intro, work])
+    assert _introduces_the_cycle(cycle, 0) and not _introduces_the_cycle(cycle, 1)
+    assert not _introduces_the_cycle(Cycle(engine_model="EJ200", operations=[work, intro]), 0)
+    result = _result(Reason.VERIFICATO, f"Coerente. {MANUAL_CHECK}diametro massimo 8 mm.")
+    assert "8 mm" in feedback_text(result)
+    assert feedback_text(result, with_note=False) == "No errors found."
+
+
+def test_picking_the_part_is_not_a_coating() -> None:
+    """010 «prelievo e identificazione … mappatura … rivestimento»: non applica niente."""
+    from cycle_validation.checks.operation import is_identification
+    from cycle_validation.checks.process_sheet import special_process
+
+    text = (
+        "PRELIEVO E IDENTIFICAZIONE DEL PARTICOLARE. ESEGUIRE MAPPATURA DELLE ZONE SENZA "
+        "RIVESTIMENTO."
+    )
+    assert special_process(text) is None
+    assert special_process("APPLICARE IL RIVESTIMENTO SULLE ZONE RIPARATE.") is not None
+    alone = "IDENTIFICAZIONE DEL PARTICOLARE NOTA BENE, ESEGUIRE PRIMA IL PRESENTE OL."
+    assert is_identification(Operation(operation_number="010", operation_description=alone))
+    other = "RACCORDARE E ANNOTARE L'IDENTIFICAZIONE DEL PARTICOLARE."
+    assert not is_identification(Operation(operation_number="020", operation_description=other))
