@@ -1,76 +1,32 @@
-DOCUMENTI EJ200 DA CERCARE: 7
-Dai sei cicli provati in QA il 22-12.
-Nel nome del file i trattini possono mancare o essere spazi: cerca le parole di "cerca".
-"S3 no" = cercato per nome il 22-12, non c'e'. "S3 da cercare" = COPILOT passo I1, primo blocco.
+DOCUMENTI EJ200 CHE MANCANO: 7   (cicli provati in QA il 22-12)
 
+1. [ ] RI            EF176G7000-07              per: C1 e C2 scatola comando (il piu' importante)
+                     cerca: *EF176G7000*
 
-RI  (sigla EF...) - 3 DA TROVARE
-  [ ] RI            EF176G7000-07
-        cerca:      *EF176G7000*
-        issue:      07 (se c'e' solo un'altra issue, segnala quale)
-        serve a:    C1 e C2, fonte in testata. LA PIU' IMPORTANTE: sblocca due cicli
-        attenzione: non e' EF176G7004 (c'e' gia', e' quella di D1) ne' EF176G7006
-        S3 no
+2. [ ] RI            EF156G7008-05              per: supporto cuscinetto (tutto il ciclo)
+                     cerca: *EF156G7008*
 
-  [ ] RI            EF156G7008-05
-        cerca:      *EF156G7008*
-        issue:      05 (scritta in testata; la op. 005 non la ripete)
-        serve a:    SUPPORTO CUSCINETTO, fonte in testata: senza, il ciclo non si controlla
-        attenzione: non e' EF156G7002 ne' EF156G7003 (ci sono gia')
-        S3 da cercare
+3. [ ] RI            EF156G7036                 per: C3, op. 010 (issue non scritta: l'ultima)
+                     cerca: *EF156G7036*
 
-  [ ] RI            EF156G7036
-        cerca:      *EF156G7036*
-        issue:      il ciclo non la dice: prendi l'ultima
-        serve a:    C3, op. 010 (equilibratura)
-        attenzione: non e' EF156G7002 ne' EF156G7003 (ci sono gia')
-        S3 no
+4. [ ] RN            RN-EJ-156-7007-09          per: supporto cuscinetto, op. 067 e 069
+                     cerca: *156-7007*  e  *1567007*
 
+5. [ ] MANUALE OEM   EJ-Z632                    per: supporto cuscinetto (change 57); D1, C1, C2 (change 56)
+                     cerca: *Z632*
 
-RN  - 1 DA TROVARE
-  [ ] RN            RN-EJ-156-7007-09
-        cerca:      *156-7007*   e   *1567007*
-        issue:      09
-        serve a:    SUPPORTO CUSCINETTO, op. 067 e 069 (controllo boroscopico, para 4.18.4)
-        attenzione: non e' RN-EJ-156-7001, 7002 ne' 7003 (ci sono gia')
-        S3 da cercare
+6. [ ] DATA MODULE   E2-A-70-10-00-01A-691A-D   per: marcatura (A3 op. 070, C3 op. 080, supporto cuscinetto op. 075)
+                     cerca: *70-10-00-01A*
 
+7. [ ] DATA MODULE   E2-A-70-10-00-02A-691A-D   per: marcatura, stesse operazioni del 6
+                     cerca: *70-10-00-02A*
 
-MANUALE OEM - 1 DA TROVARE
-  [ ] MANUALE OEM   EJ-Z632
-        cerca:      *Z632*
-        issue:      change 57 del 01/11/2026 per SUPPORTO CUSCINETTO;
-                    change 56 del 01/07/2026 per D1, C1 e C2
-        serve a:    D1, C1, C2, SUPPORTO CUSCINETTO
-        S3 no
+RDR: nessuna, ci sono tutte.
+Su S3: 1, 3, 5, 6 e 7 non ci sono; 2 e 4 ancora da cercare (COPILOT I1).
 
-
-DATA MODULE  (sigla E2-A-...) - 2 DA TROVARE
-  [ ] DATA MODULE   E2-A-70-10-00-01A-691A-D
-        cerca:      *70-10-00-01A*
-        serve a:    marcatura: A3 op. 070, C3 op. 080, SUPPORTO CUSCINETTO op. 075
-        S3 no
-
-  [ ] DATA MODULE   E2-A-70-10-00-02A-691A-D
-        cerca:      *70-10-00-02A*
-        serve a:    marcatura: A3 op. 070, C3 op. 080, SUPPORTO CUSCINETTO op. 075
-        S3 no
-
-
-RDR  - NESSUNA DA CERCARE: ci sono gia' tutte e due
-  [x] RDR           EJ260598R-01     ciclo A3 (esiste anche la 02, piu' recente)
-  [x] RDR           EJ260524R-01     ciclo C3
-
-SD   - NESSUNA DA CERCARE: sono i numeri di invio delle due RDR, non documenti a parte
-  [x] S26/04946     e' la RDR EJ260598R-01
-  [x] S26/03837     e' la RDR EJ260524R-01
-
-
-CICLO PER CICLO
-  A3   EJPR-72520002-036-1   BRUSH SEAL                     mancano i 2 data module
-  C3   EJPR-72530002-018-1   DISCO TURBINA B.P.             mancano la RI EF156G7036 e i 2 data module
-  D1   EJRC-72610004-064-1   SCAT. COM. ACC. SUPP. CUSC.    manca il manuale OEM (la RI EF176G7004-07 c'e')
-  C1   EJRC-72610004-167-1   SCATOLA COM. ACC.-CORPO SCA    mancano la RI EF176G7000-07 e il manuale OEM
-  C2   EJRC-72610004-167-1   SCATOLA COM. ACC.-CORPO SCA    come C1 (stesso ciclo, riparazione C2)
-  C1   EJRC-72520002-048-1   SUPPORTO CUSCINETTO T.B.P.     mancano la RI EF156G7008-05, la RN RN-EJ-156-7007-09,
-                                                            il manuale OEM e i 2 data module
+CICLI
+  A3                     EJPR-72520002-036-1
+  C3                     EJPR-72530002-018-1
+  D1                     EJRC-72610004-064-1
+  C1 e C2                EJRC-72610004-167-1
+  supporto cuscinetto    EJRC-72520002-048-1
