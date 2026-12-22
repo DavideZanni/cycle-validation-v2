@@ -33,9 +33,10 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 |:-:|---|---|---|
 | 1 | La v2 nuova in QA | 1-2 | **adesso** |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
-| 3 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
-| 4 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
-| 5 | Il DT in QA | 15 | solo quando lo dici tu |
+| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | **serve per C1** |
+| 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
+| 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
+| 6 | Il DT in QA | 15 | solo quando lo dici tu |
 
 `develop` = QA; `main` = produzione; `feature/dt` = il DT.
 
@@ -72,6 +73,68 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 - **Mandami:** queste righe, e la pagina 3 della RI di D1 con le tabelle 1 e 2.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
+
+### I · Ingestion dei documenti EJ200 che mancano
+
+L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. Adesso si possono ingestionare **solo le 2 RI**: per
+il manuale OEM e i 2 data module non c'è ancora una cartella (lo chiede I2). Il DT non si
+ingestiona mai.
+
+**I1. I documenti sono già su S3?** (0 $, nella v2; cerca soltanto, non copia). Metti prima le
+stampe C1, C3 e D1 in `C:\stampe-ej200`.
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw/" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+}
+```
+
+- **Deve uscire:** per ogni stampa `fonte «…»: nel catalogo sì/no · su S3 N file, con la stessa
+  issue M`; in fondo `Manuali: fonti … · niente copiato`.
+- Guarda solo le fonti in testata: la RI della 010 di C3 va cercata nel gestionale.
+- **Mandami:** la foto.
+
+**I2. Quanto rifà un giro** (Copilot su **Ask**, cartella `ingestion_v2`, ramo `develop`):
+
+```text
+Modalità Ask: non modificare file, non lanciare comandi, non leggere data/ né documenti EJ200.
+Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
+1. Aggiungo 2 PDF al campione EJ200 e rilancio il programma "ej200": i file già fatti si saltano?
+   Anche quelli "da rivedere", "blocked" e incompleti?
+2. Come vedo, senza spendere, quanti file lavorerà il giro prima di lanciarlo?
+3. L'indice pubblicato tiene tutti i documenti di prima?
+4. Come abbasso il tetto di spesa solo per questo giro?
+5. Un manuale OEM EJ200 e un data module "E2-...": esiste già una cartella e un tipo per loro?
+```
+
+- **Mandami:** la risposta. Chiedi anche al responsabile l'ok per i file in più: l'autorizzazione
+  scritta (D-146) arriva a 400 PDF.
+
+**I3. Mettere le 2 RI nel campione di test** (dopo l'ok di Claude su I1 e I2).
+1. Scarica dal gestionale quelle che I1 non trova. Il nome del file deve avere il codice e
+   l'issue.
+2. Console AWS, account **QA** → **S3** → il bucket → `Manufacturing AI/` →
+   `ingestion-v2-test-qa/` → `RI/` → `raw/` → `EF/` → **Upload**. **Mai** in `Manufacturing
+   AI/raw/`: lì ci sono gli originali.
+3. Cancella i PDF dal PC, anche dal cestino.
+- **Deve uscire:** `Upload succeeded`. **Mandami:** solo «fatto»: la pagina ha codici e bucket.
+
+**I4. Il giro da SageMaker** (dopo l'ok di Claude). Apri `avvio_sagemaker.ipynb` in
+`ingestion_v2`.
+1. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta.
+   *Deve uscire* nella 4: `Lucchetto: assente, si può lanciare.`
+2. Cella 5: il giro. Tieni aperta la scheda. Per fermarlo solo **Interrupt**, mai chiudere il
+   kernel. Se lavora molti file invece di 2: **Interrupt** e dimmelo.
+3. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e conteggi.
+4. **Edit → Clear All Outputs**, salva, poi **Stop** dello spazio.
+- **Mandami:** la foto della **sola cella 6** (le celle 3, 5 e 7 hanno bucket o nomi di file).
+
+**I5. Rifare C1 e C3 in QA.** Aspetta 10 minuti: la v2 prende da sola la conoscenza nuova, senza
+deploy.
+- **Deve uscire:** C1 con la fonte RI trovata e le operazioni controllate su quella; C3 010
+  senza «documento non caricato» per la RI.
+- **Mandami:** intestazione e righe di C1, riga 010 di C3.
 
 ### P · Produzione (agente e PVRM340; il DT no)
 

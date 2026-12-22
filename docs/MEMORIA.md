@@ -2,8 +2,8 @@
 
 I fatti da sapere, le migliorie, la v1 contro la v2 e le validazioni in QA. Come funziona il
 programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git. Repository
-pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motore» e task accorciati
-(`…350-029`).
+privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1…M6, «SPM»,
+«manuale motore» e task accorciati (`…350-029`).
 
 ## 1. Dove siamo (21-12-2026)
 
@@ -196,6 +196,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   conflitti, i 9 documenti in meno.
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
+- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Oggi il campione accetta solo RDR, RN e RI;
+  manuale OEM e data module non hanno una cartella. L'autorizzazione scritta D-146 arriva a 400
+  PDF, il campione ne ha 700: da chiarire prima di aggiungerne.
 
 ## 5. EJ200
 
