@@ -21,7 +21,7 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 
 from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -280,9 +280,15 @@ class Ej200Catalog:
             return found
 
 
-# MG217: (document_id, codice e issue, pagina, testo della pagina) → le immagini della pagina nel
-# PDF originale, None se non si trova (`ingest/originals.py`)
-OriginalPage = Callable[[str, str, int, str], list[tuple[bytes, str]] | None]
+class Originals(Protocol):
+    """MG217: i PDF originali (`ingest/originals.py`). Con document_id, codice e issue, pagina e
+    testo della pagina: le sue immagini o le sue righe, None se il PDF non si trova."""
+
+    def page(
+        self, document_id: str, key: str, page: int, text: str
+    ) -> list[tuple[bytes, str]] | None: ...
+
+    def rows(self, document_id: str, key: str, page: int, text: str) -> list[str] | None: ...
 
 
 class Ej200KnowledgeBase:
@@ -298,7 +304,7 @@ class Ej200KnowledgeBase:
         *,
         text_prefix: str = DEFAULT_TEXT_PREFIX,
         tags: Callable[[], Sequence[MachineTagEntry]] | None = None,
-        originals: OriginalPage | None = None,
+        originals: Originals | None = None,
     ) -> None:
         self._originals = originals
         self._version = version
@@ -422,14 +428,21 @@ class Ej200KnowledgeBase:
 
     def page_views(self, document: DocumentInfo, page: int) -> list[tuple[bytes, str]] | None:
         """MG217: la pagina del PDF originale di un documento già letto, per i suoi disegni."""
-        if self._originals is None:
-            return None
+        return self._original(document, page, self._originals.page) if self._originals else None
+
+    def page_rows(self, document: DocumentInfo, page: int) -> list[str] | None:
+        """MG220: le righe della pagina nel PDF originale, come si vedono."""
+        return self._original(document, page, self._originals.rows) if self._originals else None
+
+    def _original[T](
+        self, document: DocumentInfo, page: int, read: Callable[[str, str, int, str], T | None]
+    ) -> T | None:
         text = page_text(document.path, page)
         for entry in self._catalog.entries():
             if entry.key == document.key:
-                views = self._originals(entry.document_id, entry.key, page, text)
-                if views is not None:
-                    return views
+                found = read(entry.document_id, entry.key, page, text)
+                if found is not None:
+                    return found
         return None
 
     def _by_code_and_issue(self, manual: str) -> list[CatalogEntry]:

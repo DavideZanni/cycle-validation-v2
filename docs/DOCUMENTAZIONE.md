@@ -508,6 +508,7 @@ ha sempre i documenti interi.
   5. *Il confronto* lo fa il codice: stessa grandezza, stesso numero, stessa unità, limite non opposto.
      Un intervallo per gli spigoli vale anche se nel disegno è scritto come raggio. Prima la figura
      citata, poi le altre della stessa pagina: la cella scrive quella in cui il valore c'è davvero.
+     «0,1/0,6» è un intervallo; un riquadro di tolleranza («posizione ø0,2 B C») non è una quota.
 
   | Nel disegno | Cella |
   |---|---|
@@ -525,7 +526,9 @@ ha sempre i documenti interi.
 - **La marcatura (EJ200)** (`checks/marking.py`, senza modello): un'operazione «MARCARE …» si
   confronta con la RDR citata. Il numero da marcare deve essere quello scritto a pagina 1 della RDR
   e la RDR deve dire «Parts to be marked with RDR No»: Yes (risposta sola o casella
-  segnata, sulla stessa riga o in righe con solo la risposta: il «No» di un'altra domanda non conta).
+  segnata, sulla stessa riga o in righe con solo la risposta: il «No» di un'altra domanda non conta). Se nel
+  testo non c'è, o dice No, si guarda la riga nel PDF originale (`EJ200_ORIGINALS`): il modulo è un
+  Excel e il testo dell'ingestion può mettere la risposta lontano dalla domanda.
 
   | La RDR | Colonna Op. | Colonna Task Code |
   |---|---|---|

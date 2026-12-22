@@ -49,9 +49,11 @@ _UNIT = r"(?:mm\b|µm|μm|um\b|micron\w*|ra\b|inch\w*|in\b|\")"
 # un numero, o un intervallo, con la sua unità se c'è
 _MEASURE = re.compile(
     rf"(?P<first>{_NUMBER})\s*(?P<one>{_UNIT})?"
-    rf"(?:\s*(?:[-÷]|\ba\b|\bto\b)\s*(?P<second>{_NUMBER})\s*(?P<two>{_UNIT})?)?",
+    rf"(?:\s*(?:[-÷–]|\ba\b|\bto\b)\s*(?P<second>{_NUMBER})\s*(?P<two>{_UNIT})?)?",
     re.IGNORECASE,
 )
+# «0,1/0,6» è un intervallo (così nei disegni EJ200); «1/2» senza virgole no
+_SLASH = re.compile(r"(\d*[.,]\d+)\s*/\s*(?=\d*[.,]\d)")
 _RA_FIRST = re.compile(rf"\bra\s*({_NUMBER})(?!\s*ra\b)", re.IGNORECASE)
 # numeri che non sono una misura: rimandi, angoli, quantità («3 x …»)
 _NOT_A_MEASURE = re.compile(
@@ -59,6 +61,8 @@ _NOT_A_MEASURE = re.compile(
     r"\b\.?\s*\d+(?:[.,]\d+)?\b|\d+(?:[.,]\d+)?\s*(?:°|gradi\b|deg\b)|(?<![\d.,])\d+\s*[x×]\s",
     re.IGNORECASE,
 )
+# una riga del disegno che non è una quota: «tolleranza: posizione ø0,2 B C»
+_FORM = re.compile(r"\W*(?:altro|tolleranz)", re.IGNORECASE)
 _CLAUSE = re.compile(r";|\.(?!\d)")
 _TOGETHER = re.compile(r"\s*(?:[,/]|\be\b|\bed\b|\bo\b)\s*", re.IGNORECASE)
 _LIMIT = re.compile(r"\b(min|max|mas)", re.IGNORECASE)
@@ -122,8 +126,10 @@ def _read_values(text: str, *, drawing: bool = False) -> list[Wanted]:
     """Grandezze e valori di un testo, frase per frase. Un numero senza unità è in mm (in Ra per la
     rugosità); nel ciclo conta solo se ha la virgola, nel disegno sempre."""
     found: list[Wanted] = []
+    if drawing and _FORM.match(text):
+        return []
     for raw in [text] if drawing else _CLAUSE.split(text):
-        clause = _RA_FIRST.sub(r"\1 ra", _NOT_A_MEASURE.sub(" ", raw))
+        clause = _RA_FIRST.sub(r"\1 ra", _SLASH.sub(r"\1-", _NOT_A_MEASURE.sub(" ", raw)))
         names = _named(clause)
         since = 0
         for match in _MEASURE.finditer(clause):

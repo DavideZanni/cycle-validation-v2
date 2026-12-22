@@ -22,8 +22,8 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.errors import SourceUnavailableError
-from cycle_validation.kb.documents import PAGE_MARKER, folded_text, read_lines
-from cycle_validation.kb.port import DocumentInfo
+from cycle_validation.kb.documents import PAGE_MARKER, folded_text, page_at, read_lines
+from cycle_validation.kb.port import DocumentInfo, original_rows
 from cycle_validation.resolve.civil import cited_documents
 
 MARKING = re.compile(
@@ -104,23 +104,44 @@ def _answer(text: str) -> bool | None:
     return tokens[near] == "yes"
 
 
-def _asked(document: DocumentInfo) -> tuple[bool, int] | None:
-    """La risposta a «Parts to be marked with RDR No» e la sua riga."""
+def _asked(ctx: CheckContext, document: DocumentInfo) -> tuple[bool, int] | None:
+    """La risposta a «Parts to be marked with RDR No» e la riga della domanda. MG220: nel testo
+    dell'ingestion la risposta può essere lontana dalla domanda (il modulo è un Excel): se non c'è,
+    o prima di dire «No», si guardano le righe della pagina nel PDF originale."""
     lines = read_lines(document.path)
+    number = next((n for n, line in enumerate(lines, start=1) if _ASKED.search(line)), None)
+    if number is None:
+        return None
+    answer = _answer_in(lines)
+    if not answer:
+        page = page_at(document.path, number)
+        try:
+            rows = original_rows(ctx.kb, document, page) if page is not None else None
+        except SourceUnavailableError:
+            rows = None
+        seen = _answer_in(rows or [])
+        answer = answer if seen is None else seen
+    return None if answer is None else (answer, number)
+
+
+def _answer_in(lines: Sequence[str]) -> bool | None:
     for number, line in enumerate(lines, start=1):
         match = _ASKED.search(line)
         if match is None:
             continue
         rest = line[match.end() :]
+        # solo quello che segue subito: più avanti nella riga c'è un'altra domanda
+        beside = _ONLY_ANSWER.match(rest)
+        rest = beside[0] if beside else ""
         answer = _answer(rest)
-        if answer is None:
+        if answer is None and not line[match.end() + len(rest) :].strip():
             after = [text for text in lines[number : number + 2 * _AFTER] if text.strip()][:_AFTER]
             if after and re.search(r"RDR\W*$", line, re.IGNORECASE):
                 after[0] = re.sub(r"^\W*No\b\.?", "", after[0], flags=re.IGNORECASE)  # «RDR / No»
             answers = list(takewhile(_ONLY_ANSWER.fullmatch, [text or " " for text in after]))
             answer = _answer("\n".join([rest, *answers]))
         if answer is not None:
-            return answer, number
+            return answer
     return None
 
 
@@ -160,7 +181,7 @@ def marking_of(ctx: CheckContext, operation: Operation) -> Marking | None:
         if _plain(code) not in {_plain(number) for number in written}:
             wrong = wrong or Marking("different", code, written[0], (first,))
             continue
-        asked = _asked(document)
+        asked = _asked(ctx, document)
         if asked is None:
             return None
         answer, line = asked

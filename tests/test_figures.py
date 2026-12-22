@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pdf_factory import build_pdf
+from pdf_factory import build_pdf, build_positioned_pdf
 from PIL import Image
 
 from cycle_validation.checks.base import CheckContext, make_result
@@ -101,7 +101,7 @@ def knowledge(tmp_path: Path, store: InMemoryObjectStore) -> Ej200KnowledgeBase:
         tmp_path / "kb",
         store,
         text_prefix="text/",
-        originals=OriginalPdfs(store, [SAMPLE]).page,
+        originals=OriginalPdfs(store, [SAMPLE]),
     )
 
 
@@ -178,6 +178,8 @@ def test_the_values_in_the_drawings_are_ok_and_the_page_is_read_once(
             "raggio 0,1-0,6 mm",
         ),
         (EDGES_NOTE, "FIGURA 1\nspigoli: 0,1-0,6 mm", "spigoli 0,1-0,6 mm"),  # stessa pagina
+        (EDGES_NOTE, "FIGURA 2\nspigoli: 0,1/0,6 mm", "spigoli 0,1/0,6 mm"),  # la barra di C3
+        (EDGES_NOTE, "FIGURA 2\nspigoli: 0.1 / 0.6", "spigoli 0.1 / 0.6"),
     ],
 )
 def test_the_edges_are_found_as_a_radius_and_in_the_other_figure_of_the_page(
@@ -185,6 +187,30 @@ def test_the_edges_are_found_as_a_radius_and_in_the_other_figure_of_the_page(
 ) -> None:
     text = feedback_text(one(tmp_path, repo_root, EDGES, note, drawn))
     assert text.startswith("No errors found.") and f"pag. 2: {read}." in text
+
+
+def test_the_page_of_c3(tmp_path: Path, repo_root: Path) -> None:
+    """Il disegno vero di C3 (22-12): i due valori nella figura 2, nella 1 solo una tolleranza di
+    posizione. La nota della 035 citava la figura 1."""
+    drawn = (
+        "FIGURA 1\ntolleranza: posizione ø0,2 B C\nFIGURA 2\n"
+        "spigoli: 0,1/0,6 mm (chamfer or blend)\nrugosità: 1,6 Ra (surf. roughness)"
+    )
+    kb = knowledge(tmp_path, make_store())
+    cases = (
+        (EDGES, "Raggio spigoli 0.1-0.6 mm non scritto"),
+        (ROUGH, "Valore rugosità 1.6 Ra non riportato, può essere nella figura 1"),
+        ("DIAMETRO 8,17 MM", "diametro 8,17 mm, figura 1"),
+    )
+    (edges, rough, bore), drawings = check(
+        kb, FigureReader(kb.page_views, Model(drawn)), repo_root, *cases
+    )
+    assert "figura 2, pag. 2: spigoli 0,1/0,6 mm" in feedback_text(edges)
+    assert "figura 2, pag. 2: rugosità 1,6 Ra" in feedback_text(rough)
+    assert edges.verdict is rough.verdict is Verdict.CORRETTO
+    # la tolleranza non è il diametro del foro: non è «altro» da leggere
+    assert bore.verdict is Verdict.WARNING and "0,2" not in feedback_text(bore)
+    assert drawings.measures == {"altro": 3, "spigoli": 3, "rugosità": 3}
 
 
 def test_a_drawing_without_a_number_is_named_by_its_page(tmp_path: Path, repo_root: Path) -> None:
@@ -286,6 +312,35 @@ def test_the_pdf_is_recognised_by_its_text(tmp_path: Path) -> None:
     assert not found(make_store("XY00012R-02.pdf"), "altra issue")
     assert not found(make_store("RDR XY00012R-01 scan.pdf", ["", ""]), "scansione simile")
     assert found(make_store(pages=["", ""]), "scansione con lo stesso nome")
+
+
+def test_the_rows_of_the_original_page_put_label_and_value_together() -> None:
+    """MG220: in un modulo Excel i valori stanno nel PDF lontano dalle etichette."""
+    words = [(4, 0, "General repair decision category recordable approval nominee signature")]
+    pieces = [
+        (0, 30, "Parts to be marked with RDR No.:"),
+        (2, 0, "Future arising:"),
+        *words,
+        (2, 17, "NO"),
+        (0, 0, "Category deviation:"),
+        (0, 64, "YES"),
+    ]
+    store = InMemoryObjectStore({f"{SAMPLE}A 1.pdf": build_positioned_pdf([pieces])})
+    rows = OriginalPdfs(store, [SAMPLE]).rows("A_1-0a1b2c3d", "ZZ", 1, words[0][2])
+    assert rows is not None
+    assert rows[0].split() == [
+        "Category",
+        "deviation:",
+        "Parts",
+        "to",
+        "be",
+        "marked",
+        "with",
+        "RDR",
+        "No.:",
+        "YES",
+    ]
+    assert rows[1].split() == ["Future", "arising:", "NO"]
 
 
 def test_the_highest_revision_and_a_long_name() -> None:

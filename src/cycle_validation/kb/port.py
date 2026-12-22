@@ -151,3 +151,9 @@ class KnowledgeBase(Protocol):
     def stats(self) -> dict[str, int]:
         """Quanti documenti e voci ha la conoscenza, per tipo (per i log all'avvio)."""
         ...
+
+
+def original_rows(kb: object, document: DocumentInfo, page: int) -> list[str] | None:
+    """MG220: le righe della pagina nel PDF originale, se la conoscenza sa dov'è; None se no."""
+    method = getattr(kb, "page_rows", None)
+    return method(document, page) if callable(method) else None

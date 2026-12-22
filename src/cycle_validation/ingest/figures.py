@@ -32,11 +32,13 @@ una riga per ogni quota o nota scritta nel disegno:
 <grandezza>: <valore con unità e tolleranza> (<parole scritte nel disegno, se ci sono>)
 
 - La grandezza è una di queste: diametro, raggio, spigoli (smussi, chamfer, break edges), rugosità, \
-lunghezza, larghezza, profondità, spessore, altezza, distanza, angolo, altro.
+lunghezza, larghezza, profondità, spessore, altezza, distanza, angolo, tolleranza, altro.
 - Copia i numeri come sono scritti. Se c'è «min» o «max» scrivilo prima del valore. Un intervallo \
-va su una riga sola: 0,2-0,5 mm.
+va su una riga sola: 0,2-0,5 mm (nel disegno può essere scritto 0,2/0,5).
 - Il simbolo di rugosità è un segno di spunta (√) con un numero sopra o accanto: scrivi \
 rugosità: <numero> Ra.
+- Un riquadro di tolleranza di forma o di posizione (simboli e lettere di riferimento) va in \
+tolleranza, anche se ha ø.
 - Un raggio scritto su uno spigolo da rompere o smussare va in spigoli.
 - Una quota che si vede in più riquadri scrivila una volta sola.
 - Se la pagina dice l'unità di tutte le quote, scrivila accanto a ogni valore. Con due unità \
