@@ -641,13 +641,14 @@ def test_codes_missing_from_the_cited_document_are_searched_in_the_whole_catalog
     assert (other.reason, other.verdict) == (Reason.CODICE_IN_ALTRO_DOCUMENTO, Verdict.WARNING)
     assert shown_kind(other) is WarningKind.DA_GUARDARE
     assert other.rationale == (
-        f"Nel catalogo: {DM_C} in EF EF-200-1 pag. 1 (non in RN-100). Non in altre "
+        f"Nel catalogo: {DM_C} in EF-200-1 pag. 1 (non in RN-100). Non in altre "
         "pubblicazioni: ZZ-NIENTE-99."
     )
-    # MG197: la cella mostra una frase sola, quella con dove stanno i codici
+    # MG197, MG199: la cella dice dove sta un codice e che l'altro non c'è
     assert feedback_text(other) == (
         "Warning: [da guardare] Codici in un documento non citato dal ciclo: controllare. "
-        f"Nel catalogo: {DM_C} in EF EF-200-1 pag. 1 (non in RN-100)."
+        f"Nel catalogo: {DM_C} in EF-200-1 pag. 1 (non in RN-100). Non in altre "
+        "pubblicazioni: ZZ-NIENTE-99."
     )
     assert found.reason is Reason.VERIFICATO
     # le pubblicazioni non pubblicate e le issue vecchie non si leggono
@@ -799,3 +800,14 @@ def test_found_in_says_the_paragraph_of_the_document(tmp_path: Path) -> None:
         "No errors found. Trovato in rdr.md, pag. 2, «2.1 RACCORDATURA DEI DIFETTI»."
     )
     assert feedback_text(ok) == "No errors found. Trovato in rdr.md, pag. 2."
+
+
+def test_the_code_found_elsewhere_is_written_once_with_the_dashes() -> None:
+    """MG199 (QA, 22-12): «E2A70… (scritto E2-A-70…) in EF EF100…» ripeteva codice e sigla."""
+    from cycle_validation.checks.task_code import _where_else
+    from cycle_validation.kb.port import CodeHit
+
+    hits = [CodeHit(key="EF100X-02", kind="EF", page=3, written="E2-A-70-10")]
+    assert _where_else("E2A7010", hits) == "E2-A-70-10 in EF100X-02 pag. 3"
+    rdr = [CodeHit(key="X-02", kind="RDR", page=3, written="E2-A-70-10")]
+    assert _where_else("E2-A-70-10", rdr) == "E2-A-70-10 in RDR X-02 pag. 3"

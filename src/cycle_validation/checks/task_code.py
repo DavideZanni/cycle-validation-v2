@@ -222,16 +222,24 @@ def _search_elsewhere(ctx: CheckContext) -> dict[str, list[CodeHit]]:
         return {}
 
 
+def _plain(code: str) -> str:
+    """Solo lettere e cifre: due codici diversi solo nei trattini diventano uguali."""
+    return re.sub(r"[^A-Z0-9]", "", code.upper())
+
+
 def _where_else(code: str, hits: Sequence[CodeHit]) -> str:
-    """MG189: «CODICE in RDR X-02 pag. 3, …» per un codice trovato fuori dai documenti citati."""
+    """MG189: «CODICE in RDR X-02 pag. 3, …» per un codice trovato fuori dai documenti citati.
+    MG199: il codice una volta sola, con i trattini del documento, e la sigla del tipo solo se
+    il nome della pubblicazione non comincia già così («EF100…», non «EF EF100…»)."""
     places = []
     for hit in hits[:_ELSEWHERE_SHOWN]:
         page = f" pag. {hit.page}" if hit.page is not None else ""
-        places.append(f"{hit.kind + ' ' if hit.kind else ''}{hit.key}{page}")
+        kind = f"{hit.kind} " if hit.kind and not hit.key.upper().startswith(hit.kind) else ""
+        places.append(f"{kind}{hit.key}{page}")
     more = len(hits) - _ELSEWHERE_SHOWN
     tail = f" e altre {more}" if more > 0 else ""
     written = hits[0].written.upper()
-    shown = code if squash(code) == hits[0].written else f"{code} (scritto {written})"
+    shown = written if _plain(code) == _plain(written) else f"{code} (scritto {written})"
     return f"{shown} in {', '.join(places)}{tail}"
 
 
@@ -257,10 +265,13 @@ def _by_document(
         searched = ", ".join(dict.fromkeys(item.code or item.key for item in documents))
         text = f"Codici {', '.join(missing)} (cercati in {searched})."
         # MG189: dove stanno nel resto del catalogo, se ci sono. MG197 (21-12, QA): è la prima
-        # frase, perché la cella ne mostra una sola: in coda «Nel catalogo» non si vedeva.
+        # frase, quella che dice cosa guardare.
         other = [_where_else(code, hits) for code in missing if (hits := elsewhere.get(code))]
         if other:
-            nowhere = [code for code in missing if not elsewhere.get(code)]
+            written = [hits[0].written.upper() for hits in elsewhere.values() if hits]
+            nowhere = [
+                dashed_like_others(code, written) for code in missing if not elsewhere.get(code)
+            ]
             text = f"Nel catalogo: {'; '.join(other)} (non in {searched})."
             if nowhere:
                 text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."

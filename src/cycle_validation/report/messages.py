@@ -153,6 +153,9 @@ def shorten(text: str, limit: int = DETAIL_MAX) -> str:
     return f"{cut}…"
 
 
+_IN_PARENTHESES = re.compile(r"\s*\([^()]*\)")
+
+
 def fit(text: str) -> str:
     """Il perché nella cella: una frase sola, mai tagliata a metà. Se è più lunga di
     DETAIL_MAX si ferma all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce
@@ -168,7 +171,9 @@ def fit(text: str) -> str:
     ends = [end for end in ends if end >= DETAIL_MAX // 2]
     if not ends:
         return shorten(first, DETAIL_MAX)
-    return first[: ends[-1]].rstrip(" ,;:-–") + "."
+    cut = first[: ends[-1]].rstrip(" ,;:-–")
+    # MG199: una parentesi aperta prima del taglio si chiude
+    return cut + (")." if cut.count("(") > cut.count(")") else ".")
 
 
 # Dove si può fermare la descrizione: dopo una fine di frase o prima del cambio di lingua.
@@ -206,6 +211,33 @@ def _model_sentence(text: str) -> str:
     return (_useful_sentences(text) or [""])[0]
 
 
+# MG199 (QA, 22-12): in un ERRATO la frase che conta è quella che dice la differenza
+_DIFFERENCE = re.compile(
+    r"\b(?:ma|però|invece|mentre|tuttavia|anziché|contraddi\w*|contrari\w*)\b", re.IGNORECASE
+)
+
+
+def _contradiction(text: str) -> str:
+    """MG199: cosa c'è di diverso, in un ERRATO del modello. La frase con «ma», «invece»,
+    «mentre»…, se no la prima. Se è troppo lunga si tolgono le parentesi; se la differenza
+    resta comunque dopo il taglio, si comincia da lì."""
+    sentences = _useful_sentences(text)
+    chosen = next((item for item in sentences if _DIFFERENCE.search(item)), None)
+    if chosen is None:
+        chosen = (sentences or [""])[0]
+    if len(chosen) <= DETAIL_MAX:
+        return chosen
+    chosen = _IN_PARENTHESES.sub("", chosen)
+    found = _DIFFERENCE.search(chosen)
+    if found is not None and found.start() >= len(fit(chosen)) - 1:
+        return chosen[found.start() :]
+    return chosen
+
+
+# MG199: il motivo del dubbio sta in coda, dopo la frase che dice solo che il dato c'è
+_DOUBT = re.compile(r"^(?P<what>.*?)\.\s+Dato incerto nell'indice: (?P<why>.*)$", re.DOTALL)
+
+
 def _model_text(text: str) -> str:
     """MG179: tutto quello che il modello ha trovato."""
     return " ".join(_useful_sentences(text))
@@ -224,8 +256,19 @@ def detail(result: CheckResult) -> str:
         return fit(what[:1].upper() + what[1:] + ".")
     for lead in _DROP_LEADS:
         text = text.removeprefix(lead)
+    if result.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO:
+        # MG199: tutti i codici, trovati e no: tagliata, la cella taceva il secondo
+        return text
+    doubt = _DOUBT.match(text) if result.reason is Reason.DATO_INCERTO else None
+    if doubt is not None:
+        return f"{doubt['what']}, ma: {fit(doubt['why'])}"
     if result.decided_by == "agent":
-        text = _model_text(text) if full_text() else _model_sentence(text)
+        if full_text():
+            text = _model_text(text)
+        elif result.reason is Reason.CONTRADDIZIONE:
+            text = _contradiction(text)
+        else:
+            text = _model_sentence(text)
     if text:
         text = text[0].upper() + text[1:]
     if similar_hint(result):
@@ -258,14 +301,28 @@ _RESTATES = re.compile(
 # dell'utente, 21-12): «X non nominato nel testo» resta nel report, non nella cella.
 _MEASURE = re.compile(
     r"\d+(?:[.,]\d+)?\s*(?:mm|µm|um|micron\w*|min\b|minut\w*|ore\b|h\b|°|%|volte|in\b|"
-    r"inch\w*|bar\b|psi\b|nm\b)|\b(?:limit|massim|minim|toller)\w*",
+    # MG199: «limitazione alle aree» non è un limite
+    r"inch\w*|bar\b|psi\b|nm\b)|\b(?:limit[ei]\b|(?:massim|minim|toller)\w*)",
     re.IGNORECASE,
+)
+# MG199: la nota che parla di cosa manca nel ciclo, non nel manuale: niente da guardare
+_ABOUT_THE_CYCLE = re.compile(
+    r"\bnella\s+descrizione\b|\bnel\s+ciclo\b|\bsenza\s+valori\b", re.IGNORECASE
 )
 
 
 def has_measure(text: str) -> bool:
     """La nota parla di un numero con la sua unità o di un limite."""
     return _MEASURE.search(text) is not None
+
+
+def manual_note(text: str) -> str:
+    """La nota «Da guardare a mano» della cella OK: solo le parti (separate da «;») con un
+    numero o un limite che il manuale non scrive (MG195, MG199). Vuota se non ne resta."""
+    parts = [part.strip() for part in " ".join(text.split()).split(";")]
+    kept = [part for part in parts if has_measure(part) and not _ABOUT_THE_CYCLE.search(part)]
+    note = fit("; ".join(kept))
+    return f"{note.rstrip(' .')}." if has_measure(note) else ""
 
 
 def _says_it_alone(result: CheckResult) -> bool:

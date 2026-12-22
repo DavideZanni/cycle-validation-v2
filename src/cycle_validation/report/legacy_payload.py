@@ -29,12 +29,11 @@ from cycle_validation.domain.check import (
     WarningKind,
     shown_kind,
 )
-from cycle_validation.domain.cycle import Source
+from cycle_validation.domain.cycle import Cycle, Source
 from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report
 from cycle_validation.report.messages import (
     detail,
-    fit,
-    has_measure,
+    manual_note,
     message,
     short_description,
 )
@@ -143,10 +142,22 @@ def where_found(result: CheckResult, *, headings: bool = False) -> str:
     return f"Trovato in {'; '.join(places[:_WHERE_MAX])}{more}."
 
 
-def feedback_text(result: CheckResult | None, *, headings: bool = False) -> str:
+def _introduces_the_cycle(cycle: Cycle, index: int | None) -> bool:
+    """MG199: la prima riga di un ciclo EJ200 («riparazione secondo …»), senza targa, codici né
+    scheda: presenta il ciclo, i suoi numeri si controllano nelle operazioni dopo."""
+    if index != 0:
+        return False
+    first = cycle.operations[0]
+    return not (first.machine_tag or first.task_codes or first.process_sheet)
+
+
+def feedback_text(
+    result: CheckResult | None, *, headings: bool = False, with_note: bool = True
+) -> str:
     """Traduce un esito tipizzato nelle stringhe a prefisso del sistema attuale, con il
     messaggio corto (`messages.message`): il testo intero resta nel report. `headings`: nei
-    cicli EJ200 «Trovato in» dice anche il paragrafo (MG191)."""
+    cicli EJ200 «Trovato in» dice anche il paragrafo (MG191). `with_note`: nell'OK la nota
+    «Da guardare a mano»."""
     if result is None or result.reason in _PLAIN_NA:
         return "N/A"
     if (
@@ -164,9 +175,8 @@ def feedback_text(result: CheckResult | None, *, headings: bool = False) -> str:
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result, headings=headings):
                 parts.append(where)
-            note = fit(result.rationale.partition(MANUAL_CHECK)[2])
-            if note and has_measure(note):  # MG195: solo numeri e limiti
-                parts.append(f"{MANUAL_CHECK}{note}")
+            if with_note and (note := manual_note(result.rationale.partition(MANUAL_CHECK)[2])):
+                parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
             return " ".join(parts)
         case Verdict.ERRATO:
             return f"Error found: {message(result)}"
@@ -286,7 +296,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         return found.get((check, kind, index))
 
     def feedback(check: CheckName, kind: TargetKind, index: int | None) -> str:
-        return feedback_text(result(check, kind, index), headings=ej200)
+        intro = ej200 and kind is TargetKind.OPERATION and _introduces_the_cycle(cycle, index)
+        return feedback_text(result(check, kind, index), headings=ej200, with_note=not intro)
 
     kinds = report.meta.source_kinds
     sources: list[dict[str, Any]] = [

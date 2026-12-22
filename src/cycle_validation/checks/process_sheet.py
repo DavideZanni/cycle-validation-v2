@@ -86,10 +86,11 @@ _APPLIED = (
 )
 _SPECIAL_PROCESS = re.compile(f"{_ALWAYS}|{_APPLIED}", re.IGNORECASE)
 _SPECIAL_IN_INSPECTION = re.compile(_ALWAYS, re.IGNORECASE)
-# Un'operazione che comincia con un controllo (dopo l'eventuale data «D.T. ...» e «eseguire»)
+# Un'operazione che comincia con un controllo (dopo l'eventuale data «D.T. ...» e «eseguire»).
+# MG199: anche il prelievo e l'identificazione del pezzo, che non applicano un rivestimento
 _INSPECTION = re.compile(
     r"^(?:D\.T\.\s*[\d-]+\s*)?(?:(?:eseguire|effettuare|perform|do)\s+(?:(?:a|an|the)\s+)?)?"
-    r"(?:ispezion|controll|collaud|verific|inspect|visual|check|examin)",
+    r"(?:ispezion|controll|collaud|verific|inspect|visual|check|examin|preliev|identific)",
     re.IGNORECASE,
 )
 # Frasi che nominano il processo per dire di non farlo o di non rovinarlo (MG95): «non
