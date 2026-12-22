@@ -1189,7 +1189,8 @@ I passi sul PC sono in `COPILOT.md`, sezioni 2 e 4.
 - **Mai nel repository:** bucket, account, host, ARN, secret, matricola o utente Windows,
   nomi di persone o dell'azienda, codici di manuali (M1…M6), numeri DR, serial o part number,
   codici dei cicli, profilo AWS, database, tabella delle macchine. Vanno bene capitoli, sezioni,
-  task (`72-56-32`) e impronte. Unica eccezione: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`.
+  task (`72-56-32`) e impronte. Eccezioni: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`
+  e `docs/DOCUMENTI_MANCANTI.txt`.
 - **Dati veri solo dove git non guarda:** `data/`, `runs/`, `eval/casi/aziendali/`,
   `eval/casi/mutazioni/`, `eval/risultati/`, `.env`; valori veri del PC in `data/pc.env`.
 - **Mai a Claude:** `report.md`, `prestazioni.md` interi, `transcripts`, gli errori delle copie
