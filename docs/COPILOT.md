@@ -31,10 +31,10 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 | Ordine | Cosa | Passi | Stato |
 |:-:|---|---|---|
-| 1 | La v2 nuova in QA | 1-2 | **adesso** |
+| 1 | La v2 nuova in QA | 1-2 | MG208 ✅; **adesso** MG209 |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
 | 2b | La scritta «Completed with Warnings»: la fa e la mette online il collega | F2, quando è online | il collega ci lavora |
-| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | **serve per C1, C2 e supporto cuscinetto** |
+| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | I1 cercati ✅; **chiedere le 3 RI** |
 | 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
 | 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
 | 6 | Il DT in QA | 15 | solo quando lo dici tu |
@@ -43,7 +43,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 ### La v2 nuova in QA e le prove
 
-**1. Aggiornare e salvare** (codice nuovo: MG200-MG208; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
+**1. Aggiornare e salvare** (codice nuovo: MG209; fino a MG208 è già in QA ✅). **0 «Entrare nella v2»**.
 - Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
@@ -67,18 +67,14 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 - **Deve uscire:** 010 N/A «prelievo e identificazione del pezzo»; 0 Error.
 - **Mandami:** intestazione e riga 010.
 
-**5. Prova QA «EJ200»: C3, D1, C1, C2 e supporto cuscinetto** (✅ con MG199 il 22-12; si rifà con
-la versione nuova; A3 è a posto).
-- **Deve uscire:** D1 010 Op. N/A «prelievo e identificazione del pezzo»; D1 020, se resta
-  «Verifiche in disaccordo», dice la differenza; C3 080, se resta «non basta», rimanda alla
-  colonna Task Code; C1 fonte RI senza «Forse intendevi», codici con i trattini;
-  C2 005 Op. Warning «Metodo diverso da quello della testata», 010 Op. Warning «Non è nella
-  conoscenza», 020 Op. N/A «presa in carico del pezzo»; supporto cuscinetto fonte RI con la
-  issue 05, RI e RN senza «Forse intendevi»;
-  in *Reference* il tipo davanti al codice («Repair Instruction (RI) · …», «Manuale OEM · …»); descrizioni della 045, 059 e 060 senza la data D.T.,
-  062 Op. N/A «rimozione delle protezioni». Può comparire il Warning nuovo «Punto non trovato
-  nei documenti citati» (numeri, limiti, materiali, codici): guarda tu se il punto manca davvero.
-- **Mandami:** queste righe, tutti i Warning «Punto non trovato», e la pagina 3 della RI di D1 con le tabelle 1 e 2.
+**5. Prova QA «EJ200»: D1, C3 e A3** (C2 e supporto cuscinetto ✅ con MG208 il 22-12: si rifanno solo
+in I5).
+- **Deve uscire:** D1 025, C3 037 e A3 050 Op. «No errors found» (prima «Punto non trovato»); A3
+  020 e 040 Op. «No errors found … Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm», se il documento
+  scrive la profondità di 0,25 mm; D1 020, se è Error o «Verifiche in disaccordo», dice cosa c'è nel
+  ciclo e cosa nel manuale. Restano Warning C3 020 e 035 e A3 070: quei numeri nel testo non ci sono.
+- **Mandami:** queste righe. Per D1 anche la stampa alla 020, 022 e 040 (che tabella e figura
+  cita) e la pagina 3 della RI, con le tabelle 1 e 2 e la figura 4.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
 
@@ -105,39 +101,11 @@ L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. Adesso si possono ingestionare **s
 il manuale OEM e i 2 data module non c'è ancora una cartella (lo chiede I2). Il DT non si
 ingestiona mai.
 
-**I1. Cercare i 7 documenti.** Prima su S3 la RI e la RN del supporto cuscinetto (gli altri 5 su S3
-non ci sono ✅ 22-12). 0 $, nella v2, cerca soltanto. Metti in `C:\stampe-ej200` solo la stampa del
-supporto cuscinetto.
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw/" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
-}
-```
-
-- **Deve uscire:** per ogni fonte `nel catalogo sì/no · su S3 N file, con la stessa issue M`; in
-  fondo `niente copiato`. **Mandami:** la foto.
-
-Poi i dischi di rete e il gestionale. A mano: in Esplora file, nella casella di ricerca, le parole di `cerca:` in
-`docs\DOCUMENTI_MANCANTI.txt`. Oppure con questo blocco (0 $, nella v2; legge solo i nomi, con o
-senza trattini). Su un disco intero può metterci ore: meglio partire dalla cartella EJ200.
-
-```powershell
-if ($true) {
-  $da = (Read-Host "Cartella da cui partire (Ctrl+V, Invio)").Trim().Trim('"')
-  $codici = @(Select-String -Path docs\DOCUMENTI_MANCANTI.txt -Pattern '\[ \]\s+(RI|RN|MANUALE OEM|DATA MODULE)\s+([A-Z0-9-]+)' | ForEach-Object { $_.Matches[0].Groups[2].Value })
-  if (-not $da -or -not (Test-Path -LiteralPath $da)) { "FERMO: cartella non trovata." } elseif (-not $codici) { "FERMO: nessun codice in docs\DOCUMENTI_MANCANTI.txt." } else {
-    $chiavi = $codici | ForEach-Object { (($_ -replace '^(RN-)?EJ-', '') -replace '-\d{2}$', '') -replace '[^A-Za-z0-9]', '' }
-    $trovati = @(Get-ChildItem -LiteralPath $da -Recurse -ErrorAction SilentlyContinue | Where-Object { $n = $_.Name -replace '[^A-Za-z0-9]', ''; $chiavi | Where-Object { $n -like "*$_*" } })
-    $trovati | ForEach-Object { $_.FullName }
-    "Codici cercati: " + $codici.Count + "; file o cartelle trovati: " + $trovati.Count
-  }
-}
-```
-
-- **Deve uscire:** i percorsi trovati e `Codici cercati: 7; file o cartelle trovati: N`.
-- **Mandami:** solo quali dei 7 hai trovato e con che issue (niente foto dei percorsi).
+**I1. Cercare i 7 documenti** ✅ 22-12: su S3 nessuno; sui dischi di rete i 2 data module, il manuale
+OEM solo con la issue 57, la RN solo con la issue 15. Resta:
+1. Chiedi a chi ha il gestionale le **3 RI** (n. 1, 2 e 3 dell'elenco), con la issue scritta lì.
+2. Chiedi a un tecnico: il ciclo cita la RN alla issue **09**, noi abbiamo la **15**. Va bene la 15?
+- **Mandami:** quali RI hai avuto, con che issue, e la risposta sulla RN.
 
 **I2. Quanto rifà un giro** (Copilot su **Ask**, cartella `ingestion_v2`, ramo `develop`):
 

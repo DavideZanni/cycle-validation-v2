@@ -49,6 +49,16 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (COPILOT F1: messaggio al collega; l'utente **non può modificare né mettere online il frontend**, detto il 22-12). Warning sulle
   schede EJ200: solo dopo le schede dal NAS (deciso il 22-12). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
   solo estetica.
+- **QA del 22-12 con MG208, cinque cicli EJ200 rifatti:** C2 e supporto cuscinetto come atteso; un
+  Error solo, D1 020. MG209: «Punto non trovato» segnalava anche note senza niente da cercare
+  («materiale non nominato», «codice DT»; D1 025, C3 037, A3 050): ora il numero o il nome deve
+  essere nella descrizione. 0,31 mm di A3 si calcola (MG193). La 020 di D1 mostrava la frase che
+  corrisponde, non la differenza. D1 022: per una verifica su 3 il documento rimanda alla figura 4:
+  da guardare sulla stampa quale figura cita il ciclo.
+- **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
+  manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
+  se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
+  chieste a chi ha il gestionale.
 - **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
   l'utente il 22-12, a repository reso privato; è l'unico file di `docs/` in più.
 - **Repository personale privato dal 22-12:** Aggiornare (2.1) la prima volta chiede l'accesso a
@@ -295,7 +305,7 @@ prevista.
 | — | riga DR Case: nella colonna Task i task che il DR cita | 3 | se l'utente vuole |
 | MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | messa da parte |
 | MG70 | cicli veri con esito atteso riga per riga | 2 | in QA |
-| MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» controllato dal codice invece di «Da guardare a mano» | 2 | dopo MG57 |
+| MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» | 2 | ✅ negli EJ200, solo profondità (MG209); da vedere in QA. Gli altri dopo MG57 |
 | MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede | 2 | se il cliente dice che sono le stesse dei civili |
 | MG62 | `kb-check` nell'ingestion: una conoscenza rotta non si pubblica | 4 | dopo la produzione |
 | MG89 | codici SP.ORIG. EJ200 (0 su 11 nelle RDR): trovarli o non controllarli | 3 | dopo la produzione |
@@ -361,6 +371,11 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 C1 (MG199 in QA) | C1 | 0 | — | 0 | «Forse intendevi» sulla RI (MG200) | manca la RI: descrizioni e codici non verificati; 010 e 060 Targa fuori dai dati TM |
 | 22-12 | EJ200 C2 (MG199 in QA) | C2 | 0 | da dire (005, METODO 1 contro METODO 2 in testata: MG202) | 0 | «Forse intendevi» sulla RI (MG200) | manca la RI (la stessa di C1); 020 «già segnalato» invece di N/A (MG201); 010 e 060 Targa fuori dai dati TM |
 | 22-12 | EJ200 supporto cuscinetto (MG199 in QA) | C1 | 0 | — | 0 | «Forse intendevi» su RI e RN (MG200, MG201) | mancano RI e RN; issue 05 persa nella fonte (MG201); 010 Targa fuori dai dati TM |
+| 22-12 | EJ200 C2 (MG208 in QA) | C2 | 0 | da dire (005, METODO 1 contro 2: Warning) | 0 | — | tutto come atteso; manca la RI |
+| 22-12 | EJ200 supporto cuscinetto (MG208 in QA) | C1 | 0 | — | 0 | — | tutto come atteso; mancano RI e RN |
+| 22-12 | EJ200 D1 (MG208 in QA) | D1 | 1 (020) | da dire (utente) | da dire | 025 Op. (MG209) | la 020 non dice la differenza (MG209); 022 in disaccordo sulla figura 4; 040 Tabella 3 non nel testo: da guardare |
+| 22-12 | EJ200 C3 (MG208 in QA) | C3 | 0 | — | 0 | 037 Op. (MG209) | 020 spigoli e 035 rugosità: numeri non nel testo |
+| 22-12 | EJ200 A3 (MG208 in QA) | A3 | 0 | — | 0 | 020, 040 e 050 Op. (MG209) | 070: numeri della marcatura, stanno nei data module |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

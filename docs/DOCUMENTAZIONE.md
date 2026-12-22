@@ -472,9 +472,12 @@ ha sempre i documenti interi.
   CORRETTO con «Da guardare a mano: …».
 - **Punto non trovato** (`checks/missing_details.py`, profilo `missing_details_warning`: solo
   EJ200): se in `unchecked` c'è un numero, un limite, un materiale o un codice, il CORRETTO
-  diventa WARNING `DETTAGLIO_NON_TROVATO`. Non contano provini, protezioni, movimentazione,
+  diventa WARNING `DETTAGLIO_NON_TROVATO`. Il numero, o il materiale con il suo nome, deve essere
+  scritto nella descrizione: «materiale non nominato» e «codice DT» da soli non contano. Non contano provini, protezioni, movimentazione,
   schede e moduli, né la prima riga che presenta il ciclo. Valori e codici si cercano prima in
-  tutto il testo dei documenti dell'operazione (`1,6 micron` = `1.60 µm`): se ci sono resta OK. Se
+  tutto il testo dei documenti dell'operazione (`1,6 micron` = `1.60 µm` = `1.6 Ra`): se ci sono resta OK. Una profondità può essere un conto
+  del manuale: con «1,25 volte la profondità» e un difetto di 0,25 mm, 0,31 mm è giusto e la cella
+  scrive «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm». Se
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano, se no WARNING `GIUDIZIO_INSTABILE` (o
@@ -962,7 +965,8 @@ o una riga «Controllo non finito su N operazioni»).
 
 1. un **titolo** per motivo (`HEADLINES`: «Il manuale dice altro.», «Manca la scheda di
    processo.»…);
-2. **il perché**, una frase sola entro 120 caratteri (`DETAIL_MAX`), fermata all'ultima virgola;
+2. **il perché**, una frase sola entro 120 caratteri (`DETAIL_MAX`; 200 per la differenza
+   di un ERRATO, `DIFFERENCE_MAX`, mai una frase che dice solo cosa corrisponde), fermata all'ultima virgola;
    dal modello la prima frase su cosa ha trovato, in un ERRATO quella con la differenza («ma»,
    «invece», «mentre»…), senza parentesi se è lunga; per un `DATO_INCERTO` anche il motivo («Il
    documento X è disponibile, ma: …»); per i codici EJ200 trovati altrove il testo intero, con

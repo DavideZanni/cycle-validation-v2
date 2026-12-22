@@ -445,3 +445,22 @@ def test_the_empty_line_of_the_print_is_not_shown() -> None:
 
     assert short_description(". ATTENZIONE PER LE AREE.") == "ATTENZIONE PER LE AREE."
     assert short_description("COLLAUDO. FINALE.") == "COLLAUDO. FINALE."
+
+
+def test_an_error_never_shows_only_what_agrees() -> None:
+    """MG209 (D1 020 e 022, QA del 22-12): la cella diceva cosa torna, non cosa non torna."""
+    text = message(
+        _result(
+            Reason.CONTRADDIZIONE,
+            "La lavorazione e i riferimenti alle Tabelle 1 e 2 corrispondono al testo. Il ciclo "
+            "rimanda alla figura 5, il manuale alla figura 4.",
+        )
+    )
+    assert "figura 5, il manuale alla figura 4" in text and "corrispondono" not in text
+    only_agrees = message(_result(Reason.CONTRADDIZIONE, "Le tabelle corrispondono al testo."))
+    assert "corrispondono" not in only_agrees and "Do not exceed" in only_agrees
+    both = (
+        "Per la geometria tipica dopo la raccordatura la descrizione dell'operazione rimanda alla "
+        "figura 5 del documento, mentre il documento indica per la geometria tipica la figura 4."
+    )
+    assert "figura 5" in message(_result(Reason.CONTRADDIZIONE, both))
