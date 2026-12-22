@@ -498,6 +498,7 @@ ha sempre i documenti interi.
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
   Non contano una grandezza a cui il ciclo non dà un numero («lunghezza: il minimo necessario») e
   la lente, che è un attrezzo, se la nota non scrive un altro ingrandimento: la nota resta nel report.
+  «Ra 1,6» vale come una rugosità con il suo numero, anche se il ciclo non scrive «rugosità».
   Non conta nemmeno un limite senza numero né grandezza («limite residui non quantificato») se la
   descrizione non scrive nessun valore («0,5 mm», «Ra 1,6», «massimo 4») e non dice che i limiti
   sono in una tabella o in una figura.

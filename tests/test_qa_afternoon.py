@@ -130,6 +130,25 @@ def test_a_limit_without_a_number_and_without_a_dimension(
 
 
 @pytest.mark.parametrize(
+    ("description", "verdict"),
+    [
+        ("FINITURA RA 1,6", Verdict.WARNING),
+        ("FINITURA MAX RA1.6 SULLA SUPERFICIE", Verdict.WARNING),
+        ("FINITURA 1,6 RA", Verdict.WARNING),
+        ("RUGOSITÀ RA 1,6", Verdict.WARNING),
+        ("FINITURA LISCIA, RAGGIO 6 MM", Verdict.CORRETTO),
+        ("SOPRA 20 MM, FINITURA LISCIA", Verdict.CORRETTO),
+    ],
+)
+def test_ra_is_the_roughness(
+    description: str, verdict: Verdict, tmp_path: Path, repo_root: Path
+) -> None:
+    """MG229 (scelta dell'utente, 22-12): «Ra 1,6» è una rugosità con il suo numero."""
+    note = "Limite di rugosità non trovato"
+    assert run(note, tmp_path, repo_root, description=description).verdict is verdict
+
+
+@pytest.mark.parametrize(
     ("note", "verdict"),
     [
         ("Lente 10X come attrezzo non nominata", Verdict.CORRETTO),
