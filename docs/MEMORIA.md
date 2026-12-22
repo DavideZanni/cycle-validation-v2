@@ -133,10 +133,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   contraddizione vista da 1 verifica su 3 resta Warning (stadio 7 040), se no un errore vero può sparire.
 - **MG223 completata (22-12, dopo le 18:31):** la 067 del supporto era ancora Warning perché il modello ha
   scritto «rev. 15» e la regola conosceva solo «revisione» e «issue». Ora valgono anche le abbreviazioni.
-- **Proposte da chiedere all'utente (22-12, 18:32):** MG227 «Materiale della soluzione non nominato» (D1 035)
-  non dice nessun materiale: «soluzione» è una parola generica, Warning falso. MG130, da riprendere: con «il
-  manuale non basta» rifare la sessione una volta prima del Warning (stadio 7 060: Warning alle 18:28, OK lo
-  stesso testo sullo stadio 6).
+- **MG227 e MG130 (22-12, sì dell'utente; da portare in QA con MG223):** MG227 «Materiale della soluzione
+  non nominato» (D1 035) non fa più Warning: «soluzione» è una parola generica. MG130: «il manuale non basta»
+  si rifà una volta prima del Warning (stadio 7 060: Warning alle 18:28, OK lo stesso testo sullo stadio 6).
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
   e trascrivono didascalia ed etichette del disegno; il prompt non nomina quote, tolleranze e rugosità. Le
   **RDR** si leggono solo come testo (`rdr_text_only=True`): le figure si perdono, resta la loro posizione.
@@ -366,7 +365,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   manca: WARNING, mai ERRATO. «Almeno 4» contro «più di 4» non è un errore.
 - Per i criteri d'ispezione vale il manuale del motore, non le definizioni generali dell'SPM.
 - Il modello non risponde sempre uguale («il manuale non basta» che va e viene): rifare 3 volte
-  prima di correggere (MG130, messa da parte).
+  prima di correggere. Dal 22-12 la v2 lo rifà da sola una volta (MG130).
 - N/A dal codice, senza modello: NOTE con le sole fonti (MG178), collaudo finale con checklist
   (MG177), prelievo e identificazione senza limiti (MG180), presa in carico, da perizia
   o da sola (MG192, MG201), sola rimozione delle protezioni (MG204); il «non basta» del modello su un controllo visivo del lavoro di un'altra operazione
@@ -413,7 +412,7 @@ prevista.
 | MG63 | prova ombra: la v2 riceve una copia delle richieste della v1 | 3 | in QA |
 | MG57 | numeri e classi della descrizione confrontati dal codice | 3 | dopo MG73 |
 | — | riga DR Case: nella colonna Task i task che il DR cita | 3 | se l'utente vuole |
-| MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | messa da parte |
+| MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | fatta il 22-12, da vedere in QA |
 | MG70 | cicli veri con esito atteso riga per riga | 2 | in QA |
 | MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» | 2 | ✅ negli EJ200, solo profondità (MG209); da vedere in QA. Gli altri dopo MG57 |
 | MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede | 2 | se il cliente dice che sono le stesse dei civili |

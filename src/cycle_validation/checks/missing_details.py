@@ -46,8 +46,12 @@ _ABOUT_THE_CYCLE = re.compile(
 _NUMBER = re.compile(r"(?<![\w.,])[.,]\d+|\d+(?:[.,]\d+)?")
 # MG209 (QA, 22-12): «materiale …» conta solo con il nome, e il nome è nella descrizione;
 # «Materiale o reagente non nominati» e «codice SD» senza numero non dicono niente da cercare
+# MG227: «materiale della soluzione» non dice nessun materiale: la parola è generica
 _MATERIAL = re.compile(
-    r"^material[ei]\s+(?:(?:di|del|della|per|base)\s+)*(?!(?:o|e|non)\b)([\w-]{4,})", re.IGNORECASE
+    r"^material[ei]\s+(?:(?:di|del|della|per|base)\s+)*"
+    r"(?!(?:o|e|non|base|dell[aeo]?|soluzion[ei]|tampon[ei]|component[ei]|particolar[ei]|pezz[oi]|"
+    r"superfic\w+)\b)([\w-]{4,})",
+    re.IGNORECASE,
 )
 # il nome di un'area del disegno non è un numero
 _AREA = re.compile(

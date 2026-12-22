@@ -24,7 +24,7 @@ ROUNDS = ((FIRST_ROUND, "prima"), (SEARCH_ROUND, "ricerca"), (CONFIRM_ROUND, "co
 # sessioni di ogni tornata nei conteggi del report (`session_modes`)
 _ROUND_SESSIONS = {
     FIRST_ROUND: ("inline", "search", "lingue"),
-    SEARCH_ROUND: ("ricerca",),
+    SEARCH_ROUND: ("ricerca", "rifatte"),
     CONFIRM_ROUND: ("conferma",),
 }
 

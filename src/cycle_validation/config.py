@@ -127,6 +127,9 @@ class AgentSettings(_Strict):
     # Un ERRATO del modello si rifà altre N volte: resta ERRATO solo se lo ritrovano tutte,
     # altrimenti WARNING GIUDIZIO_INSTABILE. 0 = nessuna conferma.
     confirm_contradiction: int = Field(default=2, ge=0, le=5)
+    # MG130: «il manuale non basta» si rifà una volta prima di dare il WARNING, perché il
+    # modello non risponde sempre uguale. False = il WARNING subito.
+    repeat_not_enough: bool = True
     # Regole finali, sugli esiti già fatti (`verdict/final_rules.py`). Si provano sulle prove
     # già fatte con `eval rigioca` (0 $).
     final_rules: list[str] = Field(

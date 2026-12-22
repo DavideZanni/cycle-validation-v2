@@ -465,11 +465,15 @@ ha sempre i documenti interi.
 | `coerente` | almeno una | CORRETTO `VERIFICATO` |
 | `contraddetto` | almeno una | ERRATO `CONTRADDIZIONE`, da confermare |
 | `coerente` o `contraddetto` | nessuna | WARNING `CITAZIONE_NON_VERIFICATA` |
-| `non_verificabile` | — | WARNING `EVIDENZA_NON_TROVATA` |
+| `non_verificabile` | — | si rifà una volta; se no WARNING `EVIDENZA_NON_TROVATA` |
 | `fuori_tema` | — | N/A `FUORI_TEMA` |
 | passi finiti | — | WARNING `BUDGET_ESAURITO` |
 | errore, tempo scaduto, risposta storta | — | WARNING `ERRORE_TECNICO` |
 
+- **«Il manuale non basta» si rifà una volta** (`agent.repeat_not_enough`): il modello non risponde
+  sempre uguale. Vale la seconda risposta solo se è `coerente` o `contraddetto` con la citazione
+  ritrovata (un `contraddetto` ha poi le sue conferme); se no resta il Warning. Gira insieme alla
+  seconda ricerca, senza una tornata in più.
 - **Fuori tema prudente:** con una negazione, un divieto o un limite nella descrizione
   `fuori_tema` non vale: WARNING e una seconda ricerca in tutti i documenti del ciclo. Non
   contano il «non» delle precauzioni («non danneggiare») e le aree da proteggere.
@@ -485,7 +489,7 @@ ha sempre i documenti interi.
 - **Punto non trovato** (`checks/missing_details.py`, profilo `missing_details_warning`: solo
   EJ200): se in `unchecked` c'è un numero, un limite, un materiale o un codice, il CORRETTO
   diventa WARNING `DETTAGLIO_NON_TROVATO`. Il numero, o il materiale con il suo nome, deve essere
-  scritto nella descrizione: «materiale non nominato» e «codice DT» da soli non contano. Non contano provini, protezioni, movimentazione,
+  scritto nella descrizione: «materiale non nominato», «materiale della soluzione» (parola generica) e «codice DT» da soli non contano. Non contano provini, protezioni, movimentazione,
   schede e moduli, né la prima riga che presenta il ciclo. Valori e codici si cercano prima in
   tutto il testo dei documenti dell'operazione (`1,6 micron` = `1.60 µm` = `1.6 Ra`): se ci sono resta OK. Una profondità può essere un conto
   del manuale: con «1,25 volte la profondità» e un difetto di 0,25 mm, 0,31 mm è giusto e la cella
@@ -873,6 +877,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | `agent.read_limit`, `read_window`, `read_before`, `grep_max_context` | 40, 30, 15, 10 | GRASP |
 | `agent.inline_max_lines`, `citation_window` | 150, 3 | testo in linea, tolleranza delle citazioni |
 | `agent.confirm_contradiction` | 2 | conferme per ogni ERRATO del modello |
+| `agent.repeat_not_enough` | `true` | rifà una volta «il manuale non basta» |
 | `agent.language_batch_size` | 8 | operazioni per sessione nel confronto delle lingue |
 | `agent.compare_without_task` | `true` | confronto anche con il task citato che non c'è (6.5) |
 | `agent.italian_only` | `false` | solo la parte italiana: la misura per EJ200 |
@@ -927,7 +932,7 @@ for a free slot`). Le risposte da 1000 byte in su escono compresse (gzip).
 | `integrità`, `guasti tecnici` | solo se ce ne sono |
 | `3/4 controlli` → `3/4 controlli finiti` | gli esiti contati (o `bloccato dal controllo ...`) |
 | `   controllo X finito` | per ogni controllo del codice: righe, esiti, secondi, dove sono gli ERRATO |
-| `   modello, tornata 1/2/3` | quante operazioni vanno al modello (con il manuale nel messaggio o con la ricerca, lingue, decise dal codice), quante si cercano in tutto il manuale, quante conferme |
+| `   modello, tornata 1/2/3` | quante operazioni vanno al modello (con il manuale nel messaggio o con la ricerca, lingue, decise dal codice), quante si cercano in tutto il manuale e quante si rifanno, quante conferme |
 | `   modello: N sessioni, al massimo K insieme` | all'inizio di ogni gruppo di sessioni |
 | `   modello: op. X …` | per ogni sessione: giudizio (o stato e tipo di errore), secondi, tentativi, token, `finite d di N`; e i nuovi tentativi (`si riprova tra W s`, `risposta fuori schema`) |
 | `   disegni dei manuali, pagine: …` | EJ200: quante pagine lette, e quante no perché PDF non trovato, S3 o modello non rispondono, tempo finito; poi `quote: …`, quante per grandezza |

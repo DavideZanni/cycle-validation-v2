@@ -13,14 +13,15 @@ dell'esito del confronto con il manuale.
 
 Ordine dei passi (`check_operations`): piano delle sessioni (`plan_operation_checks`, con gli
 esiti che il codice decide da solo), sessioni del manuale e delle lingue insieme, giudizio
-(`decide_operation`), seconda ricerca dei «fuori tema» non accettati, conferme degli ERRATO.
+(`decide_operation`), seconda ricerca dei «fuori tema» non accettati e seconda prova di «il
+manuale non basta», conferme degli ERRATO.
 """
 
 import asyncio
 import contextvars
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import perf_counter
 
 from pydantic import ValidationError
@@ -1147,6 +1148,12 @@ def _repeated(request: SessionRequest, repeats: int) -> list[SessionRequest]:
     ]
 
 
+def _once_more(job: OperationJob) -> OperationJob:
+    """MG130: la stessa sessione un'altra volta, `<id>-ripetuta`."""
+    request = job.request.model_copy(update={"session_id": f"{job.request.session_id}-ripetuta"})
+    return replace(job, request=request)
+
+
 def _validate(output: dict[str, object]) -> object:
     """Le sessioni del confronto con il manuale e quelle del confronto tra le lingue girano
     insieme: ognuna con il suo schema."""
@@ -1201,8 +1208,8 @@ def _time_for_figures() -> float:
 
 
 # Le tre tornate di sessioni di un ciclo, una dopo l'altra (MG105, `eval tempi`): la prima
-# (manuale e lingue insieme), la seconda ricerca dei «fuori tema» (MG45), le conferme degli
-# ERRATO. Ogni tornata aspetta la fine della precedente: il ciclo dura la somma.
+# (manuale e lingue insieme), la seconda ricerca dei «fuori tema» (MG45) con la seconda prova di
+# «il manuale non basta» (MG130), le conferme degli ERRATO. Ogni tornata aspetta la fine della precedente: il ciclo dura la somma.
 FIRST_ROUND = "sessions_first"
 SEARCH_ROUND = "sessions_search"
 CONFIRM_ROUND = "sessions_confirm"
@@ -1224,6 +1231,22 @@ def _refused_out_of_scope(decided: list[tuple[CheckResult, PipelineError | None]
     }
 
 
+def _not_enough(
+    ctx: CheckContext, decided: list[tuple[CheckResult, PipelineError | None]]
+) -> list[int]:
+    """MG130: le operazioni con «il manuale non basta» da rifare una volta. Non quelle che il
+    codice mette N/A comunque (MG186)."""
+    refused = _refused_out_of_scope(decided)
+    return [
+        i
+        for i, (result, _) in enumerate(decided)
+        if result.reason is Reason.EVIDENZA_NON_TROVATA
+        and i not in refused
+        and result.target.index is not None
+        and checked_earlier_operation(ctx.cycle.operations[result.target.index]) is None
+    ]
+
+
 async def _second_search(
     ctx: CheckContext,
     session: AgentSession,
@@ -1237,26 +1260,42 @@ async def _second_search(
     """I «fuori tema» non accettati (MG45) si rifanno cercando in tutti i documenti del ciclo. Un
     giudizio nuovo (CORRETTO o ERRATO, con citazione verificata) prende il posto del primo e la
     sua sessione diventa quella dell'operazione (le conferme di un ERRATO si rifanno su questa);
-    altrimenti resta il primo. Il costo delle due sessioni si somma."""
+    altrimenti resta il primo. Il costo delle due sessioni si somma.
+
+    Nella stessa tornata si rifà, uguale, la sessione di «il manuale non basta» (MG130), con la
+    stessa regola: così il ciclo non aspetta una tornata in più."""
     unclear = sorted(_refused_out_of_scope(decided))
-    if not unclear:
-        return []
-    wider = await asyncio.to_thread(
-        lambda: [(i, wider_job(ctx, jobs[i], settings, system_prompt)) for i in unclear]
+    wider = (
+        await asyncio.to_thread(
+            lambda: [(i, wider_job(ctx, jobs[i], settings, system_prompt)) for i in unclear]
+        )
+        if unclear
+        else []
     )
     pairs = [(i, job) for i, job in wider if job is not None]
-    if stats is not None:
+    again = [(i, _once_more(jobs[i])) for i in _not_enough(ctx, decided)]
+    if not settings.repeat_not_enough:
+        again = []
+    if stats is not None and unclear:
         stats["ricerca"] = len(pairs)
-    if not pairs:
+    if stats is not None and again:
+        stats["rifatte"] = len(again)
+    if not pairs and not again:
         return []
-    report_progress(f"   modello, tornata 2: {len(pairs)} operazioni cercate in tutto il manuale")
+    report_progress(
+        f"   modello, tornata 2: {len(pairs)} operazioni cercate in tutto il manuale, "
+        f"{len(again)} «il manuale non basta» rifatte"
+    )
+    repeated = {i for i, _ in again}
+    pairs += again
     began = perf_counter()
     outcomes = await _run(session, [job.request for _, job in pairs], settings)
     _lap(rounds, SEARCH_ROUND, began)
     errors: list[PipelineError] = []
     for (i, job), outcome in zip(pairs, outcomes, strict=True):
         result, error = decide_operation(job, outcome, settings)
-        if error is not None:
+        # MG130: se la prova in più non riesce vale la prima risposta, che c'è già
+        if error is not None and i not in repeated:
             errors.append(error)
         first = decided[i][0]
         usage = first.usage + result.usage
