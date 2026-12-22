@@ -92,8 +92,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   di una chat nuova. Il 22-12 pomeriggio, seconda pulizia (solo le cose da fare adesso, in fila da 1 a
   10); nella versione `55aad41` ci sono: produzione (P1-P5), DT (6-15, 2.3 ramo `feature/dt`), ricerca e
   caricamento dei documenti (I1-I3), prova dal frontend in locale (3). Si rimettono quando servono.
-- **RN alla issue 15 caricata nel campione di test su S3** (22-12, dall'utente). Il giro aspetta le
-  risposte di Copilot (COPILOT 3) e l'ok del responsabile (COPILOT 4).
+- **RN alla issue 15 caricata nel campione di test su S3** (22-12, dall'utente). Risposte
+  di Copilot e ok del responsabile arrivati: si lancia (COPILOT 8). MG209 è in QA (22-12).
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
 - **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
@@ -233,8 +233,13 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   manuale OEM e data module non hanno una cartella
   (più avanti, deciso dall'utente il 22-12: tipi `OEM` e `DM`, i nomi che la v2 conosce già).
   Quando i data module ci sono, la v2 deve ancora imparare a leggerli per le operazioni che li
-  citano tra i codici (A3 070, C3 080): oggi legge solo le fonti della testata. L'autorizzazione scritta D-146 arriva a 400
-  PDF, il campione ne ha 700: da chiarire prima di aggiungerne.
+  citano tra i codici (A3 070, C3 080): oggi legge solo le fonti della testata. Nessun
+  limite al numero di documenti (ok del responsabile, 22-12; D-150 e D-151 hanno superato i 400 di D-146).
+- **Cosa rifà un giro** (Copilot sul codice, 22-12): salta i file con la stessa nota, lo stesso
+  convertitore, lo stesso modello e lo stesso PDF, anche i «da rivedere» (nel secondo giro del 10-12
+  397 saltati su 400); rifà `blocked` e JSON non completi. Con un convertitore nuovo rifà tutto:
+  niente pull su SageMaker prima di un giro piccolo. Il guardiano `notte.py` (celle 8 e 9) si
+  ferma ancora sopra i 400 PDF; la cella 5 no.
 
 ## 5. EJ200
 

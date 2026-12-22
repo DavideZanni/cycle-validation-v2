@@ -7,16 +7,16 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Aggiornare e salvare la v2 | **adesso** |
-| 2 | Pipeline e deploy in QA | dopo il 1 |
-| 3 | 5 domande a Copilot sull'ingestion | mentre gira la pipeline |
-| 4 | Tre messaggi: responsabile, cliente, collega | mentre gira la pipeline |
-| 5 | Prova QA: D1, C3 e A3 | dopo il 2 |
-| 6 | Prova QA: «A3 errori» | dopo il 2 |
-| 7 | Prova QA: «stadio 5 A1» | dopo il 2 |
-| 8 | Il giro di ingestion della RN | dopo il 3, il 4 e **l'ok di Claude** |
+| 1 | Aggiornare e salvare la v2 | ✅ 22-12 |
+| 2 | Pipeline e deploy in QA | ✅ 22-12 |
+| 3 | Domande a Copilot sull'ingestion | ✅ 22-12: si può lanciare |
+| 4 | Messaggi: responsabile ✅, collega ✅, cliente | cliente: se non l'hai già fatto |
+| 5 | Prova QA: D1, C3 e A3 | **adesso** |
+| 6 | Prova QA: «A3 errori» | **adesso** |
+| 7 | Prova QA: «stadio 5 A1» | **adesso** |
+| 8 | Il giro di ingestion della RN | **adesso** |
 | 9 | Prova QA: supporto cuscinetto | 10 minuti dopo l'8 |
-| 10 | La scritta «Completed with Warnings» | quando il collega dice che è online |
+| 10 | La scritta «Completed with Warnings» | **adesso**, se il frontend nuovo è online |
 
 RN già caricata su S3 ✅ (22-12). **Non adesso:** produzione, DT, data module, manuale OEM.
 
@@ -31,37 +31,9 @@ RN già caricata su S3 ✅ (22-12). **Non adesso:** produzione, DT, data module,
 - **Deve uscire:** nel log `Knowledge loaded in N s` e `Configurazione: modello …, EJ200 acceso`.
 - **Mandami:** pipeline verde e riga `Configurazione`.
 
-**3. Domande a Copilot** (su **Ask**, cartella `ingestion_v2`, ramo `develop`):
-
-```text
-Modalità Ask: non modificare file, non lanciare comandi, non leggere data/ né documenti EJ200.
-Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
-1. Aggiungo 1 PDF (una RN) al campione EJ200 e rilancio il programma "ej200": i file già fatti si saltano?
-   Anche quelli "da rivedere", "blocked" e incompleti?
-2. Come vedo, senza spendere, quanti file lavorerà il giro prima di lanciarlo?
-3. L'indice pubblicato tiene tutti i documenti di prima?
-4. Come abbasso il tetto di spesa solo per questo giro?
-5. C'è nel codice un limite al numero di PDF del campione (400, D-146)? Con più file si ferma?
-```
-
-- **Deve uscire:** 5 risposte. Conta soprattutto la 1: se i «da rivedere» si rifanno, un giro per un
-  file solo può costare circa 100 $.
-- **Mandami:** la foto delle risposte.
-
-**4. Tre messaggi.**
-- **Responsabile:** l'ok scritto per aggiungere file. L'autorizzazione (D-146) arriva a 400 PDF, il
-  campione ne ha già 700. **Mandami:** «ok ricevuto».
-- **Cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al cliente» (copia
-  anche le righe da 1 a 5, con i codici). **Mandami:** che cosa hai avuto e con che issue.
-- **Collega del frontend:**
-
-```text
-Per i Warning puoi usare il campo cycle_warnings_count, che la v2 manda accanto a
-cycle_errors_count. Se cycle_errors_count è 0, _pipeline_errors è vuoto e cycle_warnings_count è
-maggiore di 0: "Completed with Warnings". Se il campo manca, resta tutto come oggi.
-Il deploy del frontend lo fai tu, giusto? Io faccio quello della cycle validation. Mi scrivi quando è
-online?
-```
+**4. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+cliente» (copia anche le righe da 1 a 5, con i codici).
+- **Mandami:** che cosa hai avuto e con che issue.
 
 **5. Prova QA: D1, C3 e A3.**
 - **Deve uscire:** D1 025, C3 037 e A3 050 Op. «No errors found»; A3 020 e 040 «Calcolo del manuale:
@@ -79,13 +51,38 @@ online?
 - **Deve uscire:** 0 Error; 010 N/A «prelievo e identificazione del pezzo».
 - **Mandami:** intestazione e riga 010.
 
-**8. Il giro di ingestion** (solo dopo l'ok di Claude). Apri `avvio_sagemaker.ipynb` in
-`ingestion_v2`.
+**8. Il giro di ingestion della RN.** I file già fatti si saltano, anche quelli «da rivedere»: deve
+lavorarne pochissimi, in pochi minuti e per pochi dollari. Apri `avvio_sagemaker.ipynb` in
+`ingestion_v2` su SageMaker. **Non fare la pull** e non usare la cella 8 (Notte): si ferma sopra i 400 PDF.
 1. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta.
-   *Deve uscire* nella 4: `Lucchetto: assente, si può lanciare.`
-2. Cella 5: il giro. Tieni aperta la scheda. Per fermarlo solo **Interrupt**, mai chiudere il
-   kernel. Se lavora molti più file di uno: **Interrupt** e dimmelo.
-3. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e conteggi.
+   *Deve uscire* nella 2: `Codice: develop @ a5e00b7` (con un altro codice **fermati** e dimmelo: può
+   rifare tutti i file). Nella 4: `Lucchetto: assente, si può lanciare.`
+2. Cella 5: il giro. Tieni aperta la scheda. Dopo 5 minuti, se gira ancora, apri un Terminal di
+   SageMaker (File → New → Terminal) e lancia questo (0 $, solo conteggi):
+
+```bash
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && ps -eo etime,time,%cpu,%mem,args | grep "[i]ngestion.cli run" | cut -c1-80; .venv/bin/python - <<'EOF'
+import json, boto3, collections, datetime
+td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
+env = {e["name"]: e["value"] for e in td["environment"]}
+b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
+s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
+oggi = datetime.datetime.now(datetime.timezone.utc).date()
+conta = collections.Counter()
+for page in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=p):
+    for o in page.get("Contents", []):
+        if o["LastModified"].date() == oggi:
+            conta[o["Key"][len(p):].split("/")[0]] += 1
+for k, v in sorted(conta.items()):
+    print(f"{v:5}  {k}")
+print("Scritti oggi:", sum(conta.values()), "alle", datetime.datetime.now().strftime("%H:%M"))
+EOF
+```
+
+   Se i numeri continuano a crescere, o dopo 15 minuti gira ancora: **Interrupt** sulla cella 5 (mai
+   chiudere il kernel) e dimmelo.
+3. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e conteggi (circa 700
+   saltati).
 4. **Edit → Clear All Outputs**, salva, poi **Stop** dello spazio.
 - **Mandami:** la foto della **sola cella 6** (le celle 3, 5 e 7 hanno bucket o nomi di file).
 
