@@ -124,7 +124,11 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   Le quote sono nel PDF come disegno: nel testo dell'ingestion non ci sono. Se le cartelle
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
-  (COPILOT 4).
+  (COPILOT 3).
+- **MG217-MG221 provate in QA alle 17:59:** C3 020 e 035 OK con il valore letto nella figura 2, 080 OK
+  («YES» letto sul PDF). **MG222, da chiedere all'utente:** con «altezza min 0,75 max 6,5» la cella scrive
+  «altezza min 6,5» (`_values_to_check` prende il primo limite dopo la grandezza) e nel confronto con i
+  disegni lo 0,75 diventa un max (`_read_values`: `_LIMIT_AFTER` prende il MAX del numero dopo).
 - **Test che passa qui e non sul PC (22-12):** `test_a_value_computed_from_the_manual_is_ok`. La copia
   in memoria dei documenti guardava solo l'ora del file, e su Windows due scritture vicine possono
   avere la stessa ora: leggeva il testo di prima. MG221: conta anche il peso del file.
@@ -302,10 +306,10 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   chiamate, pochi minuti; indice pubblicato, 693 documenti, 4 conflitti. Rispetto al 10-12: +2 «da
   rivedere» e +2 markdown incompleti (338 e 318). La RN: 29 pagine, nessuna vuota, 163 righe di
   tabella, incompleta per `fidelity_check_failed` (un valore non si ritrova nel testo; quale, non lo
-  dice): da confrontare con il PDF (COPILOT 1). Nella v2 la sua fonte sarà Warning «Dato incerto».
+  dice): da confrontare con il PDF. Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 3. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
+- I documenti EJ200 che mancano (22-12): COPILOT 4. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -480,6 +484,9 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 A3, ore 16:26 (MG212) | A3 | 0 | — | 0 | come alle 15:49 (MG213) | uguale alle 15:49; la RDR è citata alla issue 01, c'è la 02 |
 | 22-12 | EJ200 C3, ore 16:40 (MG212) | C3 | 0 | — | 0 | — | 020 e 035 Warning giusti: valori forse nelle figure 2 e 1; 080 aspetta MG214-MG215 |
 | 22-12 | EJ200 C3, ore 17:37 (MG218) | C3 | 0 | — | 0 | 020 e 035 da ripetere con MG219 | 080 Warning sbagliato: la RDR dice YES (MG220). Il passo 5 della RDR (bilanciatura, con la RI alla issue 08) non è tra le operazioni: da chiedere |
+| 22-12 | EJ200 C3, ore 17:59 (MG221) | C3 | 0 | — | 0 | 080: «altezza min 6,5», nel ciclo è il max (MG222, da chiedere) | **020 e 035 OK dal disegno** (figura 2, pag. 6); 080 OK, codici Info; resta solo la RI mancante |
+| 22-12 | EJ200 A3, ore 18:00 (MG221) | A3 | 0 | — | 0 | — | 020 e 040 OK con il conto 0,31; 070 OK, codici Info; resta solo l'edizione della RDR (01, c'è la 02) |
+| 22-12 | EJ200 D1, ore 18:01 (MG221) | D1 | 0 | — | 0 | — | descrizioni e codici tutti OK o N/A; 010 e 035 Targa fuori dai dati TM; OEM non caricato; RI «dato incerto» |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
