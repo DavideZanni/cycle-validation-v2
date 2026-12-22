@@ -33,6 +33,9 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   tutti e due (scelta dell'utente).
 - **Produzione (dal 22-12):** in prod il bucket con la conoscenza ingestionata è un altro
   (detto dall'utente il 21-12): bucket, prefissi e secret della conoscenza vanno puntati lì.
+  Il programma ha un bucket solo (`BUCKETNAME`): conoscenza e chat stanno nello stesso. Il nome
+  del secret è nel Dockerfile, uguale in QA e in produzione: da vedere se in produzione c'è
+  (COPILOT P1-P2, solo lettura).
   Poi la v2 anche dentro il Copilot (più avanti).
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
@@ -64,8 +67,8 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
   «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
   DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT va
-  in QA dopo le prove sul PC e dopo la produzione (COPILOT 15): `dt` si unisce in `main` solo
-  quando lo dice l'utente. Non ancora visti: il testo vero del DT e come l'ingestion scrive
+  in QA dopo le prove sul PC e **dopo la produzione** di agente e PVRM340 (deciso dall'utente
+  il 22-12; COPILOT 15): `dt` si unisce in `main` solo quando lo dice l'utente. Non ancora visti: il testo vero del DT e come l'ingestion scrive
   «Cleaning Procedure» negli RN.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; la v2 aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria

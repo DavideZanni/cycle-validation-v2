@@ -59,14 +59,15 @@ controlla **Deve uscire** → manda **Mandami**.
 Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il passo dopo. I
 passi fatti sono nella cronologia di git.
 
-| Gruppo | Passi | Stato |
-|---|---|---|
-| A · La v2 nuova in QA (`develop`) | 1-2 (Aggiornare e salvare, pipeline e deploy) | **adesso** |
-| R · Le risposte (presentazione) | R1-R2 (R3 se Claude lo chiede) | dopo A2 |
-| A · La v2 nuova in QA | 3-5 (prove) | dopo R |
-| P · Produzione (`main`) | Claude scrive i passi | 22-12 |
-| D · Il lavaggio con il DT (`feature/dt`, poi QA) | 6-15 | dopo A2, scade 22-12 |
-| E · Altre prove in QA | 16-18 | dopo |
+| Ordine | Gruppo | Passi | Stato |
+|:-:|---|---|---|
+| 1 | A · La v2 nuova in QA (`develop`) | 1-2 (Aggiornare e salvare, pipeline e deploy) | **adesso** |
+| 2 | A · Prove in QA | 3-5 | dopo A2 |
+| 3 | P · Produzione di agente e PVRM340 (`main`) | P1-P2 (solo lettura) anche subito; P3-P5 dopo 3-5 | 22-12 |
+| 4 | D · Il DT sul PC (`feature/dt`) | 6-14 (anche mentre aspetti P) | scade 22-12 |
+| 5 | D · Il DT in QA | 15 | dopo P e 6-14 |
+| — | R · Le risposte (presentazione) | R1-R2 (R3 se Claude lo chiede) | quando serve |
+| — | E · Altre prove in QA | 16-18 | dopo |
 
 **Rami del repository aziendale:** `develop` = QA, si prova lì; `main` = produzione, solo dopo
 le prove (gruppo P). Aggiornare (2.1) non cambia ramo: copia il codice nel ramo in cui sei.
@@ -163,10 +164,70 @@ if ($true) {
 - **Mandami:** tutta l'uscita da `Risposte:` in giù (più foto, scorrendo). Se vedi un codice
   vero, coprilo.
 
-### P · Produzione (22-12)
+### P · Produzione (agente e PVRM340; il DT no)
 
-I passi li scrive Claude il 22-12. Da ricordare: in produzione il bucket con la conoscenza
-ingestionata è un altro, quindi i puntamenti alla conoscenza vanno cambiati. Oggi niente.
+Si passa in produzione solo con le prove **3-5** in QA andate bene. P1 e P2 **leggono e basta**:
+si possono fare subito, così vediamo che cosa manca. Da P3 in poi aspetta Claude.
+
+**P1. Che cosa andrebbe in produzione** (0 $, nella v2; non cambia niente).
+
+```powershell
+if ($true) {
+  git fetch --quiet origin main develop
+  if ($LASTEXITCODE -ne 0) { "FERMO: non riesco a leggere il repository aziendale." } else {
+    foreach ($r in "main", "develop") {
+      $b = @(git show "origin/${r}:buildspec.yml" 2>$null)
+      "${r}: ultimo commit " + (git log -1 --format=%ad --date=short "origin/$r") + "; il buildspec costruisce la v2: " + $(if ($b -match "app_cycle_validation_v2") { "sì" } else { "no" })
+    }
+    "commit da portare in main: " + (git rev-list --count origin/main..origin/develop) + "; solo su main: " + (git rev-list --count origin/develop..origin/main)
+    "file diversi, per cartella:"
+    git diff --name-only origin/main origin/develop | Group-Object { ($_ -split "/")[0] } | ForEach-Object { "  " + $_.Name + ": " + $_.Count }
+    git merge-tree --write-tree origin/main origin/develop *> $null
+    "unione di develop in main: " + $(switch ($LASTEXITCODE) { 0 { "senza conflitti" } 1 { "CON CONFLITTI" } default { "non controllata (git vecchio)" } })
+  }
+}
+```
+
+- **Deve uscire:** due righe `main: …` e `develop: …`, i conteggi, le cartelle e `senza
+  conflitti`.
+- **Mandami:** la foto (copri i nomi di cartella con dentro il nome dell'azienda, se ci sono).
+
+**P2. Il secret e la conoscenza di produzione** (0 $, nella v2; legge soltanto, mai valori a
+schermo). Usa il profilo AWS di produzione solo per questo controllo, poi rimette quello di QA.
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $p = @(aws configure list-profiles | Where-Object { $_ -match "prod" -and $_ -notmatch "no-?prod" })
+  if ($p.Count -ne 1) { "FERMO: profili AWS di produzione trovati: " + $p.Count + ". Niente controllato." } else {
+    $qa = $env:AWS_PROFILE
+    try {
+      $env:AWS_PROFILE = $p[0]
+      aws sts get-caller-identity *> $null
+      if ($LASTEXITCODE -ne 0) { aws sso login *> $null }
+      uv run cycle-validation controlla-qa --regione eu-south-1
+    } finally { $env:AWS_PROFILE = $qa }
+  }
+}
+```
+
+- **Deve uscire:** le righe da `1.` a `6.` e l'`Esito`. `DA SISTEMARE` è normale: dice quali
+  chiavi mancano nel secret di produzione. Dove scrive «QA» o «develop» leggi «produzione».
+- **`Conoscenza civile: … ` e `EJ200: catalogo con N documenti`:** devono esserci tutte e due.
+  In produzione il bucket è un altro: se non ci sono, la conoscenza va prima portata lì.
+- **Con `FERMO … trovati: 0`:** apri il portale AWS e dimmi se vedi un account di produzione.
+- **Con `Secret di ambiente …: non leggibile`:** o non hai il permesso, o in produzione il
+  secret ha un altro nome (il nome è nel Dockerfile, uguale per i due ambienti).
+- **Mandami:** la foto di tutto.
+
+**P3. Secret e conoscenza.** Con P1 e P2 Claude scrive quali chiavi aggiungere (solo i nomi) e
+come portare la conoscenza nel bucket di produzione.
+
+**P4. Unire `develop` in `main`.** Su GitHub, **Pull request** da `develop` a `main`. Non prima
+che Claude dica «P3 a posto»: l'unione può far partire la pipeline di produzione.
+
+**P5. Deploy e prova.** Come **4.1** ma con l'account di produzione, poi una stampa MOS e una
+EJ200. Se la v2 non parte: **Revert** della Pull request e foto a Claude.
 
 ### D · Il lavaggio con il DT (ramo `feature/dt`, in QA solo al passo 15)
 
