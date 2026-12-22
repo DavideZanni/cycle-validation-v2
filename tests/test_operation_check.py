@@ -469,9 +469,38 @@ def _second_search(second: str) -> ScriptedSession:
 
 def test_a_not_verifiable_does_not_search_again() -> None:
     session = ScriptedSession(lambda r, a: answer("non_verificabile", []))
-    results, _ = asyncio.run(check_operations(ctx([op(RULE)]), session, SETTINGS, "s"))
+    off = SETTINGS.model_copy(update={"repeat_not_enough": False})
+    results, _ = asyncio.run(check_operations(ctx([op(RULE)]), session, off, "s"))
     assert results[0].reason is Reason.EVIDENZA_NON_TROVATA
     assert len(session.requests) == 1
+
+
+@pytest.mark.parametrize(
+    ("second", "reason", "sessions"),
+    [
+        (answer("coerente", [QUOTE_OK]), Reason.VERIFICATO, 2),
+        (answer("contraddetto", [QUOTE_OK]), Reason.CONTRADDIZIONE, 4),  # con le 2 conferme
+        (answer("coerente", []), Reason.EVIDENZA_NON_TROVATA, 2),  # senza citazione non vale
+        (answer("non_verificabile", []), Reason.EVIDENZA_NON_TROVATA, 2),
+        (SessionOutcome(status=SessionStatus.ERROR, error="x"), Reason.EVIDENZA_NON_TROVATA, None),
+    ],
+)
+def test_not_enough_is_asked_once_more(second: Any, reason: Reason, sessions: int | None) -> None:
+    """MG130 (scelta dell'utente, 22-12): stadio 7 060, Warning una volta sì e una no."""
+    session = ScriptedSession(
+        lambda r, a: second if "-ripetuta" in r.session_id else answer("non_verificabile", [])
+    )
+    stats: dict[str, int] = {}
+    (result,), errors = asyncio.run(
+        check_operations(ctx([op(RULE)]), session, SETTINGS, "s", stats=stats)
+    )
+    assert (result.reason, errors, stats["rifatte"]) == (reason, [], 1)
+    assert "ricerca" not in stats
+    first, again = session.requests[:2]
+    assert again.session_id == f"{first.session_id}-ripetuta"
+    assert again.prompt == first.prompt
+    if sessions is not None:
+        assert len(session.requests) == result.usage.sessions == sessions
 
 
 def test_the_second_search_looks_in_the_whole_cited_documents_with_tools() -> None:

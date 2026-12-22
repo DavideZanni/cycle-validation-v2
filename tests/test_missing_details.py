@@ -65,7 +65,8 @@ def run(
 
 DESCRIPTION = (
     "RACCORDARE CON CARTA ABRASIVA, RAGGIO MINIMO 6 MM, GRANA 120, SECONDO AMS 2644, SPESSORE "
-    "25 MICRON SUL PROVINO, TABELLA 3, AREA A5, OP. 20, SCHEDA PG 100, ASSENZA DELLE RIGATURE"
+    "25 MICRON SUL PROVINO, TABELLA 3, AREA A5, OP. 20, SCHEDA PG 100, ASSENZA DELLE RIGATURE, "
+    "TAMPONE IMBEVUTO DI SOLUZIONE DELLA SCHEDA, MATERIALE BASE"
 )
 
 
@@ -85,6 +86,10 @@ DESCRIPTION = (
         ("controllo dell'op. 20", False),
         # le note viste in QA il 22-12 (MG209)
         ("Materiale o reagente dell'attacco non nominati", False),
+        ("Materiale della carta abrasiva non nominato", True),
+        ("Materiale della soluzione non nominato", False),  # D1 035 (22-12, MG227)
+        ("Materiale del tampone non nominato", False),
+        ("Materiale base non nominato", False),
         ("Codice SD e documento DT non nominati", False),
         ("ispezione del materiale rigature non dettagliata", False),
         ("Codice DT per identificare le aree", False),

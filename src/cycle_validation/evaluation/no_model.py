@@ -44,6 +44,7 @@ def model_free_settings(settings: Settings) -> Settings:
         update={
             "transcribe_model": None,
             "confirm_contradiction": 0,
+            "repeat_not_enough": False,
         }
     )
     return settings.model_copy(update={"agent": agent})
