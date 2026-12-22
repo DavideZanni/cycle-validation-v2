@@ -81,6 +81,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.DR_NON_VERIFICATA: "DR non verificata.",
     Reason.SCHEDA_FORSE_MANCANTE: "Manca la scheda di processo.",
     Reason.RIMANDO_DA_GUARDARE: "Rimando a un'altra operazione da guardare.",
+    Reason.MANUALE_DIVERSO_DALLA_FONTE: "Manuale diverso da quello del ciclo.",
     Reason.METODO_DIVERSO_DALLA_TESTATA: "Metodo diverso da quello della testata.",
     Reason.DETTAGLIO_NON_TROVATO: "Punto non trovato nei documenti citati.",
     Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
@@ -326,7 +327,9 @@ def detail(result: CheckResult) -> str:
     repair = _REPAIR_HINT.search(text) if result.reason in _DR_STOPPED else None
     if repair is not None:
         return f"{fit(text[: repair.start()])} {repair['hint']}"
-    return fit(text, DIFFERENCE_MAX if result.reason is Reason.CONTRADDIZIONE else DETAIL_MAX)
+    # MG224: anche le lingue: «solo in italiano: …; solo in inglese: …» perdeva la seconda parte
+    long = result.reason in (Reason.CONTRADDIZIONE, Reason.INCOERENZA_LINGUE)
+    return fit(text, DIFFERENCE_MAX if long else DETAIL_MAX)
 
 
 def proof(result: CheckResult) -> str:

@@ -12,7 +12,7 @@ from pdf_factory import build_pdf, build_positioned_pdf
 from PIL import Image
 
 from cycle_validation.checks.base import CheckContext, make_result
-from cycle_validation.checks.figures import Drawings, pages_to_look, wanted_values
+from cycle_validation.checks.figures import Drawings, _read_values, pages_to_look, wanted_values
 from cycle_validation.checks.missing_details import with_missing_details
 from cycle_validation.config import AgentSettings, load_profile
 from cycle_validation.domain.check import (
@@ -187,6 +187,19 @@ def test_the_edges_are_found_as_a_radius_and_in_the_other_figure_of_the_page(
 ) -> None:
     text = feedback_text(one(tmp_path, repo_root, EDGES, note, drawn))
     assert text.startswith("No errors found.") and f"pag. 2: {read}." in text
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["ALTEZZA MIN 0.75 MAX 6.5MM", "altezza min 0,75 mm, max 6,5 mm", "altezza 0,75 min, 6,5 max"],
+)
+def test_two_limits_of_the_same_dimension(text: str) -> None:
+    """MG222: il «max» del secondo numero non è il limite del primo."""
+    limits = {item.limit: item.values for item in _read_values(text)}
+    assert limits == {
+        "min": frozenset({(Decimal("0.75"), "mm")}),
+        "max": frozenset({(Decimal("6.5"), "mm")}),
+    }
 
 
 def test_the_page_of_c3(tmp_path: Path, repo_root: Path) -> None:

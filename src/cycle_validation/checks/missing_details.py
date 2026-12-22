@@ -24,10 +24,11 @@ from cycle_validation.domain.check import (
     Reason,
 )
 from cycle_validation.domain.cycle import Operation
-from cycle_validation.errors import SourceUnavailableError
+from cycle_validation.errors import KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.documents import folded_text, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo
-from cycle_validation.text import normalize_code
+from cycle_validation.resolve.civil import other_issue
+from cycle_validation.text import normalize_code, without_issue
 
 _UNIT = (
     r"(?:mm|µm|μm|um|micron\w*|min\b|minut\w*|ore\b|h\b|°\s*[cf]?|%|volte|in\b|inch\w*|bar\b|"
@@ -95,6 +96,16 @@ _CLAUSE = re.compile(r";|\.(?!\d)")
 _TOGETHER = re.compile(r"\s*(?:[,/]|\be\b|\bo\b)\s*", re.IGNORECASE)
 _VALUE_BEFORE = re.compile(rf"\d\s*{_UNIT}\s*(?:d[ie]l?\s*)?$", re.IGNORECASE)
 _LIMIT_WORD = re.compile(r"\b(min|max|massim|minim)", re.IGNORECASE)
+# MG222: «altezza min 0,75 max 6,5 mm»: il primo dei due limiti, con o senza unità
+_FIRST_LIMIT = re.compile(
+    rf"\b(min|max|mas)[a-z]*\.?\s*(\d+(?:[.,]\d+)?)\s*({_UNIT})?[\s,/-]*(?:\be\s+)?$",
+    re.IGNORECASE,
+)
+# MG223: «revisione -09», «issue 15», «file -15»: la issue di un documento
+_ISSUE = re.compile(
+    r"(?:\b(?:revision[ei]|issue|edizion[ei]|version[ei])\s*(?:n\.?\s*)?-?|(?<=\s)-)\s?(\d{1,2})\b",
+    re.IGNORECASE,
+)
 _LENS = re.compile(r"\blent[ei]\b|\bingrandiment\w*|\bmagnif\w*", re.IGNORECASE)
 _POWER = re.compile(r"(\d+(?:[.,]\d+)?)\s*[x×]\b", re.IGNORECASE)
 
@@ -142,6 +153,36 @@ def _only_the_lens(part: str, note: str, description: str) -> bool:
         and _numbers(" ".join(_POWER.findall(note)))
         <= _numbers(" ".join(_POWER.findall(description)))
     )
+
+
+def _other_issues(ctx: CheckContext) -> list[tuple[str, set[Decimal]]]:
+    """MG223: i documenti del ciclo caricati con un'altra issue: il codice e le due issue."""
+    if ctx.profile.reference_mode != "document":
+        return []
+    found = []
+    for source in ctx.cycle.sources:
+        try:
+            other = other_issue(source.manual, ctx.kb)
+        except (SourceUnavailableError, KnowledgeError):
+            continue  # la riga della fonte dice già il guasto
+        if other is not None and other.version is not None:
+            code = without_issue(source.manual)
+            cited = normalize_code(source.manual).removeprefix(code)
+            found.append((code, _numbers(f"{cited} {other.version}")))
+    return found
+
+
+def _only_the_issue(part: str, issues: Sequence[tuple[str, set[Decimal]]]) -> bool:
+    """MG223 (scelta dell'utente, 22-12): il punto dice solo che la issue citata non è quella
+    caricata: lo dice già la fonte, con il suo Warning. Un altro numero nel punto conta."""
+    if has_measure(part) or _MATERIAL.search(part) or _REFERENCE.search(part):
+        return False
+    for code, numbers in issues:
+        rest = re.sub(rf"{re.escape(code)}(?!\d)", " issue ", part, flags=re.IGNORECASE)
+        said = _numbers(" ".join(_ISSUE.findall(rest)))
+        if said and said <= numbers and not _numbers(_ISSUE.sub(" ", rest)):
+            return True
+    return False
 
 
 def has_measure(text: str) -> bool:
@@ -287,22 +328,43 @@ def _introduces_the_cycle(index: int, operation: Operation) -> bool:
     )
 
 
+def _bound(word: str) -> str:
+    return "min" if word[:3].lower() == "min" else "max"
+
+
+def _unit_name(unit: str) -> str:
+    return {"ra": "Ra", "nm": "Nm"}.get(unit.lower(), unit.lower())
+
+
 def _values_to_check(description: str, texts: Sequence[str]) -> str:
     """MG212: i valori della descrizione, con la grandezza («rugosità 1,6 Ra»), per l'avviso «il
     manuale non basta»: quelli che i documenti non scrivono o, se ci sono tutti, tutti. Al più 3."""
     found: dict[str, bool] = {}
     for clause in _CLAUSE.split(description):
+        since = 0
         for value in _VALUE.finditer(clause):
             before = clause[: value.start()]
             names = list(_DIMENSION.finditer(before))
             if not names:
                 continue
-            limit = _LIMIT_WORD.search(before, names[-1].end())
-            bound = f"{limit[1][:3].lower().replace('mas', 'max')} " if limit else ""
-            unit = {"ra": "Ra", "nm": "Nm"}.get(value[2].lower(), value[2].lower())
+            limits = list(_LIMIT_WORD.finditer(before, max(names[-1].end(), since)))
+            unit = _unit_name(value[2])
             number = value[1].replace(".", ",")
             name = _DIMENSIONS[names[-1][1].lower()]
-            found.setdefault(f"{name} {bound}{number} {unit}", _written(value[0], texts))
+            written = _written(value[0], texts)
+            bound = f"{_bound(limits[-1][1])} " if limits else ""
+            first = (
+                _FIRST_LIMIT.search(before[names[-1].end() : limits[-1].start()])
+                if limits
+                else None
+            )
+            if first is not None and _unit_name(first[3] or value[2]) == unit:
+                other = f"{_bound(first[1])} {first[2].replace('.', ',')}"
+                found.pop(f"{name} {other} {unit}", None)
+                bound = f"{other} {bound}"
+                written = written and _written(f"{first[2]} {unit}", texts)
+            found.setdefault(f"{name} {bound}{number} {unit}", written)
+            since = value.end()
     missing = [text for text, written in found.items() if not written] or list(found)
     return ", ".join(missing[:3])
 
@@ -334,6 +396,10 @@ def with_missing_details(
     if not ctx.profile.missing_details_warning:
         return results
 
+    issues: list[tuple[str, set[Decimal]]] = []
+    if any(MANUAL_CHECK in result.rationale for result in results):
+        issues = _other_issues(ctx)
+
     def checked(result: CheckResult) -> CheckResult:
         index = result.target.index
         if (
@@ -361,6 +427,7 @@ def with_missing_details(
             for part in every
             if part not in empty
             and matters(part, description)
+            and not _only_the_issue(part, issues)
             and not _only_the_lens(part, note, description)
         ]
         sums: list[str] = []

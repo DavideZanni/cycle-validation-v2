@@ -7,26 +7,27 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Figure: domanda a Copilot sull'ingestion | **adesso**, prima di far partire l'ingestion |
-| 2 | Messaggio al cliente | in chiamata |
+| 1 | Aggiornare, salvare, deploy in QA (quattro correzioni alle risposte) | **adesso** |
+| 2 | Prove QA: C3, supporto cuscinetto, «A3 errori», stadio 5 A1 | dopo l'1 |
+| 3 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: deploy con i disegni e prove di C3, A3, D1, supporto cuscinetto, «A3 errori», stadio 5, 6 e 7 (17:59-18:09), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: domanda a Copilot sulle figure (18:14), deploy con i disegni e prove di C3, A3, D1, supporto cuscinetto, «A3 errori», stadio 5, 6 e 7 (17:59-18:09), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+**1. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, **2.2** (Blocco 1 e Blocco 2)
+e **2.3**.
+- **Deve uscire:** nessun `failed` al 2.1; `Configurazione: modello …` nel log con l'ora di adesso.
+- **Mandami:** la riga `Configurazione` con l'ora.
 
-```text
-Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
-1) come si legge una pagina del PDF: testo del PDF, OCR o immagine della pagina mandata a un modello? Quale modello?
-2) che cosa succede ai disegni e alle figure: si perdono, si scrive solo la didascalia, o si trascrivono anche quote, tolleranze e rugosità scritte nel disegno? Che cosa dice il prompt?
-3) le immagini delle pagine si salvano su S3? Dove?
-4) se cambio il prompt per trascrivere le quote delle figure, un giro nuovo rifà tutti i documenti? Si possono rifare solo le pagine con una figura?
-Per ogni punto: file, funzione e riga.
-```
+**2. Prove QA.** Validazioni nuove, non quelle già aperte.
+- **Deve uscire:**
+  - C3 080: «altezza min 0,75 max 6,5 mm»; 020 e 035 ancora OK;
+  - supporto cuscinetto 067 e 069: OK con la pagina della RN;
+  - «A3 errori» (`e9b74c84`): sempre 3 Error; la 040 dice «solo in inglese: raccordare»;
+  - stadio 5 A1, 060: Warning «Manuale diverso da quello del ciclo».
+- **Mandami:** queste righe e l'intestazione di «A3 errori».
 
-- **Mandami:** la risposta.
-
-**2. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 

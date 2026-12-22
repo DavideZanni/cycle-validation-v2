@@ -80,6 +80,9 @@ class Reason(StrEnum):
     # l'operazione cita un metodo diverso da quello della testata, per lo stesso documento
     # (MG202, 22-12): uno dei due è sbagliato, non si sa quale
     METODO_DIVERSO_DALLA_TESTATA = "METODO_DIVERSO_DALLA_TESTATA"
+    # l'operazione cita un manuale che non è tra le fonti del ciclo, dello stesso tipo di una di
+    # loro (MG225, scelta dell'utente del 22-12): spesso è copiato dal ciclo di un altro motore
+    MANUALE_DIVERSO_DALLA_FONTE = "MANUALE_DIVERSO_DALLA_FONTE"
     # un numero, un limite, un materiale o un codice della descrizione non è nei documenti
     # (MG206, scelta dell'utente del 22-12; prima OK con «Da guardare a mano»)
     DETTAGLIO_NON_TROVATO = "DETTAGLIO_NON_TROVATO"

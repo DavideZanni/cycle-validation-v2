@@ -12,9 +12,10 @@ from test_operation_check import SETTINGS, ScriptedSession, answer
 from test_report import _payload_with
 
 from cycle_validation.checks.base import make_result
+from cycle_validation.checks.missing_details import with_missing_details
 from cycle_validation.checks.operation import check_operations
 from cycle_validation.checks.source import check_sources
-from cycle_validation.domain.check import CheckName, Reason, Target, Verdict
+from cycle_validation.domain.check import MANUAL_CHECK, CheckName, Evidence, Reason, Target, Verdict
 from cycle_validation.domain.cycle import Operation, Source
 from cycle_validation.report.legacy_payload import feedback_text
 from cycle_validation.verdict.final_rules import apply_final_rules
@@ -147,6 +148,10 @@ def test_not_enough_says_which_values_to_check(tmp_path: Path) -> None:
     assert "Valori da controllare: rugosità 1,6 Ra." in cell
     two = _not_enough(tmp_path / "b", "RAGGIO DI RACCORDATURA: MIN 6 MM; PROFONDITà MASSIMA 0.31MM")
     assert "Valori da controllare: raggio min 6 mm, profondità max 0,31 mm." in two
+    # C3 080 (22-12, MG222): i due limiti vicini, anche con l'unità solo in fondo
+    for n, limits in enumerate(("MIN 0.75 MAX 6.5MM", "MIN 0,75 MM E MAX 6,5 MM")):
+        both = _not_enough(tmp_path / f"d{n}", f"MARCARE CON ALTEZZA {limits}; DISTANZA MIN 0.8 MM")
+        assert "Valori da controllare: altezza min 0,75 max 6,5 mm, distanza min 0,8 mm." in both
     assert "Valori da" not in _not_enough(tmp_path / "c", "COLLAUDO DEL DIAMETRO VEDI DT.")
 
 
@@ -164,3 +169,40 @@ def test_the_reason_of_a_machine_without_data_is_never_shortened() -> None:
     cells = [row["targaCRespFeedback"] for row in _payload_with(rows, cycle)["operations"]]
     assert cells[0] == cells[1]
     assert "Macchina attiva, ma non è nei dati delle targhe" in cells[1]
+
+
+@pytest.mark.parametrize(
+    ("note", "warning"),
+    [
+        ("Codice RN-100-09 diverso dal file -2", False),  # 067 (22-12)
+        ("Revisione -09 citata dal ciclo non presente", False),  # 069
+        ("RN-100 issue 09 non presente, è caricata la issue 2", False),
+        ("Revisione -09 non presente; altezza massima 6 mm non scritta", True),
+        ("Tabella 9 del documento RN-100-09 non presente", True),
+        ("Revisione -08 non presente", True),
+        ("9 fori non indicati nella revisione -09", True),
+    ],
+)
+def test_the_other_issue_is_said_only_by_the_source(
+    tmp_path: Path, note: str, warning: bool
+) -> None:
+    """MG223 (scelta dell'utente, 22-12): la issue diversa la dice già la riga della fonte."""
+    kb, _ = make_kb(tmp_path)
+    text = "CONTROLLO DEI 9 FORI, ALTEZZA MASSIMA 6 MM, TABELLA 9 E 8. NOTE RN-100-09"
+    operation = Operation(operation_number="067", operation_description=text, machine_tag="AB1")
+    context = _codes_ctx(kb, [])
+    cycle = context.cycle.model_copy(
+        update={"operations": [operation], "sources": [Source(manual="RN-100-09")]}
+    )
+    result = make_result(
+        CheckName.OPERATION_DESCRIPTION,
+        Target.operation(0, operation),
+        Reason.VERIFICATO,
+        f"Il documento descrive il controllo. {MANUAL_CHECK}{note}.",
+        evidence=[Evidence(document_key="RN-100", version="2", line=1, quote="Controllo")],
+        decided_by="agent",
+    )
+    (checked,) = with_missing_details(replace(context, cycle=cycle), [result], lambda _: [])
+    assert (checked.verdict is Verdict.WARNING) is warning
+    if warning and ";" in note:
+        assert "evisione" not in feedback_text(checked)
