@@ -17,10 +17,14 @@
 ✅ 22-12: giro di ingestion della RN; «Completed with Warnings» online. **Non adesso:** produzione,
 DT, data module, manuale OEM.
 
-**1. Controllare la RN.** SageMaker, File → New → Terminal, 0 $. Trova i documenti nuovi o cambiati
-nell'ultimo giro e mette il testo in `da_controllare`, nel tuo spazio SageMaker:
+**1. Controllare la RN.** Una cella nuova nel notebook `avvio_sagemaker.ipynb`: cerca i file nuovi o
+cambiati nell'ultimo giro e ne mette il testo nella cartella `da_controllare` (0 $, legge soltanto).
+1. Clicca sulla **cella 6** (quella del codice) e premi **Esc**, poi **B**: sotto compare una cella vuota.
+2. Copia tutto il blocco, dalla riga `%%bash` compresa, incollalo nella cella e premi **Shift+Invio**.
+   Non serve rilanciare le altre celle.
 
 ```bash
+%%bash
 cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && .venv/bin/python - <<'EOF'
 import json, re, boto3, pathlib
 td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
@@ -42,30 +46,33 @@ try:
 except Exception:
     dubbi = {}
 fuori = pathlib.Path.home() / "da_controllare"; fuori.mkdir(exist_ok=True)
+for f in fuori.glob("[0-9]*_*.md"):
+    f.unlink()
 print("Versione", ora, "- prima", prima, "- documenti nuovi o cambiati:", len(nuovi))
 for n, e in enumerate(nuovi, 1):
     chiave = f'{ora}text/{e["document_id"]}/{e["content_hash"]}.md'
     testo = leggi(base + chiave)
-    (fuori / f"{n}.md").write_text(testo, encoding="utf-8")
+    nome = re.sub(r"\W+", "_", f'{n}_{e["kind"]}_issue_{e.get("issue")}') + ".md"
+    (fuori / nome).write_text(testo, encoding="utf-8")
     pagine = re.split(r"<!--\s*page\s+(\d+)\s*-->", testo)
     vuote = [pagine[i] for i in range(1, len(pagine) - 1, 2) if len(pagine[i + 1].strip()) < 80]
-    print(f'\n{n}.md  {e["kind"]} {e["code"]} issue {e.get("issue")}')
+    print(f'\n{nome}  codice {e["code"]}')
     print("  pagine", len(pagine) // 2, "- quasi vuote:", ", ".join(vuote) or "nessuna", "- righe di tabella", len(re.findall(r"^\s*\|", testo, re.M)))
     print("  incompleto:", "si" if e.get("partial") else "no", "- motivi:", ", ".join(dubbi.get(e["document_id"], [])) or "nessuno")
     print("  su S3: knowledge/ej200/" + chiave)
 EOF
 ```
 
-- **Deve uscire:** `documenti nuovi o cambiati:` pochi, e uno è `RN … issue 15`.
-- **Aprilo:** nella barra dei file di SageMaker, dalla cartella iniziale, `da_controllare` → il numero
-  della RN → tasto destro → Open With → Markdown Preview. Su S3 sta nella riga `su S3:`, dopo la
-  cartella dell'output QA. Non scaricarlo sul PC.
+- **Deve uscire:** `documenti nuovi o cambiati:` pochi, e uno è `…_RN_issue_15.md`, con pagine, righe di
+  tabella e percorso su S3.
+- **Aprilo:** nella barra dei file a sinistra torna alla cartella iniziale (icona della cartella) →
+  `da_controllare` → tasto destro sul file della RN → **Open With → Markdown Preview**. Non scaricarlo sul PC.
 - **Confrontalo con il PDF:** stesso numero di pagine; issue 15; le tabelle con tutte le righe e i
   numeri giusti (virgole, unità, ±); i passi della riparazione citati dalle operazioni 067 e 069; i
   codici `E2-A-…`; le pagine «quasi vuote» sono figure o testo perso?
-- **Mandami:** la foto di quello che esce e cosa non torna.
-- **Alla fine:** `rm -r ~/da_controllare`, poi nel notebook **Edit → Clear All Outputs**, salva, **Stop**
-  dello spazio.
+- **Mandami:** la foto di quello che esce dalla cella e cosa non torna.
+- **Alla fine:** cancella la cartella `da_controllare` (tasto destro → Delete), poi **Edit → Clear All
+  Outputs**, salva, **Stop** dello spazio. La cella può restare: non contiene codici.
 
 **2. MG209 è arrivato?** Entra nella v2 (sezione 2), poi:
 
