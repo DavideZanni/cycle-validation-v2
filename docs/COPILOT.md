@@ -1,45 +1,19 @@
 # Lavorare sul PC aziendale
 
-**Tu** lanci i blocchi e mandi la foto; **Claude** scrive il codice e dice il passo dopo;
-**Copilot** sempre su **Ask**. Come funziona il programma: `DOCUMENTAZIONE.md`.
+**Tu** lanci i blocchi e mandi la foto; **Claude** dice il passo dopo; **Copilot** sempre su
+**Ask**. Un passo alla volta.
 
 ## 0. Prima di iniziare
 
-### 0.1 Le cartelle
-
-VS Code è aperto sulla cartella dei progetti (`CV_PROGETTI`). Dentro:
-
-| Cartella | Repository | Ramo |
-|---|---|---|
-| `app_cycle_validation_v2` | cycle validation, trattini bassi | `develop` (DT: `feature/dt`, 2.3) |
-| `ingestion_v2` | cycle validation, trattini normali | `develop` |
-| `login` | login | `main` |
-| `app_frontend_react` (guida «HOW TO RUN…») | frontend | `main` |
-
-Il repository dell'infrastruttura non si tocca. Quello personale lo scarica Aggiornare (2.1).
-Stampe: civili in `C:\stampe-civili`, EJ200 e DT in `C:\stampe-ej200`.
-
-**Entrare nella v2:**
+**Entrare nella v2** (terminale di VS Code; dice anche il ramo):
 
 ```powershell
 $c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_cycle_validation_v2)
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
 ```
 
-**Entrare nell'ingestion:**
-
-```powershell
-$c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter ingestion_v2)
-if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei in ingestion_v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle ingestion_v2 trovate: " + $c.Count }
-```
-
-- **Deve uscire:** `Sei nella v2, ramo develop` (o `feature/dt`, gruppo D) oppure `Sei in
-  ingestion_v2, ramo develop`. Con `FERMO`: foto a Claude.
-
-### 0.2 Come si lancia un blocco
-
-Terminale di VS Code → entra nella cartella (0.1) → copia il blocco, **Ctrl+V**, **Invio** →
-controlla **Deve uscire** → manda **Mandami**.
+- **Deve uscire:** `Sei nella v2, ramo develop` (o `feature/dt` nei passi 6-13). La barra in
+  basso di VS Code può essere di un'altra cartella.
 
 **Regole:** mai foto di `runs\mutazioni\errori.yaml`, `data\errori-nascosti.yaml`,
 `data\nascosti\`, `data\pc.env`, `report.md`, `prestazioni.md` interi, `transcripts`,
@@ -48,39 +22,26 @@ controlla **Deve uscire** → manda **Mandami**.
 | Cosa vedi | Cosa fare |
 |---|---|
 | `Token has expired`, `SSO session`, `costo 0.00 $` | `aws sso login`, rilancia (e riavvia «CV v2») |
-| errore sui certificati (`SELF_SIGNED_CERT_IN_CHAIN`, `local issuer`) | chiudi e riapri VS Code; se resta, foto a Claude |
-| `FERMO: ...` | niente è cambiato: leggi il motivo, foto a Claude |
-| `failed`, `Errore` in rosso, terminale fermo da minuti | **Ctrl+C** e foto a Claude |
+| errore sui certificati | chiudi e riapri VS Code; se resta, foto a Claude |
+| `FERMO: ...`, `failed`, `Errore` in rosso | foto a Claude |
 
 ---
 
 ## 1. Da fare, in ordine
 
-Un passo alla volta. Dopo ogni **Mandami** aspetta Claude: segna ✅ e dice il passo dopo. I
-passi fatti sono nella cronologia di git.
-
-| Ordine | Gruppo | Passi | Stato |
+| Ordine | Cosa | Passi | Stato |
 |:-:|---|---|---|
-| 1 | A · La v2 nuova in QA (`develop`) | 1-2 (Aggiornare e salvare, pipeline e deploy) | **adesso** |
-| 2 | A · Prove in QA | 3-5 | dopo A2 |
-| 3 | P · Produzione di agente e PVRM340 (`main`) | P1-P2 (solo lettura) anche subito; P3-P5 dopo 3-5 | 22-12 |
-| 4 | D · Il DT sul PC (`feature/dt`) | 6-14 (anche mentre aspetti P) | scade 22-12 |
-| 5 | D · Il DT in QA | 15 | dopo P e 6-14 |
-| — | R · Le risposte (presentazione) | R1-R2 (R3 se Claude lo chiede) | quando serve |
-| — | E · Altre prove in QA | 16-18 | dopo |
+| 1 | La v2 nuova in QA | 1-2 | **adesso** |
+| 2 | Prove in QA | 3-5 | dopo il passo 2 |
+| 3 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
+| 4 | Il DT sul PC | 6-14, anche mentre aspetti la produzione | scade 22-12 |
+| 5 | Il DT in QA | 15 | dopo P5 e il passo 14 |
 
-**Rami del repository aziendale:** `develop` = QA, si prova lì; `main` = produzione, solo dopo
-le prove (gruppo P). Aggiornare (2.1) non cambia ramo: copia il codice nel ramo in cui sei.
-Salvare (2.2) fa il push solo da `develop`, mai su `main`. Il ramo giusto lo dice **0.1
-«Entrare nella v2»**, non la barra in basso di VS Code (può essere di un'altra cartella).
+`develop` = QA; `main` = produzione; `feature/dt` = il DT.
 
-### A · La v2 nuova in QA (ramo `develop`)
+### La v2 nuova in QA e le prove
 
-Risposte corte (MG195) in QA ✅ 21-12. Codice nuovo da portare: nel Task Code EJ200 «Nel
-catalogo: …» si vede (prima si perdeva) e «Già segnalato» dice la colonna, non `machine_tag`
-(MG197). In QA il lavaggio resta spento.
-
-**1. Aggiornare e salvare.** Nella v2: **0.1 «Entrare nella v2»**.
+**1. Aggiornare e salvare** (codice nuovo: MG197). **0 «Entrare nella v2»**.
 - Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
@@ -106,63 +67,11 @@ catalogo: …» si vede (prima si perdeva) e «Già segnalato» dice la colonna,
 
 **5. Prova QA «EJ200 A3»** (parte EJ200).
 - **Deve uscire:** 070 Warning «[da guardare] Codici in un documento non citato dal ciclo.
-  Nel catalogo: … pag. N (non in …).» (oppure «[non controllabile] Codici non trovati»); negli OK «Trovato
-  in …, pag. N» col paragrafo. Nel log `Codici cercati in tutto il catalogo EJ200: …`.
+  Nel catalogo: … pag. N (non in …).» (oppure «[non controllabile] Codici non trovati»); negli
+  OK «Trovato in …, pag. N» col paragrafo. Nel log `Codici cercati in tutto il catalogo EJ200: …`.
 - **Mandami:** intestazione, righe 050, 070, 080 e la riga `Codici cercati`.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
-
-### R · Le risposte (nella v2, per la presentazione)
-
-**R1. La prova in locale.** Run and Debug → **«CV v2»** → play. Nel browser
-`http://localhost:3000`, pulsante **SSO**, un ciclo di `C:\stampe-civili\MOS`.
-- **Deve uscire:** «Validation Passed» o «Completed with Errors» con le righe.
-- **Con «Configured debug type 'debugpy' is not supported»:** **Install debugpy Extension**
-  (Microsoft), poi quadrato rosso e di nuovo play su «CV v2».
-- **Mandami:** la foto del risultato.
-
-**R2. Le risposte di un CSV del frontend** (se il frontend lo fa scaricare; 0 $). Il blocco
-chiede il percorso del CSV.
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $csv = (Read-Host "Percorso del CSV (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $csv)) { "FERMO: file non trovato, ricopia il percorso." } else { uv run cycle-validation risposte $csv }
-}
-```
-
-- **Deve uscire e Mandami:** come R3.
-
-**R3. Rifare l'analisi delle risposte** (solo quando Claude lo chiede; modello vero: qualche
-centesimo e qualche minuto a ciclo). Chiede quanti cicli di `C:\stampe-civili\MOS` (Invio = 3;
-**0 = usa quelli già validati**), li valida in `runs/risposte` (resta sul PC, non si manda) e
-stampa i testi delle celle per colonna, senza codici (diventano `#`, le citazioni `«…»`).
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  uv run cycle-validation risposte --help *> $null; $cmd = -not $LASTEXITCODE
-  $foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-  $pdfs = @(Get-ChildItem "C:\stampe-civili\MOS" -Recurse -File -Filter *.pdf -ErrorAction SilentlyContinue | Sort-Object Name)
-  if (-not $cmd) { "FERMO: manca il comando risposte: prima 2.1 Aggiornare." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } elseif (-not $pdfs) { "FERMO: nessuna stampa in C:\stampe-civili\MOS: scaricale dal bucket (cartella cicli MOS)." } else {
-    $q = Read-Host "Quanti cicli (Invio = 3, 0 = quelli gia validati)"; $q = if ($q -match '^\d+$') { [int]$q } else { 3 }
-    if ($q -gt 0) {
-      $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-      $m = if (Test-Path data/macchine_attive.json) { @("--machines", "data/macchine_attive.json") } else { @() }
-      Remove-Item -Recurse -Force runs/risposte -ErrorAction SilentlyContinue; $i = 0
-      foreach ($p in ($pdfs | Select-Object -First $q)) { $i++; "== ciclo $i"; uv run cycle-validation run $p.FullName --profile mos --knowledge $v --config data/settings.yaml --out "runs/risposte/ciclo-$i" @m }
-    }
-    uv run cycle-validation risposte runs/risposte
-  }
-}
-```
-
-- **Deve uscire:** per ogni ciclo `Ciclo …: N corretti, N warning, …`; poi `Risposte: N celle,
-  N testi diversi.` e, per colonna, righe come `[D1] 12× No errors found. Trovato in #, pag. #.`
-  con `dove: …`; in fondo `Frasi ripetute …` e `Stesso testo in più colonne …`.
-- **Mandami:** tutta l'uscita da `Risposte:` in giù (più foto, scorrendo). Se vedi un codice
-  vero, coprilo.
 
 ### P · Produzione (agente e PVRM340; il DT no)
 
@@ -231,9 +140,6 @@ EJ200. Se la v2 non parte: **Revert** della Pull request e foto a Claude.
 
 ### D · Il lavaggio con il DT (ramo `feature/dt`, in QA solo al passo 15)
 
-Agente e PVRM340 stanno su `develop` (gruppo A); il dettaglio tecnico solo su `feature/dt`,
-finché non è provato con un DT vero.
-
 **6. Andare su `feature/dt`:** **2.3 Blocco 1**.
 - **Deve uscire:** `Sei nella v2, ramo feature/dt`. Niente foto.
 
@@ -254,9 +160,8 @@ if ($true) {
 ```
 
 - **Deve uscire:** `pagine 6, operazione 020, righe N`; la riga `cartiglio: …` (dimmi i `no` e
-  i `non letta`);
-  una riga per pezzo `riga 1 (pag. 1): RN 1, P/N 1, data module sì, metodo A`. Con `non letto`
-  o `righe 0` fermati.
+  i `non letta`); una riga per pezzo `riga 1 (pag. 1): RN 1, P/N 1, data module sì, metodo A`.
+  Con `non letto` o `righe 0` fermati.
 - **Mandami:** le due uscite e quanti pezzi vedi tu nel DT, per pagina.
 
 **9. Il DT contro gli RN su S3** (0 $, stesso terminale). Chiede il percorso della stampa del
@@ -326,20 +231,8 @@ puoi un DM.
 
 **15. Il DT in QA.** Solo quando 8-12 vanno bene **e** la produzione (P) è fatta, se no il DT
 finisce in produzione con il resto. Me lo dici tu: Claude unisce `dt` in `main`, poi rifai
-**A1** e **A2** e in QA carichi la stampa del lavaggio con il suo DT.
+i passi **1** e **2** e in QA carichi la stampa del lavaggio con il suo DT.
 - **Deve uscire:** come al passo 12. **Mandami:** la tabella.
-
-### E · Altre prove in QA (un ciclo alla volta, controllo a mano: 3.1, 3.2)
-
-**16. Il ciclo MOS più lungo.** Deve finire in meno di **10 minuti**. **Mandami:**
-intestazione, minuti, e per ogni Warning o Error «giusto», «sbagliato» o «da capire».
-
-**17. Un DR scegliendo MOS.** Deve uscire «Modulo sbagliato». **Mandami:** la foto.
-
-**18. La prima validazione di una chat nuova.** Senza blocchi; se si blocca, F12 → **Network**
-→ la riga rossa. **Mandami:** l'intestazione (o la riga di Network).
-
-**Dopo, quando Claude lo dice:** ingestion su ECS (5.3, 5.4) e grande ingestion civile.
 
 ---
 
@@ -368,7 +261,7 @@ if ($ok) { uv run pytest }
 ```
 
 - **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`, nessun `failed`. Con `FERMO`:
-  sei nella cartella sbagliata (0.1).
+  sei nella cartella sbagliata (0).
 - **Mandami:** l'ultima riga e le righe `tolto:` (con `failed`: l'elenco `FAILED`).
 
 ### 2.2 Salvare nel repository aziendale
@@ -463,76 +356,12 @@ else { git push -u origin feature/dt; git log --oneline -1; git status -sb | Sel
 
 ---
 
-## 3. Prove dal frontend e controllo a mano
+## 3. Provare dal frontend
 
-**In locale:** Run and Debug → **«CV v2»**, `http://localhost:3000`. **In QA:** il frontend di
-QA (qualche centesimo a ciclo). Un OK con «Da guardare a mano» e i Warning `[da guardare]` o
-`[non controllabile]` vanno bene.
-
-- **DR:** «è un DR?» **sì**; serial e condition dalla stampa (dopo «APPLY ON S/N») o `-`.
+- **In locale:** Run and Debug → **«CV v2»** → play, `http://localhost:3000`, pulsante **SSO**.
+  Se chiede `debugpy`: **Install debugpy Extension** (Microsoft) e di nuovo play.
 - **EJ200:** parte EJ200 del frontend, al massimo 20 MB e 60 pagine.
-- **Log:** righe `Ciclo <8 caratteri>: 0/4 …` fino a `4/4 fine`, o `FALLITA dopo N s: …`.
-
-### 3.1 Controllare un ciclo a mano (0 $)
-
-**Ciclo civile.** Il blocco chiede il percorso della stampa e apre il foglio di analisi
-(descrizioni, targhe, task, schede e link ai manuali; resta in `runs/`, non si manda).
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $pdf = (Read-Host "Percorso della stampa (Ctrl+V, Invio)").Trim().Trim('"')
-  $foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-  if (-not (Test-Path -LiteralPath $pdf)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $foto) { "FERMO: manca la fotografia della conoscenza civile." } else {
-    $kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-    New-Item -ItemType Directory -Force runs/analisi | Out-Null; $out = "runs/analisi/" + [IO.Path]::GetFileNameWithoutExtension($pdf) + ".md"
-    uv run cycle-validation leggi $pdf --testi $v --analisi $out; code $out
-  }
-}
-```
-
-Per ogni Warning o Error: leggi l'operazione nel foglio, Ctrl+clic sul manuale e confronta
-numeri, limiti e materiali; task «NON trovati»: Ctrl+Shift+F nella cartella `documents`.
-
-**Ciclo EJ200.** Niente foglio: confronta con i documenti citati da dove li consulti di
-solito, senza salvarli sul PC. Le schede `PG …` guardale tu.
-
-- **Mandami:** per numero di operazione «giusto», «sbagliato» o «da capire». Niente foto del
-  foglio.
-
-### 3.2 Controllare a mano un DR
-
-Regole in `DOCUMENTAZIONE.md` 6.6. Il blocco chiede un codice alla volta (dalla stampa; Invio
-vuoto per finire) e dice in quale documento della conoscenza sta.
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
-$foto = (Get-ChildItem $env:CV_CONOSCENZA -Directory -Filter "foto-*" | Sort-Object Name | Select-Object -Last 1).FullName
-$kb = "$foto/Manufacturing AI/ingestion-v2-test-qa-output/knowledge/civil/"; $v = $kb + (Get-Content ($kb + "current.json") | ConvertFrom-Json).path
-$man = (Get-Content "$v/manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json).documents
-while (($t = Read-Host "Codice (Invio vuoto per finire)")) {
-  $hits = Get-ChildItem "$v/documents" -File | Select-String -SimpleMatch $t
-  if (-not $hits) { "  non è nella conoscenza"; continue }
-  $hits | Group-Object Path | ForEach-Object {
-    $leaf = Split-Path $_.Name -Leaf
-    $d = $man | Where-Object { (Split-Path $_.file -Leaf) -eq $leaf } | Select-Object -First 1
-    $marks = @(Select-String -Path $_.Name -Pattern '<!-- page (\d+) -->')
-    $pages = foreach ($h in $_.Group) { $m = $marks | Where-Object LineNumber -le $h.LineNumber | Select-Object -Last 1; if ($m) { $m.Matches[0].Groups[1].Value } }
-    "  {0} · {1} · versione {2} · {3}" -f $d.kind, $d.code, $d.version, $d.title
-    "    pagine {0} · righe {1} · {2}" -f (($pages | Sort-Object -Unique) -join ", "), (($_.Group.LineNumber | Select-Object -First 8) -join ", "), $_.Name
-  }
-}
-```
-
-1. Dalla stampa: serial, condition, numero del DR, quante operazioni.
-2. Dal documento del DR: per quel serial e quella condition `Repair`, `Reject` o `Accept as is`?
-3. Frontend: «è un DR?» **sì**, serial e condition (o `-`).
-4. La riga del DR deve dire quello del punto 2: `Repair` → OK; `Reject`/`Accept as is` → Info
-   azzurro; Error «nessuna corrispondenza»; Warning `DR_NON_VERIFICATA` se mancano i dati.
-5. Ogni Error e Warning si guarda sul manuale; degli OK 2-3 a caso.
-
-- **Mandami:** intestazione, riga del DR, righe Error e Warning, e cosa hai visto ai punti 2 e
-  5 (giusto / errore falso / errore mancato), senza codici.
+- **Stampe:** civili in `C:\stampe-civili`, EJ200 e DT in `C:\stampe-ej200`.
 
 ---
 
@@ -554,44 +383,3 @@ QA = ramo `develop`; produzione = `main`, solo dopo una prova QA riuscita.
 
 Foto dell'errore a Claude: dà il blocco per tornare alla v1 (`git revert` su `develop`). Dopo
 una grande ingestion: nuovi puntatori nel secret e **Force new deployment**, senza Salvare.
-
----
-
-## 5. Ingestion (`ingestion_v2`, ramo `develop`)
-
-Copilot su **Ask**; solo per una correzione **Agent**, in una finestra con **solo**
-`ingestion_v2`, niente «Allow all». I blocchi per salvare le correzioni li scrive Claude quando
-servono. L'ingestion è un task: mai **Stop** a mano.
-
-### 5.3 Controllo cartelle e task definition
-
-Sola lettura, dopo `aws sso login`. Chiede il nome del bucket senza mostrarlo.
-
-```powershell
-$r = "eu-south-1"; $b = Read-Host "Nome del bucket (non si vede)" -MaskInput; $q = "Manufacturing AI/ingestion-v2-test-qa"
-function Conta($k) { $t = aws s3 ls "s3://$b/$k" --recursive --summarize --region $r 2>$null | Select-String "Total Objects"; if ($t) { ($t.ToString() -split ":")[-1].Trim() + " file" } else { "ERRORE (cartella inesistente, accesso negato o login scaduto)" } }
-foreach ($p in "DR/landing_area/", "SP/landing_area/", "SPM/landing_area/", "TM/landing_area/", "RM/manuali/", "RDR/raw/RDR - ", "RN/raw/RN/", "RI/raw/EF/") { "campione " + $p + ": " + (Conta "$q/$p") }
-"output di test: " + (Conta "$q-output/"); "puntatore civile: " + $(if (aws s3 ls "s3://$b/$q-output/knowledge/civil/current.json" --region $r 2>$null) { "c'è" } else { "manca" })
-$tds = @((aws ecs list-task-definitions --region $r --status ACTIVE --query "taskDefinitionArns" --output text) -split "\s+" | Where-Object { $_ -match "ingestion|cycle-validation-task" } | Group-Object { ($_.Split('/')[-1] -split ':')[0] } | ForEach-Object { $_.Group | Sort-Object { [int](($_ -split ':')[-1]) } | Select-Object -Last 1 })
-"Task definition (ultima versione): " + $tds.Count
-foreach ($t in $tds) { "- " + $t.Split('/')[-1]; aws ecs describe-task-definition --task-definition $t --region $r --query "taskDefinition.containerDefinitions[0].[image, environment[?contains(name,'PREFIX') || contains(name,'POINTER') || name=='EJ200_VALIDATION_ENABLED'].[name,value]]" --output text }
-```
-
-- **Deve uscire:** un numero di file per cartella (non `ERRORE`), `puntatore civile: c'è`, le
-  task definition con immagine e variabili.
-- **Mandami:** la foto di tutto.
-
-### 5.4 Dopo `develop`: immagine e primo giro
-
-Console AWS, `eu-south-1`. Tu **non crei niente**: se manca un pezzo, foto a Claude.
-
-1. **Pipeline** (account **CI/CD**): tutta verde.
-2. **ECR** (account QA): repository con `cycle-validation-ingestion`, immagine di adesso.
-3. **ECS:** se c'è un servizio dell'ingestion, niente Force new deployment (foto a Claude).
-   Altrimenti *Task definitions* → ingestion **civile** → **Deploy** → **Run task** sul cluster
-   dell'ingestion (Fargate, rete dei job QA, niente IP pubblico). Aspetta *Stopped* con **exit
-   code 0**.
-4. **Log (CloudWatch):** ultima riga con `run_id` e `published` o `unchanged`; niente
-   `AccessDenied`.
-
-- **Mandami:** una foto per passo.

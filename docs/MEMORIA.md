@@ -13,7 +13,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   preservazione è N/A fissa). Dopo le prime prove EJ200 in QA, MG197: «Nel catalogo: …» come
   prima frase del Task Code (la cella ne mostra una sola, prima si perdeva) e nel «Già
   segnalato» il nome della colonna («colonna Targa», non `machine_tag`): da portare in QA
-  (COPILOT A1, A2), poi il gruppo R. Il ramo lo dice COPILOT 0.1, non la barra di VS Code
+  (COPILOT 1-2), poi le prove in QA. Il ramo lo dice COPILOT 0, non la barra di VS Code
   (cartella dei progetti con più repository). 2.3 Blocco 2 porta su `develop` da qualunque ramo
   (mette da parte con `git stash` i file non salvati).
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
@@ -21,7 +21,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   con la testata in più forme (MG196, 21-12: stampe vere non ci saranno).
 - **Presentazione del 22-12:** rivedere le risposte una per una (troppi testi ripetuti, detto
   dall'utente). Comando `risposte` (testi per colonna senza codici, quante volte e dove);
-  COPILOT gruppo R: stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su
+  Stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su
   qualche ciclo MOS e `risposte`. 21-12, 5 cicli MOS: 218 celle, 51 testi diversi (37 nella
   Descrizione, 20 per le note «Da guardare a mano» degli OK). Scelte dell'utente (MG195): nota
   sugli OK solo con numeri o limiti; preservazione N/A fissa; una frase sola dove titolo e
@@ -37,6 +37,11 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   del secret è nel Dockerfile, uguale in QA e in produzione: da vedere se in produzione c'è
   (COPILOT P1-P2, solo lettura).
   Poi la v2 anche dentro il Copilot (più avanti).
+- **Tolto da `COPILOT.md` il 22-12** (solo lo stretto necessario, detto dall'utente); i blocchi
+  sono nella versione `bb6f191`: controllo a mano di un ciclo e di un DR (3.1, 3.2), analisi
+  delle risposte (R2, R3), ingestion su ECS (5). Prove in QA ancora da fare: il ciclo MOS più
+  lungo (meno di 10 minuti), un DR scegliendo MOS («Modulo sbagliato»), la prima validazione
+  di una chat nuova.
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
 - **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
@@ -63,7 +68,7 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la generazione da RDR
   entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero (COPILOT
-  gruppo D). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
+  passi 6-14). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
   «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
   DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT va
@@ -303,7 +308,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 21-12 | EJ200 rip. D1, stampa finta | D1 | 1 (020 raccordatura, «il manuale dice altro») | da dire (utente) | da dire | — | la prima volta 016, 018, 020 «non ha risposto in tempo» (non si riusa: rifatta, poi niente); 010 Scheda Warning «Manca la scheda» per un rivestimento; 040 Targa «(machine_tag)» (MG197) |
 | 21-12 | EJ200 rip. C3, stampa finta | C3 | 0 | — | — | — | Validation Passed; 080 Task Code «Codici in un documento non citato» senza dove (MG197); 080 Op «non basta»: il documento è una RDR |
 
-**Da controllare a mano** (dove guardare; COPILOT 3.1):
+**Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
   `PG …`; attacco chimico della 050; marcatura della 070 nel documento dei codici.
 - Stadio 5 A1: 030 l'SPM `…350-002` (0,05 mm dopo la macchina); 040 `…110-033` gamma TiAl classe
