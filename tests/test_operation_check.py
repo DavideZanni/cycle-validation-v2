@@ -186,7 +186,8 @@ def test_check_operations_end_to_end_with_scripted_session() -> None:
 def test_schema_is_closed_and_prompt_loads(repo_root: Path) -> None:
     schema = judgement_schema()
     assert schema["additionalProperties"] is False
-    assert set(schema["required"]) == {"judgement", "rationale", "citations", "unchecked"}
+    assert set(schema["required"]) == set(schema["properties"])
+    assert {"unchecked", "cycle_says", "manual_says"} <= set(schema["required"])
     text = load_prompt(repo_root / "prompts", "operation_check.md")
     assert "coerente" in text
     assert prompt_version(text) == prompt_version(text) != prompt_version(text + "x")

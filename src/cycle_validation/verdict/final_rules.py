@@ -26,10 +26,12 @@ from cycle_validation.domain.check import (
     Reason,
     TargetKind,
     Verdict,
+    sides,
 )
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import ConfigError
+from cycle_validation.text import normalize_code
 from cycle_validation.verdict.consolidate import compute_counts
 
 FinalRule = Callable[[Cycle, list[CheckResult]], list[CheckResult]]
@@ -404,11 +406,122 @@ def quote_shapes(cycle: Cycle, results: Sequence[CheckResult], op: str) -> str:
 _NUMBER_IN_QUOTE = re.compile(r"(?<![\w.,/-])\d+(?:[.,]\d+)?(?![\w/-]|[.,]\d)")
 
 
+# MG211: la marcatura EJ200. I suoi limiti (altezza, profondità) stanno nei data module dei
+# codici, che la colonna Task Code segnala già.
+_MARKING = re.compile(
+    r"^\W*(?:\*[^*]*\*+\W*)?(?:eseguire\s+(?:la\s+)?)?(?:ri)?marca(?:re|tura)\b", re.IGNORECASE
+)
+_NOT_COMPARED = (Reason.EVIDENZA_NON_TROVATA, Reason.DETTAGLIO_NON_TROVATO, Reason.FUORI_TEMA)
+MARKING_NOTE = "I limiti della marcatura stanno nei codici della colonna Task Code."
+
+
+def marking_in_the_codes(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
+    """MG211 (scelta dell'utente, 22-12): la marcatura con i codici che non sono nei documenti
+    citati ha già il Warning sui codici: la descrizione è N/A e lo dice. Un ERRATO resta."""
+    missing = {
+        result.target.index
+        for result in results
+        if result.check is CheckName.TASK_CODE
+        and result.reason in (Reason.CODICE_IN_ALTRO_DOCUMENTO, Reason.EVIDENZA_NON_TROVATA)
+    }
+    out: list[CheckResult] = []
+    for result in results:
+        index = result.target.index
+        if (
+            result.check is CheckName.OPERATION_DESCRIPTION
+            and result.reason in _NOT_COMPARED
+            and index is not None
+            and index in missing
+            and 0 <= index < len(cycle.operations)
+            and _MARKING.match(cycle.operations[index].operation_description or "")
+        ):
+            result = make_result(
+                result.check,
+                result.target,
+                Reason.GIA_SEGNALATO,
+                f"{MARKING_NOTE} (Il modello aveva detto: {result.rationale})",
+                evidence=result.evidence,
+                usage=result.usage,
+            )
+        out.append(result)
+    return out
+
+
+_FIGURE = re.compile(r"\bfig(?:ur[ae]|\.)?\s*(\d+)\b", re.IGNORECASE)
+_PLACE = re.compile(r"\b(?:passo|step|pag(?:ina|\.)?|op(?:erazione|\.)?)\s*\d+", re.IGNORECASE)
+_NOT_ONLY_A_FIGURE = re.compile(
+    r"\d|\b(?:non|mai|senza|vietat\w*|minim\w*|massim\w*|almeno|material\w*)\b", re.IGNORECASE
+)
+_SHORT_KIND = {"EF": "la RI", "RN": "la RN"}
+
+
+def _other_figure(result: CheckResult) -> tuple[str, str] | None:
+    """(figura del ciclo, figura del manuale) se i due lati dell'ERRATO differiscono solo lì."""
+    said = sides(result.rationale)
+    if said is None:
+        return None
+    numbers = [set(_FIGURE.findall(side)) for side in said]
+    if len(numbers[0]) != 1 or len(numbers[1]) != 1 or numbers[0] == numbers[1]:
+        return None
+    if any(_NOT_ONLY_A_FIGURE.search(_PLACE.sub("", _FIGURE.sub("", side))) for side in said):
+        return None
+    return numbers[0].pop(), numbers[1].pop()
+
+
+def only_the_figure(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
+    """MG211 (scelta dell'utente, 22-12), solo EJ200: ciclo e documento citano due figure con
+    numeri diversi e nient'altro. La figura può essere quella del dettaglio tecnico, che non si
+    legge: un Warning, e uno solo per la stessa coppia di figure."""
+    if "EJ200" not in normalize_code(cycle.engine_model or ""):
+        return results
+    first: dict[tuple[str, str], str] = {}
+    out: list[CheckResult] = []
+    for result in results:
+        pair = (
+            _other_figure(result)
+            if result.check is CheckName.OPERATION_DESCRIPTION
+            and result.reason in (Reason.CONTRADDIZIONE, Reason.GIUDIZIO_INSTABILE)
+            else None
+        )
+        if pair is None:
+            out.append(result)
+            continue
+        mine, theirs = pair
+        if pair in first:
+            reason = Reason.GIA_SEGNALATO
+            text = (
+                f"Figura {mine} contro figura {theirs}, già nell'avviso dell'operazione "
+                f"{first[pair]}."
+            )
+        else:
+            first[pair] = result.target.label
+            reason = Reason.FIGURA_DIVERSA
+            key = result.evidence[0].document_key.upper() if result.evidence else ""
+            document = _SHORT_KIND.get(key[:2], "il manuale")
+            text = (
+                f"Il ciclo cita la figura {mine}, {document} la figura {theirs}: controlla che "
+                "sia lo stesso disegno."
+            )
+        out.append(
+            make_result(
+                result.check,
+                result.target,
+                reason,
+                f"{text} (Il modello aveva detto: {result.rationale})",
+                evidence=result.evidence,
+                usage=result.usage,
+            )
+        )
+    return out
+
+
 # nome → regola, in `agent.final_rules` (una variante per regola).
 RULES: dict[str, FinalRule] = {
     "fonte_assente_una_volta": once_missing_source,
     "limite_contro_citazione": limit_against_quote,
     "parola_limite_contro_citazione": limit_word_against_quote,
+    "marcatura_nei_codici": marking_in_the_codes,
+    "solo_la_figura": only_the_figure,
 }
 
 

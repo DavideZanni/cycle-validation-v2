@@ -10,7 +10,7 @@
 | 1 | Controllare la RN appena ingestionata | ✅ 22-12 |
 | 2 | Vedere perché MG209 non è in QA | ✅ 22-12: non era sul PC, arriva con il 4 |
 | 3 | Messaggio al cliente | **oggi, in chiamata** |
-| 4 | Aggiornare, salvare, deploy in QA | quando Claude dice che le modifiche sono pronte |
+| 4 | Aggiornare, salvare, deploy in QA | **adesso**: modifiche pronte |
 | 5 | Prove QA: D1, C3, A3 e supporto cuscinetto | dopo il 4 |
 | 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
 
@@ -30,6 +30,10 @@ cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** la riga `Configurazione` con l'ora.
 
 **5. Prove QA: D1, C3, A3 e supporto cuscinetto.**
+- **Deve uscire, D1:** 0 Error; 020 Warning «Il ciclo cita la figura 5, la RI la figura 4 …» (o OK), 022
+  N/A «Già segnalato» o OK; 040 senza Warning «Area A5»; tra le fonti la seconda riga OEM N/A.
+- **Deve uscire, C3 e A3:** C3 080 e A3 070 Op. N/A «I limiti della marcatura stanno nei codici …»; C3 005
+  OK, o Warning «Il numero della SD … non è scritto in …».
 - **Deve uscire (testi nuovi):** D1 016 N/A «mascheratura con le protezioni del dettaglio tecnico»;
   fonti che mancano «Documento non caricato: controllo non fatto»; codici della marcatura «I codici
   esistono, ma non in …»; targa senza dati «Macchina attiva, ma non è nei dati delle targhe».
@@ -40,7 +44,7 @@ cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** intestazione e righe di ogni ciclo.
 
 **6. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
-- **Deve uscire:** «A3 errori» 3 Error, Task Code della 025 «Task code non nel manuale, probabilmente
+- **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
   sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
 - **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
 

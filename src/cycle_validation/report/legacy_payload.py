@@ -200,7 +200,7 @@ def feedback_text(
                 parts.append(f"{COMPUTED}{sums.partition(MODEL_NOTE)[0]}")  # MG209
             return " ".join(parts)
         case Verdict.ERRATO:
-            return f"Error found: {message(result)}"
+            return f"Error found: {message(result, steps=headings)}"
         case Verdict.WARNING:
             # H15: «Warning:» resta all'inizio, come lo legge il frontend; il tipo subito dopo
             # MG99: il fuori tema non accettato è un dubbio da guardare, non un manuale che manca;

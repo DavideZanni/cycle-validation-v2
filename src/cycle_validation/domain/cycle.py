@@ -80,6 +80,8 @@ class Source(_Strict):
     # punto della fonte citato insieme al codice ("PAR. 1.1"), se il ciclo lo indica
     section: OptionalText = None
     page: int | None = None
+    # MG211 (EJ200): seconda riga OEM del piè di pagina: se non c'è, N/A e non un Warning
+    second: bool = False
 
 
 class ProcessSheet(BaseModel):

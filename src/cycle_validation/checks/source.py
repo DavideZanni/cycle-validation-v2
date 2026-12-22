@@ -35,6 +35,8 @@ def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult
     document = resolution.document
     if resolution.problem is not None or document is None:
         reason = resolution.problem or Reason.FONTE_ASSENTE
+        if source.second and reason is Reason.FONTE_ASSENTE:
+            reason = Reason.SECONDO_MANUALE_ASSENTE  # MG211: scelta dell'utente, non un Warning
         return make_result(CHECK, target, reason, resolution.message)
     by_task = ctx.profile.reference_mode == "task" and source.task is not None
     if not by_task:

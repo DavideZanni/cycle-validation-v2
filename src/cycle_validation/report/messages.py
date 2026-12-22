@@ -16,13 +16,16 @@ from cycle_validation.domain.check import (
     MANUAL_NOT_LOADED_LEAD,
     NOTE_SOURCES_LEAD,
     OUT_OF_SCOPE_REFUSED,
+    SD_LEAD,
     SIMILAR_LEAD,
     WASHING_LEAD,
     CheckName,
     CheckResult,
     Reason,
     out_of_scope_refused,
+    sides,
     similar_hint,
+    without_sides,
 )
 
 # Il frontend mostra l'a capo come uno spazio e nel CSV lo mette su più righe (prova del
@@ -101,6 +104,8 @@ HEADLINES: dict[Reason, str] = {
     Reason.CONTROLLO_SPENTO: "Controllo spento in questa configurazione.",
     Reason.FUORI_TEMA: "Niente da confrontare: il manuale non tratta questa operazione.",
     Reason.GIA_SEGNALATO: "Già segnalato.",
+    Reason.FIGURA_DIVERSA: "Figura diversa.",
+    Reason.SECONDO_MANUALE_ASSENTE: "Secondo manuale citato, non caricato: non controllato.",
 }
 # Titoli che dipendono dal controllo
 _BY_CHECK: dict[tuple[Reason, CheckName], str] = {
@@ -119,6 +124,7 @@ _HEADLINE_ONLY = {
     Reason.ERRORE_TECNICO,
     Reason.BUDGET_ESAURITO,
     Reason.CARTELLINO_MANCANTE,
+    Reason.SECONDO_MANUALE_ASSENTE,
 }
 
 # Pezzi del testo intero che nella cella non servono
@@ -282,8 +288,14 @@ def detail(result: CheckResult) -> str:
     if unstable is not None:
         # MG195: «da controllare a mano» c'è già nel titolo
         what = re.sub(r",\s*da controllare a mano$", "", unstable.group("what").strip())
-        why = _contradiction(_MOTIVATION.sub("", unstable.group("why") or ""))
-        why = fit(why, DIFFERENCE_MAX)
+        said = sides(unstable.group("why") or "")
+        if said is not None:  # MG211
+            why = (
+                f"nel ciclo {shorten(said[0], SIDE_MAX)}, nel manuale {shorten(said[1], SIDE_MAX)}."
+            )
+        else:
+            why = _contradiction(_MOTIVATION.sub("", unstable.group("why") or ""))
+            why = fit(why, DIFFERENCE_MAX)
         # MG200: anche cosa c'era di diverso, se no non si sa cosa guardare
         return f"{what[:1].upper()}{what[1:]}" + (f": {why}" if why else ".")
     for lead in _DROP_LEADS:
@@ -389,8 +401,38 @@ def _codes_elsewhere(text: str, *, others_found: bool) -> str:
     )
 
 
+# MG211: un lato della differenza nella cella
+SIDE_MAX = 120
+
+
+def _both_sides(result: CheckResult, *, steps: bool) -> str:
+    """MG211 (scelta dell'utente, 22-12): un ERRATO del modello dice cosa c'è nel ciclo, cosa nel
+    manuale e dove. La frase del manuale resta nel report. Vuoto senza i due lati."""
+    said = sides(result.rationale)
+    if said is None:
+        return ""
+    proofs = result.evidence
+    place = ""
+    if proofs:
+        at = proofs[0]
+        place = at.document_key
+        if at.page is not None:
+            place += f", pag. {at.page}"
+        elif at.line:
+            place += f", riga {at.line}"
+        if steps and at.step:
+            place += f", passo {at.step}"
+        place = f" ({place})"
+    mine, theirs = (shorten(side, SIDE_MAX) for side in said)
+    return f"Nel ciclo: {mine}. Nel manuale: {theirs}{place}."
+
+
 def _one_sentence(result: CheckResult) -> str:
     """MG210: gli avvisi che dicono tutto in una frase; vuoto per gli altri."""
+    if result.reason is Reason.FIGURA_DIVERSA:
+        return _MODEL_SAID.sub("", result.rationale)
+    if result.reason is Reason.EVIDENZA_NON_TROVATA and result.rationale.startswith(SD_LEAD):
+        return result.rationale
     if result.reason is Reason.FONTE_ASSENTE and result.check is CheckName.MACHINE_TAG:
         return MACHINE_WITHOUT_DATA if "è attiva ma non è presente" in result.rationale else ""
     if result.reason is Reason.FONTE_ASSENTE and result.check is CheckName.SOURCE:
@@ -403,8 +445,15 @@ def _one_sentence(result: CheckResult) -> str:
     return ""
 
 
-def message(result: CheckResult) -> str:
-    """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
+def message(result: CheckResult, *, steps: bool = False) -> str:
+    """Titolo, poi il perché e la prova: il testo dopo il prefisso. `steps`: con il numero del
+    passo (cicli EJ200)."""
+    if result.reason is Reason.CONTRADDIZIONE and (both := _both_sides(result, steps=steps)):
+        if not full_text():
+            return both
+        return LINE_BREAK.join(
+            part for part in (both, without_sides(result.rationale), proof(result)) if part
+        )
     if short := _one_sentence(result):
         return short
     if (

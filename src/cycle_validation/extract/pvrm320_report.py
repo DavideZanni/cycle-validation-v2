@@ -536,6 +536,29 @@ def footer_oems(pdf: PdfDocument) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def _footer_rows(page_text: str) -> list[tuple[str, str]]:
+    """(riparazione, OEM) di tutte le righe «RIP: … OEM: …»: possono essere più di una."""
+    return [
+        (match["repair"], match["oem"])
+        for line in page_text.translate(_STAR_GLYPHS).splitlines()
+        if (match := _FOOTER.match(line)) is not None
+    ]
+
+
+def _second_oems(pdf: PdfDocument, sources: list[Source]) -> list[Source]:
+    """MG211: i manuali del piè di pagina oltre al primo di ogni riparazione, se non sono già
+    tra le fonti. «SA/SD/STO» non è un manuale."""
+    seen = {normalize_code(source.manual) for source in sources}
+    found: list[Source] = []
+    for page in pdf.pages:
+        for repair, oem in _footer_rows(page.text):
+            if "/" in oem or normalize_code(oem) in seen or not re.search(r"\w{3}", oem):
+                continue
+            seen.add(normalize_code(oem))
+            found.append(Source(manual=oem, repair_code=repair, second=True))
+    return found
+
+
 def _body(page_text: str) -> tuple[list[str], str | None]:
     """Righe della tabella (senza testata) e riga del piè con l'OEM, se la pagina ne ha una."""
     lines = page_text.translate(_STAR_GLYPHS).splitlines()
@@ -852,6 +875,8 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         elif normalize_code(manual) not in {normalize_code(pair.manual) for pair in mine}:
             sources.append(Source(manual=manual, repair_code=repair_code))
     sources.extend(pair for pair in pairs if pair not in sources)
+    if ej200:
+        sources.extend(_second_oems(pdf, sources))
     text = " ".join(op.operation_description for op in built)
     # MG201: la testata cita il documento con la issue («EF000A0000-05») e l'operazione senza:
     # vale quello della testata, se no la issue si perde
