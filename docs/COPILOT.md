@@ -7,71 +7,29 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Chat: che cosa risponde l'elenco (F12) | **adesso**, 2 minuti |
-| 2 | Figure: dove sono i PDF originali (Copilot e blocco) | **adesso**, 10 minuti |
+| 1 | Chat: la riga giusta in F12 | **adesso**, prima del deploy, 2 minuti |
+| 2 | Figure: foto di pagina 6 della RDR di C3 | quando puoi |
 | 3 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 4 | Aggiornare, salvare, deploy in QA (figure, marcatura, 0,31 mm, chat) | **adesso**: non aspetta il 2 |
+| 4 | Aggiornare, salvare, deploy in QA (figure, marcatura, 0,31 mm, chat) | dopo l'1 |
 | 5 | Prova delle chat in QA | dopo il 4 |
 | 6 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 4 |
 | 7 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
 | 8 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: chat contate su S3 e domanda a Copilot sul frontend (si salvano; manca l'elenco), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano; manca l'elenco), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Chat: che cosa risponde l'elenco.** Le chat EJ200 su S3 ci sono: va capito perché la barra non le
-mostra. In QA, nella pagina della cycle validation:
-1. premi **F12** → scheda **Network** → spunta **Preserve log** → nel filtro scrivi `sessions`;
-2. premi **F5** e aspetta 30 secondi;
-3. guarda la riga `sessions` che, aperta, ha `/ej200/sessions` nel link, e la scheda **Console**.
-- **Deve uscire:** la riga di `/ej200/sessions` con **Status** 200.
-- **Mandami:** le colonne Name, Status, Size e Time, e le righe rosse o gialle della Console (copri i
-  nomi). Se la riga `/ej200/sessions` non c'è, dimmelo.
+**1. Chat: la riga giusta.** Nella foto delle 17:22 le righe `sessions` sono di più servizi e non si
+vede quale è la nostra. In QA, nella pagina della cycle validation:
+1. premi **F12** → **Network**, con **Preserve log**; premi l'icona 🚫 per svuotare la lista;
+2. nel filtro scrivi `ej200/sessions`; premi **F5** e aspetta 30 secondi;
+3. se c'è una riga di tipo `xhr`, cliccala e apri **Preview**; poi apri la scheda **Console**.
+- **Deve uscire:** una riga `xhr` con Status 200 e, in Preview, `sessions` con dentro delle chat.
+- **Mandami:** la lista filtrata (anche se è vuota), la Preview e le righe rosse della Console (copri
+  i nomi).
 
-**2. Figure: dove sono i PDF originali?** Per leggere un disegno la v2 deve trovare il PDF su S3.
-
-**A. Domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
-
-```text
-Devo sapere dove sono su S3 i PDF originali dei documenti EJ200 (RDR, RN, RI) letti dall'ingestion.
-Rispondi solo leggendo il codice, la configurazione e i notebook. Non modificare niente, non lanciare niente e non aprire documenti EJ200.
-1) Da quali cartelle S3 l'ingestion legge i PDF? Una riga per tipo (RDR, RN, RI): prefisso completo, sottocartelle, e file, funzione e riga dove è scritto. Al posto del nome del bucket scrivi BUCKET.
-2) Ci sono altre cartelle con gli stessi PDF (originali raw, campione per la QA, copie locali)? Quale è l'originale e quale la copia?
-3) Come nasce il document_id del catalogo dal nome del file PDF? Mostra la funzione. Quali caratteri cambia, taglia i nomi lunghi, che cosa sono gli ultimi 8 caratteri?
-4) Il percorso del PDF di partenza si salva da qualche parte (catalogo, manifest, metadati, report)? In quale file e in quale campo?
-5) Il numero nel marcatore di pagina del testo è il numero della pagina nel PDF, contando da 1? Quando può essere diverso?
-6) Ci sono file di partenza che non sono PDF, o PDF divisi o uniti prima della lettura?
-Negli esempi usa nomi inventati. Se una cosa nel codice non c'è, scrivi "non trovato" e non indovinare.
-Alla fine fai una tabella: tipo, prefisso S3 dei PDF, originale o copia, file e riga.
-```
-
-- **Deve uscire:** la tabella con i prefissi di RDR, RN e RI.
-- **Mandami:** la risposta intera (copri il nome del bucket se c'è).
-
-**B. Quanti si trovano.** Entra nella v2 (sezione 2), poi questo blocco: guarda solo i nomi dei file,
-non li apre e scrive solo numeri.
-
-```powershell
-if ($true) {
-  $b = (Get-Content data\bucket.txt -Raw).Trim(); $p = "Manufacturing AI/ingestion-v2-test-qa"
-  $t = aws s3api list-objects-v2 --bucket $b --prefix "$p-output/knowledge/ej200/" --query "Contents[].{k:Key,d:LastModified}" --output json --region eu-south-1
-  $f = aws s3api list-objects-v2 --bucket $b --prefix "$p/" --query "Contents[].{k:Key,d:LastModified}" --output json --region eu-south-1
-  if (-not $t -or -not $f) { "FERMO: S3 non risponde. Fai 'aws sso login' e rilancia." } else {
-    $testi = @(($t | Out-String | ConvertFrom-Json) | Where-Object { $_.k -match "/text/[^/]+/" } | Sort-Object { [datetime]$_.d })
-    $pdf = @(($f | Out-String | ConvertFrom-Json) | Where-Object { $_.k -like "*.pdf" })
-    $cartella = if ($testi.Count) { ($testi[-1].k -split "/text/")[0] } else { "-" }
-    $doc = @($testi | Where-Object { $_.k.StartsWith($cartella) } | ForEach-Object { (($_.k -split "/text/")[1] -split "/")[0] } | Sort-Object -Unique)
-    $nomi = @{}; $pdf | ForEach-Object { $n = (($_.k -split "/")[-1] -replace "\.pdf$", "" -replace "[^A-Za-z0-9]", "").ToLower(); $nomi[$n] = 1 + $nomi[$n] }
-    $si = 0; $doppi = 0
-    foreach ($d in $doc) { $n = ($d -replace "-[0-9a-f]{8,}$", "" -replace "[^A-Za-z0-9]", "").ToLower(); if ($nomi[$n]) { $si++; if ($nomi[$n] -gt 1) { $doppi++ } } }
-    "documenti: {0}, PDF: {1}, documenti con il loro PDF: {2} (con piu' PDF dello stesso nome: {3})" -f $doc.Count, $pdf.Count, $si, $doppi
-  }
-}
-```
-
-- **Deve uscire:** `documenti: circa 693, PDF: circa 700, documenti con il loro PDF: …`.
-- **Mandami:** la riga; e la foto di **pagina 6 della RDR di C3** (i due disegni, leggibile), così
-  controllo che la v2 legga i valori giusti.
+**2. Figure: foto di pagina 6 della RDR di C3,** i due disegni, leggibile.
+- **Mandami:** la foto: controllo che la v2 legga i valori giusti.
 
 **3. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 

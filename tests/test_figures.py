@@ -256,6 +256,7 @@ def test_the_pdf_is_recognised_by_its_text(tmp_path: Path) -> None:
 
     assert found(make_store(), "stesso nome")
     assert found(make_store("RDR XY00012R-01 scan.pdf"), "codice e issue nel nome")
+    assert found(make_store("X1 - Holes_rev2.pdf", ["", ""]), "revisione")
     assert found(make_store(pages=["Cover", PAGE_1, PAGE_2]), "una pagina più avanti")
     # stesso nome, altro testo; un'altra issue; una scansione con un nome solo simile
     other = "Completely unrelated content about gearbox lubrication intervals and torque wrench"
@@ -263,6 +264,20 @@ def test_the_pdf_is_recognised_by_its_text(tmp_path: Path) -> None:
     assert not found(make_store("XY00012R-02.pdf"), "altra issue")
     assert not found(make_store("RDR XY00012R-01 scan.pdf", ["", ""]), "scansione simile")
     assert found(make_store(pages=["", ""]), "scansione con lo stesso nome")
+
+
+def test_the_highest_revision_and_a_long_name() -> None:
+    long = "Repair of the front bearing support housing " * 3
+    pdf = build_pdf([PAGE_1])
+    store = InMemoryObjectStore(
+        {f"{SAMPLE}{name}.pdf": pdf for name in ("A 1", "A 1_rev2", "A 1_rev10", long.strip())}
+    )
+    originals = OriginalPdfs(store, [SAMPLE])
+    keys = [key for key, _ in originals._candidates(SAMPLE, "A_1-0a1b2c3d", "ZZ")]
+    assert keys == [f"{SAMPLE}A 1_rev10.pdf", f"{SAMPLE}A 1_rev2.pdf", f"{SAMPLE}A 1.pdf"]
+    cut = f"{long.replace(' ', '_')[:80]}-0a1b2c3d"
+    assert originals.page(cut, "ZZ", 1, PAGE_1) is not None
+    assert originals.page(cut, "ZZ", 1, PAGE_2) is None  # il nome tagliato da solo non basta
 
 
 def test_the_page_is_sent_whole_and_in_two_enlarged_halves() -> None:

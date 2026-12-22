@@ -26,6 +26,8 @@ DEFAULT_TTL_S = 600.0
 Views = list[tuple[bytes, str]]
 
 _HASH = re.compile(r"-[0-9a-f]{8,}$")
+_REVISION = re.compile(r"_rev(\d+)$", re.IGNORECASE)
+_CUT = 80  # l'ingestion taglia qui il nome nel document_id
 _NOT_ALNUM = re.compile(r"[^a-z0-9]+")
 _WORD = re.compile(r"[a-z0-9]{4,}")
 _MIN_WORDS = 8  # sotto, il testo non basta per riconoscere la pagina
@@ -36,6 +38,11 @@ _MAX_CANDIDATES = 4
 
 def _squeezed(name: str) -> str:
     return _NOT_ALNUM.sub("", name.lower())
+
+
+def _revision(stem: str) -> int:
+    match = _REVISION.search(stem)
+    return int(match[1]) if match else -1
 
 
 class OriginalPdfs:
@@ -73,13 +80,16 @@ class OriginalPdfs:
         return None
 
     def _candidates(self, prefix: str, document_id: str, key: str) -> list[tuple[str, bool]]:
-        """I PDF con lo stesso nome del documento, poi quelli con codice e issue nel nome."""
-        name, code = _squeezed(_HASH.sub("", document_id)), _squeezed(key)
+        """I PDF con lo stesso nome del documento (l'ingestion toglie `_revN` e legge la revisione
+        più alta), poi quelli con il nome tagliato o con codice e issue nel nome."""
+        readable = _HASH.sub("", document_id)
+        name, code = _squeezed(readable), _squeezed(key)
+        cut = len(readable) >= _CUT
         same, similar = [], []
         for pdf_key, stem in self._files(prefix):
             if stem == name:
                 same.append((pdf_key, True))
-            elif len(code) >= 6 and code in stem:
+            elif (cut and stem.startswith(name)) or (len(code) >= 6 and code in stem):
                 similar.append((pdf_key, False))
         return [*same, *similar][:_MAX_CANDIDATES]
 
@@ -87,11 +97,13 @@ class OriginalPdfs:
         with self._lock:
             listed = self._listed.get(prefix)
             if listed is None or self._clock() - listed[0] >= self._ttl:
-                files = [
-                    (key, _squeezed(key.rsplit("/", 1)[-1][: -len(".pdf")]))
+                stems = [
+                    (key, key.rsplit("/", 1)[-1][: -len(".pdf")])
                     for key in self._store.list_keys(prefix)
                     if key.lower().endswith(".pdf")
                 ]
+                stems.sort(key=lambda item: _revision(item[1]), reverse=True)
+                files = [(key, _squeezed(_REVISION.sub("", stem))) for key, stem in stems]
                 listed = self._listed[prefix] = (self._clock(), files)
             return listed[1]
 

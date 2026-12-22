@@ -500,7 +500,7 @@ ha sempre i documenti interi.
   2. *Quale pagina:* quella con la didascalia della figura citata dalla nota; se non ne cita, le figure
      più vicine al passo letto. Al massimo 3 pagine per operazione e 60 secondi per ciclo.
   3. *Il PDF:* il catalogo non dice dove sta. Si cerca su S3, nelle cartelle di `EJ200_ORIGINALS`, un
-     PDF con lo stesso nome del documento (o con codice e issue nel nome) e si usa solo se la pagina ha
+     PDF con lo stesso nome del documento (di più `_revN`, la più alta; o con codice e issue nel nome) e si usa solo se la pagina ha
      lo stesso testo della conoscenza. Una scansione senza testo vale solo con il nome uguale. Il PDF
      resta in memoria, mai su disco.
   4. *La lettura:* il modello riceve la pagina intera e le due metà ingrandite e trascrive le quote.
