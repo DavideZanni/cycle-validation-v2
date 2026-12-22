@@ -176,6 +176,9 @@ def test_the_reason_of_a_machine_without_data_is_never_shortened() -> None:
     [
         ("Codice RN-100-09 diverso dal file -2", False),  # 067 (22-12)
         ("Revisione -09 citata dal ciclo non presente", False),  # 069
+        ("Codice RN-100-09 diverso dal documento (rev. 2)", False),  # 067, ore 18:31
+        ("Codice RN-100-09 diverso dal documento (Rev 2, ediz. 2)", False),
+        ("Codice RN-100-09 diverso dal documento (rev. 3)", True),
         ("RN-100 issue 09 non presente, è caricata la issue 2", False),
         ("Revisione -09 non presente; altezza massima 6 mm non scritta", True),
         ("Tabella 9 del documento RN-100-09 non presente", True),

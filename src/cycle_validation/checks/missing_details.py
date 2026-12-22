@@ -101,9 +101,10 @@ _FIRST_LIMIT = re.compile(
     rf"\b(min|max|mas)[a-z]*\.?\s*(\d+(?:[.,]\d+)?)\s*({_UNIT})?[\s,/-]*(?:\be\s+)?$",
     re.IGNORECASE,
 )
-# MG223: «revisione -09», «issue 15», «file -15»: la issue di un documento
+# MG223: «revisione -09», «rev. 15», «issue 15», «file -15»: la issue di un documento
 _ISSUE = re.compile(
-    r"(?:\b(?:revision[ei]|issue|edizion[ei]|version[ei])\s*(?:n\.?\s*)?-?|(?<=\s)-)\s?(\d{1,2})\b",
+    r"(?:\b(?:rev(?:ision[ei])?|iss(?:ue)?|ediz(?:ion[ei])?|vers(?:ion[ei])?)\b\.?\s*(?:n\.?\s*)?-?"
+    r"|(?<=\s)-)\s?(\d{1,2})\b",
     re.IGNORECASE,
 )
 _LENS = re.compile(r"\blent[ei]\b|\bingrandiment\w*|\bmagnif\w*", re.IGNORECASE)
