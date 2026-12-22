@@ -7,100 +7,15 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Controllare la RN appena ingestionata | **adesso** |
+| 1 | Controllare la RN appena ingestionata | ✅ 22-12 |
 | 2 | Vedere perché MG209 non è in QA | ✅ 22-12: non era sul PC, arriva con il 4 |
-| 3 | Messaggio al cliente | oggi, in chiamata |
+| 3 | Messaggio al cliente | **oggi, in chiamata** |
 | 4 | Aggiornare, salvare, deploy in QA | quando Claude dice che le modifiche sono pronte |
 | 5 | Prove QA: D1, C3, A3 e supporto cuscinetto | dopo il 4 |
 | 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
 
 ✅ 22-12: giro di ingestion della RN; «Completed with Warnings» online. **Non adesso:** produzione,
 DT, data module, manuale OEM.
-
-**1. Controllare la RN.** In `avvio_sagemaker.ipynb`, tra la cella 6 e la 7 (0 $, legge soltanto):
-1. **Il titolo.** Clicca sulla cella «cerca i file nuovi…», premi **Esc** e poi **M** (diventa testo).
-   Doppio clic, sostituisci tutto con questo e premi **Shift+Invio**:
-
-```text
-## 6b · File nuovi o cambiati
-
-Solo i documenti cambiati con l'ultimo giro. Per EJ200 non si stampa il nome del file, solo i link alla console S3.
-```
-
-2. **La cella.** Cancella tutto quello che c'è nella cella `%%bash`, incolla questo e premi **Shift+Invio**:
-
-```python
-import pathlib, subprocess
-from IPython.display import Markdown, display
-
-CODICE = r'''
-import json, re, boto3, datetime, pathlib
-from urllib.parse import quote
-td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
-env = {e["name"]: e["value"] for e in td["environment"]}
-b, regione = env["INGESTION_STORE_BUCKET"], env["INGESTION_MODEL_REGION"]
-base = env["INGESTION_STORE_PREFIX"] + "knowledge/ej200/"
-s3 = boto3.client("s3", region_name=regione)
-leggi = lambda k: s3.get_object(Bucket=b, Key=k)["Body"].read().decode("utf-8")
-pagine_s3 = lambda **x: s3.get_paginator("list_objects_v2").paginate(Bucket=b, **x)
-link = lambda nome, k: f"[{nome}](https://s3.console.aws.amazon.com/s3/object/{b}?region={regione}&prefix={quote(k, safe='')})"
-solo = lambda t: re.sub(r"[^A-Z0-9]", "", t.upper())
-def voci(v):
-    c = json.loads(leggi(base + v + "catalog.json"))
-    return c.get("publications", c.get("documents", [])) if isinstance(c, dict) else c
-ora = json.loads(leggi(base + "current.json"))["path"]
-versioni = sorted(x["Prefix"][len(base):] for pg in pagine_s3(Prefix=base + "v/", Delimiter="/") for x in pg.get("CommonPrefixes", []))
-prima = [v for v in versioni if v < ora][-1]
-vecchi = {(e["document_id"], e["content_hash"]) for e in voci(prima)}
-nuovi = [e for e in voci(ora) if (e["document_id"], e["content_hash"]) not in vecchi]
-try:
-    dubbi = {u["document_id"]: u["reasons"] for u in json.loads(leggi(base + ora + "uncertainty.json")).get("catalog", [])}
-except Exception:
-    dubbi = {}
-# i PDF d'origine caricati dopo la versione precedente
-da = datetime.datetime.strptime(prima.split("/")[1], "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
-cartelle = [x for x in re.split(r'[\[\]",;\n]+\s*', env.get("INGESTION_SOURCE_PREFIXES", "")) if x.strip()]
-pdf = [o for c in cartelle for pg in pagine_s3(Prefix=c.strip()) for o in pg.get("Contents", []) if o["Key"].lower().endswith(".pdf")]
-recenti = [o["Key"] for o in pdf if o["LastModified"] > da]
-def sorgente(e):
-    codice, issue = solo(e["code"]), solo(e.get("issue") or "")
-    nudo = codice[:-len(issue)] if issue and codice.endswith(issue) else codice
-    for chiavi in (recenti, [o["Key"] for o in pdf]):
-        for cerca in (nudo + issue, nudo):
-            trovati = [k for k in chiavi if cerca in solo(k.split("/")[-1])]
-            if len(trovati) == 1:
-                return link("sorgente", trovati[0])
-    return link("sorgente", recenti[0]) if len(recenti) == len(nuovi) == 1 else "sorgente non trovata"
-ITALIANO = {"fidelity_check_failed": "un valore letto non si ritrova nel testo del PDF", "needs_review": "da rivedere", "pages_failed": "pagine non lette"}
-fuori = pathlib.Path.home() / "da_controllare"; fuori.mkdir(exist_ok=True)
-for f in fuori.glob("[0-9]*_*.md"):
-    f.unlink()
-print(f"**File nuovi o cambiati: {len(nuovi)}** (versione {ora[2:-1]}, prima {prima[2:-1]})\n")
-print("| # | Tipo | Issue | Pagine | Pagine quasi vuote | Righe di tabella | Completo | Da controllare | Link |")
-print("|---|---|---|---|---|---|---|---|---|")
-for n, e in enumerate(nuovi, 1):
-    chiave = f'{base}{ora}text/{e["document_id"]}/{e["content_hash"]}.md'
-    testo = leggi(chiave)
-    (fuori / (re.sub(r"\W+", "_", f'{n}_{e["kind"]}_issue_{e.get("issue")}') + ".md")).write_text(testo, encoding="utf-8")
-    p = re.split(r"<!--\s*page\s+(\d+)\s*-->", testo)
-    vuote = [p[i] for i in range(1, len(p) - 1, 2) if len(p[i + 1].strip()) < 80]
-    motivi = ", ".join(ITALIANO.get(m, m) for m in dubbi.get(e["document_id"], []))
-    print("|", " | ".join(str(x) for x in (n, e["kind"], e.get("issue") or "-", len(p) // 2, ", ".join(vuote) or "nessuna", len(re.findall(r"^\s*\|", testo, re.M)), "no" if e.get("partial") else "sì", motivi or "niente", sorgente(e) + " · " + link("output", chiave))), "|")
-'''
-cartella = next(pathlib.Path.home().glob("*/ingestion_v2"))
-esito = subprocess.run([str(cartella / ".venv/bin/python"), "-c", CODICE], cwd=cartella, capture_output=True, text=True)
-display(Markdown(esito.stdout)) if esito.returncode == 0 else print("Errore, manda la foto:", esito.stderr[-1500:])
-```
-
-- **Deve uscire:** una tabella con una riga sola: RN, issue 15, 29 pagine, 163 righe di tabella, e i link
-  **sorgente** (il PDF) e **output** (il testo letto dalla v2). Se scrive «sorgente non trovata», foto a me.
-- **Per leggere il testo** usa la copia in `da_controllare` (barra dei file a sinistra, cartella
-  iniziale → tasto destro → **Open With → Markdown Preview**): da S3 il testo può scaricarsi sul PC.
-- **Confrontalo con il PDF:** 29 pagine; issue 15; i numeri delle tabelle (virgole, unità, ±): almeno un
-  valore letto non si ritrova nel testo del PDF; i passi citati dalle operazioni 067 e 069; i codici `E2-A-…`.
-- **Mandami:** la foto della tabella e cosa non torna.
-- **Alla fine:** cancella la cartella `da_controllare` (tasto destro → Delete), poi **Edit → Clear All
-  Outputs**, salva, **Stop** dello spazio.
 
 **3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
@@ -115,7 +30,10 @@ cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** la riga `Configurazione` con l'ora.
 
 **5. Prove QA: D1, C3, A3 e supporto cuscinetto.**
-- **Deve uscire:** C3 050 e A3 050 Op. «No errors found»; A3 020 e 040 «Calcolo del manuale: 1,25 ×
+- **Deve uscire (testi nuovi):** D1 016 N/A «mascheratura con le protezioni del dettaglio tecnico»;
+  fonti che mancano «Documento non caricato: controllo non fatto»; codici della marcatura «I codici
+  esistono, ma non in …»; targa senza dati «Macchina attiva, ma non è nei dati delle targhe».
+- **Deve uscire anche:** C3 050 e A3 050 Op. «No errors found»; A3 020 e 040 «Calcolo del manuale: 1,25 ×
   0,25 mm = 0,31 mm», se il documento scrive la profondità di 0,25 mm. Supporto cuscinetto: fonte RN Warning
   «Edizione del documento diversa da quella citata» (09 contro 15, giusto); 067 e 069 controllate
   sulla RN.

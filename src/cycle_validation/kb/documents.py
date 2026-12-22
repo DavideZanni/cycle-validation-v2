@@ -119,6 +119,29 @@ def heading_at(path: Path, line: int) -> str:
     return title if len(title) <= _HEADING_MAX else title[: _HEADING_MAX - 1].rstrip() + "…"
 
 
+# MG210: il passo numerato di una procedura («2. Refer to…», «(2) …», «STEP 2 …»); mai una riga
+# di tabella, che ha numeri suoi, né un paragrafo («2.1 …»)
+_STEP = re.compile(
+    r"^\s*[*_]*(?:(?:step|passo)\s+(\d{1,2})\b|\((\d{1,2})\)\s|(\d{1,2})[.)][*_]*\s+\S)",
+    re.IGNORECASE,
+)
+_STEP_REACH = 15
+
+
+def step_at(path: Path, line: int) -> str:
+    """Il passo che contiene la riga: l'ultimo numero di passo prima di lei (o suo), nello stesso
+    paragrafo e a poche righe. Vuoto se il documento non numera i passi o la riga è una tabella."""
+    lines = read_lines(path)
+    if not 1 <= line <= len(lines) or lines[line - 1].lstrip().startswith("|"):
+        return ""
+    for text in reversed(lines[max(line - _STEP_REACH, 0) : line]):
+        if match := _STEP.match(text):
+            return next(group for group in match.groups() if group)
+        if _HEADING.match(text) or text.lstrip().startswith("|"):
+            return ""
+    return ""
+
+
 def page_at(path: Path, line: int) -> int | None:
     """Pagina a cui appartiene la riga, secondo l'ultimo marcatore che la precede."""
     lines = read_lines(path)

@@ -63,6 +63,13 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   risposte senza il suo sì**): un limite con minimo e massimo insieme non conta come limite, quindi C3
   080 resta N/A mentre A3 070, stessa marcatura, è Warning; di due righe OEM nel piè di pagina si
   legge solo la prima (D1); «non basta per decidere» senza dire cosa guardare (D1 016, C3 005).
+- **MG210 (22-12, approvato dall'utente, da portare in QA):** D1 016 e C1 025 (mascheratura con le
+  protezioni del DT) N/A; testi corti per fonte che manca, dato letto male, codici in un altro
+  documento e targa senza dati; negli OK il numero del passo; se il valore può stare in una figura,
+  quale e a che pagina. Nella stampa «D.T.» con la data è la data di modifica, «DT» è il dettaglio
+  tecnico. **L'utente vuole pochi Warning** (22-12): una modifica che ne aggiunge uno si chiede prima.
+  Aspettano la sua risposta: figura di D1 020/022, limiti di C3 080, SD di C3 005, area A5 di D1
+  040, seconda riga OEM di D1, Error scritti «Nel ciclo / Nel manuale». RN controllata: va bene.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno

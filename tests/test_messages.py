@@ -464,3 +464,39 @@ def test_an_error_never_shows_only_what_agrees() -> None:
         "figura 5 del documento, mentre il documento indica per la geometria tipica la figura 4."
     )
     assert "figura 5" in message(_result(Reason.CONTRADDIZIONE, both))
+
+
+def test_the_short_warnings_say_what_to_do() -> None:
+    """MG210 (scelta dell'utente, 22-12): una frase sola, il testo intero resta nel report."""
+    tag = _result(
+        Reason.FONTE_ASSENTE,
+        "La macchina ZZ/1 è attiva ma non è presente nei dati delle targhe.",
+        CheckName.MACHINE_TAG,
+    )
+    assert message(tag) == (
+        "Macchina attiva, ma non è nei dati delle targhe: controlla che sia giusta per questa "
+        "operazione."
+    )
+    lead = "Il documento X-1 è disponibile. Dato incerto nell'indice: "
+    misread = "un valore letto non si ritrova nel testo della fonte."
+    doubt = _result(Reason.DATO_INCERTO, lead + misread, CheckName.SOURCE)
+    assert message(doubt) == (
+        "Un numero di questo documento può essere letto male: controllalo sul PDF."
+    )
+    # un altro motivo resta con il suo testo
+    other = _result(Reason.DATO_INCERTO, lead + "decisione mancante.", CheckName.SOURCE)
+    assert "decisione mancante" in message(other)
+
+
+def test_the_codes_elsewhere_give_one_example() -> None:
+    text = (
+        "Nel catalogo: AA-1 in RDR X-02 pag. 3, RDR X-03 e altre 4; BB-2 in RDR X-02 (non in X-09)."
+    )
+    both = _result(Reason.CODICE_IN_ALTRO_DOCUMENTO, text, CheckName.TASK_CODE)
+    assert message(both) == (
+        "I codici esistono, ma non in X-09 (per esempio in RDR X-02 pag. 3). Controlla che siano "
+        "giusti."
+    )
+    # se altri codici dell'operazione sono a posto, si dice quali non lo sono
+    some = both.model_copy(update={"evidence": (Evidence(document_key="X-09", page=1),)})
+    assert message(some).startswith("AA-1 e BB-2: esistono, ma non in X-09")

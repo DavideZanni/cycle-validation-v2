@@ -176,3 +176,17 @@ def test_a_reversed_limit_still_wins(tmp_path: Path, repo_root: Path) -> None:
     )
     (final,) = limit_against_quote(Cycle(operations=[operation]), [result])
     assert final.reason is Reason.LIMITE_CONTRO_CITAZIONE
+
+
+def test_the_note_says_which_figure_to_look_at(tmp_path: Path, repo_root: Path) -> None:
+    """MG210: il modello dice che il valore può stare in una figura: quale e a che pagina."""
+    text = "Vedere la figura 2.\n<!-- page 6 -->\nFigure 2 Finitura delle superfici\n"
+    note = "raggio minimo 6 mm (vedi figura 2)"
+    result = run(note, tmp_path, repo_root, document_text=text)
+    assert result.reason is Reason.DETTAGLIO_NON_TROVATO
+    assert "Il valore può essere nella figura 2, pag. 6: guardala sul PDF." in result.rationale
+    # senza la didascalia non si inventa la pagina; con due figure non si dice niente
+    result = run(note, tmp_path, repo_root)
+    assert "nella figura 2: guardala sul PDF." in result.rationale
+    result = run("raggio minimo 6 mm (figura 2 o figura 3)", tmp_path, repo_root)
+    assert "guardala" not in result.rationale
