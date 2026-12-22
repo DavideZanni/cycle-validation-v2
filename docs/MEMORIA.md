@@ -46,7 +46,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   prompt non è ancora misurata con il modello vero. MG206 (deciso dall'utente il 22-12): negli
   EJ200 un numero, un limite, un materiale o un codice che i documenti non dicono è un Warning
   «Punto non trovato»; anche la frase nuova del prompt è da misurare. MG207: il payload ha
-  `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (COPILOT F1-F2). Warning sulle
+  `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (COPILOT F1: messaggio al collega; l'utente **non può modificare il repository del frontend**, detto il 22-12). Warning sulle
   schede EJ200: solo dopo le schede dal NAS (deciso il 22-12). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
   solo estetica.
 - **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
