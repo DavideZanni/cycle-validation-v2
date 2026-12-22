@@ -74,6 +74,16 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   sulla figura e 022 N/A «già segnalato»; marcatura (C3 080, A3 070) N/A, il Warning resta sui codici;
   C3 005: la SD si cerca nella RDR; seconda riga OEM di D1 in grigio; D1 040 già tolto da MG209. La
   figura 5 di D1 020 non è un errore messo apposta (detto dall'utente il 22-12): il Warning va bene.
+- **QA del 22-12, ore 15:24, con MG211 (D1, C3, A3, supporto cuscinetto):** 0 Error, MG209-MG211 si
+  vedono. Trovati, **proposti e non ancora fatti** (aspettano il sì dell'utente): (1) la RN issue 15 c'è
+  ma il ciclo scrive la 09 attaccata al codice: `_by_code_and_issue` accetta solo quella issue e la fonte
+  esce «Documento non caricato»; da correggere usando la RN **solo** per le operazioni che la citano (067,
+  069), se no le altre si confrontano con la RN invece che con la RI che manca; (2) A3 020: Warning falso,
+  «lunghezza e larghezza: il minimo necessario» non ha un numero; (3) D1: la seconda riga OEM è una
+  sigla senza cifre, forse un archivio (ha un suo CHANGE): da togliere dalle fonti; (4) D1 020: la 022
+  dice «figura 5 **del DT**», quindi può essere OK; (5) C3 037: lente 10X, è un attrezzo; (6) testi: C3
+  035 non dice «1,6 Ra», D1 035 Targa «Come l'operazione 010». Da chiedere: altezza della marcatura
+  max 6,5 mm in C3 080 e 4,00 mm in A3 070 e supporto 075, con gli stessi due data module.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -416,6 +426,10 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 D1, ore 14:43 (ancora MG208) | D1 | 1 (020: figura 5 contro 4) | 0 (figura non messa apposta) | 0 | 040 «Area A5» da guardare sulla RI | 016 «non basta» senza dire cosa; 022 Warning per la stessa figura della 020; manca la seconda riga OEM |
 | 22-12 | EJ200 C3, ore 14:44 (ancora MG208) | C3 | 0 | — | 0 | 050 Op. «Macchina» (MG209) | 080 Op. N/A con 3 limiti scritti: doveva essere Warning come A3 070; 020 e 035 giuste |
 | 22-12 | EJ200 A3, ore 14:45 (ancora MG208) | A3 | 0 | — | 0 | 020 e 040 Op. (MG209: 1,25 × 0,25 = 0,31) | 070 giusta; «Completed with Warnings» si vede |
+| 22-12 | EJ200 D1, ore 15:24 (MG211) | D1 | 0 | — | 0 | — | 020 Warning sulla figura; 022 OK; sigla OEM da togliere dalle fonti |
+| 22-12 | EJ200 C3, ore 15:25 (MG211) | C3 | 0 | — | 0 | 037 Op. (lente 10X) | 005 SD trovata; 080 N/A; 035 non dice quale valore manca (rugosità) |
+| 22-12 | EJ200 A3, ore 15:26 (MG211) | A3 | 0 | — | 0 | 020 Op. (limite senza numero) | 040 calcolo 0,31 giusto; 070 N/A |
+| 22-12 | EJ200 supporto cuscinetto, ore 15:26 (MG211) | C1 | 0 | — | 0 | fonte RN «non caricata»: c'è la 15 | 067 e 069 non controllate; manca la RI |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
