@@ -100,13 +100,17 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   `hasAccess("cv_ej200")` è vero; se fallisce va in `console.warn` e la lista EJ200 diventa vuota,
   senza dirlo; toglie le chat oltre i 30 giorni (e le cancella anche dal server). La causa si vede
   con F12 (COPILOT 1). Se la v2 rispondeva con un errore per una chat che non si legge, MG216 lo
-  risolve: una chat rovinata si salta. Ora il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
+  risolve: una chat rovinata si salta. Foto F12 delle 17:22: le righe `sessions` visibili sono 200 da 0,5 kB
+  (vuote), ma sono di più servizi e la nostra non si riconosce; si rifà con il filtro `ej200/sessions`. Ora il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
 - **MG217, disegni dei manuali (22-12, «soluzione A», da portare in QA):** il cliente dice che prima il
   sistema leggeva le immagini. Ora, quando un valore EJ200 non è nel testo, la v2 prende la pagina con
   la figura dal PDF originale su S3, il modello trascrive le quote senza sapere cosa si cerca e il
   codice confronta: uguale = OK con figura e pagina, diverso o illeggibile = Warning (DOCUMENTAZIONE,
-  «Disegni dei manuali»). Provato solo con PDF e modello finti. Da vedere in QA: se i PDF si trovano
-  (COPILOT 2 e riga `disegni dei manuali` del log), se il ruolo del task li può leggere, se le quote
+  «Disegni dei manuali»). Provato solo con PDF e modello finti. I PDF si
+  trovano: il 22-12, 693 documenti su 693 per nome, nelle cartelle del codice (copia QA e `raw/`). Il
+  `document_id` è il nome del file senza `_revN`, tagliato a 80 caratteri, più 8 caratteri del percorso;
+  il numero di pagina è quello del PDF; il percorso del PDF è in `<nome>.source.json` (`source_key`),
+  non nel catalogo. Da vedere in QA (riga `disegni dei manuali` del log): se il ruolo del task li può leggere, se le quote
   vere si leggono. Prova: C3 020 (spigoli, figura 2) e 035 (rugosità, figura 1), pag. 6. Se le cartelle
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
