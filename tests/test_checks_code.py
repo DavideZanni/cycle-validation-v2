@@ -1401,6 +1401,28 @@ def test_the_kind_of_a_source_comes_from_the_knowledge_or_from_the_print(tmp_pat
     assert with_kind("DR-1", "DR_PROC") == "DR-1"  # la riga del DR dice già «DR Case»
 
 
+@pytest.mark.parametrize(
+    "code, shown",
+    [
+        ("EF000A0000-01", "Repair Instruction (RI) · EF000A0000-01"),
+        ("RN-EJ-000-0000-01", "Repair Note (RN) · RN-EJ-000-0000-01"),
+        ("EJ-Z000", "Manuale OEM · EJ-Z000"),
+        ("E2-A-70-00-00-01A-000A-D", "Data Module · E2-A-70-00-00-01A-000A-D"),
+        ("EJ00099X-01", "EJ00099X-01"),  # senza «RDR» nella stampa il tipo non si inventa
+    ],
+)
+def test_a_missing_ej200_document_shows_its_type(code: str, shown: str) -> None:
+    """MG208 (QA, 22-12): il tipo si scrive anche se il documento non è nella conoscenza."""
+    from cycle_validation.checks.source import source_kind
+    from cycle_validation.report.legacy_payload import with_kind
+
+    empty = IndexedKnowledgeBase("t", documents=[])
+    cycle = Cycle(engine_model="EJ200", sources=[Source(manual=code)])
+    assert with_kind(code, source_kind(cycle, cycle.sources[0], empty)) == shown
+    civil = cycle.model_copy(update={"engine_model": "GENX-1B"})
+    assert source_kind(civil, civil.sources[0], empty) is None
+
+
 def test_an_ej200_code_is_shown_as_the_document_writes_it() -> None:
     """MG187 (QA, 11-12): nella colonna Task Code il codice con i trattini del documento, per
     ritrovarlo copiandolo; se il documento non lo ha, come la stampa."""

@@ -244,10 +244,22 @@ def _dr_source_index(sources: list[Source], dr: CheckResult) -> int | None:
 _KIND_NOT_SHOWN = frozenset({"DR_PROC"})
 
 
+# MG208 (chiesto dall'utente il 22-12): il tipo per esteso, anche se il codice comincia con la sigla
+_KIND_NAMES = {
+    "EF": "Repair Instruction (RI)",
+    "RI": "Repair Instruction (RI)",
+    "RN": "Repair Note (RN)",
+    "OEM": "Manuale OEM",
+    "DM": "Data Module",
+}
+
+
 def with_kind(manual: str, kind: str | None) -> str:
     """MG185: «RDR · codice» nella colonna Reference (il frontend scrive sempre «Manual» nella
     colonna Type e non si può cambiare). Senza sigla, o se il codice comincia già con lei, il
-    codice com'è."""
+    codice com'è. MG208: RI, RN, manuale OEM e data module con il nome per esteso."""
+    if kind in _KIND_NAMES:
+        return f"{_KIND_NAMES[kind]} · {manual}"
     if not kind or kind in _KIND_NOT_SHOWN or normalize_code(manual).startswith(kind):
         return manual
     return f"{kind} · {manual}"
