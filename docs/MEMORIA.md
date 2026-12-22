@@ -107,7 +107,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   valore non è nel testo e la pagina è nota, la v2 prende quella pagina dal PDF originale su S3 e la fa
   leggere al modello; poi le quote delle figure si trascrivono nell'ingestion. Mai scrivere OK senza
   aver letto. Attenzione: un convertitore nuovo rifà tutti i documenti, quindi si decide prima del giro
-  grande (COPILOT 2).
+  grande (COPILOT 3). Il 22-12 l'utente chiede di averla subito, anche definitiva («tutte le volte che
+  trovo un disegno lo vado a leggere»). Come si farebbe: il modello trascrive solo ciò che è scritto
+  nel disegno, il confronto lo fa il codice; valore uguale = OK con figura e pagina, diverso o
+  illeggibile = Warning; il PDF si riconosce dal nome (`document_id`) e dal testo della pagina. Il
+  lettore di immagini su Bedrock c'è già (`ingest/transcribe.py`). Da sapere: se i PDF si trovano
+  (COPILOT 2) e se il ruolo del task in QA li può leggere.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
