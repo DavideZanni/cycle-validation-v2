@@ -94,13 +94,20 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   RDR No»: Yes) e, se torna, i suoi codici sono Info. La scritta vera nella RDR non l'abbiamo vista: se
   A3 070 resta N/A «Già segnalato» non è stata letta. MG216 le chat: sotto.
 - **Chat che non restano (22-12):** nella barra di QA le civili dal 9 al 16-12 ci sono, delle tante
-  EJ200 del 22-12 solo quella aperta; al cliente nessuna. **Causa non ancora trovata**: il frontend
-  salva senza aspettare e non mostra gli errori, e la v2 non scriveva niente nel log. Con MG216 basta
-  l'id per salvare, un file rovinato non nasconde le altre chat, la copia che non si scrive non ferma
-  il salvataggio, e il log dice `Chat saved`, `Chats listed`, `Chat request refused`. Da sapere (COPILOT
-  1): se su S3 ci sono in `EJ200/ChatSessions` il problema è l'elenco del frontend; se sono solo in
-  `ChatSessionsComplete` il frontend le cancella; se non ci sono non arriva il salvataggio (o al ruolo
-  del task manca il permesso di scrivere lì).
+  EJ200 del 22-12 solo quella aperta; al cliente nessuna. **Il salvataggio funziona:** su S3 (16:50)
+  `EJ200/ChatSessions` ha 67 chat, 5 utenti, 17 di oggi, ultima 16:40; civili 116 (337 nella copia
+  completa). **Manca l'elenco.** Copilot sul frontend: `GET /ej200/sessions` parte solo se
+  `hasAccess("cv_ej200")` è vero; se fallisce va in `console.warn` e la lista EJ200 diventa vuota,
+  senza dirlo; toglie le chat oltre i 30 giorni (e le cancella anche dal server). La causa si vede
+  con F12 (COPILOT 1). Se la v2 rispondeva con un errore per una chat che non si legge, MG216 lo
+  risolve: una chat rovinata si salta. Ora il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
+- **Figure dei manuali (22-12, da decidere):** il cliente dice che prima il sistema leggeva le immagini.
+  La v2 legge solo il testo dell'ingestion: se il valore è in un disegno dice in quale figura e pagina
+  guardare (C3: 020 spigoli, figura 2; 035 rugosità, figura 1; pag. 6). Proposta: per ora, solo quando un
+  valore non è nel testo e la pagina è nota, la v2 prende quella pagina dal PDF originale su S3 e la fa
+  leggere al modello; poi le quote delle figure si trascrivono nell'ingestion. Mai scrivere OK senza
+  aver letto. Attenzione: un convertitore nuovo rifà tutti i documenti, quindi si decide prima del giro
+  grande (COPILOT 2).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -451,6 +458,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 C3, ore 15:49 (MG212) | C3 | 0 | — | 0 | — | 037 OK; 035 dice «rugosità 1.6 Ra», da guardare nella figura 1 |
 | 22-12 | EJ200 A3, ore 15:49 (MG212) | A3 | 0 | — | 0 | 020 e 040 Op. (conto 1,25 × 0,25) | niente più avviso su lunghezza e larghezza |
 | 22-12 | EJ200 A3, ore 16:26 (MG212) | A3 | 0 | — | 0 | come alle 15:49 (MG213) | uguale alle 15:49; la RDR è citata alla issue 01, c'è la 02 |
+| 22-12 | EJ200 C3, ore 16:40 (MG212) | C3 | 0 | — | 0 | — | 020 e 035 Warning giusti: valori forse nelle figure 2 e 1; 080 aspetta MG214-MG215 |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

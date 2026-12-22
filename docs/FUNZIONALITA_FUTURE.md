@@ -40,7 +40,7 @@ indicative: prima si fa, meglio è.
 |:-:|---|---|:-:|:-:|---|
 | 1.1 | Conto del manuale | Riconosce che 0,31 mm è 1,25 volte un difetto di 0,25 mm | bassa | — | 🟡 corretto, da portare in QA |
 | 1.2 | Error con i due lati | «Nel ciclo: … Nel manuale: …» | bassa | — | 🟡 da provare |
-| 1.3 | Chat vecchie | Le chat precedenti devono restare salvate | ? | — | 🟡 v2 più robusta, causa da trovare (COPILOT 1-4) |
+| 1.3 | Chat vecchie | Le chat precedenti devono restare salvate | ? | — | 🟡 si salvano, non si vedono: manca l'elenco (COPILOT 1) |
 | 1.4 | Pagina e riga nei Warning | Dice dove guardare anche quando c'è un avviso | bassa | 4 | 🟡 |
 | 1.5 | Leggibilità | Colore solo su Info, OK, Error; testo nero o bianco | bassa | 4 | 🟡 colori: frontend |
 | 1.6 | Warning nella colonna Scheda | Avviso se la scheda di processo EJ200 non si trova (ciclo D1) | bassa | — | ⏸ dopo 4.2 |
@@ -102,6 +102,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 4.5 | RDR-QA | Trovarle dal codice scritto nel ciclo, che sta solo dentro il file | media | 2 | ❌ |
 | 4.6 | Documenti su S3 | Controllare il contenuto di RDR, RN e RI dal 2023 | media | — | ❌ Q11 |
 | 4.7 | Errore sul logo | Un errore visto nell'ingestion | ? | — | ⏸ Q12 |
+| 4.8 | Figure dei manuali | Leggere quote e rugosità scritte nei disegni, non solo nel testo | alta | — | ⏸ proposto, da decidere |
 | – | Targhe aggiornate | Le macchine attive si leggono da Redshift | media | — | ✅ |
 
 ### 5. Produzione
@@ -151,7 +152,7 @@ all'utente.
   errori».
 - **1.3 Chat vecchie.** In QA il 22-12 nella barra ci sono le chat civili (dal 9 al 16-12) e una sola
   EJ200, quella aperta: le altre validazioni EJ200 del giorno mancano. Al cliente non ne resta nessuna.
-  Va capito se non arrivano su S3 o se il frontend non le mostra.
+  Su S3 però ci sono: va capito perché l'elenco non arriva alla barra.
 - **1.4 Pagina e riga.** La pagina c'è negli OK (con paragrafo e passo negli EJ200) e in una parte dei
   Warning. Manca negli altri Warning; la riga nella cella non c'è mai, è solo nel report.
 - **1.5 Leggibilità.** I testi sono stati accorciati. I colori li cambia il collega che cura il
@@ -221,6 +222,9 @@ Non servono: RN doppia, numero di revisione, riga senza foto.
   Ref. No.»: l'ingestion deve leggerlo e metterlo nell'indice.
 - **4.6 Documenti su S3.** Un conteggio per tipo e anno e la lista di quelli incompleti. Non si cancella
   niente senza il sì del cliente.
+- **4.8 Figure dei manuali.** Due tempi. Prima: durante la validazione si legge solo la pagina con la
+  figura, quando un valore non è nel testo. Poi: l'ingestion trascrive le quote una volta per tutte.
+  Dove il disegno non si legge bene resta il Warning. Esempio: C3, 020 e 035.
 
 ### 5. Produzione
 
