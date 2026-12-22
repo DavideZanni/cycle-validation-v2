@@ -136,6 +136,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **MG227 e MG130 (22-12, sì dell'utente; da portare in QA con MG223):** MG227 «Materiale della soluzione
   non nominato» (D1 035) non fa più Warning: «soluzione» è una parola generica. MG130: «il manuale non basta»
   si rifà una volta prima del Warning (stadio 7 060: Warning alle 18:28, OK lo stesso testo sullo stadio 6).
+- **Stadio 7 010 (22-12, 18:52):** i limiti 4/2/2 delle raccordature non sono nel testo del manuale: il modello
+  a volte dice OK con «Da guardare a mano», a volte «non basta». Prima di toccare qualcosa si guarda nel log
+  se la 010 è stata rifatta (`tornata 2: … «il manuale non basta» rifatte`): la riga c'è solo da MG130 in poi.
 - **MG228, da chiedere all'utente (22-12, 18:47):** supporto 067, terza frase diversa in tre prove: «Limite
   residui non quantificato». Il ciclo dice solo che non ci devono essere residui, senza numeri. La regola di
   MG212 scarta i limiti senza numero solo se la nota nomina una grandezza (altezza, lunghezza…). Proposta: un
@@ -522,6 +525,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 supporto cuscinetto, ore 18:47 | C1 | 0 | — | 0 | 067: «limite residui» (MG228, da chiedere) | l'avviso sulla issue non c'è più; 069 OK |
 | 22-12 | EJ200 D1, ore 18:48 | D1 | 0 | — | 0 | — | 035 OK (MG227); descrizioni e codici tutti OK o N/A |
 | 22-12 | stadio 5, ore 18:49 | A1 | 0 | — | 0 | — | uguale alle 18:28; 060 da chiedere a chi scrive i cicli |
+| 22-12 | stadio 7, stampa giusta, ore 18:52 | A1 | 0 | — | 0 | 010 «non basta» (alle 18:28 OK con «Da guardare a mano») | 060 e 040 OK; nel log «rifatte» dice se MG130 è in QA |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
