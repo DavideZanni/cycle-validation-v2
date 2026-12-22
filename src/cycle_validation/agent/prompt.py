@@ -77,6 +77,9 @@ class OperationJudgement(BaseModel):
     citations: list[Citation] = Field(default_factory=list)
     # MG101 (`agent.shop_details`): i dettagli della descrizione che il testo non nomina
     unchecked: str = ""
+    # MG211: solo per «contraddetto», cosa dice il ciclo e cosa dice il manuale
+    cycle_says: str = ""
+    manual_says: str = ""
 
     @model_validator(mode="before")
     @classmethod
@@ -99,15 +102,25 @@ class OperationJudgement(BaseModel):
 
 def judgement_schema() -> dict[str, Any]:
     """Schema JSON dell'output: chiuso, senza campi opzionali, adatto all'output strutturato.
-    `unchecked`: i dettagli della descrizione che il testo non nomina (MG101, MG102)."""
+    `unchecked`: i dettagli della descrizione che il testo non nomina (MG101, MG102);
+    `cycle_says` e `manual_says`: i due lati di una contraddizione (MG211)."""
     return {
         "type": "object",
         "additionalProperties": False,
-        "required": ["judgement", "rationale", "citations", "unchecked"],
+        "required": [
+            "judgement",
+            "rationale",
+            "citations",
+            "unchecked",
+            "cycle_says",
+            "manual_says",
+        ],
         "properties": {
             "judgement": {"type": "string", "enum": [item.value for item in Judgement]},
             "rationale": {"type": "string"},
             "unchecked": {"type": "string"},
+            "cycle_says": {"type": "string"},
+            "manual_says": {"type": "string"},
             "citations": {
                 "type": "array",
                 "items": {
@@ -344,6 +357,17 @@ SHOP_VALUES_NOTE = (
 )
 
 
+# MG211 (scelta dell'utente, 22-12): un Error dice i due lati della differenza
+SIDES_NOTE = (
+    "Solo se rispondi `contraddetto`, scrivi la differenza anche nei suoi due lati, in italiano e "
+    "in al massimo 15 parole ciascuno: in `cycle_says` che cosa dice la descrizione del ciclo, in "
+    "`manual_says` che cosa dice il testo di riferimento sullo stesso punto (per esempio «raggio "
+    "massimo 0,5 mm» e «raggio massimo 0,3 mm»). Se le differenze sono più di una, scrivi la più "
+    "importante: prima un valore, un limite, un divieto o un materiale; il numero di una figura "
+    "solo se è l'unica differenza. Con gli altri giudizi restano due stringhe vuote."
+)
+
+
 def _header(
     cycle: Cycle,
     operation: Operation,
@@ -364,7 +388,7 @@ def _header(
         lines.append(DR_PROCEDURE_NOTE)
     if inspection:
         lines.append(INSPECTION_NOTE)
-    lines += [OUT_OF_SCOPE_NOTE, BOUNDARY_NOTE, SHOP_VALUES_NOTE]
+    lines += [OUT_OF_SCOPE_NOTE, BOUNDARY_NOTE, SHOP_VALUES_NOTE, SIDES_NOTE]
     if operation.task_codes:
         lines.append(f"Task code citati: {', '.join(operation.task_codes)}")
     if cycle.engine_model:

@@ -1,5 +1,6 @@
 """Esito di un controllo: cosa è stato verificato, con quale risultato e su quale prova."""
 
+import re
 from enum import StrEnum
 from typing import Literal, Self
 
@@ -76,6 +77,9 @@ class Reason(StrEnum):
     # un numero, un limite, un materiale o un codice della descrizione non è nei documenti
     # (MG206, scelta dell'utente del 22-12; prima OK con «Da guardare a mano»)
     DETTAGLIO_NON_TROVATO = "DETTAGLIO_NON_TROVATO"
+    # EJ200 (MG211, scelta dell'utente del 22-12): il ciclo e il documento citano due figure con
+    # numeri diversi e non c'è altra differenza. La figura può essere del DT, che non si legge
+    FIGURA_DIVERSA = "FIGURA_DIVERSA"
     # scheda dei liquidi penetranti locale con un task del pezzo intero, o il contrario
     # (MG152, 7-12): un avviso da guardare finché le 14 stampe giuste non dicono che non dà falsi
     SCHEDA_TIPO_DA_GUARDARE = "SCHEDA_TIPO_DA_GUARDARE"
@@ -105,6 +109,8 @@ class Reason(StrEnum):
     # la stessa fonte assente è già segnalata da un altro avviso del ciclo (MG83, 28-11,
     # regola finale `fonte_assente_una_volta`)
     GIA_SEGNALATO = "GIA_SEGNALATO"
+    # EJ200 (MG211): la seconda riga OEM del piè di pagina, un documento che non abbiamo
+    SECONDO_MANUALE_ASSENTE = "SECONDO_MANUALE_ASSENTE"
 
     @classmethod
     def _missing_(cls, value: object) -> "Reason | None":
@@ -135,6 +141,7 @@ _NON_APPLICABILE = (
     Reason.CONTROLLO_SPENTO,
     Reason.FUORI_TEMA,
     Reason.GIA_SEGNALATO,
+    Reason.SECONDO_MANUALE_ASSENTE,
 )
 
 
@@ -318,6 +325,37 @@ class CheckResult(BaseModel):
             )
         return self
 
+
+# MG211: i due lati di un ERRATO del modello, in testa alla spiegazione
+_SIDES = re.compile(r"Nel ciclo: «(?P<cycle>[^«»]+)»\. Nel manuale: «(?P<manual>[^«»]+)»\.\s*")
+
+
+def _side(text: str) -> str:
+    return " ".join(re.sub(r"[«»]", '"', text).split()).rstrip(" .")
+
+
+def with_sides(cycle: str, manual: str, rationale: str) -> str:
+    """La spiegazione con in testa cosa dice il ciclo e cosa dice il manuale; senza uno dei due
+    resta com'è."""
+    first, second = _side(cycle), _side(manual)
+    if not first or not second:
+        return rationale
+    return f"Nel ciclo: «{first}». Nel manuale: «{second}». {rationale}"
+
+
+def sides(rationale: str) -> tuple[str, str] | None:
+    """(ciclo, manuale) scritti da `with_sides`, i primi se la spiegazione unisce più verifiche."""
+    found = _SIDES.search(rationale)
+    return (found["cycle"], found["manual"]) if found else None
+
+
+def without_sides(rationale: str) -> str:
+    """La spiegazione senza i due lati."""
+    return _SIDES.sub("", rationale)
+
+
+# MG211: la riga che dice solo secondo quale SD si ripara
+SD_LEAD = "Il numero della SD"
 
 # MG91: la fonte EJ200 a un carattere da un codice del catalogo («Forse intendevi …?»)
 SIMILAR_LEAD = "Forse intendevi"

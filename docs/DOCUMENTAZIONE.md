@@ -180,7 +180,8 @@ In più:
   `SUBTASK`) della riga NOTE, più il manuale del piè di pagina se manca; senza coppie, una per
   riparazione con il manuale del piè di pagina e il task della nota in testata; negli EJ200 le
   RDR, RN ed EF citate nel testo (senza issue nel testo e con la issue in testata: quella della
-  testata);
+  testata). Negli EJ200 ogni altra riga
+  `RIP: … OEM: …` del piè di pagina è una fonte in più (`second`): se il documento non c'è è N/A;
 - il **task della testata** (`header_tasks`): solo quello della nota in testata (regola 6.2);
 - lo **SP.ORIG.** (anche sulla riga «* ATTREZZATURA PREVISTA *»): nei civili senza scheda è un
   task citato (colonna Task code, come la v1), con la scheda è il task della scheda; negli EJ200
@@ -235,6 +236,8 @@ che lavorano sugli esiti già fatti e si provano a 0 $ con `eval rigioca`:
 | `fonte_assente_una_volta` | lo stesso `FONTE_ASSENTE` si dice una volta, con l'elenco delle operazioni; le altre righe N/A `GIA_SEGNALATO` (targa e scheda solo con sé stesse), con il nome della colonna del frontend («colonna Targa») |
 | `parola_limite_contro_citazione` | un CORRETTO del modello diventa ERRATO `LIMITE_CONTRO_CITAZIONE` se la descrizione dice «massimo» (o «minimo») in tutte e due le lingue e la riga citata ha solo la parola opposta vicino a un numero in comune |
 | `limite_contro_citazione` | come sopra, con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4»); «sino a» è un massimo |
+| `marcatura_nei_codici` | EJ200: marcatura («MARCARE …») con i codici non trovati nei documenti citati: la descrizione è N/A `GIA_SEGNALATO` «I limiti della marcatura stanno nei codici della colonna Task Code.»; il Warning resta sui codici, un ERRATO resta ERRATO |
+| `solo_la_figura` | EJ200: un ERRATO (o un giudizio instabile) in cui ciclo e documento differiscono solo per il numero della figura diventa WARNING `FIGURA_DIVERSA` (la figura può essere del DT, che non si legge); la stessa coppia di figure nelle altre operazioni è N/A `GIA_SEGNALATO` |
 
 ### 5.8 Report (`report/`)
 
@@ -484,6 +487,13 @@ ha sempre i documenti interi.
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
   Se il modello dice che il valore può stare in una figura del documento, la cella dice quale e,
   se si trova la didascalia, a che pagina: «guardala sul PDF».
+- **I due lati di un Error:** con `contraddetto` il modello scrive anche `cycle_says` e `manual_says`
+  (15 parole l'uno). La cella dice «Nel ciclo: … Nel manuale: … (documento, pag. N, passo N).» (il
+  passo solo negli EJ200); spiegazione e frase del manuale restano nel report. Se manca un lato la
+  cella è quella di prima («Il manuale dice altro. …»). Vale per tutti i cicli.
+- **La SD (EJ200):** la riga che dice solo «riparazione secondo SD …» non va al modello: il numero si
+  cerca nei documenti citati. C'è = CORRETTO; non c'è = WARNING «Il numero della SD (…) non è
+  scritto in …: controlla che sia giusto.»
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano, se no WARNING `GIUDIZIO_INSTABILE` (o
   `ERRORE_TECNICO`).
@@ -584,6 +594,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `LINGUE_DA_GUARDARE`, `RIMANDO_DA_GUARDARE` | punto dell'elenco diverso / rimando sbagliato |
 | | `METODO_DIVERSO_DALLA_TESTATA` | «METODO n» dell'operazione diverso da quello in testata |
 | | `DETTAGLIO_NON_TROVATO` | EJ200: numero, limite, materiale o codice della descrizione non nei documenti |
+| | `FIGURA_DIVERSA` | EJ200: ciclo e documento citano figure con numeri diversi, e nient'altro |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
@@ -591,6 +602,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |
+| | `SECONDO_MANUALE_ASSENTE` | EJ200: seconda riga `OEM:` del piè di pagina, documento non caricato |
 
 **Due tipi di WARNING** (`warning_kind`): **`[non controllabile]`** (`FONTE_ASSENTE`,
 `EVIDENZA_NON_TROVATA`, `PUBBLICAZIONE_PARZIALE`, `DR_NON_VERIFICATA`, `BUDGET_ESAURITO`,
@@ -784,7 +796,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | `agent.compare_without_task` | `true` | confronto anche con il task citato che non c'è (6.5) |
 | `agent.italian_only` | `false` | solo la parte italiana: la misura per EJ200 |
 | `agent.direct_input_price`, `direct_output_price` | 0,10 e 0,50 | $ per milione di token |
-| `agent.final_rules` | le tre di 5.7 | regole finali |
+| `agent.final_rules` | le cinque di 5.7 | regole finali |
 | `agent.save_transcripts` | `false` | testo delle sessioni su disco |
 | `paths.*` | `config/profiles`, `prompts`, `data/knowledge`, `runs` | cartelle; `paths.machines_file` le macchine |
 | `module_check.*` | acceso, `[EJ200]` / `[GENX, LEAP]`, tre espressioni DR | «Modulo sbagliato» |

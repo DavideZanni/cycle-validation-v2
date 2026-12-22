@@ -134,6 +134,8 @@ class AgentSettings(_Strict):
             "fonte_assente_una_volta",
             "parola_limite_contro_citazione",
             "limite_contro_citazione",
+            "marcatura_nei_codici",
+            "solo_la_figura",
         ]
     )
     # MG125: un'operazione che cita un task che il manuale non ha va lo stesso al modello, con

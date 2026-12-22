@@ -45,7 +45,7 @@ from cycle_validation.agent.session import (
     SessionRequest,
     SessionStatus,
 )
-from cycle_validation.checks.base import CheckContext, make_result
+from cycle_validation.checks.base import CheckContext, evidence_at, make_result
 from cycle_validation.checks.dr_recommendation import (
     DR_PROCEDURE_KIND,
     dr_documents,
@@ -75,6 +75,7 @@ from cycle_validation.domain.check import (
     MANUAL_CHECK,
     NOTE_SOURCES_LEAD,
     OUT_OF_SCOPE_REFUSED,
+    SD_LEAD,
     CheckName,
     CheckResult,
     Evidence,
@@ -83,6 +84,7 @@ from cycle_validation.domain.check import (
     TargetKind,
     Usage,
     Verdict,
+    with_sides,
 )
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import PipelineError
@@ -617,6 +619,49 @@ def is_note_with_sources(cycle: Cycle, operation: Operation) -> bool:
     )
 
 
+# MG211: «RIPARAZIONE SECONDO SD S00/00000», e basta
+_ONLY_THE_SD = re.compile(
+    r"^\W*riparazione\s+secondo\s+(?:la\s+)?S\.?D\.?\s*(?:n\.?\s*)?"
+    r"(?P<year>[A-Z]?\d{2})\s*[/-]\s*(?P<number>\d{3,6})\W*$",
+    re.IGNORECASE,
+)
+
+
+def _sd_result(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult | None:
+    """MG211 (scelta dell'utente, 22-12): la riga EJ200 che dice solo secondo quale SD si ripara.
+    Il modello diceva «il manuale non basta»: qui si cerca il numero della SD nei documenti
+    citati. None se la riga dice altro o se non c'è nessun documento."""
+    if ctx.profile.reference_mode != "document" or operation.task_codes:
+        return None
+    match = _ONLY_THE_SD.match(operation.operation_description or "")
+    if match is None:
+        return None
+    documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
+    if not documents:
+        return None
+    wanted = re.compile(
+        rf"(?<![A-Z0-9]){match['year']}\s*[/\-\u2013]?\s*{match['number']}(?!\d)", re.IGNORECASE
+    )
+    sd = f"{match['year']}/{match['number']}".upper()
+    for document in documents:
+        for line, text in enumerate(read_lines(document.path), start=1):
+            if wanted.search(text):
+                return make_result(
+                    CHECK,
+                    target,
+                    Reason.VERIFICATO,
+                    f"{SD_LEAD} ({sd}) è scritto nel documento {document.key}.",
+                    evidence=[evidence_at(document, line)],
+                )
+    names = ", ".join(dict.fromkeys(document.key for document in documents))
+    return make_result(
+        CHECK,
+        target,
+        Reason.EVIDENZA_NON_TROVATA,
+        f"{SD_LEAD} ({sd}) non è scritto in {names}: controlla che sia giusto.",
+    )
+
+
 def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
     """MG177, MG178, MG180, MG192, MG204, MG210: la nota della riga senza niente da confrontare (N/A
     prima del modello), None per le altre."""
@@ -727,6 +772,9 @@ def plan_operation_checks(
             immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, nothing))
             continue
         try:
+            if (sd := _sd_result(ctx, target, operation)) is not None:
+                immediate.append(sd)
+                continue
             locations = _locations(ctx, operation, settings.inline_max_lines)
             missing_tasks = _missing_tasks(ctx, operation)
         except SourceUnavailableError as exc:
@@ -1029,6 +1077,7 @@ def decide_operation(
         )
     elif judgement.judgement is Judgement.CONTRADDETTO:
         reason = Reason.CONTRADDIZIONE
+        rationale = with_sides(judgement.cycle_says, judgement.manual_says, rationale)  # MG211
     else:
         reason = Reason.VERIFICATO
         unchecked = " ".join(judgement.unchecked.split()).rstrip(".")

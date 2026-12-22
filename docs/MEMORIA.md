@@ -5,7 +5,7 @@ programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git. 
 privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1…M6, «SPM»,
 «manuale motore» e task accorciati (`…350-029`).
 
-## 1. Dove siamo (21-12-2026)
+## 1. Dove siamo (22-12-2026)
 
 - **PC aziendale nuovo** (21-12; il vecchio si è rotto il 17-12): pronto (programmi,
   repository, certificati, AWS, `data/`, «CV v2», login, frontend, fotografia). Il 21-12 Salvare
@@ -68,8 +68,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   documento e targa senza dati; negli OK il numero del passo; se il valore può stare in una figura,
   quale e a che pagina. Nella stampa «D.T.» con la data è la data di modifica, «DT» è il dettaglio
   tecnico. **L'utente vuole pochi Warning** (22-12): una modifica che ne aggiunge uno si chiede prima.
-  Aspettano la sua risposta: figura di D1 020/022, limiti di C3 080, SD di C3 005, area A5 di D1
-  040, seconda riga OEM di D1, Error scritti «Nel ciclo / Nel manuale». RN controllata: va bene.
+  RN controllata: va bene.
+- **MG211 (22-12, «Falle tutte», da portare in QA con MG209 e MG210):** Error «Nel ciclo: … Nel
+  manuale: …» (anche civili: cambia la risposta chiesta al modello, **da misurare**); D1 020 Warning
+  sulla figura e 022 N/A «già segnalato»; marcatura (C3 080, A3 070) N/A, il Warning resta sui codici;
+  C3 005: la SD si cerca nella RDR; seconda riga OEM di D1 in grigio; D1 040 già tolto da MG209. Da
+  dire all'utente: se la figura 5 di D1 è un errore messo apposta, ora è un Warning, non un Error.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
