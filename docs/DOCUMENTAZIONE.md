@@ -171,7 +171,9 @@ In più:
 - «OPERAZIONE EVENTUALE»: il titolo passa all'operazione dopo;
 - le **fonti**, come la v1: nei civili una per ogni coppia `<manuale> TASK <codice>` (o
   `SUBTASK`) della riga NOTE, più il manuale del piè di pagina se manca; senza coppie, una per
-  riparazione con il manuale del piè di pagina e il task della nota in testata;
+  riparazione con il manuale del piè di pagina e il task della nota in testata; negli EJ200 le
+  RDR, RN ed EF citate nel testo (senza issue nel testo e con la issue in testata: quella della
+  testata);
 - il **task della testata** (`header_tasks`): solo quello della nota in testata (regola 6.2);
 - lo **SP.ORIG.** (anche sulla riga «* ATTREZZATURA PREVISTA *»): nei civili senza scheda è un
   task citato (colonna Task code, come la v1), con la scheda è il task della scheda; negli EJ200
@@ -395,6 +397,10 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
   `RIMANDO_DA_GUARDARE` al posto dell'OK o dell'avviso (che resta dopo: «Il resto del controllo:
   …»); a un ERRATO si aggiunge in coda. Non contano la stessa operazione e i rimandi a un altro
   ciclo. Non negli EJ200.
+- **Metodo della testata** (`other_method`): se la testata dice «<documento> METODO 2» e
+  l'operazione «METODO 1» dello stesso documento (la issue non conta), WARNING
+  `METODO_DIVERSO_DALLA_TESTATA`, come sopra. Si vede anche se il documento manca. Niente se
+  l'operazione nomina anche il metodo della testata o è di un'altra riparazione.
 - **Punti dell'elenco tra le lingue** (`point_mismatches`): «1)», «(1)» in sequenza si
   confrontano con lo stesso numero dell'altra lingua; valori in un punto di una lingua sola, o
   «ammesso» da una parte e una negazione dall'altra, danno WARNING `LINGUE_DA_GUARDARE`. Lo
@@ -408,8 +414,8 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
     senza task citati né elenco dei P/N: «prelievo e
     identificazione del pezzo»; «se non c'è metallo in rilievo, annullare le op. …» non è un
     divieto.
-  - presa in carico del pezzo da perizia («handling of the part to the repair area»), senza
-    task citati: «presa in carico del pezzo da perizia».
+  - presa in carico del pezzo da perizia («handling of the part to the repair area») o «presa in
+    carico» da sola, senza task citati: «presa in carico del pezzo».
   - preservazione del componente («preservazione», «preservation»), senza task citati:
     «preservazione del componente secondo la scheda tecnica».
 
@@ -575,6 +581,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `DR_NON_VERIFICATA` | mancano serial o condition |
 | | `SCHEDA_FORSE_MANCANTE`, `SCHEDA_TIPO_DA_GUARDARE` | scheda mancante / locale contro intera |
 | | `LINGUE_DA_GUARDARE`, `RIMANDO_DA_GUARDARE` | punto dell'elenco diverso / rimando sbagliato |
+| | `METODO_DIVERSO_DALLA_TESTATA` | «METODO n» dell'operazione diverso da quello in testata |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
@@ -940,8 +947,8 @@ o una riga «Controllo non finito su N operazioni»).
    «invece», «mentre»…), senza parentesi se è lunga; per un `DATO_INCERTO` anche il motivo («Il
    documento X è disponibile, ma: …»); per i codici EJ200 trovati altrove il testo intero, con
    tutti i codici; per una fonte EJ200 a un carattere da un codice
-   del catalogo anche «Forse intendevi …?» (non se la stampa scrive lo stesso codice in testata
-   e in un'operazione: allora manca il documento); per le «Verifiche in disaccordo» quante volte
+   del catalogo anche «Forse intendevi …?» (non se la stampa scrive lo stesso codice, anche
+   senza la issue, in testata e in un'operazione o in due operazioni: allora manca il documento); per le «Verifiche in disaccordo» quante volte
    e la differenza trovata;
 3. per gli ERRATO, **la prova**: `Manuale <documento>, riga N: «…»` (frase fino a 80 caratteri).
 

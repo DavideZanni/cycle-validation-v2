@@ -33,7 +33,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 |:-:|---|---|---|
 | 1 | La v2 nuova in QA | 1-2 | **adesso** |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
-| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | **serve per C1** |
+| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | **serve per C1, C2 e supporto cuscinetto** |
 | 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
 | 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
 | 6 | Il DT in QA | 15 | solo quando lo dici tu |
@@ -42,7 +42,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 ### La v2 nuova in QA e le prove
 
-**1. Aggiornare e salvare** (codice nuovo: MG200; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
+**1. Aggiornare e salvare** (codice nuovo: MG200, MG201, MG202; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
 - Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
@@ -56,7 +56,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 **3. Prova QA «A3 errori»** (`e9b74c84`).
 - **Deve uscire:** 3 Error; Task Code della 025 «Task code non nel manuale, probabilmente
   sbagliato: …350-070; il ciclo cita …350-029.»; 035 OK o N/A «Controllo visivo del lavoro
-  dell'operazione 25»; 020 N/A «presa in carico del pezzo da perizia»; targhe OK. Nel log una
+  dell'operazione 25»; 020 N/A «presa in carico del pezzo»; targhe OK. Nel log una
   riga `modello: op. … risposta …` per sessione, fino a `4/4 fine`.
 - **Targhe Warning** con `Server refuses SSL` nel log: Redshift in pausa. Chiedi al collega,
   non riprenderlo tu.
@@ -66,31 +66,48 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 - **Deve uscire:** 010 N/A «prelievo e identificazione del pezzo»; 0 Error.
 - **Mandami:** intestazione e riga 010.
 
-**5. Prova QA «EJ200»: C3, D1 e C1** (✅ con MG199 il 22-12; si rifà con MG200; A3 è a posto).
+**5. Prova QA «EJ200»: C3, D1, C1, C2 e supporto cuscinetto** (✅ con MG199 il 22-12; si rifà con
+la versione nuova; A3 è a posto).
 - **Deve uscire:** D1 010 Op. N/A «prelievo e identificazione del pezzo»; D1 020, se resta
   «Verifiche in disaccordo», dice la differenza; C3 080, se resta «non basta», rimanda alla
-  colonna Task Code; C1 fonte RI senza «Forse intendevi», codici con i trattini.
+  colonna Task Code; C1 fonte RI senza «Forse intendevi», codici con i trattini;
+  C2 005 Op. Warning «Metodo diverso da quello della testata», 010 Op. Warning «Non è nella
+  conoscenza», 020 Op. N/A «presa in carico del pezzo»; supporto cuscinetto fonte RI con la
+  issue 05, RI e RN senza «Forse intendevi», descrizioni della 045, 059 e 060 senza la data D.T.
 - **Mandami:** queste righe, e la pagina 3 della RI di D1 con le tabelle 1 e 2.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
 
 ### I · Ingestion dei documenti EJ200 che mancano
 
-L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. Adesso si possono ingestionare **solo le 2 RI**: per
+L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. Adesso si possono ingestionare **solo le 3 RI e la RN**: per
 il manuale OEM e i 2 data module non c'è ancora una cartella (lo chiede I2). Il DT non si
 ingestiona mai.
 
-**I1. Cercare i 5 documenti.** ✅ Su S3 non c'è nessuno (22-12): restano i dischi di rete e il
-gestionale. A mano: in Esplora file, nella casella di ricerca, le parole di `cerca:` in
+**I1. Cercare i 7 documenti.** Prima su S3 la RI e la RN del supporto cuscinetto (gli altri 5 su S3
+non ci sono ✅ 22-12). 0 $, nella v2, cerca soltanto. Metti in `C:\stampe-ej200` solo la stampa del
+supporto cuscinetto.
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw/" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+}
+```
+
+- **Deve uscire:** per ogni fonte `nel catalogo sì/no · su S3 N file, con la stessa issue M`; in
+  fondo `niente copiato`. **Mandami:** la foto.
+
+Poi i dischi di rete e il gestionale. A mano: in Esplora file, nella casella di ricerca, le parole di `cerca:` in
 `docs\DOCUMENTI_MANCANTI.txt`. Oppure con questo blocco (0 $, nella v2; legge solo i nomi, con o
 senza trattini). Su un disco intero può metterci ore: meglio partire dalla cartella EJ200.
 
 ```powershell
 if ($true) {
   $da = (Read-Host "Cartella da cui partire (Ctrl+V, Invio)").Trim().Trim('"')
-  $codici = @(Select-String -Path docs\DOCUMENTI_MANCANTI.txt -Pattern '\[ \]\s+(RI|MANUALE OEM|DATA MODULE)\s+([A-Z0-9-]+)' | ForEach-Object { $_.Matches[0].Groups[2].Value })
+  $codici = @(Select-String -Path docs\DOCUMENTI_MANCANTI.txt -Pattern '\[ \]\s+(RI|RN|MANUALE OEM|DATA MODULE)\s+([A-Z0-9-]+)' | ForEach-Object { $_.Matches[0].Groups[2].Value })
   if (-not $da -or -not (Test-Path -LiteralPath $da)) { "FERMO: cartella non trovata." } elseif (-not $codici) { "FERMO: nessun codice in docs\DOCUMENTI_MANCANTI.txt." } else {
-    $chiavi = $codici | ForEach-Object { (($_ -replace '^EJ-', '') -replace '-\d{2}$', '') -replace '[^A-Za-z0-9]', '' }
+    $chiavi = $codici | ForEach-Object { (($_ -replace '^(RN-)?EJ-', '') -replace '-\d{2}$', '') -replace '[^A-Za-z0-9]', '' }
     $trovati = @(Get-ChildItem -LiteralPath $da -Recurse -ErrorAction SilentlyContinue | Where-Object { $n = $_.Name -replace '[^A-Za-z0-9]', ''; $chiavi | Where-Object { $n -like "*$_*" } })
     $trovati | ForEach-Object { $_.FullName }
     "Codici cercati: " + $codici.Count + "; file o cartelle trovati: " + $trovati.Count
@@ -98,15 +115,15 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** i percorsi trovati e `Codici cercati: 5; file o cartelle trovati: N`.
-- **Mandami:** solo quali dei 5 hai trovato e con che issue (niente foto dei percorsi).
+- **Deve uscire:** i percorsi trovati e `Codici cercati: 7; file o cartelle trovati: N`.
+- **Mandami:** solo quali dei 7 hai trovato e con che issue (niente foto dei percorsi).
 
 **I2. Quanto rifà un giro** (Copilot su **Ask**, cartella `ingestion_v2`, ramo `develop`):
 
 ```text
 Modalità Ask: non modificare file, non lanciare comandi, non leggere data/ né documenti EJ200.
 Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
-1. Aggiungo 2 PDF al campione EJ200 e rilancio il programma "ej200": i file già fatti si saltano?
+1. Aggiungo 4 PDF al campione EJ200 e rilancio il programma "ej200": i file già fatti si saltano?
    Anche quelli "da rivedere", "blocked" e incompleti?
 2. Come vedo, senza spendere, quanti file lavorerà il giro prima di lanciarlo?
 3. L'indice pubblicato tiene tutti i documenti di prima?
@@ -117,13 +134,13 @@ Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
 - **Mandami:** la risposta. Chiedi anche al responsabile l'ok per i file in più: l'autorizzazione
   scritta (D-146) arriva a 400 PDF.
 
-**I3. Mettere le 2 RI nel campione di test** (dopo l'ok di Claude su I1 e I2).
-1. Prendi le 2 RI trovate in I1. Il nome del file deve avere il codice e
-   l'issue.
+**I3. Mettere le 3 RI e la RN nel campione di test** (dopo l'ok di Claude su I1 e I2).
+1. Prendi i documenti trovati in I1. Il nome del file deve avere il codice e l'issue.
 2. Console AWS, account **QA** → **S3** → il bucket → `Manufacturing AI/` →
-   `ingestion-v2-test-qa/` → `RI/` → `raw/` → `EF/` → **Upload**. **Mai** in `Manufacturing
+   `ingestion-v2-test-qa/` → per le RI `RI/` → `raw/` → `EF/`, per la RN `RN/` → `raw/` → `RN/`
+   → **Upload**. **Mai** in `Manufacturing
    AI/raw/`: lì ci sono gli originali.
-3. Se le avevi copiate sul PC, cancellale, anche dal cestino.
+3. Se li avevi copiati sul PC, cancellali, anche dal cestino.
 - **Deve uscire:** `Upload succeeded`. **Mandami:** solo «fatto»: la pagina ha codici e bucket.
 
 **I4. Il giro da SageMaker** (dopo l'ok di Claude). Apri `avvio_sagemaker.ipynb` in
@@ -131,16 +148,17 @@ Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
 1. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta.
    *Deve uscire* nella 4: `Lucchetto: assente, si può lanciare.`
 2. Cella 5: il giro. Tieni aperta la scheda. Per fermarlo solo **Interrupt**, mai chiudere il
-   kernel. Se lavora molti file invece di 2: **Interrupt** e dimmelo.
+   kernel. Se lavora molti file invece di 4: **Interrupt** e dimmelo.
 3. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e conteggi.
 4. **Edit → Clear All Outputs**, salva, poi **Stop** dello spazio.
 - **Mandami:** la foto della **sola cella 6** (le celle 3, 5 e 7 hanno bucket o nomi di file).
 
-**I5. Rifare C1 e C3 in QA.** Aspetta 10 minuti: la v2 prende da sola la conoscenza nuova, senza
+**I5. Rifare C1, C2, C3 e supporto cuscinetto in QA.** Aspetta 10 minuti: la v2 prende da sola la conoscenza nuova, senza
 deploy.
-- **Deve uscire:** C1 con la fonte RI trovata e le operazioni controllate su quella; C3 010
+- **Deve uscire:** C1, C2 e supporto cuscinetto con la fonte RI trovata e le operazioni
+  controllate su quella; supporto cuscinetto 067 e 069 controllate sulla RN; C3 010
   senza «documento non caricato» per la RI.
-- **Mandami:** intestazione e righe di C1, riga 010 di C3.
+- **Mandami:** intestazione e righe di C1, C2 e supporto cuscinetto, riga 010 di C3.
 
 ### P · Produzione (agente e PVRM340; il DT no)
 

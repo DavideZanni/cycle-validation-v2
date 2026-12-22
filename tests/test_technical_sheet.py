@@ -754,3 +754,16 @@ def test_the_diagnosis_says_if_the_print_is_a_washing_cycle(tmp_path: Path) -> N
         pdf.write_bytes(build_pdf(pages))
         lines = diagnose_pdf(pdf, kb._catalog, EJ.file_limits, parse_pvrm320, EJ.washing_words)
         assert lines[-1] == f"  ciclo di lavaggio (parola nella descrizione del ciclo): {answer}"
+
+
+def test_the_sheet_date_beside_a_heading_is_read() -> None:
+    """MG201 (QA, 22-12): «* FASE VITALE *   D.T. 01-02-30» sopra il numero dell'operazione."""
+    from pvrm320_report_fixtures import as_document, block, page, row
+
+    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
+
+    lines = block(["QQ/901"], "020", ["LAVAGGIO"])[1:]
+    body = [row(text="* FASE VITALE *        D.T.   01-02-30"), *lines]
+    [operation] = parse_pvrm320_report(as_document([page(1, body)])).operations
+    assert str(operation.technical_sheet_date) == "2030-02-01"
+    assert operation.operation_description == "* FASE VITALE * LAVAGGIO"

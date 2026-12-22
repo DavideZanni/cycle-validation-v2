@@ -38,7 +38,7 @@ from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
 from cycle_validation.errors import ExtractionError
 from cycle_validation.ingest.pdf import PdfDocument
-from cycle_validation.text import normalize_code
+from cycle_validation.text import normalize_code, without_issue
 
 # Glifi che l'estrazione dal PDF o una trascrizione possono restituire al posto di `*`:
 # si riportano tutti all'asterisco prima di leggere le righe.
@@ -66,8 +66,11 @@ _CONTINUES_ON = re.compile(
 )
 # data di modifica sopra il blocco, con o senza "D.T."
 _DT = re.compile(r"^(?:D\.T\.\s+)?\d{2}-\d{2}-\d{2}$")
-# MG198: con «D.T.» è la data del DT dell'operazione scritta sotto (gg-mm-aa)
-_DT_DATE = re.compile(r"^D\.T\.\s+(\d{2})-(\d{2})-(\d{2})$")
+# MG198: con «D.T.» è la data del DT dell'operazione scritta sotto (gg-mm-aa),
+# anche in fondo alla riga di un titolo («* FASE VITALE *   D.T. 01-02-30», MG201)
+_DT_DATE = re.compile(r"(?:^|\*)\s*D\.T\.\s*(\d{2})-(\d{2})-(\d{2})$")
+# MG201: la data in fondo alla riga di un titolo («* FASE VITALE *   D.T. 01-02-30»)
+_HEADING_DT = re.compile(r"(?<=\*)\s*D\.T\.\s*\d{2}-\d{2}-\d{2}$")
 # Riga con i codici del data-module dell'operazione: "SP.ORIG. <codice>   SP.FIAT [<codice>]".
 # Lo SP.FIAT è quasi sempre vuoto. Un codice contiene almeno una cifra, così una sigla vuota
 # non prende come codice la sigla che segue.
@@ -388,6 +391,7 @@ def _add_text(op: _Op, text: str) -> None:
         # non entrano nella descrizione
         op.take_codes(text[tail.start() :])
         text = text[: tail.start()]
+    text = _HEADING_DT.sub("", text)
     if (
         not _HAS_WORD.search(text)  # trattini, «/ .» e altri segni senza lettere né cifre
         or _DT.match(text)
@@ -445,7 +449,7 @@ def _truncated(operations: dict[str, _Op], page: int, continuing: _Op | None) ->
 
 def _sheet_date(text: str) -> date | None:
     """La data della riga «D.T. gg-mm-aa»; None se la riga è altro o la data non esiste."""
-    match = _DT_DATE.match(text)
+    match = _DT_DATE.search(text)
     if match is None:
         return None
     try:
@@ -791,9 +795,18 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             sources.append(Source(manual=manual, repair_code=repair_code))
     sources.extend(pair for pair in pairs if pair not in sources)
     text = " ".join(op.operation_description for op in built)
+    # MG201: la testata cita il documento con la issue («EF000A0000-05») e l'operazione senza:
+    # vale quello della testata, se no la issue si perde
+    notes = " ".join(note for _, note in [first, *repairs] if note)
+    with_issue: dict[str, str] = {}
+    for match in _REFERENCE.finditer(notes):
+        code = match[1] or match[2]
+        if without_issue(code) != normalize_code(code):
+            with_issue.setdefault(without_issue(code), code)
     cited: dict[str, str | None] = {}
     for match in _REFERENCE.finditer(text):
         code = match[1] or match[2]
+        code = with_issue.get(normalize_code(code), code)
         cited[code] = cited.get(code) or _section_near(text, match.start(), match.end())
     sources.extend(Source(manual=code, section=section) for code, section in cited.items())
     return Cycle(

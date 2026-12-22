@@ -835,6 +835,100 @@ def test_a_code_written_twice_in_the_print_is_not_a_typo(tmp_path: Path) -> None
     assert "Forse intendevi RN-100?" in rationale(None)
 
 
+def test_a_code_written_twice_in_two_operations_is_not_a_typo(tmp_path: Path) -> None:
+    """MG201 (QA, 22-12): la RN citata uguale in due operazioni; e la RI con la issue in testata
+    e senza nella 005. Manca il documento, il codice vicino non si suggerisce."""
+    from cycle_validation.checks.base import CheckContext
+    from cycle_validation.checks.source import check_sources
+
+    kb, _ = make_kb(tmp_path)
+
+    def rationale(manual: str, header: str | None, *texts: str) -> str:
+        cycle = Cycle(
+            engine_model="EJ200",
+            operation_type=header,
+            sources=[Source(manual=manual)],
+            operations=[
+                Operation(operation_number=f"0{n}0", operation_description=text)
+                for n, text in enumerate(texts)
+            ],
+        )
+        ctx = CheckContext(cycle=cycle, kb=kb, machines=StaticMachineRegistry([]), profile=EJ)
+        return check_sources(ctx)[0].rationale
+
+    assert "Forse" not in rationale("RN-1000", None, "SEC. RN-1000", "PAR. 4 DELLA RN-1000")
+    assert "Forse" not in rationale("RN-1000-05", "RN-1000-05 RIPORTO", "SEC. RN-1000")
+    assert "Forse" in rationale("RN-1000", None, "SEC. RN-1000", "ALTRO")
+    # un codice più lungo non è lo stesso codice
+    assert "Forse" in rationale("RN-1000", None, "SEC. RN-1000", "SEC. RN-10007")
+
+
+def _method_cycle(header: str, text: str) -> Cycle:
+    return Cycle(
+        engine_model="EJ200",
+        repair_code="C2",
+        operation_type=header,
+        sources=[Source(manual="RN-1000-07")],
+        operations=[
+            Operation(operation_number="005", operation_description=text, repair_code="C2"),
+            Operation(operation_number="010", operation_description="RACCORDARE", repair_code="C2"),
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    ("header", "text", "different"),
+    [
+        ("RN-1000-07 METODO 2", "RIP. SECONDO RN-1000-07 METODO 1 DELLE AREE", True),
+        ("RN-1000-07 METODO 2", "RIP. SECONDO RN-1000 METODO 1 DELLE AREE", True),
+        ("RN-1000-07 METODO 2", "RIP. SECONDO RN-1000-07 METODO 2 DELLE AREE", False),
+        ("RN-1000-07 METODO 2", "RN-1000-07 METODO 1 OPPURE METODO 2", False),
+        ("RN-1000-07 METODO 2", "RIP. SECONDO RN-2000-07 METODO 1", False),
+        ("RN-1000-07 METODO 2", "RIP. SECONDO RN-1000-07", False),
+        ("RN-1000-07 RIPORTO", "RIP. SECONDO RN-1000-07 METODO 1", False),
+    ],
+)
+def test_the_method_of_the_header_and_of_the_operation(
+    tmp_path: Path, header: str, text: str, different: bool
+) -> None:
+    """MG202 (QA, 22-12): testata «METODO 2», operazione 005 «METODO 1» dello stesso documento.
+    Si vede anche senza il documento; la fonte assente si dice sull'operazione dopo."""
+    from cycle_validation.checks.base import CheckContext
+    from cycle_validation.checks.operation import check_operations
+    from cycle_validation.config import load_settings
+    from cycle_validation.verdict.final_rules import once_missing_source
+
+    kb, _ = make_kb(tmp_path)
+    cycle = _method_cycle(header, text)
+    ctx = CheckContext(cycle=cycle, kb=kb, machines=StaticMachineRegistry([]), profile=EJ)
+    session = ScriptedSession(judge)
+    results, _ = asyncio.run(check_operations(ctx, session, load_settings(None).agent, "s"))
+    first, second = once_missing_source(cycle, results)
+    if not different:
+        assert first.reason is Reason.FONTE_ASSENTE
+        assert second.reason is Reason.GIA_SEGNALATO
+        return
+    assert (first.reason, first.verdict) == (
+        Reason.METODO_DIVERSO_DALLA_TESTATA,
+        Verdict.WARNING,
+    )
+    assert "METODO 1" in first.rationale and "METODO 2" in first.rationale
+    assert second.reason is Reason.FONTE_ASSENTE
+
+
+def test_the_intake_without_survey_is_not_applicable() -> None:
+    """MG201 (QA, 22-12): «PRESA IN CARICO» da sola come «PRESA IN CARICO DA PERIZIA»."""
+    from cycle_validation.checks.operation import is_survey_intake
+
+    def intake(text: str) -> bool:
+        return is_survey_intake(Operation(operation_number="020", operation_description=text))
+
+    assert intake("PRESA IN CARICO")
+    assert intake(". PRESA IN CARICO.")
+    assert intake("PRESA IN CARICO DA PERIZIA.")
+    assert not intake("PRESA IN CARICO E RACCORDATURA DEI BORDI")
+
+
 def test_a_data_module_gets_its_dashes_even_when_no_document_is_there() -> None:
     from cycle_validation.checks.task_code import dashed_like_others
 

@@ -67,7 +67,7 @@ from cycle_validation.checks.languages import (
     without_precautions,
 )
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
-from cycle_validation.checks.references import wrong_references
+from cycle_validation.checks.references import other_method, wrong_references
 from cycle_validation.checks.task_code import code_pattern
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import (
@@ -488,17 +488,19 @@ def is_identification(operation: Operation) -> bool:
 # una sessione per operazione (QA).
 _SURVEY_INTAKE = re.compile(
     r"presa\s+in\s+carico\s+da(?:lla)?\s+perizia"
+    # MG201: anche «PRESA IN CARICO» e basta
+    r"|^\W*presa\s+in\s+carico\W*$"
     r"|handling\s+of\s+the\s+part\s+to\s+(?:the\s+)?repair\s+area",
     re.IGNORECASE,
 )
 SURVEY_INTAKE_NOTE = (
-    "Niente da confrontare: presa in carico del pezzo da perizia, senza limiti né task citati; "
+    "Niente da confrontare: presa in carico del pezzo, senza limiti né task citati; "
     "non è nei manuali."
 )
 
 
 def is_survey_intake(operation: Operation) -> bool:
-    """La presa in carico del pezzo da perizia, senza task citati, limiti né divieti."""
+    """La presa in carico del pezzo (da perizia), senza task citati, limiti né divieti."""
     text = operation.operation_description or ""
     return (
         not operation.task_codes
@@ -1240,6 +1242,7 @@ async def check_operations(
     results = _with_earlier_check(ctx, results)
     results = _with_references(ctx, results)
     results = _with_points(ctx, results)
+    results = _with_method(ctx, results)
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors
 
@@ -1273,6 +1276,15 @@ def _with_points(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRes
         return f"Italiano e inglese, {'; '.join(found)}: una delle due può essere sbagliata."
 
     return _with_note(ctx, results, note, Reason.LINGUE_DA_GUARDARE)
+
+
+def _with_method(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG202: il «METODO n» dell'operazione non è quello della testata, stesso documento."""
+
+    def note(operation: Operation) -> str | None:
+        return other_method(ctx.cycle, operation)
+
+    return _with_note(ctx, results, note, Reason.METODO_DIVERSO_DALLA_TESTATA)
 
 
 # Un guasto resta com'è sotto un avviso del codice: l'utente deve sapere che va rifatto, e il

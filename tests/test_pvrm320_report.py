@@ -658,6 +658,32 @@ def test_another_machine_for_the_same_operation_on_the_next_page_is_kept() -> No
     assert by_number["020"].other_machine_tags == []
 
 
+def test_the_issue_of_the_header_is_kept_when_the_operation_does_not_write_it() -> None:
+    """MG201 (QA, 22-12): testata «EF000A0000-05», operazione «SEC. IL RI EF000A0000»: la fonte
+    è quella con la issue, una volta sola. Una issue scritta nell'operazione resta la sua."""
+
+    def manuals(header: str, *lines: str) -> list[str]:
+        text = page(1, block(["NOTE"], "005", list(lines)), repair="C1", note=header)
+        return [s.manual for s in parse_pvrm320_report(as_document([text])).sources]
+
+    assert manuals("EF000A0000-05 RIPORTO", "RIPARARE SEC. IL RI EF000A0000") == ["EF000A0000-05"]
+    assert manuals("EF000A0000-05 RIPORTO", "SEC. EF000A0000 E EF000A0000-05") == ["EF000A0000-05"]
+    assert manuals("EF000A0000-05 RIPORTO", "SEC. IL RI EF000A0000-04") == ["EF000A0000-04"]
+    assert manuals("EF000A0000-05 RIPORTO", "SEC. IL RI EF000A0001") == ["EF000A0001"]
+    assert manuals("RIPORTO", "SEC. IL RI EF000A0000") == ["EF000A0000"]
+
+
+def test_the_date_beside_a_heading_is_not_part_of_the_description() -> None:
+    """MG201 (QA, 22-12): «* FASE VITALE *    D.T. 01-02-30» entrava nella descrizione come
+    «FASE VITALE D.T. 01-02-30». Una data citata nel testo resta."""
+    lines = ["PULIRE IL PEZZO", "VEDI D.T. 01-02-30"]
+    body = [row(text="* FASE VITALE *        D.T.   01-02-30"), *block(["AB1"], "045", lines)[1:]]
+    cycle = parse_pvrm320_report(as_document([page(1, body)]))
+    assert ops(cycle)["045"].operation_description == (
+        "* FASE VITALE * PULIRE IL PEZZO VEDI D.T. 01-02-30"
+    )
+
+
 def test_a_combined_cycle_is_read_with_the_new_numbers_and_each_repair() -> None:
     """MG120: il ciclo combinato si legge come la stampa PVRM320: numeri nuovi, riparazione
     di ogni operazione dal numero d'origine, continuazione alla pagina dopo, motore."""

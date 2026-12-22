@@ -15,19 +15,18 @@ from cycle_validation.resolve.civil import (
     section_locations,
     version_key,
 )
-from cycle_validation.text import normalize_code
+from cycle_validation.text import without_issue
 
 CHECK = CheckName.SOURCE
 
 
 def _written_twice(cycle: Cycle, manual: str) -> bool:
-    """MG200: il codice è scritto uguale nella testata e in un'operazione: non è un errore di
-    battitura, il documento manca e basta."""
-    code = normalize_code(manual)
-    return code in normalize_code(cycle.operation_type or "") and any(
-        code in normalize_code(operation.operation_description or "")
-        for operation in cycle.operations
-    )
+    """MG200, MG201: il codice è scritto uguale (la issue può mancare) in due posti, la testata e
+    un'operazione o due operazioni: non è un errore di battitura, il documento manca e basta."""
+    # dopo il codice niente altre cifre, se no è un codice più lungo
+    code = re.compile(rf"(?<![A-Z0-9]){re.escape(without_issue(manual))}(?!\d)")
+    texts = [cycle.operation_type, *(op.operation_description for op in cycle.operations)]
+    return sum(code.search((text or "").upper()) is not None for text in texts) >= 2
 
 
 def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult:

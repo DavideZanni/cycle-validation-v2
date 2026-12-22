@@ -32,6 +32,14 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   intendevi» se la stampa scrive il codice in due posti (C1); trattini anche senza documento.
   Il modello non è stabile su due righe: D1 020 (prima Error, poi 2 verifiche su 3) e C3 080
   (prima OK, poi «non basta»). Per la 020 serve la pagina 3 della RI con le tabelle 1 e 2.
+- **QA del 22-12 con MG199, altri due cicli EJ200 (C2 e «supporto cuscinetto»), stampe a
+  fianco:** 0 Error, nessun esito falso, ma quasi niente è verificato: mancano le RI. Corretti,
+  da portare in QA. MG201: la issue scritta solo in testata non si perde; niente «Forse
+  intendevi» se il codice è uguale in due operazioni; «PRESA IN CARICO» da sola è N/A; la data
+  D.T. accanto a «* FASE VITALE *» non entra nella descrizione. MG202: testata «METODO 2» e
+  operazione «METODO 1» dello stesso documento → Warning (C2 005; da chiedere all'utente se è un
+  errore voluto). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
+  solo estetica.
 - **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
   l'utente il 22-12, a repository reso privato; è l'unico file di `docs/` in più.
 - **Repository personale privato dal 22-12:** Aggiornare (2.1) la prima volta chiede l'accesso a
@@ -196,7 +204,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   conflitti, i 9 documenti in meno.
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Su S3 nessuno dei 5 (cercati per nome);
+- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Sono 7: 5 non sono su S3, 2 da cercare;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella. L'autorizzazione scritta D-146 arriva a 400
   PDF, il campione ne ha 700: da chiarire prima di aggiungerne.
@@ -231,8 +239,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - Il modello non risponde sempre uguale («il manuale non basta» che va e viene): rifare 3 volte
   prima di correggere (MG130, messa da parte).
 - N/A dal codice, senza modello: NOTE con le sole fonti (MG178), collaudo finale con checklist
-  (MG177), prelievo e identificazione senza limiti (MG180), presa in carico da perizia
-  (MG192); il «non basta» del modello su un controllo visivo del lavoro di un'altra operazione
+  (MG177), prelievo e identificazione senza limiti (MG180), presa in carico, da perizia
+  o da sola (MG192, MG201); il «non basta» del modello su un controllo visivo del lavoro di un'altra operazione
   (MG186).
 
 ## 7. Problemi già visti
@@ -342,6 +350,8 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 C3 (MG199 in QA) | C3 | 0 | — | 0 | — | 080 «non basta» (prima OK); la RI mancante è di un altro ciclo |
 | 22-12 | EJ200 D1 (MG199 in QA) | D1 | 0 | da dire (020) | 0 | 010 Op.: «sotto cartelle» (MG200) | 020 in disaccordo, 2 su 3; 016 «non basta» |
 | 22-12 | EJ200 C1 (MG199 in QA) | C1 | 0 | — | 0 | «Forse intendevi» sulla RI (MG200) | manca la RI: descrizioni e codici non verificati; 010 e 060 Targa fuori dai dati TM |
+| 22-12 | EJ200 C2 (MG199 in QA) | C2 | 0 | da dire (005, METODO 1 contro METODO 2 in testata: MG202) | 0 | «Forse intendevi» sulla RI (MG200) | manca la RI (la stessa di C1); 020 «già segnalato» invece di N/A (MG201); 010 e 060 Targa fuori dai dati TM |
+| 22-12 | EJ200 supporto cuscinetto (MG199 in QA) | C1 | 0 | — | 0 | «Forse intendevi» su RI e RN (MG200, MG201) | mancano RI e RN; issue 05 persa nella fonte (MG201); 010 Targa fuori dai dati TM |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
