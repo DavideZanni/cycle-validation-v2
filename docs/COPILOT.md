@@ -34,7 +34,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 | 1 | La v2 nuova in QA | 1-2 | MG208 ✅; **adesso** MG209 |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
 | 2b | La scritta «Completed with Warnings»: la fa e la mette online il collega | F2, quando è online | il collega ci lavora |
-| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | I1 cercati ✅; **chiedere le 3 RI** |
+| 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | I1 cercati ✅; **I2, poi la RN**; chiedere le 3 RI |
 | 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
 | 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
 | 6 | Il DT in QA | 15 | solo quando lo dici tu |
@@ -97,9 +97,16 @@ fatto). Il frontend lo modifica e lo mette online il collega, non l'utente. Rica
 
 ### I · Ingestion dei documenti EJ200 che mancano
 
-L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. Adesso si possono ingestionare **solo le 3 RI e la RN**: per
-il manuale OEM e i 2 data module non c'è ancora una cartella (lo chiede I2). Il DT non si
-ingestiona mai.
+L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. L'ingestion li fai tu. Il DT non si ingestiona mai.
+
+| Documento trovato | Si può ingestionare adesso? |
+|---|---|
+| RN, issue 15 | **sì**, dopo I2: la cartella c'è |
+| 2 data module | **non ancora**: manca la cartella e il tipo nell'ingestion (I2, domanda 5) |
+| Manuale OEM, issue 57 | **non ancora**: come i data module |
+
+**Non** metterli nella cartella di un altro tipo: il tipo lo decide la cartella, e la v2 li
+scriverebbe con il tipo sbagliato.
 
 **I1. Cercare i 7 documenti** ✅ 22-12: su S3 nessuno; sui dischi di rete i 2 data module, il manuale
 OEM solo con la issue 57, la RN solo con la issue 15. Resta:
@@ -112,18 +119,25 @@ OEM solo con la issue 57, la RN solo con la issue 15. Resta:
 ```text
 Modalità Ask: non modificare file, non lanciare comandi, non leggere data/ né documenti EJ200.
 Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
-1. Aggiungo 4 PDF al campione EJ200 e rilancio il programma "ej200": i file già fatti si saltano?
+1. Aggiungo 1 PDF (una RN) al campione EJ200 e rilancio il programma "ej200": i file già fatti si saltano?
    Anche quelli "da rivedere", "blocked" e incompleti?
 2. Come vedo, senza spendere, quanti file lavorerà il giro prima di lanciarlo?
 3. L'indice pubblicato tiene tutti i documenti di prima?
 4. Come abbasso il tetto di spesa solo per questo giro?
-5. Un manuale OEM EJ200 e un data module "E2-...": esiste già una cartella e un tipo per loro?
+5. Voglio aggiungere due tipi EJ200: "OEM" (manuale, cartella OEM/raw/) e "DM" (data module con
+   codice "E2-A-...", cartella DM/raw/). Elenca i file e le righe da cambiare, senza cambiarli:
+   cartelle lette, tipo, codice e issue presi dal nome o dal testo, controlli prima di pubblicare.
+6. I file .htm si leggono, o servono i PDF?
+7. C'è nel codice un limite al numero di PDF del campione (400, D-146)? Con più file si ferma?
 ```
 
-- **Mandami:** la risposta. Chiedi anche al responsabile l'ok per i file in più: l'autorizzazione
-  scritta (D-146) arriva a 400 PDF.
+- **Deve uscire:** 7 risposte. La più importante è la 1: se i «da rivedere» si rifanno tutti, un
+  giro per un solo file può costare come quello grande (circa 100 $).
+- **Mandami:** la risposta. Chiedi anche al responsabile l'ok scritto per i file in più:
+  l'autorizzazione (D-146) arriva a 400 PDF e il campione ne ha già 700.
 
-**I3. Mettere le 3 RI e la RN nel campione di test** (dopo l'ok di Claude su I1 e I2).
+**I3. Mettere i documenti nel campione di test** (dopo l'ok di Claude su I2). Adesso la **RN**; le
+3 RI quando arrivano; manuale OEM e data module quando l'ingestion ha le loro cartelle.
 1. Prendi i documenti trovati in I1. Il nome del file deve avere il codice e l'issue.
 2. Console AWS, account **QA** → **S3** → il bucket → `Manufacturing AI/` →
    `ingestion-v2-test-qa/` → per le RI `RI/` → `raw/` → `EF/`, per la RN `RN/` → `raw/` → `RN/`
@@ -137,17 +151,19 @@ Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
 1. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta.
    *Deve uscire* nella 4: `Lucchetto: assente, si può lanciare.`
 2. Cella 5: il giro. Tieni aperta la scheda. Per fermarlo solo **Interrupt**, mai chiudere il
-   kernel. Se lavora molti file invece di 4: **Interrupt** e dimmelo.
+   kernel. Se lavora molti più file di quelli che hai aggiunto: **Interrupt** e dimmelo.
 3. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e conteggi.
 4. **Edit → Clear All Outputs**, salva, poi **Stop** dello spazio.
 - **Mandami:** la foto della **sola cella 6** (le celle 3, 5 e 7 hanno bucket o nomi di file).
 
-**I5. Rifare C1, C2, C3 e supporto cuscinetto in QA.** Aspetta 10 minuti: la v2 prende da sola la conoscenza nuova, senza
+**I5. Rifare in QA i cicli dei documenti aggiunti.** Aspetta 10 minuti: la v2 prende da sola la conoscenza nuova, senza
 deploy.
-- **Deve uscire:** C1, C2 e supporto cuscinetto con la fonte RI trovata e le operazioni
-  controllate su quella; supporto cuscinetto 067 e 069 controllate sulla RN; C3 010
-  senza «documento non caricato» per la RI.
-- **Mandami:** intestazione e righe di C1, C2 e supporto cuscinetto, riga 010 di C3.
+- **Dopo la RN** (supporto cuscinetto). *Deve uscire:* fonte RN Warning «Edizione del documento
+  diversa da quella citata» (09 contro 15, giusto); 067 e 069 controllate sulla RN. Un Error lì va
+  guardato: può essere solo la differenza tra le due issue.
+- **Dopo le 3 RI** (C1, C2, C3, supporto cuscinetto). *Deve uscire:* fonte RI trovata e operazioni
+  controllate su quella; C3 010 senza «documento non caricato».
+- **Mandami:** intestazione e righe di quei cicli (di C3 solo la 010).
 
 ### P · Produzione (agente e PVRM340; il DT no)
 

@@ -223,9 +223,13 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   conflitti, i 9 documenti in meno.
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Sono 7: 5 non sono su S3, 2 da cercare;
+- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Sono 7, nessuno su S3; trovati la RN (issue 15), il
+  manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
-  manuale OEM e data module non hanno una cartella. L'autorizzazione scritta D-146 arriva a 400
+  manuale OEM e data module non hanno una cartella
+  (COPILOT I2 chiede a Copilot cosa cambiare: tipi `OEM` e `DM`, i nomi che la v2 conosce già).
+  Quando i data module ci sono, la v2 deve ancora imparare a leggerli per le operazioni che li
+  citano tra i codici (A3 070, C3 080): oggi legge solo le fonti della testata. L'autorizzazione scritta D-146 arriva a 400
   PDF, il campione ne ha 700: da chiarire prima di aggiungerne.
 
 ## 5. EJ200
