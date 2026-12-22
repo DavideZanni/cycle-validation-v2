@@ -109,10 +109,9 @@ L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. L'ingestion li fai tu. Il DT non s
 scriverebbe con il tipo sbagliato.
 
 **I1. Cercare i 7 documenti** ✅ 22-12: su S3 nessuno; sui dischi di rete i 2 data module, il manuale
-OEM solo con la issue 57, la RN solo con la issue 15. Resta:
-1. Chiedi a chi ha il gestionale le **3 RI** (n. 1, 2 e 3 dell'elenco), con la issue scritta lì.
-2. Chiedi a un tecnico: il ciclo cita la RN alla issue **09**, noi abbiamo la **15**. Va bene la 15?
-- **Mandami:** quali RI hai avuto, con che issue, e la risposta sulla RN.
+OEM solo con la issue 57, la RN solo con la issue 15. Resta da
+chiedere al cliente quello che è scritto nell'elenco, paragrafo «Da chiedere al cliente».
+- **Mandami:** che cosa hai avuto, con che issue, e se la 15 e la 57 vanno bene.
 
 **I2. Quanto rifà un giro** (Copilot su **Ask**, cartella `ingestion_v2`, ramo `develop`):
 
