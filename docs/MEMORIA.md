@@ -83,6 +83,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   (6) «Valori da controllare: rugosità 1,6 Ra» (C3 035) e Targa sempre per intero (D1 035). Test in
   `tests/test_qa_afternoon.py`. Da chiedere al cliente: altezza della marcatura max 6,5 mm in C3 080
   e 4,00 mm in A3 070 e supporto 075, con gli stessi due data module.
+- **QA del 22-12, ore 15:48, con MG212 (D1, C3, A3; manca il supporto cuscinetto):** 0 Error, D1 e C3
+  come previsto. A3 020 e 040: Warning falsi su 0,31 mm, che è 1,25 × 0,25. Prima il conto si riconosceva;
+  stavolta il modello ha scritto la nota in un altro modo e `_computed` (`missing_details.py`) non
+  la capisce: non legge «×», si ferma se la nota ha due misure in mm (040), vuole il fattore nella
+  nota (020). **Proposto, aspetta il sì dell'utente:** prendere il fattore dalle righe del documento
+  sulla profondità e il valore dalla descrizione; con 0,35 mm al posto di 0,31 l'avviso resta.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -429,6 +435,9 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 C3, ore 15:25 (MG211) | C3 | 0 | — | 0 | 037 Op. (lente 10X) | 005 SD trovata; 080 N/A; 035 non dice quale valore manca (rugosità) |
 | 22-12 | EJ200 A3, ore 15:26 (MG211) | A3 | 0 | — | 0 | 020 Op. (limite senza numero) | 040 calcolo 0,31 giusto; 070 N/A |
 | 22-12 | EJ200 supporto cuscinetto, ore 15:26 (MG211) | C1 | 0 | — | 0 | fonte RN «non caricata»: c'è la 15 | 067 e 069 non controllate; manca la RI |
+| 22-12 | EJ200 D1, ore 15:48 (MG212) | D1 | 0 | — | 0 | — | 020 OK, due fonti, Targa 035 per intero |
+| 22-12 | EJ200 C3, ore 15:49 (MG212) | C3 | 0 | — | 0 | — | 037 OK; 035 dice «rugosità 1.6 Ra», da guardare nella figura 1 |
+| 22-12 | EJ200 A3, ore 15:49 (MG212) | A3 | 0 | — | 0 | 020 e 040 Op. (conto 1,25 × 0,25) | niente più avviso su lunghezza e larghezza |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
