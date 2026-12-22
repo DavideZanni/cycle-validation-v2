@@ -316,7 +316,7 @@ def _locations(
     un'ispezione, la sezione d'ispezione del manuale del motore. I task SPM si allargano alla
     famiglia per ultimi, con le righe che restano entro `max_lines` (MG118)."""
     if ctx.profile.reference_mode == "document":
-        documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
+        documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order, operation)
         parts = tuple(
             part for document in documents for part in code_parts(document, operation.task_codes)
         )
@@ -964,7 +964,8 @@ def wider_job(
     se non c'è niente di nuovo da cercare: stessi documenti e la prima aveva già i tool."""
     documents = {location.document.key: location.document for location in job.locations}
     try:
-        for document in cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order):
+        order = ctx.profile.document_order
+        for document in cited_documents(ctx.cycle, ctx.kb, order, job.operation):
             documents.setdefault(document.key, document)
         for document in dr_documents(ctx.kb, ctx.selectors, ctx.cycle):
             documents.setdefault(document.key, document)

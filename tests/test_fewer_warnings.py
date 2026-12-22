@@ -117,7 +117,7 @@ FIGURE = with_sides(
 
 
 def test_only_a_different_figure_is_one_warning() -> None:
-    cycle = _cycle("VEDI LA FIGURA 5", "SECONDO FIGURA 5 DEL DT")
+    cycle = _cycle("VEDI LA FIGURA 5", "SECONDO FIGURA 5")
     unstable = f"Giudizio non stabile: x in 1 verifiche su 3. Verifica 1: CONTRADDIZIONE. {FIGURE}"
     rows = [
         _row(cycle, 0, Reason.CONTRADDIZIONE, FIGURE),
@@ -220,15 +220,17 @@ def test_the_sd_number_is_searched_in_the_cited_document(tmp_path: Path) -> None
 
 def test_the_second_oem_row_is_a_source_but_not_a_warning(tmp_path: Path) -> None:
     body = block(["NOTE"], "005", ["RIPARAZIONE SECONDO RI EF000A0000"])
-    footer = [f"RIP: C2 OEM: {oem}".ljust(46) + "CHANGE: 5" for oem in ("EJ-X100", "ABCDE")]
+    footer = [
+        f"RIP: C2 OEM: {oem}".ljust(46) + "CHANGE: 5" for oem in ("EJ-X100", "EJ-X200", "ABCDE")
+    ]
     text = re.sub(r"(PROGETTO\.*\s+).*", r"\1EJ200 RICAMBI N", page(1, body, footer))
     cycle = parse_pvrm320_report(as_document([text]))
     assert "EJ200" in (cycle.engine_model or "")
     manuals = {source.manual: source.second for source in cycle.sources}
-    assert manuals == {"EJ-X100": False, "ABCDE": True, "EF000A0000": False}
+    assert manuals == {"EJ-X100": False, "EJ-X200": True, "EF000A0000": False}  # non «ABCDE»
 
     kb, _ = make_kb(tmp_path)
-    sources = [Source(manual="ABCDE", second=True), Source(manual="EJ-X100")]
+    sources = [Source(manual="EJ-X200", second=True), Source(manual="EJ-X100")]
     sources.append(Source(manual="RN-100", second=True))
     context = replace(_codes_ctx(kb, []), profile=EJ)
     context = replace(context, cycle=context.cycle.model_copy(update={"sources": sources}))

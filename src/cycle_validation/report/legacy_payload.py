@@ -34,6 +34,7 @@ from cycle_validation.domain.check import (
 from cycle_validation.domain.cycle import Cycle, Source
 from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report
 from cycle_validation.report.messages import (
+    MACHINE_WITHOUT_DATA,
     detail,
     manual_note,
     message,
@@ -194,7 +195,8 @@ def feedback_text(
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result, headings=headings):
                 parts.append(where)
-            if with_note and (note := manual_note(result.rationale.partition(MANUAL_CHECK)[2])):
+            unchecked = result.rationale.partition(MANUAL_CHECK)[2].partition(MODEL_NOTE)[0]
+            if with_note and (note := manual_note(unchecked)):
                 parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
             if with_note and (sums := result.rationale.partition(COMPUTED)[2]):
                 parts.append(f"{COMPUTED}{sums.partition(MODEL_NOTE)[0]}")  # MG209
@@ -318,6 +320,8 @@ def _shorten_repeats(operations: list[dict[str, Any]]) -> None:
             prefix = _WARNING_PREFIX.match(text)
             if prefix is None or len(text) < _REPEAT_MIN:
                 continue
+            if MACHINE_WITHOUT_DATA in text:
+                continue  # MG212: macchine diverse, ognuna con il suo motivo per intero
             if text in first:
                 row[key] = f"{prefix.group(0)} Come l'operazione {first[text]}."
             else:

@@ -15,6 +15,9 @@ from cycle_validation.domain.check import (
     COMPUTED,
     MANUAL_CHECK,
     MODEL_NOTE,
+    OUT_OF_SCOPE_REFUSED,
+    VALUES_TO_CHECK,
+    CheckName,
     CheckResult,
     Reason,
 )
@@ -63,6 +66,76 @@ _SHOP = re.compile(
     re.IGNORECASE,
 )
 _CODE = re.compile(r"\b(?=[\w/.-]*[A-Za-z])(?=[\w/.-]*\d{2})[\w/.-]{4,}\b")
+
+
+# MG212: le grandezze della descrizione, per la radice (nelle stampe l'accento può mancare)
+_DIMENSIONS = {
+    "lunghezz": "lunghezza",
+    "larghezz": "larghezza",
+    "profondit": "profondità",
+    "raggi": "raggio",
+    "spessor": "spessore",
+    "altezz": "altezza",
+    "diametr": "diametro",
+    "rugosit": "rugosità",
+    "temperatur": "temperatura",
+    "pression": "pressione",
+    "distanz": "distanza",
+    "spigol": "spigoli",
+    "quantit": "quantità",
+}
+_DIMENSION = re.compile(rf"\b({'|'.join(_DIMENSIONS)})\w*", re.IGNORECASE)
+_CLAUSE = re.compile(r";|\.(?!\d)")
+_TOGETHER = re.compile(r"\s*(?:[,/]|\be\b|\bo\b)\s*", re.IGNORECASE)
+_VALUE_BEFORE = re.compile(rf"\d\s*{_UNIT}\s*(?:d[ie]l?\s*)?$", re.IGNORECASE)
+_LIMIT_WORD = re.compile(r"\b(min|max|massim|minim)", re.IGNORECASE)
+_LENS = re.compile(r"\blent[ei]\b|\bingrandiment\w*|\bmagnif\w*", re.IGNORECASE)
+_POWER = re.compile(r"(\d+(?:[.,]\d+)?)\s*[x×]\b", re.IGNORECASE)
+
+
+def _dimensions_with_a_number(description: str) -> set[str]:
+    """Le grandezze che nella descrizione hanno un numero: dopo («raggio: min 6 mm»), subito prima
+    («6 mm di raggio») o insieme a un'altra («lunghezza e larghezza 5 mm»)."""
+    found: set[str] = set()
+    for clause in _CLAUSE.split(description):
+        names = list(_DIMENSION.finditer(clause))
+        following = False
+        for position in range(len(names) - 1, -1, -1):
+            name = names[position]
+            last = position == len(names) - 1
+            after = clause[name.end() : len(clause) if last else names[position + 1].start()]
+            has = (
+                bool(_numbers(after))
+                or (following and _TOGETHER.fullmatch(after) is not None)
+                or _VALUE_BEFORE.search(clause[: name.start()]) is not None
+            )
+            if has:
+                found.add(name[1].lower())
+            following = has
+    return found
+
+
+def _limit_without_a_number(part: str, description: str) -> bool:
+    """MG212 (scelta dell'utente, 22-12): «lunghezza e larghezza minime non quantificate», ma il
+    ciclo scrive solo «il minimo necessario»: non c'è un numero da cercare. Si guarda ogni
+    grandezza della nota: nessuna ha un numero nella sua frase della descrizione."""
+    names = {name.lower() for name in _DIMENSION.findall(part)}
+    if not names or _numbers(part):
+        return False
+    return not names & _dimensions_with_a_number(description)
+
+
+def _only_the_lens(part: str, note: str, description: str) -> bool:
+    """MG212 (scelta dell'utente, 22-12): la lente del ciclo che il manuale non nomina è un
+    attrezzo. Se la nota scrive anche un altro ingrandimento, conta."""
+    powers = _numbers(" ".join(_POWER.findall(part)))
+    return (
+        _LENS.search(part) is not None
+        and not has_measure(part)
+        and _numbers(part) == powers
+        and _numbers(" ".join(_POWER.findall(note)))
+        <= _numbers(" ".join(_POWER.findall(description)))
+    )
 
 
 def has_measure(text: str) -> bool:
@@ -193,33 +266,80 @@ def _introduces_the_cycle(index: int, operation: Operation) -> bool:
     )
 
 
+def _values_to_check(description: str, texts: Sequence[str]) -> str:
+    """MG212: i valori della descrizione, con la grandezza («rugosità 1,6 Ra»), per l'avviso «il
+    manuale non basta»: quelli che i documenti non scrivono o, se ci sono tutti, tutti. Al più 3."""
+    found: dict[str, bool] = {}
+    for clause in _CLAUSE.split(description):
+        for value in _VALUE.finditer(clause):
+            before = clause[: value.start()]
+            names = list(_DIMENSION.finditer(before))
+            if not names:
+                continue
+            limit = _LIMIT_WORD.search(before, names[-1].end())
+            bound = f"{limit[1][:3].lower().replace('mas', 'max')} " if limit else ""
+            unit = {"ra": "Ra", "nm": "Nm"}.get(value[2].lower(), value[2].lower())
+            number = value[1].replace(".", ",")
+            name = _DIMENSIONS[names[-1][1].lower()]
+            found.setdefault(f"{name} {bound}{number} {unit}", _written(value[0], texts))
+    missing = [text for text, written in found.items() if not written] or list(found)
+    return ", ".join(missing[:3])
+
+
+def _read(documents: Sequence[DocumentInfo]) -> list[str]:
+    texts = []
+    for document in documents:
+        try:
+            texts.append(folded_text(document.path))
+        except SourceUnavailableError:
+            continue
+    return texts
+
+
 def with_missing_details(
     ctx: CheckContext,
     results: list[CheckResult],
     documents: Callable[[int], Sequence[DocumentInfo]],
 ) -> list[CheckResult]:
     """Il CORRETTO del modello con un punto tecnico non trovato diventa WARNING. `documents`:
-    i documenti letti per l'operazione."""
+    i documenti letti per l'operazione. MG212: «il manuale non basta» dice quali valori guardare."""
     if not ctx.profile.missing_details_warning:
         return results
     out: list[CheckResult] = []
     for result in results:
         index = result.target.index
+        if (
+            result.reason is Reason.EVIDENZA_NON_TROVATA
+            and result.check is CheckName.OPERATION_DESCRIPTION
+            and result.decided_by == "agent"
+            and index is not None
+            and not result.rationale.startswith(OUT_OF_SCOPE_REFUSED)
+        ):
+            wanted = ctx.cycle.operations[index].operation_description
+            values = _values_to_check(wanted, _read(documents(index)))
+            if values:
+                text = f"{result.rationale}{VALUES_TO_CHECK}{values}."
+                result = result.model_copy(update={"rationale": text})
+            out.append(result)
+            continue
         note = result.rationale.partition(MANUAL_CHECK)[2]
         if result.reason is not Reason.VERIFICATO or index is None or not note:
             out.append(result)
             continue
         operation = ctx.cycle.operations[index]
         description = operation.operation_description
-        parts = [part for part in note_parts(note) if matters(part, description)]
+        every = note_parts(note)
+        empty = [part for part in every if _limit_without_a_number(part, description)]
+        parts = [
+            part
+            for part in every
+            if part not in empty
+            and matters(part, description)
+            and not _only_the_lens(part, note, description)
+        ]
         sums: list[str] = []
         if parts and not _introduces_the_cycle(index, operation):
-            texts = []
-            for document in documents(index):
-                try:
-                    texts.append(folded_text(document.path))
-                except SourceUnavailableError:
-                    continue
+            texts = _read(documents(index))
             parts = [part for part in parts if not _written(part, texts)]
             counted = {part: _computed(part, note, texts, description) for part in parts}
             sums = [text for text in counted.values() if text is not None]
@@ -232,6 +352,11 @@ def with_missing_details(
             out.append(result.model_copy(update={"rationale": text}))
             continue
         if not parts:
+            if empty:  # la nota resta nel report, non nella cella
+                head, _, rest = result.rationale.partition(MANUAL_CHECK)
+                left = "; ".join(part for part in every if part not in empty)
+                text = f"{head}{MANUAL_CHECK}{left}." if left else head.rstrip()
+                result = result.model_copy(update={"rationale": f"{text}{MODEL_NOTE}{rest}"})
             out.append(result)
             continue
         text = f"{'; '.join(parts)}.{_in_a_figure(note, description, documents(index))}"

@@ -75,15 +75,14 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   C3 005: la SD si cerca nella RDR; seconda riga OEM di D1 in grigio; D1 040 già tolto da MG209. La
   figura 5 di D1 020 non è un errore messo apposta (detto dall'utente il 22-12): il Warning va bene.
 - **QA del 22-12, ore 15:24, con MG211 (D1, C3, A3, supporto cuscinetto):** 0 Error, MG209-MG211 si
-  vedono. Trovati, **proposti e non ancora fatti** (aspettano il sì dell'utente): (1) la RN issue 15 c'è
-  ma il ciclo scrive la 09 attaccata al codice: `_by_code_and_issue` accetta solo quella issue e la fonte
-  esce «Documento non caricato»; da correggere usando la RN **solo** per le operazioni che la citano (067,
-  069), se no le altre si confrontano con la RN invece che con la RI che manca; (2) A3 020: Warning falso,
-  «lunghezza e larghezza: il minimo necessario» non ha un numero; (3) D1: la seconda riga OEM è una
-  sigla senza cifre, forse un archivio (ha un suo CHANGE): da togliere dalle fonti; (4) D1 020: la 022
-  dice «figura 5 **del DT**», quindi può essere OK; (5) C3 037: lente 10X, è un attrezzo; (6) testi: C3
-  035 non dice «1,6 Ra», D1 035 Targa «Come l'operazione 010». Da chiedere: altezza della marcatura
-  max 6,5 mm in C3 080 e 4,00 mm in A3 070 e supporto 075, con gli stessi due data module.
+  vedono. Ne è nata **MG212** (sì dell'utente a tutte e 6, da portare in QA): (1) la RN citata con la issue
+  09 e caricata con la 15 è «Edizione diversa» e si usa **solo** per le operazioni che la citano (067, 069),
+  se no le altre si confrontano con la RN invece che con la RI che manca; (2) niente avviso se il ciclo
+  non dà un numero («il minimo necessario», A3 020); (3) la seconda riga OEM senza cifre non è una
+  fonte (D1); (4) figura OK se il ciclo dice che è del DT (D1 020); (5) la lente non è un avviso (C3 037);
+  (6) «Valori da controllare: rugosità 1,6 Ra» (C3 035) e Targa sempre per intero (D1 035). Test in
+  `tests/test_qa_afternoon.py`. Da chiedere al cliente: altezza della marcatura max 6,5 mm in C3 080
+  e 4,00 mm in A3 070 e supporto 075, con gli stessi due data module.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
