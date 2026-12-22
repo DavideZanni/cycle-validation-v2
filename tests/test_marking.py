@@ -147,6 +147,38 @@ def test_the_answer_on_the_next_line(asked: str, tmp_path: Path, repo_root: Path
     assert _result(_ctx(tmp_path, repo_root, MARK, asked)).reason is Reason.VERIFICATO
 
 
+FAR = "YES\nParts to be marked with RDR No.:\nFuture arising: NO\nExpiry:"
+
+
+@pytest.mark.parametrize(
+    ("text", "rows", "expected"),
+    [
+        # C3 080 (22-12): nel testo dell'ingestion il primo «NO» dopo è di un'altra domanda
+        (FAR, ["2 Parts to be marked with RDR No.: YES", "Future arising: NO"], Reason.VERIFICATO),
+        (FAR, ["Parts to be marked with RDR No.: NO"], Reason.MARCATURA_NON_RICHIESTA),
+        # un «No» del testo si controlla sul PDF
+        ("Parts to be marked with RDR No.: NO", [f"{ASKED}"], Reason.VERIFICATO),
+        # la risposta non c'è nemmeno lì, o il PDF non si trova: come prima
+        (FAR, ["Parts to be marked with RDR No.:", "Future arising: NO"], Reason.GIA_SEGNALATO),
+        (FAR, None, Reason.GIA_SEGNALATO),
+        ("Parts to be marked with RDR No.: Life limited: NO", None, Reason.GIA_SEGNALATO),
+    ],
+)
+def test_the_answer_is_read_on_the_original_page(
+    text: str, rows: list[str] | None, expected: Reason, tmp_path: Path, repo_root: Path
+) -> None:
+    ctx = _ctx(tmp_path, repo_root, MARK, text)
+    asked: list[int] = []
+
+    def page_rows(document: DocumentInfo, page: int) -> list[str] | None:
+        asked.append(page)
+        return rows
+
+    ctx.kb.page_rows = page_rows  # type: ignore[attr-defined]
+    assert _result(ctx).reason is expected
+    assert set(asked) == {2}
+
+
 def test_a_different_number_is_an_error(tmp_path: Path, repo_root: Path) -> None:
     for wrong in ("XY00013R", "XY0012R", "XY00012S"):
         ctx = _ctx(tmp_path, repo_root, MARK.replace(NUMBER, wrong))

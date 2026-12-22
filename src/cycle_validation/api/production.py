@@ -437,7 +437,7 @@ def assemble_services(
             production.knowledge_workdir / "ej200",
             store,
             tags=civil.machine_tags,
-            originals=OriginalPdfs(store, config.ej200_originals).page,
+            originals=OriginalPdfs(store, config.ej200_originals),
         )
         if config.ej200_originals:  # MG217
             figures["ej200"] = FigureReader(ej200.page_views, BedrockFigureReader(settings.agent))

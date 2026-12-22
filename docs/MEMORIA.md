@@ -92,9 +92,10 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   0,25 si riconosce comunque sia scritta la nota; MG214 via «per esempio in …» dai codici in un altro
   documento; MG215 la marcatura si confronta con la RDR (numero di pagina 1, «Parts to be marked with
   RDR No»: Yes) e, se torna, i suoi codici sono Info. La scritta vera nella RDR non l'abbiamo vista: se
-  A3 070 resta N/A «Già segnalato» non è stata letta. C3 080 alle 17:37: «la RDR dice di non marcare
-  il pezzo (pag. 5)»: da controllare sul PDF, può essere il «No» di un'altra domanda del modulo; da
-  MG219 la risposta conta solo sulla stessa riga o in righe con solo la risposta. MG216 le chat: sotto.
+  A3 070 resta N/A «Già segnalato» non è stata letta. **C3 080 alle 17:37 era un errore nostro:**
+  la cella diceva «la RDR dice di non marcare», ma a pag. 5 c'è scritto YES (foto). Probabilmente nel
+  testo dell'ingestion il YES è lontano dalla domanda e il primo NO dopo è di «Future arising». **MG220**:
+  la risposta deve seguire la domanda; se no, o prima di dire No, si legge la riga nel PDF originale. MG216 le chat: sotto.
 - **Chat che non restano (22-12):** nella barra di QA le civili dal 9 al 16-12 ci sono, delle tante
   EJ200 del 22-12 solo quella aperta; al cliente nessuna. **Il salvataggio funziona:** su S3 (16:50)
   `EJ200/ChatSessions` ha 67 chat, 5 utenti, 17 di oggi, ultima 16:40; civili 116 (337 nella copia
@@ -116,11 +117,14 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   (il permesso c'è), ma 020 non è partita («raggio spigoli» preso per due grandezze) e 035 ha guardato la
   figura 1 senza leggere la rugosità. **MG219** (da portare in QA): «raggio spigoli» è una grandezza
   sola, sei riquadri ingranditi invece di due metà (oltre 1,15 megapixel il modello rimpicciolisce),
-  anche le altre figure della stessa pagina, e nel log le quote lette. Da confrontare con la foto di
-  pag. 6: 020 (spigoli, figura 2) e 035 (rugosità, figura 1). Se le cartelle
+  anche le altre figure della stessa pagina, e nel log le quote lette. **Foto di pag. 6:** i valori ci sono
+  tutti e due nella **figura 2**, «chamfer or blend / rompere gli spigoli 0,1/0,6» e «surf. roughness 1,6»
+  con il simbolo; la figura 1 ha solo una tolleranza di posizione ø0,2. La 035 guardava la figura
+  sbagliata. MG220: «0,1/0,6» con la barra è un intervallo, le tolleranze di posizione non sono quote.
+  Le quote sono nel PDF come disegno: nel testo dell'ingestion non ci sono. Se le cartelle
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
-  (COPILOT 5).
+  (COPILOT 4).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -472,7 +476,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 A3, ore 15:49 (MG212) | A3 | 0 | — | 0 | 020 e 040 Op. (conto 1,25 × 0,25) | niente più avviso su lunghezza e larghezza |
 | 22-12 | EJ200 A3, ore 16:26 (MG212) | A3 | 0 | — | 0 | come alle 15:49 (MG213) | uguale alle 15:49; la RDR è citata alla issue 01, c'è la 02 |
 | 22-12 | EJ200 C3, ore 16:40 (MG212) | C3 | 0 | — | 0 | — | 020 e 035 Warning giusti: valori forse nelle figure 2 e 1; 080 aspetta MG214-MG215 |
-| 22-12 | EJ200 C3, ore 17:37 (MG218) | C3 | 0 | — | 0 | 020 e 035 da ripetere con MG219 | 080 Warning nuovo «non marcare (pag. 5)»: da guardare sul PDF |
+| 22-12 | EJ200 C3, ore 17:37 (MG218) | C3 | 0 | — | 0 | 020 e 035 da ripetere con MG219 | 080 Warning sbagliato: la RDR dice YES (MG220). Il passo 5 della RDR (bilanciatura, con la RI alla issue 08) non è tra le operazioni: da chiedere |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

@@ -102,6 +102,30 @@ def _segments(textpage: Any) -> list[_Segment]:
     return segments
 
 
+def _pieces(textpage: Any) -> list[_Segment]:
+    """Come `_segments`, ma si spezza anche dove il testo salta lungo la riga: PDFium unisce due
+    celle lontane quando nel PDF sono scritte una dopo l'altra."""
+    count = textpage.count_chars()
+    full: str = textpage.get_text_range(0, count) if count else ""
+    pieces: list[_Segment] = []
+    spaces = ""
+    fresh = True
+    for i, char in enumerate(full[:count]):
+        if char.isspace():
+            fresh, spaces = fresh or char in "\r\n", " "
+            continue
+        left, bottom, right, top = textpage.get_charbox(i)
+        height = max(top - bottom, 1.0)
+        last = pieces[-1] if pieces else None
+        if last is None or fresh or not -height <= left - last.right <= 2 * last.height:
+            pieces.append(_Segment(char, bottom, left, right, height, max(right - left, 1.0)))
+        else:
+            last.text += spaces + char
+            last.right, last.height = right, max(last.height, height)
+        fresh, spaces = False, ""
+    return pieces
+
+
 def _tolerance(segments: list[_Segment]) -> float:
     """Quanto possono differire le altezze di due pezzi della stessa riga."""
     return max(2.0, 0.4 * sorted(s.height for s in segments)[len(segments) // 2])
@@ -134,6 +158,26 @@ def _merged_row(row: list[_Segment]) -> str:
         gap = round((piece.left - before.right) / max(before.char_width, 1.0))
         text += " " * max(gap, 1) + piece.text.lstrip()
     return text
+
+
+def visual_rows(data: bytes, name: str, index: int) -> list[str]:
+    """Le righe della pagina `index` come si vedono: etichetta e valore vicini, anche se nel PDF
+    sono scritti lontani (i moduli fatti con Excel)."""
+    with PDFIUM_LOCK:
+        document = open_pdf(data, name)
+        try:
+            page = document[index]
+            try:
+                textpage = page.get_textpage()
+                try:
+                    segments = _pieces(textpage)
+                finally:
+                    textpage.close()
+            finally:
+                page.close()
+        finally:
+            document.close()
+    return [_merged_row(row) for row in _rows(segments)] if segments else []
 
 
 def _page_text(document: Any, index: int, reorder: bool = True) -> tuple[str, bool]:
