@@ -15,12 +15,24 @@ from cycle_validation.resolve.civil import (
     section_locations,
     version_key,
 )
+from cycle_validation.text import normalize_code
 
 CHECK = CheckName.SOURCE
 
 
+def _written_twice(cycle: Cycle, manual: str) -> bool:
+    """MG200: il codice è scritto uguale nella testata e in un'operazione: non è un errore di
+    battitura, il documento manca e basta."""
+    code = normalize_code(manual)
+    return code in normalize_code(cycle.operation_type or "") and any(
+        code in normalize_code(operation.operation_description or "")
+        for operation in cycle.operations
+    )
+
+
 def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult:
-    resolution = resolve_document(source.manual, ctx.kb, source.issue)
+    hint = not _written_twice(ctx.cycle, source.manual)
+    resolution = resolve_document(source.manual, ctx.kb, source.issue, hint=hint)
     document = resolution.document
     if resolution.problem is not None or document is None:
         reason = resolution.problem or Reason.FONTE_ASSENTE

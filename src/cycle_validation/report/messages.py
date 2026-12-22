@@ -139,7 +139,11 @@ _DR_STOPPED = (Reason.DR_NON_APPLICABILE, Reason.DR_NESSUNA_CORRISPONDENZA)
 
 _MODEL_SAID = re.compile(r"\s*\(Il modello aveva detto:.*$", re.DOTALL)
 _MOTIVATION = re.compile(r"^L'agente ha giudicato .*?Motivazione:\s*", re.DOTALL)
-_UNSTABLE = re.compile(r"^Giudizio non stabile:\s*(?P<what>[^.]*)\..*$", re.DOTALL)
+_UNSTABLE = re.compile(
+    r"^Giudizio non stabile:\s*(?P<what>[^.]*)\."
+    r"(?:\s*Verifica 1: CONTRADDIZIONE\.\s*(?P<why>.*?)(?=\s*Verifica 2:|$))?.*$",
+    re.DOTALL,
+)
 _SENTENCE_END = re.compile(r"(?<=[.!?;])\s+(?=[A-ZÀ-Ý«\"(])")
 # Frasi del modello che dicono come ha lavorato, non cosa ha trovato
 _PROCEDURAL = re.compile(
@@ -185,10 +189,16 @@ def fit(text: str) -> str:
 _DESCRIPTION_END = re.compile(r"(?<=[.;])\s|\s/\s")
 
 
+# MG200: la riga vuota della stampa EJ200 è un punto: «. ATTENZIONE PER LE AREE …»
+_LEADING_DOTS = re.compile(r"^(?:\.\s+)+")
+
+
 def short_description(text: str | None) -> str | None:
     """La descrizione dell'operazione nel frontend: fino a DESCRIPTION_MAX caratteri, fermata
     a una fine di frase o al cambio di lingua (« / ») dopo metà, altrimenti a fine parola, con
     « …» per dire che continua. Il controllo legge sempre il testo intero."""
+    if text is not None:
+        text = _LEADING_DOTS.sub("", text)
     if text is None or len(text) <= DESCRIPTION_MAX:
         return text
     ends = [
@@ -258,7 +268,9 @@ def detail(result: CheckResult) -> str:
     if unstable is not None:
         # MG195: «da controllare a mano» c'è già nel titolo
         what = re.sub(r",\s*da controllare a mano$", "", unstable.group("what").strip())
-        return fit(what[:1].upper() + what[1:] + ".")
+        why = fit(_contradiction(_MOTIVATION.sub("", unstable.group("why") or "")))
+        # MG200: anche cosa c'era di diverso, se no non si sa cosa guardare
+        return f"{what[:1].upper()}{what[1:]}" + (f": {why}" if why else ".")
     for lead in _DROP_LEADS:
         text = text.removeprefix(lead)
     if result.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO:
@@ -299,7 +311,9 @@ def proof(result: CheckResult) -> str:
 
 # MG195: frasi del «non basta» che ripetono la descrizione invece di dire cosa tratta il manuale
 _RESTATES = re.compile(
-    r"^La descrizione\b|\bè\s+stat[aoie]\s+(?:confrontat|verificat|controllat|lett)",
+    r"^La descrizione\b|\bè\s+stat[aoie]\s+(?:confrontat|verificat|controllat|lett)"
+    # MG200: «Il documento X è un rapporto di deviazione per graffi…» dice cos'è il documento
+    r"|^Il\s+(?:documento|manuale)\s+(?:citato\s+)?(?:\S*\d\S*\s+)?è\s+un[a']?\b",
     re.IGNORECASE,
 )
 # MG195: nella nota «Da guardare a mano» delle celle OK restano solo numeri e limiti (scelta

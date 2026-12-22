@@ -172,14 +172,15 @@ def test_missing_sheet_message() -> None:
     )
 
 
-def test_unstable_keeps_only_how_many_checks_agreed() -> None:
+def test_unstable_says_how_many_checks_agreed_and_the_difference() -> None:
     result = _result(
         Reason.GIUDIZIO_INSTABILE,
         "Giudizio non stabile: contraddizione ritrovata in 2 verifiche su 3, da controllare a "
         "mano. Verifica 1: CONTRADDIZIONE. Lungo testo. Verifica 2: VERIFICATO. Altro testo.",
     )
     assert message(result) == (
-        "Verifiche in disaccordo: controllare a mano. Contraddizione ritrovata in 2 verifiche su 3."
+        "Verifiche in disaccordo: controllare a mano. Contraddizione ritrovata in 2 verifiche su "
+        "3: Lungo testo."
     )
 
 
@@ -401,3 +402,46 @@ def test_picking_the_part_is_not_a_coating() -> None:
     assert is_identification(Operation(operation_number="010", operation_description=alone))
     other = "RACCORDARE E ANNOTARE L'IDENTIFICAZIONE DEL PARTICOLARE."
     assert not is_identification(Operation(operation_number="020", operation_description=other))
+
+
+# --- MG200: i cicli EJ200 rifatti in QA con le stampe a fianco (22-12) ----------------------
+
+
+def test_subfolders_are_not_a_limit() -> None:
+    """010 «prelievo e identificazione … creare delle SOTTO CARTELLE»: «sotto» sembrava un
+    limite e la riga andava al modello."""
+    from cycle_validation.checks.languages import limit_direction
+    from cycle_validation.checks.operation import is_identification
+
+    text = (
+        "PRELIEVO E IDENTIFICAZIONE DEL PARTICOLARE: ESEGUIRE MAPPATURA DELLE ZONE DA RIPARARE. "
+        "NELLA CARTELLA PRINCIPALE, CREARE DELLE SOTTO CARTELLE DIFFERENZIANDOLE PER TIPOLOGIA. "
+        "-SE NECESSARIO SOLO RITOCCO DEL RIVESTIMENTO PROTETTIVO, ANNULLARE LE OPERAZIONI 18-20. "
+        "-SE VIENE ESEGUITA SOLO LA RACCORDATURA, ANNULLARE L'OPERAZIONE 18."
+    )
+    assert is_identification(Operation(operation_number="010", operation_description=text))
+    assert limit_direction("SOTTO I 5 MM", "it") == "giù"
+
+
+def test_what_the_document_is_does_not_say_what_is_missing() -> None:
+    why = "Il documento EJ-100R-01 è un rapporto di deviazione (RDR) per graffi in tre fori."
+    text = message(_result(Reason.EVIDENZA_NON_TROVATA, why))
+    assert text == HEADLINES[Reason.EVIDENZA_NON_TROVATA]
+
+
+def test_not_enough_points_to_the_codes_of_another_document() -> None:
+    from cycle_validation.report.legacy_payload import _limits_in_other_codes
+
+    operation = _result(Reason.EVIDENZA_NON_TROVATA, "Il manuale non parla della marcatura.")
+    elsewhere = _result(Reason.CODICE_IN_ALTRO_DOCUMENTO, "Nel catalogo: …", CheckName.TASK_CODE)
+    here = _result(Reason.VERIFICATO, "Tutti.", CheckName.TASK_CODE)
+    assert _limits_in_other_codes(operation, elsewhere)
+    assert not _limits_in_other_codes(operation, here)
+    assert not _limits_in_other_codes(operation, None)
+
+
+def test_the_empty_line_of_the_print_is_not_shown() -> None:
+    from cycle_validation.report.messages import short_description
+
+    assert short_description(". ATTENZIONE PER LE AREE.") == "ATTENZIONE PER LE AREE."
+    assert short_description("COLLAUDO. FINALE.") == "COLLAUDO. FINALE."

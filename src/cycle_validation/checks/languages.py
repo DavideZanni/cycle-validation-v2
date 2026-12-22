@@ -323,10 +323,11 @@ _NEGATION = {
 # «not to exceed») si cercano per primi: dicono il contrario della parola che contengono.
 # «SINO 4X» (sino a): un massimo come «fino a» (MG103, 1-12: senza, l'«almeno 4 volte» della
 # stessa descrizione restava l'unico verso del 4 e la regola scattava su «not to exceed 4X»).
+# MG200: «creare delle SOTTO CARTELLE» (EJ200, mappatura delle zone) non è un limite.
 _LIMIT_DOWN = {
     "it": re.compile(
         r"\b(?:non\s+(?:superiore|oltre|più\s+di|maggiore)\w*|al\s+massimo|massim[oaie]|"
-        r"inferior[ei]|sotto|meno\s+di|minor[ei]|fino\s+a|sino(?:\s+a)?|max)\b",
+        r"inferior[ei]|sotto(?!\s*-?\s*cartell)|meno\s+di|minor[ei]|fino\s+a|sino(?:\s+a)?|max)\b",
         re.IGNORECASE,
     ),
     "en": re.compile(
