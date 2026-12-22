@@ -96,12 +96,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **Chat che non restano (22-12):** nella barra di QA le civili dal 9 al 16-12 ci sono, delle tante
   EJ200 del 22-12 solo quella aperta; al cliente nessuna. **Il salvataggio funziona:** su S3 (16:50)
   `EJ200/ChatSessions` ha 67 chat, 5 utenti, 17 di oggi, ultima 16:40; civili 116 (337 nella copia
-  completa). **Manca l'elenco.** Copilot sul frontend: `GET /ej200/sessions` parte solo se
-  `hasAccess("cv_ej200")` è vero; se fallisce va in `console.warn` e la lista EJ200 diventa vuota,
-  senza dirlo; toglie le chat oltre i 30 giorni (e le cancella anche dal server). La causa si vede
-  con F12 (COPILOT 1). Se la v2 rispondeva con un errore per una chat che non si legge, MG216 lo
-  risolve: una chat rovinata si salta. Foto F12 delle 17:22: le righe `sessions` visibili sono 200 da 0,5 kB
-  (vuote), ma sono di più servizi e la nostra non si riconosce; si rifà con il filtro `ej200/sessions`. Ora il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
+  completa). **La causa (F12, 22-12): la v2.** Il frontend chiede l'elenco EJ200 come
+  nel civile, `GET /ej200/sessions/<utente>` (Copilot aveva detto `/ej200/sessions`); la v2 leggeva
+  l'utente come id di una chat e rispondeva 404 «Sessione non trovata». **MG218** risponde l'elenco, da
+  portare in QA: le chat già salvate tornano, non si è perso niente. Il frontend toglie le chat oltre i
+  30 giorni e le cancella anche dal server (resta la copia completa). MG216: una chat rovinata si salta;
+  il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
 - **MG217, disegni dei manuali (22-12, «soluzione A», da portare in QA):** il cliente dice che prima il
   sistema leggeva le immagini. Ora, quando un valore EJ200 non è nel testo, la v2 prende la pagina con
   la figura dal PDF originale su S3, il modello trascrive le quote senza sapere cosa si cerca e il
@@ -114,7 +114,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   vere si leggono. Prova: C3 020 (spigoli, figura 2) e 035 (rugosità, figura 1), pag. 6. Se le cartelle
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
-  (COPILOT 3).
+  (COPILOT 6).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno

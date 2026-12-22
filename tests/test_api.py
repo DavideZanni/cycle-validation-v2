@@ -59,6 +59,7 @@ def test_the_routes_are_the_ones_the_frontend_calls_and_declare_their_response(
         (f"{MILITARY}/sessions", "POST"),
         (f"{MILITARY}/sessions/{{session_id}}", "DELETE"),
         (f"{MILITARY}/sessions/{{session_id}}", "GET"),
+        (f"{MILITARY}/sessions/{{username}}/{{session_id}}", "GET"),
         (f"{MILITARY}/upload", "POST"),
         (f"{MILITARY}/validation", "POST"),
         (f"{BASE}/feedback", "POST"),
@@ -435,6 +436,27 @@ def test_ej200_sessions_have_no_username_and_live_apart(env: Env) -> None:
     deleted = env.client.delete(f"{MILITARY}/sessions/e1", headers=headers)
     assert deleted.json() == {"ok": True}
     assert f"{MEMORY}/EJ200/ChatSessionsComplete/sso-ej/e1.json" in env.store.list_keys("")
+
+
+def test_the_frontend_asks_the_ej200_list_with_the_username(env: Env) -> None:
+    """MG218 (F12 in QA, 22-12): `GET /ej200/sessions/<utente>` rispondeva «Sessione non trovata» e la
+    barra restava vuota. L'elenco è sempre quello dell'utente verificato."""
+    headers = env.auth("ej200")
+    env.client.post(f"{MILITARY}/sessions", json=session_body("e1"), headers=headers)
+    old = session_body("e0", updatedAt="2026-01-01T00:00:00Z") | {"useCase": "ej200"}
+    env.store.put_bytes(
+        f"{MEMORY}/EJ200/ChatSessions/sso-ej/e0.json", json.dumps(old).encode("utf-8")
+    )
+    for name in ("sso-ej", "SSO-EJ", "12345"):
+        answer = env.client.get(f"{MILITARY}/sessions/{name}", headers=headers)
+        assert answer.status_code == 200
+        listed = answer.json()["sessions"]
+        assert [s["id"] for s in listed] == ["e1", "e0"] and listed[1]["useCase"] == "cv_ej200"
+    one = env.client.get(f"{MILITARY}/sessions/sso-ej/e1", headers=headers)
+    assert one.json()["session"]["id"] == "e1"
+    other = env.auth("tutto")
+    assert env.client.get(f"{MILITARY}/sessions/12345", headers=other).json() == {"sessions": []}
+    assert env.client.get(f"{MILITARY}/sessions/sso-ej", headers=other).status_code == 404
 
 
 def test_a_bad_session_is_422(env: Env) -> None:
