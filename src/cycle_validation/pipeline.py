@@ -39,6 +39,7 @@ from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.extract.integrity import IntegrityOutcome, check_extraction_integrity
 from cycle_validation.extract.technical_sheet import TechnicalSheet, parse_technical_sheet
 from cycle_validation.ingest.document import read_document, read_document_bytes
+from cycle_validation.ingest.figures import FigureReader
 from cycle_validation.ingest.pdf import PdfDocument, check_required_text
 from cycle_validation.ingest.transcribe import PageTranscriber
 from cycle_validation.kb.port import KnowledgeBase, dr_recommendations
@@ -128,6 +129,8 @@ class Dependencies:
     prompt_version: str
     # Per immagini e PDF senza testo. None = solo PDF con testo (PDFium).
     transcriber: PageTranscriber | None = None
+    # Per i disegni dei manuali EJ200 (MG217). None = si legge solo il testo.
+    figures: FigureReader | None = None
 
 
 def _ms(start: float) -> int:
@@ -442,6 +445,7 @@ async def _arun_validation(
         integrity.unconfirmed,
         washing=washing,
         technical_sheets=sheets,
+        figures=deps.figures,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]
     skipped = [check for check in active if washing and check in WASHING_SKIPPED]

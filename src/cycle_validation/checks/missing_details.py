@@ -11,8 +11,10 @@ from collections.abc import Callable, Sequence
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from cycle_validation.checks.base import CheckContext, make_result
+from cycle_validation.checks.figures import Drawings, Seen, in_parallel
 from cycle_validation.domain.check import (
     COMPUTED,
+    FROM_FIGURE,
     MANUAL_CHECK,
     MODEL_NOTE,
     OUT_OF_SCOPE_REFUSED,
@@ -324,13 +326,15 @@ def with_missing_details(
     ctx: CheckContext,
     results: list[CheckResult],
     documents: Callable[[int], Sequence[DocumentInfo]],
+    drawings: Drawings | None = None,
 ) -> list[CheckResult]:
     """Il CORRETTO del modello con un punto tecnico non trovato diventa WARNING. `documents`:
-    i documenti letti per l'operazione. MG212: «il manuale non basta» dice quali valori guardare."""
+    i documenti letti per l'operazione. MG212: «il manuale non basta» dice quali valori guardare.
+    MG217: con `drawings` un valore che non è nel testo si cerca prima nei disegni."""
     if not ctx.profile.missing_details_warning:
         return results
-    out: list[CheckResult] = []
-    for result in results:
+
+    def checked(result: CheckResult) -> CheckResult:
         index = result.target.index
         if (
             result.reason is Reason.EVIDENZA_NON_TROVATA
@@ -344,12 +348,10 @@ def with_missing_details(
             if values:
                 text = f"{result.rationale}{VALUES_TO_CHECK}{values}."
                 result = result.model_copy(update={"rationale": text})
-            out.append(result)
-            continue
+            return result
         note = result.rationale.partition(MANUAL_CHECK)[2]
         if result.reason is not Reason.VERIFICATO or index is None or not note:
-            out.append(result)
-            continue
+            return result
         operation = ctx.cycle.operations[index]
         description = operation.operation_description
         every = note_parts(note)
@@ -373,28 +375,65 @@ def with_missing_details(
         if sums and not parts:
             head = result.rationale.partition(MANUAL_CHECK)[0]
             text = f"{head}{COMPUTED}{'; '.join(dict.fromkeys(sums))}.{MODEL_NOTE}{note}"
-            out.append(result.model_copy(update={"rationale": text}))
-            continue
+            return result.model_copy(update={"rationale": text})
         if not parts:
             if empty:  # la nota resta nel report, non nella cella
                 head, _, rest = result.rationale.partition(MANUAL_CHECK)
                 left = "; ".join(part for part in every if part not in empty)
                 text = f"{head}{MANUAL_CHECK}{left}." if left else head.rstrip()
                 result = result.model_copy(update={"rationale": f"{text}{MODEL_NOTE}{rest}"})
-            out.append(result)
-            continue
-        text = f"{'; '.join(parts)}.{_in_a_figure(note, description, documents(index))}"
+            return result
+        seen: list[Seen] = []
+        read = ""
+        if drawings is not None:
+            readable = [part if _only_values(part) else "" for part in parts]
+            seen, used = drawings.look(
+                readable, note, description, documents(index), result.evidence
+            )
+            result = result.model_copy(update={"usage": result.usage + used})
+            found = [item.text for item in seen if item.found]
+            parts = [part for part, item in zip(parts, seen, strict=True) if not item.found]
+            seen = [item for item in seen if not item.found]
+            read = f"{FROM_FIGURE}{'; '.join(dict.fromkeys(found))}." if found else ""
+            if not parts:
+                head = result.rationale.partition(MANUAL_CHECK)[0]
+                counted_text = f"{COMPUTED}{'; '.join(dict.fromkeys(sums))}. " if sums else ""
+                text = f"{head}{counted_text}{read}{MODEL_NOTE}{note}"
+                return result.model_copy(update={"rationale": text})
+        text = f"{'; '.join(parts)}.{_what_the_drawing_says(seen)}"
+        if not read and not any(item.looked for item in seen):
+            text += _in_a_figure(note, description, documents(index))
+        if read:
+            text += f" {read}"
         sheet = operation.process_sheet
         if sheet is not None and sheet.code and not ctx.profile.verify_process_sheet:
             text += f" Può essere nella scheda {sheet.code}, che non si controlla."
-        out.append(
-            make_result(
-                result.check,
-                result.target,
-                Reason.DETTAGLIO_NON_TROVATO,
-                text,
-                evidence=result.evidence,
-                usage=result.usage,
-            )
+        return make_result(
+            result.check,
+            result.target,
+            Reason.DETTAGLIO_NON_TROVATO,
+            text,
+            evidence=result.evidence,
+            usage=result.usage,
         )
-    return out
+
+    if drawings is None:
+        return [checked(result) for result in results]
+    return in_parallel(checked, results)
+
+
+def _only_values(part: str) -> bool:
+    """La parte parla solo di misure: un materiale o un codice un disegno non lo conferma."""
+    rest = _RANGE.sub(" ", _VALUE.sub(" ", part))
+    return _MATERIAL.search(part) is None and _CODE.search(rest) is None
+
+
+def _what_the_drawing_says(seen: Sequence[Seen]) -> str:
+    """MG217: il disegno guardato non conferma il valore: cosa c'è scritto, o che non si legge."""
+    other = list(dict.fromkeys(item.text for item in seen if item.text))
+    if other:
+        return f" Nel disegno si legge altro: {'; '.join(other)}."
+    where = list(dict.fromkeys(item.looked for item in seen if item.looked))
+    return (
+        f" Guardato: {', '.join(where)}; il valore non si legge: guardalo sul PDF." if where else ""
+    )

@@ -98,6 +98,42 @@ def _render_page(document: Any, index: int) -> tuple[bytes, str]:
         image = page.render(scale=scale).to_pil().convert("RGB")
     finally:
         page.close()
+    return _png(image)
+
+
+_VIEW_PX = 1568  # oltre questo lato il modello rimpicciolisce l'immagine
+_HALF = 0.56  # le due metà si sovrappongono: una quota sul taglio si vede intera
+
+
+def page_views(data: bytes, name: str, index: int) -> list[tuple[bytes, str]]:
+    """MG217: una pagina per leggerne i disegni: intera, poi le due metà ingrandite (le quote
+    piccole nella pagina intera non si leggono)."""
+    with PDFIUM_LOCK:
+        document = open_pdf(data, name)
+        try:
+            page = document[index]
+            try:
+                width, height = page.get_size()
+                tall = height >= width
+                half = (width, height * _HALF) if tall else (width * _HALF, height)
+                page_image = page.render(scale=_VIEW_PX / max(*half, 1.0)).to_pil().convert("RGB")
+            finally:
+                page.close()
+        finally:
+            document.close()
+    wide, high = page_image.size
+    if tall:
+        cut = round(high * _HALF)
+        halves = [(0, 0, wide, cut), (0, high - cut, wide, high)]
+    else:
+        cut = round(wide * _HALF)
+        halves = [(0, 0, cut, high), (wide - cut, 0, wide, high)]
+    whole = page_image.copy()
+    whole.thumbnail((_VIEW_PX, _VIEW_PX))
+    return [_png(image) for image in (whole, *(page_image.crop(box) for box in halves))]
+
+
+def _png(image: Image.Image) -> tuple[bytes, str]:
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     if buffer.tell() <= _MODEL_IMAGE_BYTES:

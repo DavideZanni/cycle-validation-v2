@@ -8,9 +8,9 @@
 | | Passo | Quando |
 |:-:|---|---|
 | 1 | Chat: che cosa risponde l'elenco (F12) | **adesso**, 2 minuti |
-| 2 | Figure: i PDF originali si trovano? | **adesso**, 5 minuti |
+| 2 | Figure: dove sono i PDF originali (Copilot e blocco) | **adesso**, 10 minuti |
 | 3 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 4 | Aggiornare, salvare, deploy in QA (marcatura, 0,31 mm, chat) | dopo il 2 |
+| 4 | Aggiornare, salvare, deploy in QA (figure, marcatura, 0,31 mm, chat) | **adesso**: non aspetta il 2 |
 | 5 | Prova delle chat in QA | dopo il 4 |
 | 6 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 4 |
 | 7 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
@@ -28,9 +28,28 @@ mostra. In QA, nella pagina della cycle validation:
 - **Mandami:** le colonne Name, Status, Size e Time, e le righe rosse o gialle della Console (copri i
   nomi). Se la riga `/ej200/sessions` non c'è, dimmelo.
 
-**2. Figure: i PDF originali si trovano?** Per leggere un disegno la v2 deve risalire dal documento al
-suo PDF su S3. Entra nella v2 (sezione 2), poi questo blocco: guarda solo i nomi dei file, non li apre
-e scrive solo numeri.
+**2. Figure: dove sono i PDF originali?** Per leggere un disegno la v2 deve trovare il PDF su S3.
+
+**A. Domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+
+```text
+Devo sapere dove sono su S3 i PDF originali dei documenti EJ200 (RDR, RN, RI) letti dall'ingestion.
+Rispondi solo leggendo il codice, la configurazione e i notebook. Non modificare niente, non lanciare niente e non aprire documenti EJ200.
+1) Da quali cartelle S3 l'ingestion legge i PDF? Una riga per tipo (RDR, RN, RI): prefisso completo, sottocartelle, e file, funzione e riga dove è scritto. Al posto del nome del bucket scrivi BUCKET.
+2) Ci sono altre cartelle con gli stessi PDF (originali raw, campione per la QA, copie locali)? Quale è l'originale e quale la copia?
+3) Come nasce il document_id del catalogo dal nome del file PDF? Mostra la funzione. Quali caratteri cambia, taglia i nomi lunghi, che cosa sono gli ultimi 8 caratteri?
+4) Il percorso del PDF di partenza si salva da qualche parte (catalogo, manifest, metadati, report)? In quale file e in quale campo?
+5) Il numero nel marcatore di pagina del testo è il numero della pagina nel PDF, contando da 1? Quando può essere diverso?
+6) Ci sono file di partenza che non sono PDF, o PDF divisi o uniti prima della lettura?
+Negli esempi usa nomi inventati. Se una cosa nel codice non c'è, scrivi "non trovato" e non indovinare.
+Alla fine fai una tabella: tipo, prefisso S3 dei PDF, originale o copia, file e riga.
+```
+
+- **Deve uscire:** la tabella con i prefissi di RDR, RN e RI.
+- **Mandami:** la risposta intera (copri il nome del bucket se c'è).
+
+**B. Quanti si trovano.** Entra nella v2 (sezione 2), poi questo blocco: guarda solo i nomi dei file,
+non li apre e scrive solo numeri.
 
 ```powershell
 if ($true) {
@@ -51,7 +70,8 @@ if ($true) {
 ```
 
 - **Deve uscire:** `documenti: circa 693, PDF: circa 700, documenti con il loro PDF: …`.
-- **Mandami:** la riga; e la foto di **pagina 6 della RDR di C3** (i due disegni, leggibile).
+- **Mandami:** la riga; e la foto di **pagina 6 della RDR di C3** (i due disegni, leggibile), così
+  controllo che la v2 legga i valori giusti.
 
 **3. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
@@ -60,8 +80,7 @@ Rispondi solo leggendo il codice e la configurazione, senza modificare niente e 
 1) come si legge una pagina del PDF: testo del PDF, OCR o immagine della pagina mandata a un modello? Quale modello?
 2) che cosa succede ai disegni e alle figure: si perdono, si scrive solo la didascalia, o si trascrivono anche quote, tolleranze e rugosità scritte nel disegno? Che cosa dice il prompt?
 3) le immagini delle pagine si salvano su S3? Dove?
-4) dal catalogo EJ200 (document_id, content_hash) si risale al PDF originale? Con quale campo? Il numero di pagina nel testo è quello del PDF?
-5) se cambio il prompt per trascrivere le quote delle figure, un giro nuovo rifà tutti i documenti? Si possono rifare solo le pagine con una figura?
+4) se cambio il prompt per trascrivere le quote delle figure, un giro nuovo rifà tutti i documenti? Si possono rifare solo le pagine con una figura?
 Per ogni punto: file, funzione e riga.
 ```
 
@@ -83,12 +102,14 @@ Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
 
 **6. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
 - **Deve uscire:**
+  - C3 020 e 035: OK «Letto nel disegno: figura …, pag. 6: …» con il valore del ciclo. Se è ancora
+    Warning, il testo dice perché; nel log di ECS cerca `disegni dei manuali`;
   - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
   - A3 070 e C3 080: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
     scritti nella RDR». Se restano «Già segnalato» e Warning, la scritta della RDR non è stata letta;
   - supporto cuscinetto: la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
     069 controllate (non «Già segnalato»).
-- **Mandami:** le righe 020, 040, 070 di A3, la 080 di C3, le fonti e le righe 067, 069, 075 del supporto.
+- **Mandami:** le righe 020, 040, 070 di A3, le 020, 035, 080 di C3, la riga `disegni dei manuali` del log, le fonti e le righe 067, 069, 075 del supporto.
 
 **7. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
 - **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente

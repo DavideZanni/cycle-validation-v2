@@ -61,6 +61,8 @@ from cycle_validation.api.settings import AppConfig
 from cycle_validation.config import AgentSettings, Settings, load_profile, load_settings
 from cycle_validation.errors import ConfigError, CycleValidationError
 from cycle_validation.extract.factory import make_pdf_extractor
+from cycle_validation.ingest.figures import BedrockFigureReader, FigureReader
+from cycle_validation.ingest.originals import OriginalPdfs
 from cycle_validation.ingest.transcribe import make_transcriber
 from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
 from cycle_validation.kb.port import KnowledgeBase
@@ -299,6 +301,7 @@ def _profile_dependencies(
     kb: KnowledgeBase,
     machines: MachineRegistry,
     session: AgentSession,
+    figures: FigureReader | None = None,
 ) -> Dependencies:
     profile = load_profile(name, settings.paths.profiles_dir)
     system_prompt = load_prompt(settings.paths.prompts_dir, OPERATION_PROMPT_FILE)
@@ -315,6 +318,7 @@ def _profile_dependencies(
         system_prompt=system_prompt,
         prompt_version=prompt_version(system_prompt, extraction_prompt),
         transcriber=make_transcriber(settings.agent),
+        figures=figures,
     )
 
 
@@ -420,6 +424,7 @@ def assemble_services(
     knowledge: dict[str, KnowledgeBase] = {"mos": civil, "dr": civil}
     sessions: dict[str, AgentSession] = {}
     after_last: dict[str, Callable[[], None]] = {}
+    figures: dict[str, FigureReader] = {}
     if config.ej200_enabled:
         catalog = (
             Ej200Catalog(store, pointer_key=config.ej200_knowledge_pointer)
@@ -432,7 +437,10 @@ def assemble_services(
             production.knowledge_workdir / "ej200",
             store,
             tags=civil.machine_tags,
+            originals=OriginalPdfs(store, config.ej200_originals).page,
         )
+        if config.ej200_originals:  # MG217
+            figures["ej200"] = FigureReader(ej200.page_views, BedrockFigureReader(settings.agent))
         knowledge["ej200"] = ej200
         # MG88, come `prova-ej200`: i testi EJ200 stanno su disco solo durante le validazioni
         # (si cancellano dopo l'ultima in corso, all'avvio se rimasti da un arresto forzato e
@@ -455,6 +463,7 @@ def assemble_services(
                     knowledge[profile],
                     machines,
                     sessions.get(profile, session),
+                    figures.get(profile),
                 )
             return built[profile]
 

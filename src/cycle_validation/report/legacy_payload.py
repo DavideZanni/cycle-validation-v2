@@ -21,6 +21,7 @@ from cycle_validation.checks.task_code import dashed_like_others, written_like_t
 from cycle_validation.checks.technical_sheet import WASHING_OK
 from cycle_validation.domain.check import (
     COMPUTED,
+    FROM_FIGURE,
     MANUAL_CHECK,
     MODEL_NOTE,
     CheckName,
@@ -199,7 +200,10 @@ def feedback_text(
             if with_note and (note := manual_note(unchecked)):
                 parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
             if with_note and (sums := result.rationale.partition(COMPUTED)[2]):
-                parts.append(f"{COMPUTED}{sums.partition(MODEL_NOTE)[0]}")  # MG209
+                sums = sums.partition(MODEL_NOTE)[0].partition(f" {FROM_FIGURE}")[0]
+                parts.append(f"{COMPUTED}{sums}")  # MG209
+            if with_note and (seen := result.rationale.partition(FROM_FIGURE)[2]):
+                parts.append(f"{FROM_FIGURE}{seen.partition(MODEL_NOTE)[0]}")  # MG217
             return " ".join(parts)
         case Verdict.ERRATO:
             return f"Error found: {message(result, steps=headings)}"

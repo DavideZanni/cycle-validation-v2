@@ -101,18 +101,16 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   senza dirlo; toglie le chat oltre i 30 giorni (e le cancella anche dal server). La causa si vede
   con F12 (COPILOT 1). Se la v2 rispondeva con un errore per una chat che non si legge, MG216 lo
   risolve: una chat rovinata si salta. Ora il log dice `Chat saved`, `Chats listed`, `Chat request refused`.
-- **Figure dei manuali (22-12, da decidere):** il cliente dice che prima il sistema leggeva le immagini.
-  La v2 legge solo il testo dell'ingestion: se il valore è in un disegno dice in quale figura e pagina
-  guardare (C3: 020 spigoli, figura 2; 035 rugosità, figura 1; pag. 6). Proposta: per ora, solo quando un
-  valore non è nel testo e la pagina è nota, la v2 prende quella pagina dal PDF originale su S3 e la fa
-  leggere al modello; poi le quote delle figure si trascrivono nell'ingestion. Mai scrivere OK senza
-  aver letto. Attenzione: un convertitore nuovo rifà tutti i documenti, quindi si decide prima del giro
-  grande (COPILOT 3). Il 22-12 l'utente chiede di averla subito, anche definitiva («tutte le volte che
-  trovo un disegno lo vado a leggere»). Come si farebbe: il modello trascrive solo ciò che è scritto
-  nel disegno, il confronto lo fa il codice; valore uguale = OK con figura e pagina, diverso o
-  illeggibile = Warning; il PDF si riconosce dal nome (`document_id`) e dal testo della pagina. Il
-  lettore di immagini su Bedrock c'è già (`ingest/transcribe.py`). Da sapere: se i PDF si trovano
-  (COPILOT 2) e se il ruolo del task in QA li può leggere.
+- **MG217, disegni dei manuali (22-12, «soluzione A», da portare in QA):** il cliente dice che prima il
+  sistema leggeva le immagini. Ora, quando un valore EJ200 non è nel testo, la v2 prende la pagina con
+  la figura dal PDF originale su S3, il modello trascrive le quote senza sapere cosa si cerca e il
+  codice confronta: uguale = OK con figura e pagina, diverso o illeggibile = Warning (DOCUMENTAZIONE,
+  «Disegni dei manuali»). Provato solo con PDF e modello finti. Da vedere in QA: se i PDF si trovano
+  (COPILOT 2 e riga `disegni dei manuali` del log), se il ruolo del task li può leggere, se le quote
+  vere si leggono. Prova: C3 020 (spigoli, figura 2) e 035 (rugosità, figura 1), pag. 6. Se le cartelle
+  sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
+  nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
+  (COPILOT 3).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno

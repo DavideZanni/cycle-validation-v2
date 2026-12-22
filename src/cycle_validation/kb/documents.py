@@ -152,6 +152,18 @@ def page_at(path: Path, line: int) -> int | None:
     return None
 
 
+def page_text(path: Path, page: int) -> str:
+    """Il testo della pagina `page`, tra il suo marcatore e quello dopo."""
+    inside = False
+    found: list[str] = []
+    for line in read_lines(path):
+        if marker := PAGE_MARKER.match(line):
+            inside = int(marker.group(1)) == page
+        elif inside:
+            found.append(line)
+    return "\n".join(found)
+
+
 def numbered_lines(path: Path, start: int, end: int) -> list[str]:
     """Righe da `start` a `end` incluse, ciascuna preceduta dal proprio numero."""
     lines = read_lines(path)

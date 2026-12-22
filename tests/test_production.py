@@ -212,6 +212,13 @@ def test_services_read_the_published_knowledge(tmp_path: Path) -> None:
     assert (tmp_path / "knowledge" / "civil" / "r1").is_dir()
 
 
+def test_the_drawings_are_read_only_for_ej200_and_can_be_turned_off(tmp_path: Path) -> None:
+    deps_for = _assemble(tmp_path).runner._deps_for
+    assert deps_for("ej200").figures is not None and deps_for("mos").figures is None
+    off = _assemble(tmp_path, _app_config(ej200_originals=())).runner._deps_for
+    assert off("ej200").figures is None
+
+
 def test_military_cycles_off_means_no_ej200_knowledge(tmp_path: Path) -> None:
     store = InMemoryObjectStore()
     publish_example(store, "r1")  # nessun EJ200 pubblicato: il servizio parte lo stesso

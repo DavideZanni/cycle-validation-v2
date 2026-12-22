@@ -492,6 +492,27 @@ ha sempre i documenti interi.
   la lente, che è un attrezzo, se la nota non scrive un altro ingrandimento: la nota resta nel report.
   Se il modello dice che il valore può stare in una figura del documento, la cella dice quale e,
   se si trova la didascalia, a che pagina: «guardala sul PDF».
+- **Disegni dei manuali (EJ200)** (`checks/figures.py`, `ingest/figures.py`, `ingest/originals.py`):
+  quando un valore del ciclo non è nel testo, prima del Warning si guarda il disegno.
+  1. *Quando:* il punto parla solo di misure con una grandezza (diametro, raggio, spigoli, rugosità,
+     lunghezza, larghezza, profondità, spessore, altezza, distanza). Un materiale, un codice o un altro
+     numero nel punto un disegno non li conferma.
+  2. *Quale pagina:* quella con la didascalia della figura citata dalla nota; se non ne cita, le figure
+     più vicine al passo letto. Al massimo 3 pagine per operazione e 60 secondi per ciclo.
+  3. *Il PDF:* il catalogo non dice dove sta. Si cerca su S3, nelle cartelle di `EJ200_ORIGINALS`, un
+     PDF con lo stesso nome del documento (o con codice e issue nel nome) e si usa solo se la pagina ha
+     lo stesso testo della conoscenza. Una scansione senza testo vale solo con il nome uguale. Il PDF
+     resta in memoria, mai su disco.
+  4. *La lettura:* il modello riceve la pagina intera e le due metà ingrandite e trascrive le quote.
+     Non sa quale valore si cerca. Una pagina già letta non si rilegge finché il servizio è acceso.
+  5. *Il confronto* lo fa il codice: stessa grandezza, stesso numero, stessa unità, limite non opposto.
+
+  | Nel disegno | Cella |
+  |---|---|
+  | lo stesso valore | OK «Letto nel disegno: figura 2, pag. 6: spigoli 0,1-0,6 mm.» |
+  | un altro valore | Warning «Nel disegno si legge altro: figura 2, pag. 6: …» |
+  | il valore non si legge | Warning «Guardato: figura 2, pag. 6; il valore non si legge: guardalo sul PDF.» |
+  | PDF non trovato, S3 o modello non rispondono, tempo finito | Warning come senza disegni |
 - **Valori da controllare (EJ200):** con «Il manuale non basta» la cella aggiunge fino a 3 valori della
   descrizione con la loro grandezza («Valori da controllare: rugosità 1,6 Ra.»): quelli che i
   documenti non scrivono o, se ci sono tutti, tutti.
@@ -896,6 +917,7 @@ for a free slot`). Le risposte da 1000 byte in su escono compresse (gzip).
 | `   modello, tornata 1/2/3` | quante operazioni vanno al modello (con il manuale nel messaggio o con la ricerca, lingue, decise dal codice), quante si cercano in tutto il manuale, quante conferme |
 | `   modello: N sessioni, al massimo K insieme` | all'inizio di ogni gruppo di sessioni |
 | `   modello: op. X …` | per ogni sessione: giudizio (o stato e tipo di errore), secondi, tentativi, token, `finite d di N`; e i nuovi tentativi (`si riprova tra W s`, `risposta fuori schema`) |
+| `   disegni dei manuali, pagine: …` | EJ200: quante pagine lette, e quante no perché PDF non trovato, S3 o modello non rispondono, tempo finito |
 | `4/4 fine` | stato, esiti, dove sono gli ERRATO e i WARNING, sessioni, costo, secondi; oppure `risultato riusato` |
 | `FALLITA dopo N s` (WARNING) | il motivo (per gli errori imprevisti solo il tipo) |
 
@@ -1076,6 +1098,7 @@ Dockerfile scritto da `qa`).
 | `REDSHIFT_WORKGROUP`, `REDSHIFT_CLUSTER_ID`, `REDSHIFT_DB_USER`, `REDSHIFT_SECRET_ARN` | con `data_api` | dove e come |
 | `MACHINES_FILE`, `MACHINES_TTL_S` | con `file` / no | file delle macchine; rilettura (900 s) |
 | `CIVIL_KNOWLEDGE_POINTER`, `EJ200_KNOWLEDGE_POINTER` | no | i `current.json` |
+| `EJ200_ORIGINALS` | no | cartelle S3 dei PDF originali EJ200, separate da `;`, per leggere i disegni; assente = quelle del codice (`ingest/originals.py`); vuota = disegni spenti |
 | `EJ200_VALIDATION_ENABLED` | no (acceso) | `false` spegne EJ200; in azienda non si mette |
 | `KNOWLEDGE_WORKDIR`, `CYCLE_VALIDATION_CONFIG` | no | dove scaricare la conoscenza; file delle impostazioni |
 | `CV_CONOSCENZA` | no | cartella delle fotografie della conoscenza (`eval fotografia`) usata dai comandi sul PC; vuota = `eval/casi/aziendali/conoscenza`. Sul PC una cartella corta (`C:\cv2-conoscenza`): i percorsi lunghi superano i 260 caratteri di Windows |
