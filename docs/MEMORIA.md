@@ -100,7 +100,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   anche dalla cronologia.
 - **Colonna scheda EJ200:** mostra il codice corto scritto nella stampa dopo «SCHEDA :», «—» se
   l'operazione non ne ha; l'esito è N/A perché le schede EJ200 non sono nei nostri dati
-  (`verify_process_sheet: false`; FUNZIONALITA_FUTURE 1.3).
+  (`verify_process_sheet: false`; FUNZIONALITA_FUTURE 1.6 e 4.2).
 - **Presentazione del 22-12:** rivedere le risposte una per una (troppi testi ripetuti, detto
   dall'utente). Comando `risposte` (testi per colonna senza codici, quante volte e dove);
   Stampe di esempio del bucket di QA in `C:\stampe-civili`, poi `run` su
@@ -152,8 +152,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git.
 - **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, riscritto il 22-12 con l'ordine deciso
   dall'utente: prima l'agente su `main` (PVRM340 e comportamento, poi i controlli nuovi entro il
-  23-01), il DT solo nel branch, la generazione da RDR più avanti. Le domande ancora aperte (3-7) sono
-  nella sua sezione 4; la versione lunga (com'è fatto un DT, il «come si farebbe», le domande
+  23-01), il DT solo nel branch, la generazione da RDR più avanti. Tabelle per argomento con ordine, difficoltà e stato, il dettaglio, le domande aperte
+  (Q1-Q14) e ogni appunto con la sua voce. La versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
