@@ -27,14 +27,21 @@ DOCUMENT = "Raccordare il difetto.\nRugosità 1.60 µm.\n<!-- page 2 -->\nUsare 
 
 
 def run(
-    note: str, tmp_path: Path, repo_root: Path, *, profile: str = "ej200", sheet: str = ""
+    note: str,
+    tmp_path: Path,
+    repo_root: Path,
+    *,
+    profile: str = "ej200",
+    sheet: str = "",
+    description: str = "RACCORDARE IL DIFETTO, RAGGIO MINIMO 6 MM",
+    document_text: str = DOCUMENT,
 ) -> CheckResult:
     path = tmp_path / "RN-1.md"
-    path.write_text(DOCUMENT, "utf-8")
+    path.write_text(document_text, "utf-8")
     document = DocumentInfo(key="RN-1", kind="RN", path=path, version="1")
     operation = Operation(
         operation_number="020",
-        operation_description="RACCORDARE IL DIFETTO, RAGGIO MINIMO 6 MM",
+        operation_description=description,
         machine_tag="AB1",
         process_sheet=ProcessSheet(code=sheet) if sheet else None,
     )
@@ -56,6 +63,12 @@ def run(
     return with_missing_details(ctx, [result], lambda _: [document])[0]
 
 
+DESCRIPTION = (
+    "RACCORDARE CON CARTA ABRASIVA, RAGGIO MINIMO 6 MM, GRANA 120, SECONDO AMS 2644, SPESSORE "
+    "25 MICRON SUL PROVINO, TABELLA 3, AREA A5, OP. 20, SCHEDA PG 100, ASSENZA DELLE RIGATURE"
+)
+
+
 @pytest.mark.parametrize(
     "part, expected",
     [
@@ -63,17 +76,25 @@ def run(
         ("materiale carta abrasiva all'ossido", True),
         ("codice AMS 2644", True),
         ("grana 120", True),
+        ("Tabella 3 non presente nel testo", True),
+        ("spessore 25 micron sul provino", True),
         ("guanti puliti", False),
         ("scheda PG 100", False),
-        ("modulo 12", False),
         ("codice del provino", False),
         ("mascheratura con materiale adesivo", False),
         ("controllo dell'op. 20", False),
-        ("spessore 25 micron sul provino", True),
+        # le note viste in QA il 22-12 (MG209)
+        ("Materiale o reagente dell'attacco non nominati", False),
+        ("Codice SD e documento DT non nominati", False),
+        ("ispezione del materiale rigature non dettagliata", False),
+        ("Codice DT per identificare le aree", False),
+        ("Area A5 non citata", False),
+        ("Aree A5-A20 e A6 non citate", False),
+        ("testo indica 1,25 volte profondità difetto", False),
     ],
 )
 def test_only_numbers_limits_materials_and_codes_matter(part: str, expected: bool) -> None:
-    assert matters(part) is expected
+    assert matters(part, DESCRIPTION) is expected
 
 
 def test_a_missing_value_is_a_warning_and_the_gloves_are_not(
@@ -91,9 +112,50 @@ def test_a_missing_value_is_a_warning_and_the_gloves_are_not(
 def test_a_value_written_elsewhere_in_the_document_stays_ok(
     tmp_path: Path, repo_root: Path
 ) -> None:
-    for note in ("rugosità 1,6 micron", "codice MIL-PRF-680"):
-        assert run(note, tmp_path, repo_root).verdict is Verdict.CORRETTO
-    assert run("codice MIL-PRF-999", tmp_path, repo_root).verdict is Verdict.WARNING
+    words = "RUGOSITÀ 1.6 RA, MIL-PRF-680, MIL-PRF-999, TABELLA 1, TABELLA 3, SPIGOLI 0.1-0.6"
+    text = DOCUMENT + "See Table 1.\n"
+    for note, verdict in (
+        ("rugosità 1,6 micron", Verdict.CORRETTO),
+        ("rugosità 1.6 Ra", Verdict.CORRETTO),
+        ("codice MIL-PRF-680", Verdict.CORRETTO),
+        ("Tabella 1 non citata", Verdict.CORRETTO),
+        ("codice MIL-PRF-999", Verdict.WARNING),
+        ("Tabella 3 non presente nel testo", Verdict.WARNING),
+        ("spigoli 0,1-0,6 mm", Verdict.WARNING),
+    ):
+        result = run(note, tmp_path, repo_root, description=words, document_text=text)
+        assert result.verdict is verdict, note
+
+
+def test_a_value_computed_from_the_manual_is_ok(tmp_path: Path, repo_root: Path) -> None:
+    """MG193 (A3 020 e 040, QA del 22-12): 0,31 mm è 1,25 volte il difetto di 0,25 mm."""
+    note = "Profondità massima 0,31 mm non esplicita; testo indica 1,25 volte profondità difetto"
+    text = "Blend to a depth of 1.25 times the depth of the damage.\nDamage depth 0.25 mm.\n"
+    good = run(
+        note, tmp_path, repo_root, description="PROFONDITÀ MASSIMA 0.31 MM", document_text=text
+    )
+    assert good.verdict is Verdict.CORRETTO
+    assert "1,25 × 0,25 mm = 0,31 mm" in good.rationale
+    cell = feedback_text(good)
+    assert cell.endswith("Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm.")
+    assert "Da guardare" not in cell
+    # 0,25 mm c'è, ma non è una profondità: il conto non si fa
+    other = run(
+        note,
+        tmp_path,
+        repo_root,
+        description="PROFONDITÀ MASSIMA 0.31 MM",
+        document_text="Blend to 1.25 times the depth of the damage.\nGap 0.25 mm.\n",
+    )
+    assert other.verdict is Verdict.WARNING
+    wrong = run(
+        note.replace("0,31", "0,41"),
+        tmp_path,
+        repo_root,
+        description="PROFONDITÀ MASSIMA 0.41 MM",
+        document_text=text,
+    )
+    assert wrong.verdict is Verdict.WARNING
 
 
 def test_the_sheet_is_named_and_civil_cycles_do_not_change(tmp_path: Path, repo_root: Path) -> None:
@@ -106,7 +168,7 @@ def test_the_sheet_is_named_and_civil_cycles_do_not_change(tmp_path: Path, repo_
 
 def test_a_reversed_limit_still_wins(tmp_path: Path, repo_root: Path) -> None:
     """Un limite al contrario resta un Error anche se manca pure un dettaglio."""
-    result = run("materiale carta abrasiva", tmp_path, repo_root)
+    result = run("raggio minimo 6 mm", tmp_path, repo_root)
     quote = Evidence(document_key="RN-1", version="1", page=1, line=1, quote="AL MASSIMO 6 MM")
     result = result.model_copy(update={"evidence": (quote,)})
     operation = Operation(

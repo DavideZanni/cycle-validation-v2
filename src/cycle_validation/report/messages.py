@@ -34,6 +34,8 @@ LINE_BREAK = " "
 # virgola. La frase del manuale fino a QUOTE_MAX, la descrizione della stampa fino a
 # DESCRIPTION_MAX.
 DETAIL_MAX = 120
+# MG209 (QA, 22-12): una differenza ha due lati, il ciclo e il manuale: a 120 se ne perdeva uno
+DIFFERENCE_MAX = 200
 QUOTE_MAX = 80
 DESCRIPTION_MAX = 150
 _CLAUSE_END = re.compile(r"[,;:](?=\s)|\s(?=\()|\s[-–](?=\s)")
@@ -163,21 +165,21 @@ def shorten(text: str, limit: int = DETAIL_MAX) -> str:
 _IN_PARENTHESES = re.compile(r"\s*\([^()]*\)")
 
 
-def fit(text: str) -> str:
+def fit(text: str, limit: int = DETAIL_MAX) -> str:
     """Il perché nella cella: una frase sola, mai tagliata a metà. Se è più lunga di
-    DETAIL_MAX si ferma all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce
+    `limit` si ferma all'ultima virgola (o punto e virgola, due punti, parentesi) e finisce
     con il punto."""
     text = " ".join(text.split())
     if full_text():
         return text
     sentences = _sentences(text)
     first = sentences[0] if sentences else text
-    if len(first) <= DETAIL_MAX:
+    if len(first) <= limit:
         return first
-    ends = [match.start() for match in _CLAUSE_END.finditer(first, 0, DETAIL_MAX)]
-    ends = [end for end in ends if end >= DETAIL_MAX // 2]
+    ends = [match.start() for match in _CLAUSE_END.finditer(first, 0, limit)]
+    ends = [end for end in ends if end >= limit // 2]
     if not ends:
-        return shorten(first, DETAIL_MAX)
+        return shorten(first, limit)
     cut = first[: ends[-1]].rstrip(" ,;:-–")
     # MG199: una parentesi aperta prima del taglio si chiude
     return cut + (")." if cut.count("(") > cut.count(")") else ".")
@@ -230,6 +232,13 @@ _DIFFERENCE = re.compile(
 )
 
 
+# MG209: la frase che dice solo cosa torna («… corrispondono al testo») non spiega un Error
+_AGREES = re.compile(
+    r"(?<!non )(?<!non è )(?<!non sono )\b(?:corrispond\w*|coeren\w*|concord\w*|conferm\w*|coincid\w*)",
+    re.IGNORECASE,
+)
+
+
 def _contradiction(text: str) -> str:
     """MG199: cosa c'è di diverso, in un ERRATO del modello. La frase con «ma», «invece»,
     «mentre»…, se no la prima. Se è troppo lunga si tolgono le parentesi; se la differenza
@@ -237,12 +246,14 @@ def _contradiction(text: str) -> str:
     sentences = _useful_sentences(text)
     chosen = next((item for item in sentences if _DIFFERENCE.search(item)), None)
     if chosen is None:
-        chosen = (sentences or [""])[0]
-    if len(chosen) <= DETAIL_MAX:
+        # MG209: senza queste parole, la prima frase che non dice solo cosa torna
+        differs = [item for item in sentences if not _AGREES.search(item)]
+        chosen = (differs or [""])[0]
+    if len(chosen) <= DIFFERENCE_MAX:
         return chosen
     chosen = _IN_PARENTHESES.sub("", chosen)
     found = _DIFFERENCE.search(chosen)
-    if found is not None and found.start() >= len(fit(chosen)) - 1:
+    if found is not None and found.start() >= len(fit(chosen, DIFFERENCE_MAX)) - 1:
         return chosen[found.start() :]
     return chosen
 
@@ -266,7 +277,8 @@ def detail(result: CheckResult) -> str:
     if unstable is not None:
         # MG195: «da controllare a mano» c'è già nel titolo
         what = re.sub(r",\s*da controllare a mano$", "", unstable.group("what").strip())
-        why = fit(_contradiction(_MOTIVATION.sub("", unstable.group("why") or "")))
+        why = _contradiction(_MOTIVATION.sub("", unstable.group("why") or ""))
+        why = fit(why, DIFFERENCE_MAX)
         # MG200: anche cosa c'era di diverso, se no non si sa cosa guardare
         return f"{what[:1].upper()}{what[1:]}" + (f": {why}" if why else ".")
     for lead in _DROP_LEADS:
@@ -295,7 +307,7 @@ def detail(result: CheckResult) -> str:
     repair = _REPAIR_HINT.search(text) if result.reason in _DR_STOPPED else None
     if repair is not None:
         return f"{fit(text[: repair.start()])} {repair['hint']}"
-    return fit(text)
+    return fit(text, DIFFERENCE_MAX if result.reason is Reason.CONTRADDIZIONE else DETAIL_MAX)
 
 
 def proof(result: CheckResult) -> str:

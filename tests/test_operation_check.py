@@ -1116,7 +1116,7 @@ def test_a_missing_limit_is_a_warning_only_for_ej200() -> None:
     session = ScriptedSession(lambda r, a: output)
     for name, expected in (("ej200", Reason.DETTAGLIO_NON_TROVATO), ("mos", Reason.VERIFICATO)):
         warn = profile(name).missing_details_warning
-        context = ctx([op()])
+        context = ctx([op("Pulire il supporto, raggio minimo 6 mm")])
         context = replace(
             context, profile=context.profile.model_copy(update={"missing_details_warning": warn})
         )

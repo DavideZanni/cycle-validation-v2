@@ -2,27 +2,34 @@ DOCUMENTI EJ200 CHE MANCANO: 7   (cicli provati in QA il 22-12)
 
 1. [ ] RI            EF176G7000-07              per: C1 e C2 scatola comando (il piu' importante)
                      cerca: *EF176G7000*
+                     stato: non trovata: chiederla al gestionale
 
 2. [ ] RI            EF156G7008-05              per: supporto cuscinetto (tutto il ciclo)
                      cerca: *EF156G7008*
+                     stato: non trovata: chiederla al gestionale
 
 3. [ ] RI            EF156G7036                 per: C3, op. 010 (issue non scritta: l'ultima)
                      cerca: *EF156G7036*
+                     stato: non trovata: chiederla al gestionale
 
 4. [ ] RN            RN-EJ-156-7007-09          per: supporto cuscinetto, op. 067 e 069
                      cerca: *156-7007*  e  *1567007*
+                     stato: trovata solo issue 15: da decidere se basta
 
 5. [ ] MANUALE OEM   EJ-Z632                    per: supporto cuscinetto (change 57); D1, C1, C2 (change 56)
                      cerca: *Z632*
+                     stato: trovata issue 57, manca la 56
 
-6. [ ] DATA MODULE   E2-A-70-10-00-01A-691A-D   per: marcatura (A3 op. 070, C3 op. 080, supporto cuscinetto op. 075)
+6. [x] DATA MODULE   E2-A-70-10-00-01A-691A-D   per: marcatura (A3 op. 070, C3 op. 080, supporto cuscinetto op. 075)
                      cerca: *70-10-00-01A*
+                     stato: TROVATO
 
-7. [ ] DATA MODULE   E2-A-70-10-00-02A-691A-D   per: marcatura, stesse operazioni del 6
+7. [x] DATA MODULE   E2-A-70-10-00-02A-691A-D   per: marcatura, stesse operazioni del 6
                      cerca: *70-10-00-02A*
+                     stato: TROVATO
 
 RDR: nessuna, ci sono tutte.
-Su S3: 1, 3, 5, 6 e 7 non ci sono; 2 e 4 ancora da cercare (COPILOT I1).
+Su S3 non ce n'e' nessuno (cercati il 22-12, anche sui dischi di rete).
 
 CICLI
   A3                     EJPR-72520002-036-1

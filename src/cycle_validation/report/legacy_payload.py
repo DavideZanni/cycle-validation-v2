@@ -20,7 +20,9 @@ from cycle_validation.checks.dr_recommendation import cycle_dr_numbers
 from cycle_validation.checks.task_code import dashed_like_others, written_like_the_document
 from cycle_validation.checks.technical_sheet import WASHING_OK
 from cycle_validation.domain.check import (
+    COMPUTED,
     MANUAL_CHECK,
+    MODEL_NOTE,
     CheckName,
     CheckResult,
     Reason,
@@ -193,6 +195,8 @@ def feedback_text(
                 parts.append(where)
             if with_note and (note := manual_note(result.rationale.partition(MANUAL_CHECK)[2])):
                 parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
+            if with_note and (sums := result.rationale.partition(COMPUTED)[2]):
+                parts.append(f"{COMPUTED}{sums.partition(MODEL_NOTE)[0]}")  # MG209
             return " ".join(parts)
         case Verdict.ERRATO:
             return f"Error found: {message(result)}"
