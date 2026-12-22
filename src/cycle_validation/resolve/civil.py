@@ -66,8 +66,11 @@ def _similar_hint(name: str, kb: KnowledgeBase) -> str:
     return f" {SIMILAR_LEAD} {' o '.join(codes)}? Differisce di un carattere: da controllare."
 
 
-def resolve_document(name: str, kb: KnowledgeBase, issue: str | None = None) -> DocumentResolution:
-    """Sceglie la pubblicazione disponibile più recente e segnala ciò che non torna."""
+def resolve_document(
+    name: str, kb: KnowledgeBase, issue: str | None = None, *, hint: bool = True
+) -> DocumentResolution:
+    """Sceglie la pubblicazione disponibile più recente e segnala ciò che non torna. `hint`:
+    se manca, propone il codice del catalogo a un carattere da quello citato."""
     candidates = kb.find_manuals(name)
     if not candidates and (case := _DR_CASE_NAME.match(name)) is not None:
         candidates = kb.find_manuals(case[1])
@@ -75,7 +78,8 @@ def resolve_document(name: str, kb: KnowledgeBase, issue: str | None = None) -> 
         return DocumentResolution(
             None,
             Reason.FONTE_ASSENTE,
-            f"Il riferimento {name} non è nella knowledge base.{_similar_hint(name, kb)}",
+            f"Il riferimento {name} non è nella knowledge base."
+            + (_similar_hint(name, kb) if hint else ""),
         )
     codes = {document.code or document.key for document in candidates}
     if len(codes) > 1:

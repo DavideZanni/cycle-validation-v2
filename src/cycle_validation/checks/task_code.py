@@ -164,10 +164,17 @@ def _kinds(text: str) -> str:
     return "".join("9" if char.isdigit() else "A" if char.isalpha() else char for char in text)
 
 
+# MG200: come si scrivono i data module EJ200, quando nel ciclo non se ne è trovato nessuno
+# (la fonte manca): le lunghezze delle parti di «E2-A-99-99-99-99A-999A-A».
+_DATA_MODULE = re.compile(r"E2[A-Z]\d{8}[A-Z]\d{3}[A-Z]{2}")
+_DATA_MODULE_SIZES = (2, 1, 2, 2, 2, 3, 4, 1)
+
+
 def dashed_like_others(code: str, written: Sequence[str]) -> str:
     """MG188: un codice EJ200 non trovato, scritto attaccato, con i trattini dei codici trovati
     nello stesso ciclo che hanno la sua stessa forma (cifre e lettere negli stessi posti), così
-    si copia e si cerca come gli altri. Se nessuna forma o più forme diverse: com'è."""
+    si copia e si cerca come gli altri. Senza trovati, un data module con la sua forma solita
+    (MG200). Se nessuna forma o più forme diverse: com'è."""
     plain = squash(code).upper()
     if "-" in plain or not plain:
         return code
@@ -176,6 +183,8 @@ def dashed_like_others(code: str, written: Sequence[str]) -> str:
         for other in written
         if "-" in other and _kinds(other.replace("-", "")) == _kinds(plain)
     }
+    if not sizes and _DATA_MODULE.fullmatch(plain):
+        sizes = {_DATA_MODULE_SIZES}
     if len(sizes) != 1:
         return code
     parts, start = [], 0

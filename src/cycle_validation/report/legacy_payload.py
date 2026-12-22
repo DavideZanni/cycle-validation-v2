@@ -151,6 +151,22 @@ def _introduces_the_cycle(cycle: Cycle, index: int | None) -> bool:
     return not (first.machine_tag or first.task_codes or first.process_sheet)
 
 
+LIMITS_IN_CODES = (
+    "I suoi codici (colonna Task Code) non sono nei documenti citati: i limiti possono stare lì."
+)
+
+
+def _limits_in_other_codes(operation: CheckResult | None, codes: CheckResult | None) -> bool:
+    """MG200: «il manuale non basta» di un'operazione EJ200 con i codici in un documento che il
+    ciclo non cita (la marcatura): è lì che si guarda."""
+    return (
+        operation is not None
+        and codes is not None
+        and operation.reason is Reason.EVIDENZA_NON_TROVATA
+        and codes.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO
+    )
+
+
 def feedback_text(
     result: CheckResult | None, *, headings: bool = False, with_note: bool = True
 ) -> str:
@@ -297,7 +313,12 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
 
     def feedback(check: CheckName, kind: TargetKind, index: int | None) -> str:
         intro = ej200 and kind is TargetKind.OPERATION and _introduces_the_cycle(cycle, index)
-        return feedback_text(result(check, kind, index), headings=ej200, with_note=not intro)
+        text = feedback_text(result(check, kind, index), headings=ej200, with_note=not intro)
+        if check is CheckName.OPERATION_DESCRIPTION and _limits_in_other_codes(
+            result(check, kind, index), result(CheckName.TASK_CODE, kind, index)
+        ):
+            text += f" {LIMITS_IN_CODES}"
+        return text
 
     kinds = report.meta.source_kinds
     sources: list[dict[str, Any]] = [

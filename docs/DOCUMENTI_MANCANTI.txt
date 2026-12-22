@@ -1,0 +1,29 @@
+DOCUMENTI EJ200 DA CERCARE IN GESTIONALE
+Dai cicli provati in QA il 22-12: A3, C3, D1, C1.
+
+RI (Repair Instruction)
+  [ ] EF176G7000-07   ciclo C1   PRIMA: senza questa il ciclo C1 non si controlla
+  [ ] EF156G7036      ciclo C3   op. 010: e' la RI di un altro ciclo (equilibratura), meno urgente
+
+RN (Repair Note)
+  nessuna
+
+RDR
+  nessuno
+
+MANUALE (scritto come OEM in fondo alla stampa; non e' RN, RI o RDR)
+  [ ] EJ-Z632, change 56 del 01/07/2026   cicli D1 e C1
+
+DATA MODULE DELLA MARCATURA (limiti di altezza e profondita')
+  [ ] E2-A-70-10-00-01A-691A-D   A3 op. 070, C3 op. 080
+  [ ] E2-A-70-10-00-02A-691A-D   A3 op. 070, C3 op. 080
+
+SD CITATE (oggi il programma non le controlla: solo se servono)
+  [ ] S26/04946   ciclo A3 op. 005
+  [ ] S26/03837   ciclo C3 op. 005
+
+PER CICLO
+  A3   niente RN, RI o RDR da cercare. L'RDR c'e'; il ciclo cita la 01, esiste la 02.
+  C3   una RI (di un altro ciclo). L'RDR c'e'.
+  D1   il manuale OEM. La RI c'e'.
+  C1   la RI e il manuale OEM.

@@ -41,7 +41,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 ### La v2 nuova in QA e le prove
 
-**1. Aggiornare e salvare** (codice nuovo: MG199; MG197 è già in QA ✅). **0 «Entrare nella v2»**.
+**1. Aggiornare e salvare** (codice nuovo: MG200; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
 - Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
@@ -65,14 +65,11 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 - **Deve uscire:** 010 N/A «prelievo e identificazione del pezzo»; 0 Error.
 - **Mandami:** intestazione e riga 010.
 
-**5. Prova QA «EJ200»: A3, C3 e D1** (✅ con MG197 il 22-12; si rifà con MG199).
-- **Deve uscire con MG199:** in A3 070 e C3 080 ogni codice scritto una volta sola, con i
-  trattini, e anche quello che non si trova; D1 010 Scheda grigia, non più «Manca la scheda»;
-  D1 020, se resta Error, dice la differenza; la 005 senza «Da guardare a mano».
-- **Deve uscire:** 070 Warning «[da guardare] Codici in un documento non citato dal ciclo.
-  Nel catalogo: … pag. N (non in …).» (oppure «[non controllabile] Codici non trovati»); negli
-  OK «Trovato in …, pag. N» col paragrafo. Nel log `Codici cercati in tutto il catalogo EJ200: …`.
-- **Mandami:** le righe qui sopra e, in chat, i PDF dei tre cicli.
+**5. Prova QA «EJ200»: C3, D1 e C1** (✅ con MG199 il 22-12; si rifà con MG200; A3 è a posto).
+- **Deve uscire:** D1 010 Op. N/A «prelievo e identificazione del pezzo»; D1 020, se resta
+  «Verifiche in disaccordo», dice la differenza; C3 080, se resta «non basta», rimanda alla
+  colonna Task Code; C1 fonte RI senza «Forse intendevi», codici con i trattini.
+- **Mandami:** queste righe, e la pagina 3 della RI di D1 con le tabelle 1 e 2.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
 

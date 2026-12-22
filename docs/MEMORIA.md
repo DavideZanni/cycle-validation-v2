@@ -19,13 +19,21 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
   revisione, descrizione, «ATTENZIONE»); su `main` MG189-MG192; PVRM340 letta come PVRM320
   con la testata in più forme (MG196, 21-12: stampe vere non ci saranno).
-- **QA del 22-12 (MG197 dentro), tre cicli EJ200:** corretti con MG199 (da portare in QA): la 020
+- **QA del 22-12 (MG197 dentro), tre cicli EJ200:** corretti con MG199 (in QA dalle 11 del 22-12): la 020
   dice la differenza e non si ferma dentro una parentesi; i codici trovati altrove scritti una
   volta, con anche quelli che non ci sono; «Dato incerto» con il motivo; note degli OK solo con
   numeri o limiti che il manuale non scrive, mai nella 005; «prelievo e identificazione» non
   chiede la scheda per la parola «rivestimento». I numeri della marcatura (altezza, profondità)
   stanno in due data module che non sono nella conoscenza. L'utente può dare i cicli EJ200 veri
   (detto il 22-12: li può divulgare): Claude li tiene fuori dal repository.
+- **QA del 22-12 con MG199, stampe a fianco, quattro cicli EJ200 (A3, C3, D1, C1):** 0 Error. Da
+  portare in QA MG200: «sotto cartelle» non è un limite (D1 010 diventa N/A); «Verifiche in
+  disaccordo» dice la differenza; il «non basta» della marcatura rimanda ai codici; niente «Forse
+  intendevi» se la stampa scrive il codice in due posti (C1); trattini anche senza documento.
+  Il modello non è stabile su due righe: D1 020 (prima Error, poi 2 verifiche su 3) e C3 080
+  (prima OK, poi «non basta»). Per la 020 serve la pagina 3 della RI con le tabelle 1 e 2.
+- **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
+  l'utente il 22-12, sapendo che il repository è pubblico; è l'unico file di `docs/` in più.
 - **Colonna scheda EJ200:** mostra il codice corto scritto nella stampa dopo «SCHEDA :», «—» se
   l'operazione non ne ha; l'esito è N/A perché le schede EJ200 non sono nei nostri dati
   (`verify_process_sheet: false`; FUNZIONALITA_FUTURE 1.3).
@@ -323,6 +331,10 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 A3 (MG197 in QA) | A3 | 0 | — | 0 | — | 10 s; 070 «Nel catalogo: …» si vede; edizione 01 citata, c'è la 02; 0,31 mm di 020 e 040 = 1,25 × 0,25 (giusto) |
 | 22-12 | EJ200 C3 (MG197 in QA) | C3 | 0 | — | 0 | — | manca una RI citata; 080 come la 070 di A3 |
 | 22-12 | EJ200 D1 (MG197 in QA) | D1 | 1 (020) | da dire (utente) | da dire | 010 Scheda falso (MG199); 010 e 035 Targa: attiva ma non nei dati TM | manca un documento citato; RI «dato incerto»; il testo della 020 non diceva la differenza (MG199) |
+| 22-12 | EJ200 A3 (MG199 in QA) | A3 | 0 | — | 0 | — | tutto come atteso; i codici della 070 sono in 14 e 13 pubblicazioni |
+| 22-12 | EJ200 C3 (MG199 in QA) | C3 | 0 | — | 0 | — | 080 «non basta» (prima OK); la RI mancante è di un altro ciclo |
+| 22-12 | EJ200 D1 (MG199 in QA) | D1 | 0 | da dire (020) | 0 | 010 Op.: «sotto cartelle» (MG200) | 020 in disaccordo, 2 su 3; 016 «non basta» |
+| 22-12 | EJ200 C1 (MG199 in QA) | C1 | 0 | — | 0 | «Forse intendevi» sulla RI (MG200) | manca la RI: descrizioni e codici non verificati; 010 e 060 Targa fuori dai dati TM |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

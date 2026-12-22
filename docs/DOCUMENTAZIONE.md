@@ -888,7 +888,8 @@ o una riga «Controllo non finito su N operazioni»).
   scrive «–»; `class`) e i feedback
   (`operationFeedback`, `targaCRespFeedback`, `taskCodeFeedback`, `schedaFeedback`). EJ200: in
   `taskCodeCited` i codici con i trattini del documento; quelli non trovati prendono i trattini
-  dei trovati con la stessa forma, se no restano come la stampa. Lo stesso Warning lungo nella
+  dei trovati con la stessa forma; senza trovati, un data module `E2…` prende i suoi trattini
+  soliti; se no restano come la stampa. Lo stesso Warning lungo nella
   stessa colonna si scrive intero la prima volta, poi «Come l'operazione 010.»
 - Ciclo EJ200 con un esito `technical_sheet` (lavaggio, 6.7): in ogni operazione il campo in più
   `technicalDetail` (la colonna «Dettaglio tecnico (DT)» del frontend) con l'esito del
@@ -896,7 +897,8 @@ o una riga «Controllo non finito su N operazioni»).
   lavaggio: si controlla solo il cartellino.». Negli altri cicli `technicalDetail` non c'è (il
   frontend scrive «—»).
 - `operationDescription`: fino a circa 150 caratteri, fermata a fine frase o a fine parola, con
-  ` …`. I controlli leggono sempre il testo intero.
+  ` …`, senza il punto iniziale delle righe vuote EJ200. I controlli leggono sempre il testo
+  intero.
 
 | Esito | Testo | Bollino |
 |---|---|---|
@@ -915,7 +917,9 @@ o una riga «Controllo non finito su N operazioni»).
    «invece», «mentre»…), senza parentesi se è lunga; per un `DATO_INCERTO` anche il motivo («Il
    documento X è disponibile, ma: …»); per i codici EJ200 trovati altrove il testo intero, con
    tutti i codici; per una fonte EJ200 a un carattere da un codice
-   del catalogo anche «Forse intendevi …?»;
+   del catalogo anche «Forse intendevi …?» (non se la stampa scrive lo stesso codice in testata
+   e in un'operazione: allora manca il documento); per le «Verifiche in disaccordo» quante volte
+   e la differenza trovata;
 3. per gli ERRATO, **la prova**: `Manuale <documento>, riga N: «…»` (frase fino a 80 caratteri).
 
 Senza titolo, solo la frase, quando il titolo la ripeterebbe: italiano contro inglese
@@ -923,7 +927,9 @@ Senza titolo, solo la frase, quando il titolo la ripeterebbe: italiano contro in
 identificazione del pezzo, …»), la scheda che non è nei dati («Scheda … non presente nei dati
 delle schede di processo: controllo non possibile.»). Nel «Il manuale non basta» la frase del
 modello non si mostra se ripete solo la descrizione («La descrizione …», «… è stata
-confrontata»).
+confrontata») o dice solo cos'è il documento («Il documento X è un …»). Se i codici
+dell'operazione EJ200 sono in un documento non citato, in coda c'è «I suoi codici (colonna Task
+Code) non sono nei documenti citati: i limiti possono stare lì.».
 
 Con `CV_TESTO_CELLE=intero` non si accorcia niente (serve un frontend che tagli la cella da
 solo). Il testo intero resta sempre in `report.json`.

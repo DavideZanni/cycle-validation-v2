@@ -811,3 +811,32 @@ def test_the_code_found_elsewhere_is_written_once_with_the_dashes() -> None:
     assert _where_else("E2A7010", hits) == "E2-A-70-10 in EF100X-02 pag. 3"
     rdr = [CodeHit(key="X-02", kind="RDR", page=3, written="E2-A-70-10")]
     assert _where_else("E2-A-70-10", rdr) == "E2-A-70-10 in RDR X-02 pag. 3"
+
+
+def test_a_code_written_twice_in_the_print_is_not_a_typo(tmp_path: Path) -> None:
+    """MG200 (QA, 22-12): la RI citata uguale in testata e nella 005 manca e basta; il codice
+    vicino è di un altro ciclo. Scritta in un posto solo, il suggerimento resta."""
+    from cycle_validation.checks.base import CheckContext
+    from cycle_validation.checks.source import check_sources
+
+    kb, _ = make_kb(tmp_path)
+
+    def rationale(header: str | None) -> str:
+        cycle = Cycle(
+            engine_model="EJ200",
+            operation_type=header,
+            sources=[Source(manual="RN-1000")],
+            operations=[Operation(operation_number="005", operation_description="Rip. RN-1000")],
+        )
+        ctx = CheckContext(cycle=cycle, kb=kb, machines=StaticMachineRegistry([]), profile=EJ)
+        return check_sources(ctx)[0].rationale
+
+    assert rationale("RN-1000 METODO 1") == "Il riferimento RN-1000 non è nella knowledge base."
+    assert "Forse intendevi RN-100?" in rationale(None)
+
+
+def test_a_data_module_gets_its_dashes_even_when_no_document_is_there() -> None:
+    from cycle_validation.checks.task_code import dashed_like_others
+
+    code = "".join(["E2", "A", "11", "22", "33", "44B", "555C", "D"])
+    assert dashed_like_others(code, []) == "E2-A-11-22-33-44B-555C-D"
