@@ -33,7 +33,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 |:-:|---|---|---|
 | 1 | La v2 nuova in QA | 1-2 | **adesso** |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
-| 2b | La scritta «Completed with Warnings»: la fa il collega, il deploy tu | F2, quando la build è pronta | il collega ci lavora |
+| 2b | La scritta «Completed with Warnings»: la fa e la mette online il collega | F2, quando è online | il collega ci lavora |
 | 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | **serve per C1, C2 e supporto cuscinetto** |
 | 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
 | 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
@@ -90,19 +90,14 @@ la versione nuova; A3 è a posto).
 Per i Warning puoi usare il campo cycle_warnings_count, che la v2 manda accanto a
 cycle_errors_count. Se cycle_errors_count è 0, _pipeline_errors è vuoto e cycle_warnings_count è
 maggiore di 0: "Completed with Warnings". Se il campo manca, resta tutto come oggi.
-Mi scrivi quando la build è pronta, e il nome del servizio ECS del frontend? Così faccio il deploy.
+Il deploy del frontend lo fai tu, giusto? Io faccio quello della cycle validation. Mi scrivi quando è
+online?
 ```
 
-**F2. Deploy del frontend in QA** (solo quando il collega dice che la build è pronta).
-
-1. **ECR** (account **QA**): nel repository del **frontend**, in cima un'immagine di oggi.
-2. **ECS** (account **QA**): il servizio del **frontend** (non quello della cycle validation) →
-   **Update** → **Force new deployment** → **Update**. Non cambiare altro.
-3. Aspetta il task nuovo *Running*, poi ricarica la pagina con **Ctrl+F5**.
-
-- Se il servizio del frontend non c'è o non sei sicuro del nome, fermati e chiedi al collega.
-- **Deve uscire:** C2 in QA con «Completed with Warnings» (serve anche il passo 2 fatto).
-  **Mandami:** la foto della testata.
+**F2. Guardare la scritta** (quando il collega dice che il frontend nuovo è online, e il passo 2 è
+fatto). Il frontend lo modifica e lo mette online il collega, non l'utente. Ricarica la pagina con
+**Ctrl+F5** e rifai C2.
+- **Deve uscire:** «Completed with Warnings». **Mandami:** la foto della testata.
 
 ### I · Ingestion dei documenti EJ200 che mancano
 
