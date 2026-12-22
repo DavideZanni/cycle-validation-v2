@@ -7,49 +7,36 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Chat: quante ne ha salvate S3 | **adesso**, 2 minuti |
-| 2 | Chat: domanda a Copilot sul frontend | **adesso** |
+| 1 | Chat: che cosa risponde l'elenco (F12) | **adesso**, 2 minuti |
+| 2 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
 | 3 | Aggiornare, salvare, deploy in QA (marcatura, 0,31 mm, chat) | dopo il 1 |
 | 4 | Prova delle chat in QA | dopo il 3 |
 | 5 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 3 |
 | 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 3 |
 | 7 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: chat contate su S3 e domanda a Copilot sul frontend (si salvano; manca l'elenco), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Chat: quante ne ha salvate S3.** Entra nella v2 (sezione 2), poi questo blocco. Legge solo: scrive
-numeri e date, mai nomi.
+**1. Chat: che cosa risponde l'elenco.** Le chat EJ200 su S3 ci sono: va capito perché la barra non le
+mostra. In QA, nella pagina della cycle validation:
+1. premi **F12** → scheda **Network** → spunta **Preserve log** → nel filtro scrivi `sessions`;
+2. premi **F5** e aspetta 30 secondi;
+3. guarda la riga `sessions` che, aperta, ha `/ej200/sessions` nel link, e la scheda **Console**.
+- **Deve uscire:** la riga di `/ej200/sessions` con **Status** 200.
+- **Mandami:** le colonne Name, Status, Size e Time, e le righe rosse o gialle della Console (copri i
+  nomi). Se la riga `/ej200/sessions` non c'è, dimmelo.
 
-```powershell
-if ($true) {
-  $b = (Get-Content data\bucket.txt -Raw).Trim(); $p = "Manufacturing AI/CycleValidationMemory/"
-  foreach ($c in "ChatSessions", "ChatSessionsComplete", "EJ200/ChatSessions", "EJ200/ChatSessionsComplete") {
-    $r = aws s3api list-objects-v2 --bucket $b --prefix "$p$c/" --query "Contents[].{k:Key,d:LastModified}" --output json --region eu-south-1
-    if ($LASTEXITCODE -ne 0) { "FERMO: S3 non risponde. Fai 'aws sso login' e rilancia."; break }
-    $f = @(($r | Out-String | ConvertFrom-Json) | Where-Object { $_.k -like "*.json" })
-    $date = @($f | ForEach-Object { ([datetime]$_.d).ToLocalTime() } | Sort-Object)
-    $utenti = @($f | ForEach-Object { ($_.k -split "/")[-2] } | Sort-Object -Unique).Count
-    $oggi = @($date | Where-Object { $_.Date -eq (Get-Date).Date }).Count
-    $ultima = if ($date.Count) { $date[-1].ToString("dd-MM HH:mm") } else { "mai" }
-    "{0}: {1} chat, {2} utenti, {3} di oggi, ultima {4}" -f $c, $f.Count, $utenti, $oggi, $ultima
-  }
-}
-```
-
-- **Deve uscire:** quattro righe `…: N chat, N utenti, N di oggi, ultima gg-MM hh:mm`.
-- **Mandami:** le quattro righe.
-
-**2. Domanda a Copilot,** su **Ask**, con aperta la cartella del frontend:
+**2. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
 ```text
-Rispondi solo leggendo il codice, senza modificare niente. Pagina Cycle Validation, chat EJ200 (militari):
-1) quando parte il salvataggio (POST .../ej200/sessions): alla nascita, dopo l'upload, dopo il risultato? Che cosa può non farlo partire?
-2) all'apertura della pagina, quando chiama GET .../ej200/sessions? Sempre, o solo se una condizione è vera (permesso, modalità militare)? Quale?
-3) quali chat toglie dall'elenco: useCase, data, altri campi?
-4) quando chiama DELETE: può cancellare una chat EJ200, o la copia civile prima che quella EJ200 sia salvata?
-5) dove finisce l'errore se salvataggio o elenco falliscono?
-Per ogni punto: file, funzione e riga. Niente dati.
+Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
+1) come si legge una pagina del PDF: testo del PDF, OCR o immagine della pagina mandata a un modello? Quale modello?
+2) che cosa succede ai disegni e alle figure: si perdono, si scrive solo la didascalia, o si trascrivono anche quote, tolleranze e rugosità scritte nel disegno? Che cosa dice il prompt?
+3) le immagini delle pagine si salvano su S3? Dove?
+4) dal catalogo EJ200 (document_id, content_hash) si risale al PDF originale? Con quale campo? Il numero di pagina nel testo è quello del PDF?
+5) se cambio il prompt per trascrivere le quote delle figure, un giro nuovo rifà tutti i documenti? Si possono rifare solo le pagine con una figura?
+Per ogni punto: file, funzione e riga.
 ```
 
 - **Mandami:** la risposta.
