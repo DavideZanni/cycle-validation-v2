@@ -8,12 +8,13 @@
 | | Passo | Quando |
 |:-:|---|---|
 | 1 | Chat: che cosa risponde l'elenco (F12) | **adesso**, 2 minuti |
-| 2 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 3 | Aggiornare, salvare, deploy in QA (marcatura, 0,31 mm, chat) | dopo il 1 |
-| 4 | Prova delle chat in QA | dopo il 3 |
-| 5 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 3 |
-| 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 3 |
-| 7 | Messaggio al cliente | in chiamata |
+| 2 | Figure: i PDF originali si trovano? | **adesso**, 5 minuti |
+| 3 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
+| 4 | Aggiornare, salvare, deploy in QA (marcatura, 0,31 mm, chat) | dopo il 2 |
+| 5 | Prova delle chat in QA | dopo il 4 |
+| 6 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 4 |
+| 7 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
+| 8 | Messaggio al cliente | in chiamata |
 
 ✅ 22-12: chat contate su S3 e domanda a Copilot sul frontend (si salvano; manca l'elenco), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
@@ -27,7 +28,32 @@ mostra. In QA, nella pagina della cycle validation:
 - **Mandami:** le colonne Name, Status, Size e Time, e le righe rosse o gialle della Console (copri i
   nomi). Se la riga `/ej200/sessions` non c'è, dimmelo.
 
-**2. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+**2. Figure: i PDF originali si trovano?** Per leggere un disegno la v2 deve risalire dal documento al
+suo PDF su S3. Entra nella v2 (sezione 2), poi questo blocco: guarda solo i nomi dei file, non li apre
+e scrive solo numeri.
+
+```powershell
+if ($true) {
+  $b = (Get-Content data\bucket.txt -Raw).Trim(); $p = "Manufacturing AI/ingestion-v2-test-qa"
+  $t = aws s3api list-objects-v2 --bucket $b --prefix "$p-output/knowledge/ej200/" --query "Contents[].{k:Key,d:LastModified}" --output json --region eu-south-1
+  $f = aws s3api list-objects-v2 --bucket $b --prefix "$p/" --query "Contents[].{k:Key,d:LastModified}" --output json --region eu-south-1
+  if (-not $t -or -not $f) { "FERMO: S3 non risponde. Fai 'aws sso login' e rilancia." } else {
+    $testi = @(($t | Out-String | ConvertFrom-Json) | Where-Object { $_.k -match "/text/[^/]+/" } | Sort-Object { [datetime]$_.d })
+    $pdf = @(($f | Out-String | ConvertFrom-Json) | Where-Object { $_.k -like "*.pdf" })
+    $cartella = if ($testi.Count) { ($testi[-1].k -split "/text/")[0] } else { "-" }
+    $doc = @($testi | Where-Object { $_.k.StartsWith($cartella) } | ForEach-Object { (($_.k -split "/text/")[1] -split "/")[0] } | Sort-Object -Unique)
+    $nomi = @{}; $pdf | ForEach-Object { $n = (($_.k -split "/")[-1] -replace "\.pdf$", "" -replace "[^A-Za-z0-9]", "").ToLower(); $nomi[$n] = 1 + $nomi[$n] }
+    $si = 0; $doppi = 0
+    foreach ($d in $doc) { $n = ($d -replace "-[0-9a-f]{8,}$", "" -replace "[^A-Za-z0-9]", "").ToLower(); if ($nomi[$n]) { $si++; if ($nomi[$n] -gt 1) { $doppi++ } } }
+    "documenti: {0}, PDF: {1}, documenti con il loro PDF: {2} (con piu' PDF dello stesso nome: {3})" -f $doc.Count, $pdf.Count, $si, $doppi
+  }
+}
+```
+
+- **Deve uscire:** `documenti: circa 693, PDF: circa 700, documenti con il loro PDF: …`.
+- **Mandami:** la riga; e la foto di **pagina 6 della RDR di C3** (i due disegni, leggibile).
+
+**3. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
 ```text
 Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
@@ -41,7 +67,7 @@ Per ogni punto: file, funzione e riga.
 
 - **Mandami:** la risposta.
 
-**3. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
+**4. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
 1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
 2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
 3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
@@ -49,13 +75,13 @@ Per ogni punto: file, funzione e riga.
 - **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
 - **Mandami:** la riga `Configurazione` con l'ora.
 
-**4. Prova delle chat in QA.** «New conversation», ciclo EJ200, aspetta il risultato, premi **F5**.
+**5. Prova delle chat in QA.** «New conversation», ciclo EJ200, aspetta il risultato, premi **F5**.
 Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
 - **Deve uscire:** dopo F5 la chat è ancora a sinistra; nel log `Chat saved: cv_ej200, …` e
   `Chats listed: cv_ej200, N`.
 - **Mandami:** la barra a sinistra dopo F5 e le righe del log con `Chat`.
 
-**5. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
+**6. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
 - **Deve uscire:**
   - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
   - A3 070 e C3 080: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
@@ -64,12 +90,12 @@ Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
     069 controllate (non «Già segnalato»).
 - **Mandami:** le righe 020, 040, 070 di A3, la 080 di C3, le fonti e le righe 067, 069, 075 del supporto.
 
-**6. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
+**7. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
 - **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
   sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
 - **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
 
-**7. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**8. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 
