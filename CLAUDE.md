@@ -19,13 +19,13 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   Claude*. Ogni volta si riordina e i passi fatti si segnano con ✅ (deciso dall'utente il
   7-12); una parte si toglie quando è tutta fatta. Niente più `$env:UV_PYTHON` (MG69, 1-12). Ogni comando per il PC sta in `COPILOT.md`
   (deciso dall'utente il 21-12): in chat solo il rimando al passo, mai blocchi che lì non ci sono.
-- Il repository è pubblico: mai nome del bucket, account, host, matricola, codici di manuali,
+- Il repository è privato dal 22-12 (prima era pubblico); la regola resta: mai nome del bucket, account, host, matricola, codici di manuali,
   numeri DR, serial o part number veri. Unica eccezione: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`
   (la v1 sui 14 cicli noti e il testo originale delle stampe, con i codici veri), che il
   responsabile dell'utente ha permesso di tenere nel repository pubblico (27-11): Claude lo
   usa, ma in quello che scrive lui restano impronte e numeri di operazione. Dal 22-12 anche
-  `docs/DOCUMENTI_MANCANTI.txt` (chiesto dall'utente): solo i codici dei documenti da cercare,
-  niente nomi, codici ciclo o azienda. Valori inventati negli esempi; i comandi leggono i
+  `docs/DOCUMENTI_MANCANTI.txt` (chiesto dall'utente, a repository privato): i codici veri
+  dei cicli e dei documenti da cercare; niente nomi di persone né azienda. Valori inventati negli esempi; i comandi leggono i
   codici dai file sul PC. Nelle foto può comparire il nome del bucket: non ripeterlo.
 - Documenti e output EJ200 restano su AWS EU: nessuna copia locale della conoscenza EJ200.
   Dal 27-11 l'utente ha l'autorizzazione a provare cicli EJ200 sul suo PC, solo con

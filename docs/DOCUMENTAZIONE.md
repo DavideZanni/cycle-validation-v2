@@ -12,7 +12,7 @@ La v1 sui 14 cicli noti e il testo delle stampe, **con i codici veri** (permesso
 responsabile), sono in `tests/fixtures/CONFRONTO_V1_14_CICLI.md`: un dato per i test, non si
 modifica.
 
-Il repository è pubblico: qui ci sono **solo valori inventati** (sezione 17).
+Nei documenti ci sono **solo valori inventati** (sezione 17).
 
 1. [Cos'è](#1-cosè) · 2. [Parole](#2-parole) · 3. [Chi fa cosa](#3-chi-fa-cosa) ·
 4. [Principi](#4-principi) · 5. [La pipeline](#5-la-pipeline) · 6. [I controlli](#6-i-controlli) ·
@@ -1163,7 +1163,7 @@ I passi sul PC sono in `COPILOT.md`, sezioni 2 e 4.
   Sul PC solo `prova-ej200` e il frontend in locale (testi su disco solo durante la validazione).
   Le stampe EJ200 delle prove sono cicli finti con errori messi apposta: si usano come le civili,
   ma i codici veri non si scrivono mai.
-- **Repository pubblico:** mai bucket, account, host, ARN, secret, matricola o utente Windows,
+- **Mai nel repository:** bucket, account, host, ARN, secret, matricola o utente Windows,
   nomi di persone o dell'azienda, codici di manuali (M1…M6), numeri DR, serial o part number,
   codici dei cicli, profilo AWS, database, tabella delle macchine. Vanno bene capitoli, sezioni,
   task (`72-56-32`) e impronte. Unica eccezione: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`.

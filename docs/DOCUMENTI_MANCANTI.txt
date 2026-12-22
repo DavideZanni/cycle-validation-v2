@@ -1,29 +1,41 @@
 DOCUMENTI EJ200 DA CERCARE IN GESTIONALE
-Dai cicli provati in QA il 22-12: A3, C3, D1, C1.
+Dai cicli provati in QA il 22-12.
 
-RI (Repair Instruction)
-  [ ] EF176G7000-07   ciclo C1   PRIMA: senza questa il ciclo C1 non si controlla
-  [ ] EF156G7036      ciclo C3   op. 010: e' la RI di un altro ciclo (equilibratura), meno urgente
-
-RN (Repair Note)
-  nessuna
-
-RDR
-  nessuno
-
-MANUALE (scritto come OEM in fondo alla stampa; non e' RN, RI o RDR)
-  [ ] EJ-Z632, change 56 del 01/07/2026   cicli D1 e C1
-
-DATA MODULE DELLA MARCATURA (limiti di altezza e profondita')
-  [ ] E2-A-70-10-00-01A-691A-D   A3 op. 070, C3 op. 080
-  [ ] E2-A-70-10-00-02A-691A-D   A3 op. 070, C3 op. 080
+DA CERCARE, IN ORDINE
+  [ ] RI            EF176G7000-07                       ciclo C1 (senza, non si controlla)
+  [ ] MANUALE OEM   EJ-Z632, change 56 del 01/07/2026   cicli D1 e C1
+  [ ] DATA MODULE   E2-A-70-10-00-01A-691A-D            marcatura: A3 op. 070, C3 op. 080
+  [ ] DATA MODULE   E2-A-70-10-00-02A-691A-D            marcatura: A3 op. 070, C3 op. 080
+  [ ] RI            EF156G7036                          C3 op. 010 (di un altro ciclo, l'equilibratura)
+  RN e RDR: non ne manca nessuna.
 
 SD CITATE (oggi il programma non le controlla: solo se servono)
-  [ ] S26/04946   ciclo A3 op. 005
-  [ ] S26/03837   ciclo C3 op. 005
+  [ ] S26/04946     A3 op. 005
+  [ ] S26/03837     C3 op. 005
 
-PER CICLO
-  A3   niente RN, RI o RDR da cercare. L'RDR c'e'; il ciclo cita la 01, esiste la 02.
-  C3   una RI (di un altro ciclo). L'RDR c'e'.
-  D1   il manuale OEM. La RI c'e'.
-  C1   la RI e il manuale OEM.
+
+CICLO PER CICLO
+
+A3   EJPR-72520002-036-1   BRUSH SEAL
+  RN    nessuna
+  RI    nessuna
+  RDR   non manca: EJ260598R-01 c'e' (esiste anche la 02, piu' recente)
+  Altro mancano i 2 data module della marcatura (op. 070); SD S26/04946
+
+C3   EJPR-72530002-018-1   DISCO TURBINA B.P.
+  RN    nessuna
+  RI    MANCA EF156G7036 (op. 010, e' la RI dell'equilibratura)
+  RDR   non manca: EJ260524R-01 c'e'
+  Altro mancano i 2 data module della marcatura (op. 080); SD S26/03837
+
+D1   EJRC-72610004-064-1   SCAT. COM. ACC. SUPP. CUSC.
+  RN    nessuna
+  RI    non manca: EF176G7004-07 c'e'
+  RDR   nessuno
+  Altro MANCA il manuale OEM EJ-Z632, change 56
+
+C1   EJRC-72610004-167-1   SCATOLA COM. ACC.-CORPO SCA
+  RN    nessuna
+  RI    MANCA EF176G7000-07
+  RDR   nessuno
+  Altro MANCA il manuale OEM EJ-Z632, change 56
