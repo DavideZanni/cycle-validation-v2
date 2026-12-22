@@ -126,11 +126,17 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   nell'ingestion (sotto).
 - **MG217-MG221 provate in QA alle 17:59:** C3 020 e 035 OK con il valore letto nella figura 2, 080 OK
   («YES» letto sul PDF).
-- **MG222-MG225 (22-12 sera, sì dell'utente; da portare in QA):** MG222 «min 0,75 max 6,5» letto giusto
+- **MG222-MG225 (22-12 sera, sì dell'utente; in QA dalle 18:26, viste MG222 e MG225; MG224 da vedere):** MG222 «min 0,75 max 6,5» letto giusto
   nella cella e nel confronto con i disegni; MG223 la issue diversa la dice solo la fonte (supporto 067 e
   069); MG224 la frase «azione diversa» intera («A3 errori» 040); MG225 Warning quando l'operazione cita un
   manuale diverso da quello del ciclo (stadio 5 060: chiedere a chi scrive i cicli). **MG226 non fatta:** la
   contraddizione vista da 1 verifica su 3 resta Warning (stadio 7 040), se no un errore vero può sparire.
+- **MG223 completata (22-12, dopo le 18:31):** la 067 del supporto era ancora Warning perché il modello ha
+  scritto «rev. 15» e la regola conosceva solo «revisione» e «issue». Ora valgono anche le abbreviazioni.
+- **Proposte da chiedere all'utente (22-12, 18:32):** MG227 «Materiale della soluzione non nominato» (D1 035)
+  non dice nessun materiale: «soluzione» è una parola generica, Warning falso. MG130, da riprendere: con «il
+  manuale non basta» rifare la sessione una volta prima del Warning (stadio 7 060: Warning alle 18:28, OK lo
+  stesso testo sullo stadio 6).
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
   e trascrivono didascalia ed etichette del disegno; il prompt non nomina quote, tolleranze e rugosità. Le
   **RDR** si leggono solo come testo (`rdr_text_only=True`): le figure si perdono, resta la loro posizione.
@@ -318,7 +324,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   dice): da confrontare con il PDF. Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 3. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
+- I documenti EJ200 che mancano (22-12): COPILOT 4. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -501,6 +507,14 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | stadio 5, ore 18:08 (MG221) | A1 | 0 | da dire (060) | 0 | la 060 cita il manuale dell'altro motore e la v2 non lo dice (MG225) | 010 N/A giusto; 060 «non basta»: c'è solo il titolo del subtask |
 | 22-12 | stadio 7, stampa giusta, ore 18:08 (MG221) | A1 | 0 | — | 0 | 040 Warning falso, 1 verifica su 3 (MG226, non fatta) | dice che la classe I dell'attacco non esiste; stesso testo OK sullo stadio 6 |
 | 22-12 | stadio 6, stampa giusta, ore 18:09 (MG221) | A1 | 0 | — | 0 | — | «Validation Passed», tutto OK o N/A |
+| 22-12 | stadio 6, stampa giusta, ore 18:26 (MG225) | A1 | 0 | — | 0 | — | «Validation Passed» |
+| 22-12 | stadio 7, con errori, ore 18:27 (MG225) | A1 | 5 | 010, 030 (testo e task), 040, 050 Targa | 0 | 060 «non basta» | 050 Op. Warning: valore solo in inglese |
+| 22-12 | stadio 7, stampa giusta, ore 18:28 (MG225) | A1 | 0 | — | 0 | 060 «non basta» (MG130) | 040 OK, alle 18:08 era Warning: il modello cambia |
+| 22-12 | stadio 5, ore 18:28 (MG225) | A1 | 0 | — | 0 | — | 060 Warning «Manuale diverso da quello del ciclo»: come atteso |
+| 22-12 | EJ200 A3, ore 18:29 (MG225) | A3 | 0 | — | 0 | — | uguale alle 18:00 |
+| 22-12 | EJ200 C3, ore 18:30 (MG225) | C3 | 0 | — | 0 | — | 080 «altezza min 0,75 max 6,5 mm»; 020 e 035 OK dal disegno |
+| 22-12 | EJ200 supporto cuscinetto, ore 18:31 (MG225) | C1 | 0 | — | 0 | 067: «rev. 15» (MG223, completata dopo) | 069 OK |
+| 22-12 | EJ200 D1, ore 18:32 (MG225) | D1 | 0 | — | 0 | 035 Op. «materiale della soluzione» (MG227) | alle 18:01 la 035 era OK |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
