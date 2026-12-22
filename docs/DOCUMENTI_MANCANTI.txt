@@ -22,10 +22,10 @@ DOCUMENTI EJ200 CHE MANCANO: 7   (cicli provati in QA il 22-12)
                      cerca: *70-10-00-02A*
 
 RDR: nessuna, ci sono tutte.
-Su S3 c'e' solo la RN issue 15 (caricata il 22-12, ancora da ingestionare).
+Su S3 c'e' solo la RN issue 15 (caricata il 22-12, ingestionata lo stesso giorno).
 
 DA INGESTIONARE (trovati sui dischi di rete)
-  - Adesso: la RN, issue 15 (n. 4): gia' su S3, manca il giro
+  - Fatto il 22-12: la RN, issue 15 (n. 4)
   - Piu' avanti: il manuale OEM, change 57 (n. 5), e i 2 data module (n. 6 e 7)
 
 DA CHIEDERE AL CLIENTE

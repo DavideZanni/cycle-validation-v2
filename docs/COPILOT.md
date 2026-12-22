@@ -7,92 +7,100 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Aggiornare e salvare la v2 | ✅ 22-12 |
-| 2 | Pipeline e deploy in QA | ✅ 22-12 |
-| 3 | Domande a Copilot sull'ingestion | ✅ 22-12: si può lanciare |
-| 4 | Messaggi: responsabile ✅, collega ✅, cliente | cliente: se non l'hai già fatto |
-| 5 | Prova QA: D1, C3 e A3 | **adesso** |
-| 6 | Prova QA: «A3 errori» | **adesso** |
-| 7 | Prova QA: «stadio 5 A1» | **adesso** |
-| 8 | Il giro di ingestion della RN | **adesso** |
-| 9 | Prova QA: supporto cuscinetto | 10 minuti dopo l'8 |
-| 10 | La scritta «Completed with Warnings» | **adesso**, se il frontend nuovo è online |
+| 1 | Controllare la RN appena ingestionata | **adesso** |
+| 2 | Vedere perché MG209 non è in QA | **adesso** |
+| 3 | Messaggio al cliente | **adesso**, se non l'hai già fatto |
+| 4 | Aggiornare, salvare, deploy in QA | quando Claude dice che le modifiche sono pronte |
+| 5 | Prove QA: D1, C3, A3 e supporto cuscinetto | dopo il 4 |
+| 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
 
-RN già caricata su S3 ✅ (22-12). **Non adesso:** produzione, DT, data module, manuale OEM.
+✅ 22-12: giro di ingestion della RN; «Completed with Warnings» online. **Non adesso:** produzione,
+DT, data module, manuale OEM.
 
-**1. Aggiornare e salvare.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2.
-- **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`. **Mandami:** la fine.
-
-**2. Pipeline e deploy.**
-1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
-2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
-3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
-   deployment**; aspetta il task nuovo *Running*.
-- **Deve uscire:** nel log `Knowledge loaded in N s` e `Configurazione: modello …, EJ200 acceso`.
-- **Mandami:** pipeline verde e riga `Configurazione`.
-
-**4. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
-cliente» (copia anche le righe da 1 a 5, con i codici).
-- **Mandami:** che cosa hai avuto e con che issue.
-
-**5. Prova QA: D1, C3 e A3.**
-- **Deve uscire:** D1 025, C3 037 e A3 050 Op. «No errors found»; A3 020 e 040 «Calcolo del manuale:
-  1,25 × 0,25 mm = 0,31 mm», se il documento scrive la profondità di 0,25 mm; D1 020, se è Error o
-  «Verifiche in disaccordo», dice cosa c'è nel ciclo e cosa nel manuale.
-- **Mandami:** queste righe. Per D1 anche la stampa alla 020, 022 e 040 e la pagina 3 della RI
-  (tabelle 1 e 2, figura 4).
-
-**6. Prova QA: «A3 errori»** (`e9b74c84`).
-- **Deve uscire:** 3 Error; Task Code della 025 «Task code non nel manuale, probabilmente
-  sbagliato»; 035 OK o N/A «Controllo visivo»; 020 N/A «presa in carico del pezzo»; targhe OK.
-- **Mandami:** intestazione, righe 020, 025, 035 e il log da `0/4` a `4/4`.
-
-**7. Prova QA: «stadio 5 A1».**
-- **Deve uscire:** 0 Error; 010 N/A «prelievo e identificazione del pezzo».
-- **Mandami:** intestazione e riga 010.
-
-**8. Il giro di ingestion della RN.** I file già fatti si saltano, anche quelli «da rivedere»: deve
-lavorarne pochissimi, in pochi minuti e per pochi dollari. Apri `avvio_sagemaker.ipynb` in
-`ingestion_v2` su SageMaker. **Non fare la pull** e non usare la cella 8 (Notte): si ferma sopra i 400 PDF.
-1. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta.
-   *Deve uscire* nella 2: `Codice: develop @ a5e00b7` (con un altro codice **fermati** e dimmelo: può
-   rifare tutti i file). Nella 4: `Lucchetto: assente, si può lanciare.`
-2. Cella 5: il giro. Tieni aperta la scheda. Dopo 5 minuti, se gira ancora, apri un Terminal di
-   SageMaker (File → New → Terminal) e lancia questo (0 $, solo conteggi):
+**1. Controllare la RN.** SageMaker, File → New → Terminal, 0 $. Trova i documenti nuovi o cambiati
+nell'ultimo giro e mette il testo in `da_controllare`, nel tuo spazio SageMaker:
 
 ```bash
-cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && ps -eo etime,time,%cpu,%mem,args | grep "[i]ngestion.cli run" | cut -c1-80; .venv/bin/python - <<'EOF'
-import json, boto3, collections, datetime
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && .venv/bin/python - <<'EOF'
+import json, re, boto3, pathlib
 td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
 env = {e["name"]: e["value"] for e in td["environment"]}
 b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
 s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
-oggi = datetime.datetime.now(datetime.timezone.utc).date()
-conta = collections.Counter()
-for page in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=p):
-    for o in page.get("Contents", []):
-        if o["LastModified"].date() == oggi:
-            conta[o["Key"][len(p):].split("/")[0]] += 1
-for k, v in sorted(conta.items()):
-    print(f"{v:5}  {k}")
-print("Scritti oggi:", sum(conta.values()), "alle", datetime.datetime.now().strftime("%H:%M"))
+leggi = lambda k: s3.get_object(Bucket=b, Key=k)["Body"].read().decode("utf-8")
+base = p + "knowledge/ej200/"
+ora = json.loads(leggi(base + "current.json"))["path"]
+def voci(v):
+    c = json.loads(leggi(base + v + "catalog.json"))
+    return c.get("publications", c.get("documents", [])) if isinstance(c, dict) else c
+versioni = sorted(x["Prefix"][len(base):] for pg in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=base + "v/", Delimiter="/") for x in pg.get("CommonPrefixes", []))
+prima = [v for v in versioni if v < ora][-1]
+vecchi = {(e["document_id"], e["content_hash"]) for e in voci(prima)}
+nuovi = [e for e in voci(ora) if (e["document_id"], e["content_hash"]) not in vecchi]
+try:
+    dubbi = {u["document_id"]: u["reasons"] for u in json.loads(leggi(base + ora + "uncertainty.json")).get("catalog", [])}
+except Exception:
+    dubbi = {}
+fuori = pathlib.Path.home() / "da_controllare"; fuori.mkdir(exist_ok=True)
+print("Versione", ora, "- prima", prima, "- documenti nuovi o cambiati:", len(nuovi))
+for n, e in enumerate(nuovi, 1):
+    chiave = f'{ora}text/{e["document_id"]}/{e["content_hash"]}.md'
+    testo = leggi(base + chiave)
+    (fuori / f"{n}.md").write_text(testo, encoding="utf-8")
+    pagine = re.split(r"<!--\s*page\s+(\d+)\s*-->", testo)
+    vuote = [pagine[i] for i in range(1, len(pagine) - 1, 2) if len(pagine[i + 1].strip()) < 80]
+    print(f'\n{n}.md  {e["kind"]} {e["code"]} issue {e.get("issue")}')
+    print("  pagine", len(pagine) // 2, "- quasi vuote:", ", ".join(vuote) or "nessuna", "- righe di tabella", len(re.findall(r"^\s*\|", testo, re.M)))
+    print("  incompleto:", "si" if e.get("partial") else "no", "- motivi:", ", ".join(dubbi.get(e["document_id"], [])) or "nessuno")
+    print("  su S3: knowledge/ej200/" + chiave)
 EOF
 ```
 
-   Se i numeri continuano a crescere, o dopo 15 minuti gira ancora: **Interrupt** sulla cella 5 (mai
-   chiudere il kernel) e dimmelo.
-3. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, costo e conteggi (circa 700
-   saltati).
-4. **Edit → Clear All Outputs**, salva, poi **Stop** dello spazio.
-- **Mandami:** la foto della **sola cella 6** (le celle 3, 5 e 7 hanno bucket o nomi di file).
+- **Deve uscire:** `documenti nuovi o cambiati:` pochi, e uno è `RN … issue 15`.
+- **Aprilo:** nella barra dei file di SageMaker, dalla cartella iniziale, `da_controllare` → il numero
+  della RN → tasto destro → Open With → Markdown Preview. Su S3 sta nella riga `su S3:`, dopo la
+  cartella dell'output QA. Non scaricarlo sul PC.
+- **Confrontalo con il PDF:** stesso numero di pagine; issue 15; le tabelle con tutte le righe e i
+  numeri giusti (virgole, unità, ±); i passi della riparazione citati dalle operazioni 067 e 069; i
+  codici `E2-A-…`; le pagine «quasi vuote» sono figure o testo perso?
+- **Mandami:** la foto di quello che esce e cosa non torna.
+- **Alla fine:** `rm -r ~/da_controllare`, poi nel notebook **Edit → Clear All Outputs**, salva, **Stop**
+  dello spazio.
 
-**9. Prova QA: supporto cuscinetto** (senza deploy).
-- **Deve uscire:** fonte RN Warning «Edizione del documento diversa da quella citata» (09 contro 15,
-  giusto); 067 e 069 controllate sulla RN. Un Error lì può essere solo la differenza tra le issue.
-- **Mandami:** intestazione e righe.
+**2. MG209 è arrivato?** Entra nella v2 (sezione 2), poi:
 
-**10. «Completed with Warnings».** Ricarica la pagina con **Ctrl+F5** e rifai C2.
-- **Deve uscire:** «Completed with Warnings». **Mandami:** la foto della testata.
+```powershell
+git fetch --quiet origin develop
+"sul PC: " + [bool](Select-String -Path src\cycle_validation\checks\missing_details.py -Pattern "MG209" -Quiet)
+git grep -q "MG209" origin/develop -- src/cycle_validation/checks/missing_details.py; "su develop: " + ($LASTEXITCODE -eq 0)
+```
+
+- **Deve uscire:** due righe con `True` o `False`. Due `True`: manca solo il deploy su ECS.
+- **Mandami:** le due righe.
+
+**3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+cliente» (copia anche le righe da 1 a 5, con i codici).
+- **Mandami:** che cosa hai avuto e con che issue.
+
+**4. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
+1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
+2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
+3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
+   deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
+- **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
+- **Mandami:** la riga `Configurazione` con l'ora.
+
+**5. Prove QA: D1, C3, A3 e supporto cuscinetto.**
+- **Deve uscire:** C3 050 e A3 050 Op. «No errors found»; A3 020 e 040 «Calcolo del manuale: 1,25 ×
+  0,25 mm = 0,31 mm», se il documento scrive la profondità di 0,25 mm. Supporto cuscinetto: fonte RN Warning
+  «Edizione del documento diversa da quella citata» (09 contro 15, giusto); 067 e 069 controllate
+  sulla RN.
+- **Mandami:** intestazione e righe di ogni ciclo.
+
+**6. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
+- **Deve uscire:** «A3 errori» 3 Error, Task Code della 025 «Task code non nel manuale, probabilmente
+  sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
+- **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
 
 ---
 
