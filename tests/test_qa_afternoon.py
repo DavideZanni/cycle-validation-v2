@@ -97,6 +97,38 @@ def test_where_the_number_of_a_dimension_is(
     assert run(note, tmp_path, repo_root, description=description).verdict is verdict
 
 
+NO_RESIDUES = (
+    "ESEGUIRE IL CONTROLLO BOROSCOPICO. VERIFICARE CHE NON SIANO PRESENTI RESIDUI DI LAVORAZIONE. "
+    "CONSULTARE LA REPAIR NOTE RN-100-09 PARA 4.18"
+)
+
+
+@pytest.mark.parametrize(
+    ("note", "description", "verdict"),
+    [
+        ("Limite residui non quantificato", NO_RESIDUES, Verdict.CORRETTO),
+        ("Limiti di accettabilità non definiti", NO_RESIDUES, Verdict.CORRETTO),
+        # il ciclo scrive un valore, con l'unità o dopo «massimo»
+        ("Limite residui non quantificato", "RESIDUI FINO A 0,5 MM", Verdict.WARNING),
+        ("Limite di finitura non trovato", "FINITURA RA 1,6", Verdict.WARNING),
+        ("Limite residui non quantificato", "MASSIMO 4 RESIDUI PER LATO", Verdict.WARNING),
+        # il valore del ciclo è scritto in una tabella
+        ("Limiti non trovati", "RISPETTARE I LIMITI DELLA TABELLA 3", Verdict.WARNING),
+        # la nota scrive un numero o un materiale
+        ("Limite residui 0,5 mm non trovato", "RESIDUI FINO A 0,5 MM", Verdict.WARNING),
+        ("Materiale INCONEL e limite non trovati", f"{NO_RESIDUES}. INCONEL", Verdict.WARNING),
+    ],
+)
+def test_a_limit_without_a_number_and_without_a_dimension(
+    note: str, description: str, verdict: Verdict, tmp_path: Path, repo_root: Path
+) -> None:
+    """MG228 (scelta dell'utente, 22-12): supporto cuscinetto 067."""
+    result = run(note, tmp_path, repo_root, description=description)
+    assert result.verdict is verdict
+    if verdict is Verdict.CORRETTO:
+        assert note not in feedback_text(result) and note in result.rationale
+
+
 @pytest.mark.parametrize(
     ("note", "verdict"),
     [

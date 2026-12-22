@@ -136,13 +136,13 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **MG227 e MG130 (22-12, sì dell'utente; da portare in QA con MG223):** MG227 «Materiale della soluzione
   non nominato» (D1 035) non fa più Warning: «soluzione» è una parola generica. MG130: «il manuale non basta»
   si rifà una volta prima del Warning (stadio 7 060: Warning alle 18:28, OK lo stesso testo sullo stadio 6).
-- **Stadio 7 010 (22-12, 18:52):** i limiti 4/2/2 delle raccordature non sono nel testo del manuale: il modello
-  a volte dice OK con «Da guardare a mano», a volte «non basta». Prima di toccare qualcosa si guarda nel log
-  se la 010 è stata rifatta (`tornata 2: … «il manuale non basta» rifatte`): la riga c'è solo da MG130 in poi.
-- **MG228, da chiedere all'utente (22-12, 18:47):** supporto 067, terza frase diversa in tre prove: «Limite
-  residui non quantificato». Il ciclo dice solo che non ci devono essere residui, senza numeri. La regola di
-  MG212 scarta i limiti senza numero solo se la nota nomina una grandezza (altezza, lunghezza…). Proposta: un
-  «limite» senza numero non fa Warning se neanche la descrizione scrive un valore con l'unità.
+- **MG130 e MG227 sono in QA** (servizio ripartito alle 18:45; nel log «rifatte»): D1 035 e stadio 7 060 OK.
+  Stadio 7: 2 righe rifatte. La 010 resta Warning anche dopo il secondo controllo: i limiti 4/2/2 delle
+  raccordature il modello non li trova nel manuale, li controlla una persona. Non si cambia.
+- **MG228 (22-12, sì dell'utente; da portare in QA):** supporto 067 «Limite residui non quantificato»: un limite
+  senza numero non fa Warning se neanche la descrizione scrive un valore o rimanda a una tabella o a una figura.
+- **MG229, da chiedere all'utente (22-12):** buco di MG212: se il ciclo scrive «Ra 1,6» senza la parola «rugosità» e la
+  nota dice «limite di rugosità non trovato», il Warning (giusto) sparisce. Proposta: «Ra» vale come «rugosità».
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
   e trascrivono didascalia ed etichette del disegno; il prompt non nomina quote, tolleranze e rugosità. Le
   **RDR** si leggono solo come testo (`rdr_text_only=True`): le figure si perdono, resta la loro posizione.
@@ -330,7 +330,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   dice): da confrontare con il PDF. Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 4. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
+- I documenti EJ200 che mancano (22-12): COPILOT 3. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -419,7 +419,7 @@ prevista.
 | MG63 | prova ombra: la v2 riceve una copia delle richieste della v1 | 3 | in QA |
 | MG57 | numeri e classi della descrizione confrontati dal codice | 3 | dopo MG73 |
 | — | riga DR Case: nella colonna Task i task che il DR cita | 3 | se l'utente vuole |
-| MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | fatta il 22-12, da vedere in QA |
+| MG130 | «il manuale non basta» che cambia: rifare una volta la sessione prima del Warning | 2 | ✅ in QA il 22-12 |
 | MG70 | cicli veri con esito atteso riga per riga | 2 | in QA |
 | MG193 | numeri calcolati: «1,25 × 0,25 mm» contro «0,31 mm» | 2 | ✅ negli EJ200, solo profondità (MG209); da vedere in QA. Gli altri dopo MG57 |
 | MG194 | EJ200: schede `PG …` controllate nell'elenco delle schede | 2 | se il cliente dice che sono le stesse dei civili |
@@ -522,10 +522,10 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 supporto cuscinetto, ore 18:31 (MG225) | C1 | 0 | — | 0 | 067: «rev. 15» (MG223, completata dopo) | 069 OK |
 | 22-12 | EJ200 D1, ore 18:32 (MG225) | D1 | 0 | — | 0 | 035 Op. «materiale della soluzione» (MG227) | alle 18:01 la 035 era OK |
 | 22-12 | `e9b74c84` MOS st.6, con errori, ore 18:36 (MG225) | A3 | 3 | 3 su 3 | 0 | — | 040: frase intera, «solo in inglese: raccordare» (MG224); nessun Warning |
-| 22-12 | EJ200 supporto cuscinetto, ore 18:47 | C1 | 0 | — | 0 | 067: «limite residui» (MG228, da chiedere) | l'avviso sulla issue non c'è più; 069 OK |
+| 22-12 | EJ200 supporto cuscinetto, ore 18:47 | C1 | 0 | — | 0 | 067: «limite residui» (MG228, fatta dopo) | l'avviso sulla issue non c'è più; 069 OK |
 | 22-12 | EJ200 D1, ore 18:48 | D1 | 0 | — | 0 | — | 035 OK (MG227); descrizioni e codici tutti OK o N/A |
 | 22-12 | stadio 5, ore 18:49 | A1 | 0 | — | 0 | — | uguale alle 18:28; 060 da chiedere a chi scrive i cicli |
-| 22-12 | stadio 7, stampa giusta, ore 18:52 | A1 | 0 | — | 0 | 010 «non basta» (alle 18:28 OK con «Da guardare a mano») | 060 e 040 OK; nel log «rifatte» dice se MG130 è in QA |
+| 22-12 | stadio 7, stampa giusta, ore 18:52 | A1 | 0 | — | 0 | 010 «non basta» (alle 18:28 OK con «Da guardare a mano») | 060 e 040 OK; nel log 2 righe rifatte (MG130 è in QA) |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
