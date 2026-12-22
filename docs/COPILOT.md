@@ -7,25 +7,13 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Prova QA: supporto cuscinetto | **adesso** |
-| 2 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo l'1 |
-| 3 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 4 | Messaggio al cliente | in chiamata |
+| 1 | Figure: domanda a Copilot sull'ingestion | **adesso**, prima di far partire l'ingestion |
+| 2 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: deploy con i disegni e prove di C3, A3 e D1 (17:59-18:02), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: deploy con i disegni e prove di C3, A3, D1, supporto cuscinetto, «A3 errori», stadio 5, 6 e 7 (17:59-18:09), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Prova QA: supporto cuscinetto.** Validazione nuova, non quella già aperta.
-- **Deve uscire:** la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e 069
-  controllate (non «Già segnalato»).
-- **Mandami:** le fonti e le righe 067, 069, 075.
-
-**2. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
-- **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
-  sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
-- **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
-
-**3. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+**1. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
 ```text
 Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
@@ -38,7 +26,7 @@ Per ogni punto: file, funzione e riga.
 
 - **Mandami:** la risposta.
 
-**4. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**2. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 

@@ -124,11 +124,15 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   Le quote sono nel PDF come disegno: nel testo dell'ingestion non ci sono. Se le cartelle
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
-  (COPILOT 3).
+  (COPILOT 1).
 - **MG217-MG221 provate in QA alle 17:59:** C3 020 e 035 OK con il valore letto nella figura 2, 080 OK
   («YES» letto sul PDF). **MG222, da chiedere all'utente:** con «altezza min 0,75 max 6,5» la cella scrive
   «altezza min 6,5» (`_values_to_check` prende il primo limite dopo la grandezza) e nel confronto con i
   disegni lo 0,75 diventa un max (`_read_values`: `_LIMIT_AFTER` prende il MAX del numero dopo).
+- **Proposte del 22-12 sera, da chiedere all'utente (con MG222):** MG223 il punto che parla solo della issue
+  del documento citato non fa Warning se la fonte lo dice già; MG224 la frase «azione diversa» intera nella
+  cella (`fit` la taglia a 120 caratteri e perde l'azione inglese); MG225 Warning quando la descrizione cita
+  un manuale motore diverso da quello delle fonti; MG226 la contraddizione vista da 1 verifica su 3.
 - **Test che passa qui e non sul PC (22-12):** `test_a_value_computed_from_the_manual_is_ok`. La copia
   in memoria dei documenti guardava solo l'ora del file, e su Windows due scritture vicine possono
   avere la stessa ora: leggeva il testo di prima. MG221: conta anche il peso del file.
@@ -309,7 +313,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   dice): da confrontare con il PDF. Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 4. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
+- I documenti EJ200 che mancano (22-12): COPILOT 2. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -487,6 +491,11 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 C3, ore 17:59 (MG221) | C3 | 0 | — | 0 | 080: «altezza min 6,5», nel ciclo è il max (MG222, da chiedere) | **020 e 035 OK dal disegno** (figura 2, pag. 6); 080 OK, codici Info; resta solo la RI mancante |
 | 22-12 | EJ200 A3, ore 18:00 (MG221) | A3 | 0 | — | 0 | — | 020 e 040 OK con il conto 0,31; 070 OK, codici Info; resta solo l'edizione della RDR (01, c'è la 02) |
 | 22-12 | EJ200 D1, ore 18:01 (MG221) | D1 | 0 | — | 0 | — | descrizioni e codici tutti OK o N/A; 010 e 035 Targa fuori dai dati TM; OEM non caricato; RI «dato incerto» |
+| 22-12 | EJ200 supporto cuscinetto, ore 18:00 (MG221) | C1 | 0 | — | 0 | 067 e 069: il punto «non trovato» è solo la issue, già detta nella fonte (MG223, da chiedere) | la RN issue 15 si usa: 067 e 069 controllate, testo trovato a pag. 8; manca la RI |
+| 22-12 | `e9b74c84` MOS st.6, con errori, ore 18:06 (MG221) | A3 | 3 | 3 su 3 | 0 | 040: la cella perde «raccordare» (MG224, da chiedere) | 025 numero e task, 040 azione; niente falso sulla 035 |
+| 22-12 | stadio 5, ore 18:08 (MG221) | A1 | 0 | da dire (060) | 0 | la 060 cita il manuale dell'altro motore e la v2 non lo dice (MG225, da chiedere) | 010 N/A giusto; 060 «non basta»: c'è solo il titolo del subtask |
+| 22-12 | stadio 7, stampa giusta, ore 18:08 (MG221) | A1 | 0 | — | 0 | 040 Warning falso, 1 verifica su 3 (MG226, da chiedere) | dice che la classe I dell'attacco non esiste; stesso testo OK sullo stadio 6 |
+| 22-12 | stadio 6, stampa giusta, ore 18:09 (MG221) | A1 | 0 | — | 0 | — | «Validation Passed», tutto OK o N/A |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
