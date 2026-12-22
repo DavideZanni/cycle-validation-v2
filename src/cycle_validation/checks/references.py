@@ -5,6 +5,7 @@ un numero che il ciclo non ha. Senza modello: si guardano solo i numeri."""
 import re
 
 from cycle_validation.domain.cycle import Cycle, Operation
+from cycle_validation.text import normalize_code, without_issue
 
 # «op.10», «OP. 10», «operazione 70», «operation 20», «op. n. 30», «operation of 110» (MG146)
 _REFERENCE = re.compile(
@@ -18,6 +19,12 @@ _OTHER_CYCLE = re.compile(
     r"(?:the\s+)?(?:ciclo|router|cycle)\b",
     re.IGNORECASE,
 )
+# MG202 (QA, 22-12): «EF000A0000-07 METODO 2», il metodo da seguire in quel documento
+_CODE_METHOD = re.compile(
+    r"\b(?P<code>(?=[A-Z-]*\d)[A-Z0-9]+(?:-[A-Z0-9]+)*)[\s,]+MET(?:H)?OD[OI]?\s+(?P<n>\d{1,2})\b",
+    re.IGNORECASE,
+)
+_METHOD = re.compile(r"\bMET(?:H)?OD[OI]?\s+(\d{1,2})\b", re.IGNORECASE)
 _LEADING_NUMBER = re.compile(r"\d+")
 
 
@@ -58,3 +65,22 @@ def wrong_references(cycle: Cycle, operation: Operation) -> list[str]:
             continue
         problems.append(problem)
     return problems
+
+
+def other_method(cycle: Cycle, operation: Operation) -> str | None:
+    """MG202: la testata dice «<documento> METODO 2» e l'operazione «METODO 1» dello stesso
+    documento (la issue non conta). None se il metodo è lo stesso, se l'operazione nomina anche
+    quello della testata o se è di un'altra riparazione (la testata letta è una sola)."""
+    if normalize_code(operation.repair_code or "") != normalize_code(cycle.repair_code or ""):
+        return None
+    header = {
+        without_issue(match["code"]): match["n"]
+        for match in _CODE_METHOD.finditer(cycle.operation_type or "")
+    }
+    text = operation.operation_description or ""
+    named = set(_METHOD.findall(text))
+    for match in _CODE_METHOD.finditer(text):
+        expected = header.get(without_issue(match["code"]))
+        if expected is not None and expected not in named:
+            return f"L'operazione dice METODO {match['n']}, la testata METODO {expected}."
+    return None

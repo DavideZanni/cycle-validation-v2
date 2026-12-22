@@ -18,6 +18,14 @@ def normalize_code(value: str) -> str:
     return _WHITESPACE.sub("", _fold(value)).upper()
 
 
+_ISSUE = re.compile(r"-\d{2}$")
+
+
+def without_issue(value: str) -> str:
+    """Il codice di una pubblicazione EJ200 senza la issue in fondo (`RN-1000-07` → `RN-1000`)."""
+    return _ISSUE.sub("", normalize_code(value))
+
+
 def sheet_key(value: str) -> str:
     """Codice di una scheda di processo per il confronto: come `normalize_code` e senza
     trattini, come nel servizio precedente (`CPEC522-BR` = `CPEC522BR`)."""

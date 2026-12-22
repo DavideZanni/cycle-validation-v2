@@ -74,6 +74,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.DR_NON_VERIFICATA: "DR non verificata.",
     Reason.SCHEDA_FORSE_MANCANTE: "Manca la scheda di processo.",
     Reason.RIMANDO_DA_GUARDARE: "Rimando a un'altra operazione da guardare.",
+    Reason.METODO_DIVERSO_DALLA_TESTATA: "Metodo diverso da quello della testata.",
     Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
     Reason.LINGUE_DA_GUARDARE: "Punto dell'elenco diverso tra italiano e inglese: controllare.",
     Reason.CODICE_IN_ALTRO_DOCUMENTO: "Codici in un documento non citato dal ciclo: controllare.",

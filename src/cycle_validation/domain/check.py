@@ -70,6 +70,9 @@ class Reason(StrEnum):
     # la descrizione rimanda a una riga NOTE o a un'operazione che il ciclo non ha (MG124):
     # un avviso da guardare finché non si sa se è sempre un errore
     RIMANDO_DA_GUARDARE = "RIMANDO_DA_GUARDARE"
+    # l'operazione cita un metodo diverso da quello della testata, per lo stesso documento
+    # (MG202, 22-12): uno dei due è sbagliato, non si sa quale
+    METODO_DIVERSO_DALLA_TESTATA = "METODO_DIVERSO_DALLA_TESTATA"
     # scheda dei liquidi penetranti locale con un task del pezzo intero, o il contrario
     # (MG152, 7-12): un avviso da guardare finché le 14 stampe giuste non dicono che non dà falsi
     SCHEDA_TIPO_DA_GUARDARE = "SCHEDA_TIPO_DA_GUARDARE"
