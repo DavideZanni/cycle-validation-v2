@@ -64,16 +64,19 @@ pubblico: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale motor
 - **Documenti nel repository aziendale:** oltre a `DOCUMENTAZIONE.md` anche
   `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
   della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git.
-- **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, in ordine di priorità con le scadenze
-  (PVRM340 e lavaggio entro il 22-12, il resto del DT entro il 23-01, la generazione da RDR
-  entro il 26-02). Poi grande ingestion civile (MG73) e produzione.
+- **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, riscritto il 22-12 con l'ordine deciso
+  dall'utente: prima l'agente su `main` (PVRM340 e comportamento, poi i controlli nuovi entro il
+  23-01), il DT solo nel branch, la generazione da RDR più avanti. Le sette domande aperte sono
+  nella sua sezione 4; la versione lunga (com'è fatto un DT, il «come si farebbe», le domande
+  già decise) è in git, `d065f2d`.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero (COPILOT
   passi 6-14). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
   «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
-  DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT va
-  in QA dopo le prove sul PC e **dopo la produzione** di agente e PVRM340 (deciso dall'utente
-  il 22-12; COPILOT 15): `dt` si unisce in `main` solo quando lo dice l'utente. Non ancora visti: il testo vero del DT e come l'ingestion scrive
+  DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT
+  **resta solo nel branch**: lo presenta l'utente più avanti (deciso il 22-12). In QA mai prima
+  della produzione di agente e PVRM340; `dt` si unisce in `main` solo quando lo dice l'utente
+  (COPILOT 15). Non ancora visti: il testo vero del DT e come l'ingestion scrive
   «Cleaning Procedure» negli RN.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; la v2 aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
