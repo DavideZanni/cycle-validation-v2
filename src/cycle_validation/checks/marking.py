@@ -7,6 +7,7 @@ legge con certezza non cambia niente: l'operazione resta com'era."""
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import takewhile
 from typing import Literal
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result
@@ -40,6 +41,8 @@ _OFF = r"[☐□○]|\[\s*\]|\(\s*\)"
 _ANSWER = re.compile(
     rf"(?P<on>{_ON})|(?P<off>{_OFF})|(?P<yes>\byes\b)|(?P<no>\bno\b(?!\s*[.:°]))", re.IGNORECASE
 )
+# una riga con solo la risposta: un «No» di un'altra domanda del modulo non conta
+_ONLY_ANSWER = re.compile(rf"(?:{_ON}|{_OFF}|\byes\b|\bno\b|[\s|:.*_/-])+", re.IGNORECASE)
 _AFTER = 3
 
 # perché l'operazione non è già decisa da un altro avviso: qui il codice può dire OK
@@ -111,8 +114,11 @@ def _asked(document: DocumentInfo) -> tuple[bool, int] | None:
         rest = line[match.end() :]
         answer = _answer(rest)
         if answer is None:
-            after = [text for text in lines[number : number + 2 * _AFTER] if text.strip()]
-            answer = _answer("\n".join([rest, *after[:_AFTER]]))
+            after = [text for text in lines[number : number + 2 * _AFTER] if text.strip()][:_AFTER]
+            if after and re.search(r"RDR\W*$", line, re.IGNORECASE):
+                after[0] = re.sub(r"^\W*No\b\.?", "", after[0], flags=re.IGNORECASE)  # «RDR / No»
+            answers = list(takewhile(_ONLY_ANSWER.fullmatch, [text or " " for text in after]))
+            answer = _answer("\n".join([rest, *answers]))
         if answer is not None:
             return answer, number
     return None

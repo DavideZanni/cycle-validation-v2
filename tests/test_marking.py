@@ -139,6 +139,14 @@ def test_a_code_of_another_job_is_still_a_warning(tmp_path: Path, repo_root: Pat
     )
 
 
+@pytest.mark.parametrize(
+    "asked",
+    ["Parts to be marked with RDR\nNo ☒ Yes ☐ No", "Parts to be marked with RDR No\n| Yes |"],
+)
+def test_the_answer_on_the_next_line(asked: str, tmp_path: Path, repo_root: Path) -> None:
+    assert _result(_ctx(tmp_path, repo_root, MARK, asked)).reason is Reason.VERIFICATO
+
+
 def test_a_different_number_is_an_error(tmp_path: Path, repo_root: Path) -> None:
     for wrong in ("XY00013R", "XY0012R", "XY00012S"):
         ctx = _ctx(tmp_path, repo_root, MARK.replace(NUMBER, wrong))
@@ -164,6 +172,8 @@ def test_a_report_that_says_no_is_a_warning(tmp_path: Path, repo_root: Path) -> 
         (MARK, "Marking not described", "RDR"),  # la scritta non c'è
         (MARK, "Parts to be marked with RDR No", "RDR"),  # senza risposta: «No» è il numero
         (MARK, "Parts to be marked with RDR No  Yes  No", "RDR"),  # caselle perse
+        (MARK, "Parts to be marked with RDR No\nLife limited: No", "RDR"),  # un'altra domanda
+        (MARK, "Parts to be marked with RDR\nNo", "RDR"),  # il titolo va a capo
         ("MARCARE IL NUMERO DEL PEZZO", ASKED, "RDR"),  # il ciclo non scrive il numero
         ("MARCARE P/N XY00013R", ASKED, "RDR"),  # è il numero del pezzo
         (MARK, ASKED, "RN"),  # non è una RDR

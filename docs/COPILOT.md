@@ -7,18 +7,21 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Aggiornare, salvare, deploy in QA (chat, figure, marcatura, 0,31 mm) | **adesso** |
-| 2 | Prova delle chat in QA | dopo l'1 |
-| 3 | Prove QA: C3, A3 e supporto cuscinetto | dopo l'1 |
-| 4 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo l'1 |
-| 5 | Figure: foto di pagina 6 della RDR di C3 | quando puoi |
-| 6 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 7 | Messaggio al cliente | in chiamata |
+| 1 | Foto delle pagine 5 e 6 della RDR di C3 | **adesso**, prima del deploy |
+| 2 | Aggiornare, salvare, deploy in QA (disegni letti meglio) | dopo la risposta all'1 |
+| 3 | Prove QA: C3, A3 e supporto cuscinetto | dopo il 2 |
+| 4 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 2 |
+| 5 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
+| 6 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: causa delle chat trovata (F12), PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
+**1. Foto delle pagine 5 e 6 della RDR di C3,** dal PDF, leggibili.
+- **Mandami:** pagina 6 con i due disegni (gli spigoli e la rugosità scritti lì); pagina 5 dove dice
+  «Parts to be marked with RDR No», con la risposta (Yes o No).
+
+**2. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
 1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
 2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
 3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
@@ -26,18 +29,13 @@ Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 - **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
 - **Mandami:** la riga `Configurazione` con l'ora.
 
-**2. Prova delle chat in QA.** «New conversation», ciclo EJ200, aspetta il risultato, premi **F5**.
-Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
-- **Deve uscire:** dopo F5 a sinistra ci sono le chat EJ200, anche quelle di prima; nel log `Chat saved: cv_ej200, …` e
-  `Chats listed: cv_ej200, N`.
-- **Mandami:** la barra a sinistra dopo F5 e le righe del log con `Chat`.
-
 **3. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
 - **Deve uscire:**
   - C3 020 e 035: OK «Letto nel disegno: figura …, pag. 6: …» con il valore del ciclo. Se è ancora
     Warning, il testo dice perché; nel log di ECS cerca `disegni dei manuali`;
+  - C3 080: OK, oppure Warning «dice di non marcare» se a pagina 5 c'è scritto No;
   - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
-  - A3 070 e C3 080: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
+  - A3 070: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
     scritti nella RDR». Se restano «Già segnalato» e Warning, la scritta della RDR non è stata letta;
   - supporto cuscinetto: la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
     069 controllate (non «Già segnalato»).
@@ -48,10 +46,7 @@ Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
   sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
 - **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
 
-**5. Figure: foto di pagina 6 della RDR di C3,** i due disegni, leggibile.
-- **Mandami:** la foto: controllo che la v2 legga i valori giusti.
-
-**6. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+**5. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
 ```text
 Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
@@ -64,7 +59,7 @@ Per ogni punto: file, funzione e riga.
 
 - **Mandami:** la risposta.
 
-**7. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**6. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 

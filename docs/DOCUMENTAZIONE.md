@@ -503,9 +503,11 @@ ha sempre i documenti interi.
      PDF con lo stesso nome del documento (di più `_revN`, la più alta; o con codice e issue nel nome) e si usa solo se la pagina ha
      lo stesso testo della conoscenza. Una scansione senza testo vale solo con il nome uguale. Il PDF
      resta in memoria, mai su disco.
-  4. *La lettura:* il modello riceve la pagina intera e le due metà ingrandite e trascrive le quote.
+  4. *La lettura:* il modello riceve la pagina intera e sei riquadri ingranditi e trascrive le quote.
      Non sa quale valore si cerca. Una pagina già letta non si rilegge finché il servizio è acceso.
   5. *Il confronto* lo fa il codice: stessa grandezza, stesso numero, stessa unità, limite non opposto.
+     Un intervallo per gli spigoli vale anche se nel disegno è scritto come raggio. Prima la figura
+     citata, poi le altre della stessa pagina: la cella scrive quella in cui il valore c'è davvero.
 
   | Nel disegno | Cella |
   |---|---|
@@ -522,7 +524,8 @@ ha sempre i documenti interi.
   cella è quella di prima («Il manuale dice altro. …»). Vale per tutti i cicli.
 - **La marcatura (EJ200)** (`checks/marking.py`, senza modello): un'operazione «MARCARE …» si
   confronta con la RDR citata. Il numero da marcare deve essere quello scritto a pagina 1 della RDR
-  e la RDR deve dire «Parts to be marked with RDR No»: Yes (risposta sola o casella segnata).
+  e la RDR deve dire «Parts to be marked with RDR No»: Yes (risposta sola o casella
+  segnata, sulla stessa riga o in righe con solo la risposta: il «No» di un'altra domanda non conta).
 
   | La RDR | Colonna Op. | Colonna Task Code |
   |---|---|---|
@@ -894,7 +897,7 @@ for a free slot`). Le risposte da 1000 byte in su escono compresse (gzip).
 | `   modello, tornata 1/2/3` | quante operazioni vanno al modello (con il manuale nel messaggio o con la ricerca, lingue, decise dal codice), quante si cercano in tutto il manuale, quante conferme |
 | `   modello: N sessioni, al massimo K insieme` | all'inizio di ogni gruppo di sessioni |
 | `   modello: op. X …` | per ogni sessione: giudizio (o stato e tipo di errore), secondi, tentativi, token, `finite d di N`; e i nuovi tentativi (`si riprova tra W s`, `risposta fuori schema`) |
-| `   disegni dei manuali, pagine: …` | EJ200: quante pagine lette, e quante no perché PDF non trovato, S3 o modello non rispondono, tempo finito |
+| `   disegni dei manuali, pagine: …` | EJ200: quante pagine lette, e quante no perché PDF non trovato, S3 o modello non rispondono, tempo finito; poi `quote: …`, quante per grandezza |
 | `4/4 fine` | stato, esiti, dove sono gli ERRATO e i WARNING, sessioni, costo, secondi; oppure `risultato riusato` |
 | `FALLITA dopo N s` (WARNING) | il motivo (per gli errori imprevisti solo il tipo) |
 
