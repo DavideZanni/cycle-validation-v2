@@ -237,7 +237,7 @@ che lavorano sugli esiti già fatti e si provano a 0 $ con `eval rigioca`:
 | `parola_limite_contro_citazione` | un CORRETTO del modello diventa ERRATO `LIMITE_CONTRO_CITAZIONE` se la descrizione dice «massimo» (o «minimo») in tutte e due le lingue e la riga citata ha solo la parola opposta vicino a un numero in comune |
 | `limite_contro_citazione` | come sopra, con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4»); «sino a» è un massimo |
 | `marcatura_nei_codici` | EJ200: marcatura («MARCARE …») con i codici non trovati nei documenti citati: la descrizione è N/A `GIA_SEGNALATO` «I limiti della marcatura stanno nei codici della colonna Task Code.»; il Warning resta sui codici, un ERRATO resta ERRATO |
-| `solo_la_figura` | EJ200: un ERRATO (o un giudizio instabile) in cui ciclo e documento differiscono solo per il numero della figura diventa WARNING `FIGURA_DIVERSA` (la figura può essere del DT, che non si legge); la stessa coppia di figure nelle altre operazioni è N/A `GIA_SEGNALATO` |
+| `solo_la_figura` | EJ200: un ERRATO (o un giudizio instabile) in cui ciclo e documento differiscono solo per il numero della figura diventa WARNING `FIGURA_DIVERSA` (la figura può essere del DT, che non si legge); la stessa coppia di figure nelle altre operazioni è N/A `GIA_SEGNALATO`. Se un'operazione del ciclo dice che quella figura è del DT («figura 5 del DT») l'esito è CORRETTO |
 
 ### 5.8 Report (`report/`)
 
@@ -271,6 +271,8 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
 | il nome vale per più pubblicazioni diverse | WARNING `RIFERIMENTO_AMBIGUO` |
 | segnato come incompleto nell'indice | CORRETTO con la nota «segnato come incompleto» |
 | EJ200: esiste una issue più recente di quella citata | WARNING `VERSIONE_DIVERSA` |
+| EJ200: la issue attaccata al codice (`RN-1000-09`) non c'è, ma ce n'è un'altra | WARNING `VERSIONE_DIVERSA`; la più recente si usa solo per le operazioni che citano il documento |
+| EJ200: seconda riga OEM nel piè di pagina | è una fonte solo se ha almeno una cifra; se manca N/A `SECONDO_MANUALE_ASSENTE` |
 | voce incerta nell'indice | WARNING `DATO_INCERTO` |
 | MOS e DR: task citato che il manuale non ha | WARNING `FONTE_ASSENTE` «Il task … non è in nessun file del manuale …» |
 | tutto c'è | CORRETTO |
@@ -485,8 +487,13 @@ ha sempre i documenti interi.
   del manuale: con «1,25 volte la profondità» e un difetto di 0,25 mm, 0,31 mm è giusto e la cella
   scrive «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm». Se
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
+  Non contano una grandezza a cui il ciclo non dà un numero («lunghezza: il minimo necessario») e
+  la lente, che è un attrezzo, se la nota non scrive un altro ingrandimento: la nota resta nel report.
   Se il modello dice che il valore può stare in una figura del documento, la cella dice quale e,
   se si trova la didascalia, a che pagina: «guardala sul PDF».
+- **Valori da controllare (EJ200):** con «Il manuale non basta» la cella aggiunge fino a 3 valori della
+  descrizione con la loro grandezza («Valori da controllare: rugosità 1,6 Ra.»): quelli che i
+  documenti non scrivono o, se ci sono tutti, tutti.
 - **I due lati di un Error:** con `contraddetto` il modello scrive anche `cycle_says` e `manual_says`
   (15 parole l'uno). La cella dice «Nel ciclo: … Nel manuale: … (documento, pag. N, passo N).» (il
   passo solo negli EJ200); spiegazione e frase del manuale restano nel report. Se manca un lato la
@@ -937,7 +944,8 @@ o una riga «Controllo non finito su N operazioni»).
   `taskCodeCited` i codici con i trattini del documento; quelli non trovati prendono i trattini
   dei trovati con la stessa forma; senza trovati, un data module `E2…` prende i suoi trattini
   soliti; se no restano come la stampa. Lo stesso Warning lungo nella
-  stessa colonna si scrive intero la prima volta, poi «Come l'operazione 010.»
+  stessa colonna si scrive intero la prima volta, poi «Come l'operazione 010.»; «Macchina attiva,
+  ma non è nei dati delle targhe» si scrive sempre intero.
 - Ciclo EJ200 con un esito `technical_sheet` (lavaggio, 6.7): in ogni operazione il campo in più
   `technicalDetail` (la colonna «Dettaglio tecnico (DT)» del frontend) con l'esito del
   cartellino, che va anche in `operationFeedback`; gli altri feedback sono «N/A - Ciclo di

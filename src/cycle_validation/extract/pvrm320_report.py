@@ -531,12 +531,12 @@ def _footer_rows(page_text: str) -> list[tuple[str, str]]:
 
 def _second_oems(pdf: PdfDocument, sources: list[Source]) -> list[Source]:
     """MG211: i manuali del piè di pagina oltre al primo di ogni riparazione, se non sono già
-    tra le fonti. «SA/SD/STO» non è un manuale."""
+    tra le fonti. «SA/SD/STO» non è un manuale, e nemmeno una sigla senza cifre (MG212)."""
     seen = {normalize_code(source.manual) for source in sources}
     found: list[Source] = []
     for page in pdf.pages:
         for repair, oem in _footer_rows(page.text):
-            if "/" in oem or normalize_code(oem) in seen or not re.search(r"\w{3}", oem):
+            if "/" in oem or normalize_code(oem) in seen or not re.search(r"\d", oem):
                 continue
             seen.add(normalize_code(oem))
             found.append(Source(manual=oem, repair_code=repair, second=True))

@@ -455,6 +455,16 @@ _NOT_ONLY_A_FIGURE = re.compile(
 _SHORT_KIND = {"EF": "la RI", "RN": "la RN"}
 
 
+def _of_the_drawing(cycle: Cycle, figure: str) -> str | None:
+    """MG212: l'operazione che dice che la figura è del dettaglio tecnico («figura 5 del DT»)."""
+    drawing = r"(?:D\.?\s?T\b|dettaglio\s+tecnico)"
+    said = re.compile(rf"\bfig(?:ur[ae]|\.)?\s*{figure}\s+(?:del\s+)?{drawing}", re.IGNORECASE)
+    for operation in cycle.operations:
+        if said.search(operation.operation_description):
+            return operation.operation_number or "di questo ciclo"
+    return None
+
+
 def _other_figure(result: CheckResult) -> tuple[str, str] | None:
     """(figura del ciclo, figura del manuale) se i due lati dell'ERRATO differiscono solo lì."""
     said = sides(result.rationale)
@@ -471,7 +481,8 @@ def _other_figure(result: CheckResult) -> tuple[str, str] | None:
 def only_the_figure(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
     """MG211 (scelta dell'utente, 22-12), solo EJ200: ciclo e documento citano due figure con
     numeri diversi e nient'altro. La figura può essere quella del dettaglio tecnico, che non si
-    legge: un Warning, e uno solo per la stessa coppia di figure."""
+    legge: un Warning, e uno solo per la stessa coppia di figure. MG212: se il ciclo stesso dice
+    che quella figura è del dettaglio tecnico, i disegni sono due e non c'è niente da segnalare."""
     if "EJ200" not in normalize_code(cycle.engine_model or ""):
         return results
     first: dict[tuple[str, str], str] = {}
@@ -487,7 +498,10 @@ def only_the_figure(cycle: Cycle, results: list[CheckResult]) -> list[CheckResul
             out.append(result)
             continue
         mine, theirs = pair
-        if pair in first:
+        if (told := _of_the_drawing(cycle, mine)) is not None:
+            reason = Reason.VERIFICATO
+            text = f"La figura {mine} è quella del DT, come scrive l'operazione {told}."
+        elif pair in first:
             reason = Reason.GIA_SEGNALATO
             text = (
                 f"Figura {mine} contro figura {theirs}, già nell'avviso dell'operazione "

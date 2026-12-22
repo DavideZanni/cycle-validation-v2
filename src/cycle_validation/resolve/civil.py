@@ -18,7 +18,7 @@ from cycle_validation.kb.task_text import (
     joined_clean,
     task_section,
 )
-from cycle_validation.text import normalize_code
+from cycle_validation.text import normalize_code, without_issue
 
 _NUMBERS = re.compile(r"\d+")
 # Una fonte che cita solo la sezione ATA, con o senza `CIR` davanti (`CIR 72-00-01`).
@@ -117,6 +117,23 @@ def resolve_document(
             f"Il documento {chosen.key} è disponibile.{describe(chosen.uncertain)}",
         )
     return DocumentResolution(chosen)
+
+
+def names_document(text: str | None, manual: str) -> bool:
+    """Il testo cita il documento, con la issue o senza."""
+    # dopo il codice niente altre cifre, se no è un codice più lungo
+    code = re.compile(rf"(?<![A-Z0-9]){re.escape(without_issue(manual))}(?!\d)")
+    return code.search((text or "").upper()) is not None
+
+
+def other_issue(name: str, kb: KnowledgeBase) -> DocumentInfo | None:
+    """MG212 (scelta dell'utente, 22-12), solo EJ200: il ciclo scrive la issue attaccata al codice
+    (`RN-1000-09`) e la conoscenza ha solo un'altra issue: la più recente. None se la issue
+    citata c'è, se manca tutto o se il riferimento è ambiguo."""
+    code = without_issue(name)
+    if code == normalize_code(name) or kb.find_manuals(name):
+        return None
+    return resolve_document(code, kb, hint=False).document
 
 
 def _unique(names: Sequence[str]) -> list[str]:
@@ -447,11 +464,21 @@ def whole_document(document: DocumentInfo) -> TaskLocation:
     )
 
 
-def cited_documents(cycle: Cycle, kb: KnowledgeBase, order: Sequence[str]) -> list[DocumentInfo]:
-    """Documenti citati dalle fonti e disponibili, ordinati per tipo secondo `order`."""
+def cited_documents(
+    cycle: Cycle, kb: KnowledgeBase, order: Sequence[str], operation: Operation | None = None
+) -> list[DocumentInfo]:
+    """Documenti citati dalle fonti e disponibili, ordinati per tipo secondo `order`. Con
+    `operation` anche quelli che l'operazione nomina e che ci sono solo con un'altra issue
+    (MG212): per le altre operazioni no, si confronterebbero con il documento sbagliato."""
     documents: dict[str, DocumentInfo] = {}
     for source in cycle.sources:
         document = resolve_document(source.manual, kb).document
+        if (
+            document is None
+            and operation is not None
+            and names_document(operation.operation_description, source.manual)
+        ):
+            document = other_issue(source.manual, kb)
         if document is not None:
             documents.setdefault(document.key, document)
     ranks = {normalize_code(kind): rank for rank, kind in enumerate(order)}

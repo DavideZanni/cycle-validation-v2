@@ -258,7 +258,7 @@ def _by_document(
     operation: Operation,
     elsewhere: Mapping[str, list[CodeHit]],
 ) -> CheckResult:
-    documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
+    documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order, operation)
     if not documents:
         return make_result(
             CHECK,

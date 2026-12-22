@@ -11,11 +11,13 @@ from cycle_validation.errors import CycleValidationError
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.civil import (
     cited_section,
+    names_document,
+    other_issue,
     resolve_document,
     section_locations,
     version_key,
 )
-from cycle_validation.text import normalize_code, without_issue
+from cycle_validation.text import normalize_code
 
 CHECK = CheckName.SOURCE
 
@@ -23,16 +25,25 @@ CHECK = CheckName.SOURCE
 def _written_twice(cycle: Cycle, manual: str) -> bool:
     """MG200, MG201: il codice è scritto uguale (la issue può mancare) in due posti, la testata e
     un'operazione o due operazioni: non è un errore di battitura, il documento manca e basta."""
-    # dopo il codice niente altre cifre, se no è un codice più lungo
-    code = re.compile(rf"(?<![A-Z0-9]){re.escape(without_issue(manual))}(?!\d)")
     texts = [cycle.operation_type, *(op.operation_description for op in cycle.operations)]
-    return sum(code.search((text or "").upper()) is not None for text in texts) >= 2
+    return sum(names_document(text, manual) for text in texts) >= 2
 
 
 def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult:
     hint = not _written_twice(ctx.cycle, source.manual)
     resolution = resolve_document(source.manual, ctx.kb, source.issue, hint=hint)
     document = resolution.document
+    if document is None and ctx.profile.reference_mode == "document":
+        other = other_issue(source.manual, ctx.kb)
+        if other is not None and other.version is not None:
+            return make_result(
+                CHECK,
+                target,
+                Reason.VERSIONE_DIVERSA,
+                f"Il ciclo cita {normalize_code(source.manual)}; è caricata la issue "
+                f"{other.version}, usata solo per le operazioni che la citano.",
+                evidence=[Evidence(document_key=other.key, version=other.version)],
+            )
     if resolution.problem is not None or document is None:
         reason = resolution.problem or Reason.FONTE_ASSENTE
         if source.second and reason is Reason.FONTE_ASSENTE:

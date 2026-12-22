@@ -290,6 +290,8 @@ MANUAL_CHECK = "Da guardare a mano: "
 # MG209: il valore della descrizione è un conto del manuale (1,25 × 0,25 mm = 0,31 mm)
 COMPUTED = "Calcolo del manuale: "
 MODEL_NOTE = " Nota del modello: "
+# MG212: con «il manuale non basta», i valori della descrizione da guardare
+VALUES_TO_CHECK = " Valori da controllare: "
 
 # MG45 (27-11 notte): il modello dice «fuori tema», ma la descrizione ha un limite o un divieto.
 # Non diventa N/A: WARNING con questo testo in testa (e una seconda ricerca). MG99: la cella del

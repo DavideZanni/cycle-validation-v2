@@ -10,9 +10,9 @@
 | 1 | Controllare la RN appena ingestionata | ✅ 22-12 |
 | 2 | Vedere perché MG209 non è in QA | ✅ 22-12: non era sul PC, arriva con il 4 |
 | 3 | Messaggio al cliente | **oggi, in chiamata** |
-| 4 | Aggiornare, salvare, deploy in QA | ✅ 22-12, ore 15: MG211 è in QA |
-| 5 | Prove QA: D1, C3, A3 e supporto cuscinetto | ✅ 22-12: 0 Error; correzioni proposte in chat |
-| 6 | Prove QA: «A3 errori» e «stadio 5 A1» | **adesso** |
+| 4 | Aggiornare, salvare, deploy in QA (6 correzioni nuove) | **adesso** |
+| 5 | Prove QA: D1, C3, A3 e supporto cuscinetto, di nuovo | dopo il 4 |
+| 6 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
 
 ✅ 22-12: giro di ingestion della RN; «Completed with Warnings» online. **Non adesso:** produzione,
 DT, data module, manuale OEM.
@@ -28,6 +28,15 @@ cliente» (copia anche le righe da 1 a 5, con i codici).
    deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
 - **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
 - **Mandami:** la riga `Configurazione` con l'ora.
+
+**5. Prove QA: D1, C3, A3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
+- **Deve uscire:** 0 Error in tutti. E in più:
+  - **D1:** due fonti, non tre; 020 OK; Targa 035 con il motivo per intero.
+  - **C3:** 035 con «Valori da controllare: rugosità 1,6 Ra»; 037 OK.
+  - **A3:** 020 OK.
+  - **Supporto cuscinetto:** la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
+    069 controllate (OK o Warning, non «Già segnalato»).
+- **Mandami:** le fonti e le righe scritte qui sopra.
 
 **6. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
 - **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente

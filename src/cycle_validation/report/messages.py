@@ -18,6 +18,7 @@ from cycle_validation.domain.check import (
     OUT_OF_SCOPE_REFUSED,
     SD_LEAD,
     SIMILAR_LEAD,
+    VALUES_TO_CHECK,
     WASHING_LEAD,
     CheckName,
     CheckResult,
@@ -469,11 +470,15 @@ def message(result: CheckResult, *, steps: bool = False) -> str:
     else:
         headline = _BY_CHECK.get((result.reason, result.check)) or HEADLINES.get(result.reason, "")
     parts = [headline] if headline else []
-    why = detail(result)
+    # MG212: i valori da guardare si scrivono interi, dopo la frase del modello
+    said, _, values = result.rationale.partition(VALUES_TO_CHECK)
+    why = detail(result.model_copy(update={"rationale": said}) if values else result)
     if result.reason is Reason.EVIDENZA_NON_TROVATA and _RESTATES.search(why):
         why = ""  # MG195: il modello ripete la descrizione, non dice cosa c'è nel manuale
     if why and why != headline:
         parts.append(why)
+    if values:
+        parts.append(f"{VALUES_TO_CHECK.strip()} {values}")
     where = proof(result)
     if where:
         parts.append(where)
