@@ -1,6 +1,7 @@
 """Ciclo estratto dal PDF. I campi ricalcano il payload che il frontend riceve oggi."""
 
 import re
+from datetime import date
 from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
@@ -108,6 +109,8 @@ class Operation(_Strict):
     note_row: bool = False
     # riga SCHEDA scritta ma con il codice vuoto (stampe PVRM320): un avviso come la P6
     sheet_row_empty: bool = False
+    # la data del DT scritta sopra l'operazione («D.T. gg-mm-aa», stampe PVRM320; MG198)
+    technical_sheet_date: date | None = None
 
 
 class Cycle(_Strict):

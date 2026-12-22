@@ -454,9 +454,11 @@ def diagnose_pdf(
     from cycle_validation.checks.technical_sheet import is_washing
 
     washing = "sì" if is_washing(cycle.cycle_description, list(washing_words)) else "no"
+    dated = [op.operation_number for op in cycle.operations if op.technical_sheet_date]
     return [
         f"{name}:",
         *cycle_lines(cycle, catalog),
+        f"  data del DT («D.T.») scritta sopra le operazioni: {', '.join(dated) or 'nessuna'}",
         f"  ciclo di lavaggio (parola nella descrizione del ciclo): {washing}",
     ]
 

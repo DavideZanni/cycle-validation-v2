@@ -85,7 +85,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.CARTELLINO_NON_LETTO: "Cartellino non letto per intero: controllare a mano.",
     Reason.DT_ALTRO_CICLO: "Il DT è di un altro ciclo.",
     Reason.DT_DATA_DIVERSA: "Data del DT diversa da quella scritta nel ciclo.",
-    Reason.DT_REVISIONE_DA_GUARDARE: "Revisione del DT non successiva all'emissione.",
+    Reason.DT_REVISIONE_DA_GUARDARE: "Revisione del DT da guardare.",
     Reason.DT_DESCRIZIONE_DA_GUARDARE: "Descrizione del DT diversa da quella dell'operazione.",
     Reason.DT_ATTENZIONE: "Il DT ha scritte «ATTENZIONE»: da guardare.",
     Reason.ESTRAZIONE_NON_CONFERMATA: "Valore non ritrovato nel PDF: controllare la stampa.",

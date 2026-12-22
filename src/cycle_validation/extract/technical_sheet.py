@@ -49,8 +49,15 @@ _MAX_DISTANCE = 8
 # Le date del cartiglio e del ciclo: gg/mm/aaaa (anche con «.» o «-», anno di due cifre)
 _DATE = r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})"
 DATE = re.compile(rf"(?<![\d/.-]){_DATE}(?![\d/.-]*\d)")
-# La revisione del cartiglio: «Revision 3 del 30/06/2026» (anche «of»)
-_REVISION = re.compile(rf"\bRevision\b\s*:?\s*(\d{{1,3}})\s+(?:del|of)\s+{_DATE}", re.IGNORECASE)
+# La revisione del cartiglio: «3 del 30/06/2026» (anche «of»), accanto a «Revision» o in
+# un'altra riga (MG198), oppure «Revision: 3 - 30/06/2026»
+_REVISION = re.compile(
+    rf"(?:\bRev(?:ision|\.)?\s*:?\s*)?(?<![\w/.-])(\d{{1,3}})\s+(?:del|of)\s+{_DATE}"
+    rf"|\bRev(?:ision|\.)?\s*:?\s*(\d{{1,3}})\s*[-,]?\s+{_DATE}",
+    re.IGNORECASE,
+)
+# «Revision» nel cartiglio con un numero diverso da 0, o senza numero: una revisione c'è
+_REVISION_LABEL = re.compile(r"\bRevision\b\s*:?\s*(\d{1,3})?(?![\d/.-])", re.IGNORECASE)
 _ROUTER_LABEL = re.compile(r"\bRouter\b", re.IGNORECASE)
 _DESCRIPTION_LABEL = re.compile(r"\bOperation\s+Description\b", re.IGNORECASE)
 _DATE_LABEL = re.compile(r"\bDate\b", re.IGNORECASE)
@@ -98,11 +105,15 @@ class TechnicalSheet:
     revision_date: date | None = None
     issue_date: date | None = None  # *Date*: l'emissione
     attention_pages: tuple[int, ...] = ()  # le pagine con la scritta «ATTENZIONE»
+    # il cartiglio ha la casella *Revision* (non 0) ma la data non si legge: la data che vale
+    # per il ciclo non si sa (MG198)
+    revision_unread: bool = False
 
     @property
     def date(self) -> date | None:
-        """La data che vale per il ciclo: la revisione se c'è, se no l'emissione (2.4)."""
-        return self.revision_date or self.issue_date
+        """La data che vale per il ciclo: la revisione se c'è, se no l'emissione (2.4). None
+        se la revisione c'è ma non si legge."""
+        return self.revision_date or (None if self.revision_unread else self.issue_date)
 
 
 @dataclass(frozen=True)
@@ -199,9 +210,14 @@ def dates_in(text: str) -> list[date]:
 
 
 def _header(lines: list[str]) -> list[str]:
-    """Le righe del cartiglio: fino alla tabella dei pezzi (o alla tabella *Revision*)."""
+    """Le righe del cartiglio: fino alla tabella dei pezzi (o alla tabella *Revision*). La
+    parola «Revision» da sola su una riga è del cartiglio se dopo c'è ancora *Operation*."""
     for number, line in enumerate(lines):
-        if _TABLE_HEAD.search(line) or _DATA_MODULE.search(line) or _REVISION_TABLE.search(line):
+        if _TABLE_HEAD.search(line) or _DATA_MODULE.search(line):
+            return lines[:number]
+        if _REVISION_TABLE.search(line) and not any(
+            _OPERATION_LABEL.search(after) for after in lines[number + 1 :]
+        ):
             return lines[:number]
     return lines
 
@@ -238,21 +254,31 @@ def _description(header: list[str]) -> Iterable[str]:
 def _revision(header: list[str]) -> Iterable[tuple[str, date]]:
     for line in header:
         for match in _REVISION.finditer(line):
-            when = to_date(*match.groups()[1:])
+            number, *day = match.groups()[:4] if match.group(1) else match.groups()[4:]
+            when = to_date(*day)
             if when is not None:
-                yield match.group(1), when
+                yield number, when
+
+
+def _revision_unread(header: list[str]) -> bool:
+    return any(
+        match.group(1) is None or int(match.group(1)) != 0
+        for line in header
+        for match in _REVISION_LABEL.finditer(line)
+    )
 
 
 def _issue(header: list[str]) -> Iterable[date]:
-    """*Date* del cartiglio: la data sulla riga dell'etichetta o l'ultima della riga sotto
-    (la colonna *Date* è l'ultima), mai quella della revisione."""
+    """*Date* del cartiglio: la data sulla riga dell'etichetta o l'ultima di una delle due righe
+    sotto (la colonna *Date* è l'ultima), mai quella della revisione."""
     for number, line in enumerate(header):
         if not _DATE_LABEL.search(line):
             continue
-        own = _REVISION.sub(" ", line)
-        found = dates_in(own) or dates_in(header[number + 1] if number + 1 < len(header) else "")
-        if found:
-            yield found[-1]
+        for near in header[number : number + 3]:
+            found = dates_in(_REVISION.sub(" ", near))
+            if found:
+                yield found[-1]
+                break
 
 
 def parse_technical_sheet(document: PdfDocument) -> TechnicalSheet:
@@ -273,6 +299,7 @@ def parse_technical_sheet(document: PdfDocument) -> TechnicalSheet:
         revision=revision[0] if revision else None,
         revision_date=revision[1] if revision else None,
         issue_date=_most(item for header in headers for item in _issue(header)),
+        revision_unread=revision is None and any(_revision_unread(header) for header in headers),
         attention_pages=tuple(
             page.number
             for page, lines in zip(document.pages, pages, strict=True)
@@ -320,7 +347,7 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         f"  pagine {sheet.pages}, operazione {sheet.operation or 'non trovata'}, "
         f"righe {len(sheet.rows)}",
         f"  cartiglio: ciclo {yes(sheet.router)}, descrizione {yes(sheet.description)}, "
-        f"revisione {yes(sheet.revision_date)}, emissione {yes(sheet.issue_date)}, revisione "
+        f"revisione {'non letta' if sheet.revision_unread else yes(sheet.revision_date)}, emissione {yes(sheet.issue_date)}, revisione "
         f"dopo l'emissione {after}, «ATTENZIONE» "
         + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no"),
     ]

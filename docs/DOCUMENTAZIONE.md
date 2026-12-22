@@ -502,16 +502,18 @@ tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
 - dal **cartiglio** (le righe prima della tabella dei pezzi; etichette su una riga e valori
   sulla riga sotto; vale il valore più frequente tra le pagine): il ciclo (*Router*, il primo
   codice con una cifra), la descrizione dell'operazione (*Operation Description*), la revisione
-  («Revision 3 del gg/mm/aaaa»), l'emissione (*Date*: l'ultima data della riga sotto
-  l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo.
+  («3 del gg/mm/aaaa», accanto a «Revision» o su un'altra riga del cartiglio; «Revision: 3 -
+  gg/mm/aaaa»), l'emissione (*Date*: l'ultima data di una delle due righe sotto l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo.
 
 **Il cartiglio** contro il ciclo, prima delle righe:
 
 - *Router* diverso dal codice del ciclo della stampa: ERRATO `DT_ALTRO_CICLO`;
-- la data del DT (la revisione se c'è, se no l'emissione) deve essere **uguale** a una data
-  scritta nella descrizione dell'operazione (gg/mm/aaaa, anche con `.` o `-`): se no ERRATO
-  `DT_DATA_DIVERSA`; se l'operazione non scrive date, non si confronta;
-- revisione (non la 0) non successiva all'emissione: WARNING `DT_REVISIONE_DA_GUARDARE`;
+- la data del DT (la revisione se c'è, se no l'emissione) deve essere **uguale** a quella
+  scritta nel ciclo: la riga «D.T. gg-mm-aa» sopra l'operazione nella stampa
+  (`technical_sheet_date`), se no una data subito dopo «DT» nella descrizione. Diversa: ERRATO
+  `DT_DATA_DIVERSA`; se il ciclo non la scrive, non si confronta;
+- revisione (non la 0) non successiva all'emissione, o con la data che non si legge: WARNING
+  `DT_REVISIONE_DA_GUARDARE` (senza la revisione l'emissione non si usa al suo posto);
 - descrizione del DT senza parole in comune (di almeno 4 lettere) con quella dell'operazione:
   WARNING `DT_DESCRIZIONE_DA_GUARDARE`;
 - scritte «ATTENZIONE»: WARNING `DT_ATTENZIONE` con le pagine.

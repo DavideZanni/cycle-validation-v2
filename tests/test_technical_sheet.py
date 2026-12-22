@@ -2,10 +2,12 @@
 inventato: codici, P/N, nomi e date non sono veri."""
 
 import hashlib
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fakes import ScriptedSession
 from kb_fixtures import PROFILES_DIR
 from pdf_factory import build_pdf
@@ -372,6 +374,102 @@ def test_header_doubts_are_warnings_to_look_at(tmp_path: Path) -> None:
     )
     assert "non ha parole in comune" in checked.rationale
     assert "Il DT ha scritte «ATTENZIONE» (pag. 1): da guardare." in checked.rationale
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["TECHNICAL DATA SHEET Revision", "3 del 30/06/2026"],
+        ["TECHNICAL DATA SHEET", "Revision", "3 del 30/06/2026"],
+        ["TECHNICAL DATA SHEET", "3 del 30/06/2026", "Revision"],
+        ["TECHNICAL DATA SHEET Revision: 3 - 30/06/2026"],
+    ],
+)
+def test_the_revision_is_read_wherever_it_is_in_the_header(lines: list[str]) -> None:
+    """MG198: la revisione in un'altra riga non fa valere l'emissione (Error falso)."""
+    sheet = parse_technical_sheet(sheet_document([[*lines, *PAGE_1[1:]]]))
+    assert (sheet.revision, sheet.date) == ("3", date(2026, 6, 30))
+    assert (sheet.router, sheet.issue_date) == ("XX-AA-0001", date(2022, 6, 11))
+
+
+def test_an_unread_revision_is_a_warning_and_never_a_date_error(tmp_path: Path) -> None:
+    sheet = parse_technical_sheet(
+        sheet_document([["TECHNICAL DATA SHEET Revision 3", *PAGE_1[1:]]])
+    )
+    assert sheet.revision_unread and sheet.date is None
+    assert "revisione non letta" in describe_sheet(sheet)[1]
+    _, checked = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM DT DEL 30/06/2026"))
+    assert checked.reason is Reason.DT_REVISIONE_DA_GUARDARE
+    # la revisione 0 è l'emissione
+    zero = parse_technical_sheet(sheet_document([["DATA SHEET Revision 0", *PAGE_1[1:]]]))
+    assert not zero.revision_unread and zero.date == date(2022, 6, 11)
+
+
+def test_a_date_that_is_not_of_the_sheet_is_not_compared(tmp_path: Path) -> None:
+    sheet = parse_technical_sheet(sheet_document([PAGE_1]))
+    _, checked = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM, NOTA DEL 01/02/2020"))
+    assert checked.verdict is Verdict.CORRETTO, checked.rationale
+    assert "Cartiglio uguale al ciclo: ciclo, descrizione." in checked.rationale
+
+
+# --- dalla stampa vera (PVRM320 e PVRM340) alla risposta -------------------------------------
+
+
+def washing_print(program: str, sheet_date: str) -> list[str]:
+    """Una stampa EJ200 di lavaggio: la data del DT è sopra l'operazione («D.T. gg-mm-aa»)."""
+    from pvrm320_report_fixtures import block, page
+
+    body = block(["QQ/900", "RSP001"], "010", ["ACCETTAZIONE DEL PEZZO."])
+    body += block(["QQ/901", "RSP002"], "020", ["LAVAGGIO ITEM SECONDO DT."], date=sheet_date)
+    footer = ["RIP: A0 OEM: AA/BB/CCC".ljust(46) + "CHANGE: 0"]
+    changes = {
+        "TEST BLADE STAGE 1": "CLEANING PROVA",
+        "MOTORE-1/MOTORE-2": "EJ200",
+        "PVRM320": program,
+    }
+    if program == "PVRM340":
+        changes |= {"CICLO :  ": "COD. CICLO :", "DESCR.CICLO": "DESCRIZIONE CICLO"}
+        changes |= {"PROGETTO...": "MOTORE :"}
+    text = page(1, body, footer, repair="A0", note="")
+    text = re.sub(r"(?m)^(CICLO :   )\S+", r"\1XX-AA-0001", text)
+    for old, new in changes.items():
+        assert old in text, old
+        text = text.replace(old, new)
+    return [text]
+
+
+@pytest.mark.parametrize("program", ["PVRM320", "PVRM340"])
+@pytest.mark.parametrize(
+    ("sheet_date", "verdict", "answer"),
+    [
+        ("30-06-26", Verdict.CORRETTO, "No errors found. Lavaggio: controllati solo"),
+        ("11-06-22", Verdict.ERRATO, "Error found: Data del DT diversa da quella scritta"),
+    ],
+)
+def test_a_washing_print_with_its_sheet_from_the_parser_to_the_frontend(
+    tmp_path: Path, program: str, sheet_date: str, verdict: Verdict, answer: str
+) -> None:
+    """MG198: tutta la catena dalla stampa, senza modello: testata, «CLEANING», data del DT,
+    cartellino, RN, risposta."""
+    from pvrm320_report_fixtures import as_document
+
+    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
+
+    cycle = parse_pvrm320_report(as_document(washing_print(program, sheet_date)))
+    assert (cycle.cycle_code, cycle.cycle_description) == ("XX-AA-0001", "CLEANING PROVA")
+    assert [bool(op.technical_sheet_date) for op in cycle.operations] == [False, True]
+    deps, session = washing_deps(tmp_path, cycle)
+    pdf = tmp_path / "ciclo.pdf"
+    pdf.write_bytes(build_pdf(washing_print(program, sheet_date)))
+    sheet = UploadedSheet("dt.pdf", build_pdf(["\n".join(PAGE_1)]))
+    report = run_validation(RunRequest(pdf_path=pdf, technical_sheets=(sheet,)), deps)
+    checked = next(
+        r for r in report.results if (r.check, r.target.label) == (CheckName.TECHNICAL_SHEET, "020")
+    )
+    assert checked.verdict is verdict, checked.rationale
+    assert session.planned == []
+    payload = build_legacy_payload(report)
+    assert payload["operations"][1]["technicalDetail"].startswith(answer)
 
 
 # --- dalla stampa al frontend ---------------------------------------------------------------

@@ -32,6 +32,7 @@ ed EF citate nel testo. I glifi d'asterisco ammessi sono in `_STAR_GLYPHS`.
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 
 from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
@@ -65,6 +66,8 @@ _CONTINUES_ON = re.compile(
 )
 # data di modifica sopra il blocco, con o senza "D.T."
 _DT = re.compile(r"^(?:D\.T\.\s+)?\d{2}-\d{2}-\d{2}$")
+# MG198: con «D.T.» è la data del DT dell'operazione scritta sotto (gg-mm-aa)
+_DT_DATE = re.compile(r"^D\.T\.\s+(\d{2})-(\d{2})-(\d{2})$")
 # Riga con i codici del data-module dell'operazione: "SP.ORIG. <codice>   SP.FIAT [<codice>]".
 # Lo SP.FIAT è quasi sempre vuoto. Un codice contiene almeno una cifra, così una sigla vuota
 # non prende come codice la sigla che segue.
@@ -297,6 +300,7 @@ class _Op:
     repair: str | None = None
     # la riga SCHEDA c'è ma il codice è vuoto
     sheet_row_empty: bool = False
+    sheet_date: date | None = None
 
     def take_codes(self, line: str) -> None:
         """Codici SP.ORIG. e SP.FIAT della riga, se ci sono (il primo trovato resta)."""
@@ -437,6 +441,17 @@ def _truncated(operations: dict[str, _Op], page: int, continuing: _Op | None) ->
         for op in operations.values()
         if op.page == page and op is not continuing and op.text and _SECTION not in op.text
     ]
+
+
+def _sheet_date(text: str) -> date | None:
+    """La data della riga «D.T. gg-mm-aa»; None se la riga è altro o la data non esiste."""
+    match = _DT_DATE.match(text)
+    if match is None:
+        return None
+    try:
+        return date(2000 + int(match[3]), int(match[2]), int(match[1]))
+    except ValueError:
+        return None
 
 
 def _settle(pending: _Op, after_banner: bool, candidates: list[_Op]) -> None:
@@ -625,6 +640,8 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         # resta aperta anche se dopo c'è il tratteggio di fine pagina
         continuing: _Op | None = None
         after_banner = False
+        # la data del DT sta sopra il numero dell'operazione: aspetta la prossima
+        next_date: date | None = None
         page_repair = (
             m["repair"]
             if (m := _PAGE_REPAIR.search(page.text))
@@ -637,7 +654,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             if _DASHES.match(line):
                 if not held(pending):
                     _settle(pending, after_banner, _truncated(operations, page.number, continuing))
-                current, pending = None, _Op("", page.number)
+                current, pending, next_date = None, _Op("", page.number), None
                 continue
             if PAGE_END_BANNER.search(line):
                 if not held(pending):
@@ -666,11 +683,13 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 continue
             if _CONTINUES_ON.search(text) and current is not None:
                 continuing = current
+            next_date = _sheet_date(text) or next_date
             if match["num"]:
                 number = match["num"]
                 current = operations.setdefault(
                     number, _Op(number, page.number, repair=page_repair)
                 )
+                current.sheet_date, next_date = current.sheet_date or next_date, None
                 current.text.extend(heading)
                 heading.clear()
                 current.absorb(pending)
@@ -738,6 +757,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 other_machine_tags=[t for t in op.other_tags if t.upper() != "NOTE"],
                 note_row=(op.tag or "").upper() == "NOTE",
                 sheet_row_empty=op.sheet_row_empty and not op.sheet,
+                technical_sheet_date=op.sheet_date,
             )
         )
 

@@ -65,6 +65,8 @@ _PRIORITY = (
 WASHING_OK = "Lavaggio: controllati solo cartellino, RN e data module."
 # Le parole che contano per confrontare due descrizioni: almeno 4 lettere
 _WORD = re.compile(r"[A-Z]{4,}")
+# Una data nella descrizione è quella del DT solo se viene poco dopo la parola DT
+_NEAR_SHEET = re.compile(r"\b(?:D\.?T\b\.?|CARTELLINO|DETTAGLIO TECNICO).{0,40}", re.IGNORECASE)
 
 
 def is_washing(cycle_description: str | None, words: list[str]) -> bool:
@@ -304,6 +306,15 @@ def _words(text: str) -> set[str]:
     return set(_WORD.findall(text.upper()))
 
 
+def _written_dates(operation: Operation) -> list[date]:
+    """La data del DT scritta nel ciclo: la riga «D.T. gg-mm-aa» sopra l'operazione (MG198),
+    se no le date accanto a «DT» nella descrizione."""
+    if operation.technical_sheet_date is not None:
+        return [operation.technical_sheet_date]
+    near = _NEAR_SHEET.findall(operation.operation_description)
+    return list(dict.fromkeys(day for text in near for day in dates_in(text)))
+
+
 def _day(when: date) -> str:
     return when.strftime("%d/%m/%Y")
 
@@ -332,7 +343,15 @@ def _check_header(
                 f"all'emissione del {_day(issue)}.",
             )
         )
-    written = dates_in(operation.operation_description)
+    written = _written_dates(operation)
+    if written and sheet.revision_unread:
+        outcome.problems.append(
+            _Problem(
+                Reason.DT_REVISIONE_DA_GUARDARE,
+                f"{label}: la data della revisione non si legge, nel ciclo la data del DT è "
+                f"{', '.join(map(_day, written))}.",
+            )
+        )
     if sheet.date and written:
         compared.append("data")
         if sheet.date not in written:
