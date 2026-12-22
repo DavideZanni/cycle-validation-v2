@@ -1170,7 +1170,7 @@ meno).
   tutto dal Dockerfile scritto prima.
 - **La v2 non ha bisogno della v1:** Dockerfile, libreria (`vendor/`), buildspec e codice stanno
   nella sua cartella. La v1 è stata tolta da `develop`: si torna indietro solo annullando
-  quel commit e quello della v2 (COPILOT 4.2).
+  quel commit e quello della v2 (COPILOT 3).
 - Prima di `develop`: `controlla-qa` (`PRONTO per develop`) e `carico` con alcuni cicli MOS, DR ed
   EJ200 insieme.
 - Civile ed EJ200 **sempre accesi**.
@@ -1184,7 +1184,7 @@ dipendenze delle dipendenze. `requirements.txt` si fa da `uv.lock`: `uv export -
 sys_platform != 'emscripten'`. Il Docker installa requirements e libreria insieme, poi `pip
 check`. `tests/test_requirements.py` controlla che i tre file dicano le stesse versioni.
 
-I passi sul PC sono in `COPILOT.md`, sezioni 2 e 4.
+I passi sul PC sono in `COPILOT.md`, passi 1-2 e sezione 3.
 
 ---
 

@@ -13,7 +13,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   preservazione è N/A fissa). Dopo le prime prove EJ200 in QA, MG197: «Nel catalogo: …» come
   prima frase del Task Code (la cella ne mostra una sola, prima si perdeva) e nel «Già
   segnalato» il nome della colonna («colonna Targa», non `machine_tag`): da portare in QA
-  (COPILOT 1-2), poi le prove in QA. Il ramo lo dice COPILOT 0, non la barra di VS Code
+  (COPILOT 1-2), poi le prove in QA. Il ramo lo dice il blocco «Entrare nella v2», non la barra di VS Code
   (cartella dei progetti con più repository). 2.3 Blocco 2 porta su `develop` da qualunque ramo
   (mette da parte con `git stash` i file non salvati).
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
@@ -46,7 +46,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   prompt non è ancora misurata con il modello vero. MG206 (deciso dall'utente il 22-12): negli
   EJ200 un numero, un limite, un materiale o un codice che i documenti non dicono è un Warning
   «Punto non trovato»; anche la frase nuova del prompt è da misurare. MG207: il payload ha
-  `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (COPILOT F1: messaggio al collega; l'utente **non può modificare né mettere online il frontend**, detto il 22-12). Warning sulle
+  `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (COPILOT 4: messaggio al collega; l'utente **non può modificare né mettere online il frontend**, detto il 22-12). Warning sulle
   schede EJ200: solo dopo le schede dal NAS (deciso il 22-12). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
   solo estetica.
 - **QA del 22-12 con MG208, cinque cicli EJ200 rifatti:** C2 e supporto cuscinetto come atteso; un
@@ -83,13 +83,17 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   (detto dall'utente il 21-12): bucket, prefissi e secret della conoscenza vanno puntati lì.
   Il programma ha un bucket solo (`BUCKETNAME`): conoscenza e chat stanno nello stesso. Il nome
   del secret è nel Dockerfile, uguale in QA e in produzione: da vedere se in produzione c'è
-  (COPILOT P1-P2, solo lettura).
+  (P1-P2 di COPILOT nella versione `55aad41`, solo lettura).
   Poi la v2 anche dentro il Copilot (più avanti).
 - **Tolto da `COPILOT.md` il 22-12** (solo lo stretto necessario, detto dall'utente); i blocchi
   sono nella versione `bb6f191`: controllo a mano di un ciclo e di un DR (3.1, 3.2), analisi
   delle risposte (R2, R3), ingestion su ECS (5). Prove in QA ancora da fare: il ciclo MOS più
   lungo (meno di 10 minuti), un DR scegliendo MOS («Modulo sbagliato»), la prima validazione
-  di una chat nuova.
+  di una chat nuova. Il 22-12 pomeriggio, seconda pulizia (solo le cose da fare adesso, in fila da 1 a
+  10); nella versione `55aad41` ci sono: produzione (P1-P5), DT (6-15, 2.3 ramo `feature/dt`), ricerca e
+  caricamento dei documenti (I1-I3), prova dal frontend in locale (3). Si rimettono quando servono.
+- **RN alla issue 15 caricata nel campione di test su S3** (22-12, dall'utente). Il giro aspetta le
+  risposte di Copilot (COPILOT 3) e l'ok del responsabile (COPILOT 4).
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
 - **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
@@ -97,14 +101,14 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   0,6 s; log con una riga per controllo, tornata e sessione (DOCUMENTAZIONE 13.1). Il codice di
   `main` dal 17-12 non è ancora in QA.
 - **Ramo del cartellino** (deciso dall'utente): le cose nuove del DT sul ramo `dt` del
-  repository personale e su `feature/dt` in quello aziendale (COPILOT 2.3; il push non va in
+  repository personale e su `feature/dt` in quello aziendale (2.3 di COPILOT nella versione `55aad41`; il push non va in
   QA). Lì il lavaggio è acceso; su `main`/`develop` è spento (`washing_words: []`). Claude
   unisce `main` in `dt` dopo ogni commit.
 - **Frontend con DT e DM** (fatto dal collega che lo cura): pulsanti facoltativi «Dettaglio
   tecnico (DT)» (`dt_files`) e «Data Module (DM)» (`dm_files`), colonna «Dettaglio tecnico
   (DT)» da `technicalDetail`. **Il 21-12 Copilot non li trova** nel frontend della cartella dei
   progetti (solo `/validation` con `file`, `civil_type`, `dr_serial_number`, `dr_condition`):
-  sono solo sul ramo `develop` del frontend (commit del 16-12; la cartella è su `main`: COPILOT 11 la porta su `develop`). Colori del frontend
+  sono solo sul ramo `develop` del frontend (commit del 16-12; la cartella è su `main`: il passo 11 di COPILOT nella versione `55aad41` la porta su `develop`). Colori del frontend
   (`feedbackSeverity`, maiuscole ignorate): vuoto o «N/A» grigio, inizia con «error» rosso,
   «warning» arancione, «no error» verde, il resto blu «Info». Colonna Scheda (`SchedaCell`):
   sotto il codice `task` e «Class …»; `task` null = «–», `""` = niente (dal 21-12 la v2 manda
@@ -117,14 +121,14 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   23-01), il DT solo nel branch, la generazione da RDR più avanti. Le domande ancora aperte (3-7) sono
   nella sua sezione 4; la versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
-- **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero (COPILOT
-  passi 6-14). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
+- **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
+  (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
   «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
   DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT
   **resta solo nel branch**: lo presenta l'utente più avanti (deciso il 22-12). In QA mai prima
   della produzione di agente e PVRM340; `dt` si unisce in `main` solo quando lo dice l'utente
-  (COPILOT 15). Non ancora visti: il testo vero del DT e come l'ingestion scrive
+  (passo 15 di COPILOT nella versione `55aad41`). Non ancora visti: il testo vero del DT e come l'ingestion scrive
   «Cleaning Procedure» negli RN.
 - **Deciso dall'utente:** niente domande al collega del frontend né a chi ha dato le stampe
   EJ200; la v2 aggiunge campi nuovi senza togliere né rinominare quelli di oggi; una miglioria
@@ -143,7 +147,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 ## 2. PC, Copilot e cartelle
 
 - Windows 11, VS Code, **PowerShell 7**, `uv`, Python 3.14; AWS con SSO e `--profile`,
-  `eu-south-1`; proxy Zscaler (COPILOT 0).
+  `eu-south-1`; proxy Zscaler.
 - Ogni comando per il PC si scrive in `COPILOT.md`, con *Deve uscire* e *Mandami*: l'utente copia
   da lì (deciso il 21-12); in chat solo il passo da fare.
 - Incollando un blocco le righe partono una alla volta: `} else {` sulla stessa riga della `}`;
@@ -223,7 +227,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   conflitti, i 9 documenti in meno.
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Sono 7, nessuno su S3; trovati la RN (issue 15), il
+- I documenti EJ200 che mancano (22-12): COPILOT 4, 8 e 9. Sono 7; trovati la RN (issue 15, già su S3), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
