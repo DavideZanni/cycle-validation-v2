@@ -100,6 +100,10 @@ _CLAUSE = re.compile(r";|\.(?!\d)")
 _TOGETHER = re.compile(r"\s*(?:[,/]|\be\b|\bo\b)\s*", re.IGNORECASE)
 _VALUE_BEFORE = re.compile(rf"\d\s*{_UNIT}\s*(?:d[ie]l?\s*)?$", re.IGNORECASE)
 _LIMIT_WORD = re.compile(r"\b(min|max|massim|minim)", re.IGNORECASE)
+# MG228: «massimo 4 raccordature», «max. 0,5»: un valore anche senza unità
+_LIMIT_NUMBER = re.compile(
+    r"\b(?:min|max|mas|massim|minim|limit)[a-z]*[\s.:=]*[\d.,]*\d", re.IGNORECASE
+)
 # MG222: «altezza min 0,75 max 6,5 mm»: il primo dei due limiti, con o senza unità
 _FIRST_LIMIT = re.compile(
     rf"\b(min|max|mas)[a-z]*\.?\s*(\d+(?:[.,]\d+)?)\s*({_UNIT})?[\s,/-]*(?:\be\s+)?$",
@@ -137,13 +141,32 @@ def _dimensions_with_a_number(description: str) -> set[str]:
     return found
 
 
+def _writes_a_value(description: str) -> bool:
+    """La descrizione scrive un valore («0,5 mm», «Ra 1,6», «massimo 4») o dice che i limiti sono
+    in una tabella o in una figura."""
+    return (
+        _VALUE.search(description) is not None
+        or _ROUGHNESS.search(description) is not None
+        or _LIMIT_NUMBER.search(description) is not None
+        or (has_measure(description) and _REFERENCE.search(description) is not None)
+    )
+
+
 def _limit_without_a_number(part: str, description: str) -> bool:
     """MG212 (scelta dell'utente, 22-12): «lunghezza e larghezza minime non quantificate», ma il
     ciclo scrive solo «il minimo necessario»: non c'è un numero da cercare. Si guarda ogni
-    grandezza della nota: nessuna ha un numero nella sua frase della descrizione."""
-    names = {name.lower() for name in _DIMENSION.findall(part)}
-    if not names or _numbers(part):
+    grandezza della nota: nessuna ha un numero nella sua frase della descrizione.
+    MG228: anche «limite residui non quantificato», senza grandezze, se la descrizione non scrive
+    nessun valore."""
+    if _numbers(part):
         return False
+    names = {name.lower() for name in _DIMENSION.findall(part)}
+    if not names:
+        return (
+            has_measure(part)
+            and _MATERIAL.search(part) is None
+            and not _writes_a_value(description)
+        )
     return not names & _dimensions_with_a_number(description)
 
 

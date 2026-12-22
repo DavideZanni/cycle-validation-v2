@@ -498,6 +498,9 @@ ha sempre i documenti interi.
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
   Non contano una grandezza a cui il ciclo non dà un numero («lunghezza: il minimo necessario») e
   la lente, che è un attrezzo, se la nota non scrive un altro ingrandimento: la nota resta nel report.
+  Non conta nemmeno un limite senza numero né grandezza («limite residui non quantificato») se la
+  descrizione non scrive nessun valore («0,5 mm», «Ra 1,6», «massimo 4») e non dice che i limiti
+  sono in una tabella o in una figura.
   Se il modello dice che il valore può stare in una figura del documento, la cella dice quale e,
   se si trova la didascalia, a che pagina: «guardala sul PDF».
 - **Disegni dei manuali (EJ200)** (`checks/figures.py`, `ingest/figures.py`, `ingest/originals.py`):
