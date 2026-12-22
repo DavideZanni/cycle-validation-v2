@@ -33,8 +33,17 @@ def file_name(label: str) -> str:
     return f"{readable or 'x'}-{digest(label)}.md"
 
 
+type Stamp = tuple[int, int]
+
+
+def stamp_of(path: Path) -> Stamp:
+    """Ora di modifica e peso: su Windows due scritture vicine possono avere la stessa ora."""
+    stat = path.stat()
+    return stat.st_mtime_ns, stat.st_size
+
+
 @lru_cache(maxsize=256)
-def _cached_lines(path: str, mtime_ns: int) -> tuple[str, ...]:
+def _cached_lines(path: str, stamp: Stamp) -> tuple[str, ...]:
     return tuple(Path(path).read_text(encoding="utf-8").splitlines())
 
 
@@ -43,15 +52,15 @@ _FULL_TASK_CODE = re.compile(r"(?<![\dA-Za-z-])(\d{2}-\d{2}-\d{2}-\d{3}-\d{3})(?
 
 
 @lru_cache(maxsize=512)
-def _cached_codes(path: str, mtime_ns: int) -> frozenset[str]:
-    return frozenset(_FULL_TASK_CODE.findall("\n".join(_cached_lines(path, mtime_ns))))
+def _cached_codes(path: str, stamp: Stamp) -> frozenset[str]:
+    return frozenset(_FULL_TASK_CODE.findall("\n".join(_cached_lines(path, stamp))))
 
 
 def full_task_codes(path: Path) -> frozenset[str]:
     """I codici di task completi scritti nel documento, in cache finché il file non cambia:
     con 2900 documenti la ricerca dei codici sbagliati non rilegge gli SPM a ogni codice."""
     try:
-        return _cached_codes(str(path), path.stat().st_mtime_ns)
+        return _cached_codes(str(path), stamp_of(path))
     except (OSError, UnicodeDecodeError) as exc:
         raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
 
@@ -59,15 +68,14 @@ def full_task_codes(path: Path) -> frozenset[str]:
 def read_lines(path: Path) -> tuple[str, ...]:
     """Righe del documento, in cache finché il file non cambia."""
     try:
-        mtime_ns = path.stat().st_mtime_ns
-        return _cached_lines(str(path), mtime_ns)
+        return _cached_lines(str(path), stamp_of(path))
     except (OSError, UnicodeDecodeError) as exc:
         raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
 
 
 @lru_cache(maxsize=64)
-def _cached_folded(path: str, mtime_ns: int) -> str:
-    lines = _cached_lines(path, mtime_ns)
+def _cached_folded(path: str, stamp: Stamp) -> str:
+    lines = _cached_lines(path, stamp)
     return "\n".join("" if PAGE_MARKER.match(line) else normalize_quote(line) for line in lines)
 
 
@@ -75,7 +83,7 @@ def folded_text(path: Path) -> str:
     """Testo normalizzato per le ricerche esatte (minuscole, trattini e spazi unificati), con
     le stesse righe del file e i marcatori di pagina svuotati. In cache finché il file non cambia."""
     try:
-        return _cached_folded(str(path), path.stat().st_mtime_ns)
+        return _cached_folded(str(path), stamp_of(path))
     except (OSError, UnicodeDecodeError) as exc:
         raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
 
@@ -91,10 +99,10 @@ _HEADING_MAX = 50
 
 
 @lru_cache(maxsize=64)
-def _cached_headings(path: str, mtime_ns: int) -> tuple[tuple[int, ...], tuple[str, ...]]:
+def _cached_headings(path: str, stamp: Stamp) -> tuple[tuple[int, ...], tuple[str, ...]]:
     numbers: list[int] = []
     titles: list[str] = []
-    for number, line in enumerate(_cached_lines(path, mtime_ns), start=1):
+    for number, line in enumerate(_cached_lines(path, stamp), start=1):
         match = _HEADING.match(line)
         if match is None:
             continue
@@ -109,7 +117,7 @@ def heading_at(path: Path, line: int) -> str:
     """MG191: il titolo del paragrafo che contiene la riga (l'ultimo prima di lei, o lei
     stessa), accorciato; vuoto se il documento non ha titoli prima."""
     try:
-        numbers, titles = _cached_headings(str(path), path.stat().st_mtime_ns)
+        numbers, titles = _cached_headings(str(path), stamp_of(path))
     except (OSError, UnicodeDecodeError) as exc:
         raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
     at = bisect.bisect_right(numbers, line) - 1

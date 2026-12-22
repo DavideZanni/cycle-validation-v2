@@ -9,7 +9,7 @@ from pathlib import Path
 from cycle_validation.checks.uncertainty import describe, is_doubtful
 from cycle_validation.domain.check import SIMILAR_LEAD, Reason
 from cycle_validation.domain.cycle import Cycle, Operation, Source
-from cycle_validation.kb.documents import full_task_codes, read_lines
+from cycle_validation.kb.documents import Stamp, full_task_codes, read_lines, stamp_of
 from cycle_validation.kb.memory import STANDARD_PRACTICES_KIND, outside_standard_practices
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase, TaskLocation
 from cycle_validation.kb.task_text import (
@@ -190,13 +190,13 @@ _FULL_TASK = re.compile(r"^(\d{2}-\d{2}-\d{2}-\d{3})-\d{3}$")
 
 
 @lru_cache(maxsize=512)
-def _cached_joined(path: str, mtime_ns: int) -> str:
+def _cached_joined(path: str, stamp: Stamp) -> str:
     return joined_clean(read_lines(Path(path)))
 
 
 def _joined(path: Path) -> str:
     try:
-        return _cached_joined(str(path), path.stat().st_mtime_ns)
+        return _cached_joined(str(path), stamp_of(path))
     except OSError:
         return joined_clean(read_lines(path))  # read_lines dà l'errore giusto
 
