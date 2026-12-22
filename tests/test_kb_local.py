@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -6,7 +7,7 @@ import pytest
 from kb_fixtures import DOC_72, EXAMPLE_DIR, EXAMPLE_KB
 
 from cycle_validation.errors import ConfigError, KnowledgeError, SourceUnavailableError
-from cycle_validation.kb.documents import numbered_lines, page_at, read_lines
+from cycle_validation.kb.documents import folded_text, numbered_lines, page_at, read_lines
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.services.machines import (
     LazyMachineRegistry,
@@ -383,3 +384,13 @@ def test_needs_review_is_accepted_and_changes_nothing(knowledge: Path) -> None:
     assert tag is not None and tag.uncertain == ()
     (recommendation,) = kb.find_dr_recommendations("SN-0001")
     assert recommendation.uncertain == () and recommendation.conditions == ()
+
+
+def test_a_rewritten_document_is_read_again_even_with_the_same_time(tmp_path: Path) -> None:
+    """MG221: su Windows due scritture vicine possono avere la stessa ora di modifica."""
+    path = tmp_path / "RN-1.md"
+    for text in ("Damage depth 0.25 mm.", "Gap 0.25 mm."):
+        path.write_text(text, "utf-8")
+        os.utime(path, ns=(10**18, 10**18))
+        assert read_lines(path) == (text,)
+        assert folded_text(path) == text.lower()

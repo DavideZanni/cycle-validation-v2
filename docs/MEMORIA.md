@@ -125,6 +125,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   sono altre: `EJ200_ORIGINALS` nel secret. Dopo si passa alla soluzione C, le quote trascritte
   nell'ingestion: un convertitore nuovo rifà tutti i documenti, quindi va deciso prima del giro grande
   (COPILOT 4).
+- **Test che passa qui e non sul PC (22-12):** `test_a_value_computed_from_the_manual_is_ok`. La copia
+  in memoria dei documenti guardava solo l'ora del file, e su Windows due scritture vicine possono
+  avere la stessa ora: leggeva il testo di prima. MG221: conta anche il peso del file.
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
