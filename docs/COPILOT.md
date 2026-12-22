@@ -43,7 +43,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 ### La v2 nuova in QA e le prove
 
-**1. Aggiornare e salvare** (codice nuovo: MG200-MG207; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
+**1. Aggiornare e salvare** (codice nuovo: MG200-MG208; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
 - Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
@@ -74,7 +74,8 @@ la versione nuova; A3 è a posto).
   colonna Task Code; C1 fonte RI senza «Forse intendevi», codici con i trattini;
   C2 005 Op. Warning «Metodo diverso da quello della testata», 010 Op. Warning «Non è nella
   conoscenza», 020 Op. N/A «presa in carico del pezzo»; supporto cuscinetto fonte RI con la
-  issue 05, RI e RN senza «Forse intendevi», descrizioni della 045, 059 e 060 senza la data D.T.,
+  issue 05, RI e RN senza «Forse intendevi»;
+  in *Reference* il tipo davanti al codice («Repair Instruction (RI) · …», «Manuale OEM · …»); descrizioni della 045, 059 e 060 senza la data D.T.,
   062 Op. N/A «rimozione delle protezioni». Può comparire il Warning nuovo «Punto non trovato
   nei documenti citati» (numeri, limiti, materiali, codici): guarda tu se il punto manca davvero.
 - **Mandami:** queste righe, tutti i Warning «Punto non trovato», e la pagina 3 della RI di D1 con le tabelle 1 e 2.
@@ -99,8 +100,8 @@ scrivere percorsi di Windows, host, nomi di persone né codici.
 
 - **Deve uscire:** un file, poche righe e la modifica proposta. **Mandami:** la risposta.
 
-**F2. Fare la modifica** (dopo l'ok di Claude su F1). Il frontend lo cura il collega: avvisalo
-prima del push. Claude scrive qui il blocco preciso con quello che esce da F1.
+**F2. Fare la modifica** (dopo l'ok di Claude su F1). La fai tu, se hai il permesso di push sul
+frontend; prima si scarica l'ultima versione, così non copri il lavoro del collega. Claude scrive qui il blocco preciso con quello che esce da F1.
 
 ### I · Ingestion dei documenti EJ200 che mancano
 

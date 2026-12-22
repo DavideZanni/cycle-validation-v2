@@ -15,7 +15,7 @@ from cycle_validation.resolve.civil import (
     section_locations,
     version_key,
 )
-from cycle_validation.text import without_issue
+from cycle_validation.text import normalize_code, without_issue
 
 CHECK = CheckName.SOURCE
 
@@ -121,13 +121,22 @@ def check_sources(ctx: CheckContext) -> list[CheckResult]:
 # MG185: la sigla del tipo scritta nella stampa davanti al codice («RDR EJ…»), per i
 # documenti che la conoscenza non ha
 _KIND_IN_PRINT = r"\b(RDR|RN|EF)[\s.:#-]*"
+# MG208 (QA, 22-12): nei cicli EJ200 il tipo si vede anche dalla forma del codice, per i
+# documenti che mancano
+_KIND_BY_SHAPE = (
+    ("EF", re.compile(r"EF\d")),
+    ("RN", re.compile(r"RN-?[A-Z0-9]")),
+    ("OEM", re.compile(r"EJ-[A-Z]\d{3}\b")),
+    ("DM", re.compile(r"E2-?[A-Z]-?\d{2}")),
+)
 
 
 def source_kind(cycle: Cycle, source: Source, kb: KnowledgeBase) -> str | None:
     """MG185 (chiesto dall'utente l'11-12): la sigla del tipo della fonte (SPM, RDR, RN, EF…),
     da scrivere nella colonna Reference del frontend accanto al codice. Il `kind` dei documenti
     della conoscenza con quel nome (viene dall'ingestion, dalle cartelle di S3), se è uno solo;
-    se la conoscenza non ha il documento, la sigla scritta nella stampa davanti al codice.
+    se la conoscenza non ha il documento, la sigla scritta nella stampa davanti al codice o,
+    nei cicli EJ200, quella che dice la forma del codice (MG208).
     None se non si sa: la riga resta come prima."""
     try:
         kinds = {
@@ -143,4 +152,9 @@ def source_kind(cycle: Cycle, source: Source, kb: KnowledgeBase) -> str | None:
         return None
     text = " ".join(op.operation_description or "" for op in cycle.operations)
     found = re.search(_KIND_IN_PRINT + re.escape(source.manual), text, re.IGNORECASE)
-    return found[1].upper() if found else None
+    if found:
+        return found[1].upper()
+    if "EJ200" not in normalize_code(cycle.engine_model or ""):
+        return None
+    code = normalize_code(source.manual)
+    return next((kind for kind, shape in _KIND_BY_SHAPE if shape.match(code)), None)

@@ -926,8 +926,10 @@ fermata dal DR: le operazioni non si controllano.» se il DR ferma il ciclo; poi
 o una riga «Controllo non finito su N operazioni»).
 
 - `sources`: `repairCode`, `manual`, `task`, `section`, `sourceFeedback`. In `manual` la sigla del
-  tipo davanti al codice («RDR · …», «SPM · …»): dal `kind` della conoscenza, se no dalla sigla
-  RDR, RN o EF della stampa. L'esito DR va nella riga della fonte che cita il DR (`DRCase`,
+  tipo davanti al codice («RDR · …», «SPM · …»; per esteso «Repair Instruction (RI) · …»,
+  «Repair Note (RN) · …», «Manuale OEM · …», «Data Module · …»): dal `kind` della conoscenza, se
+  no dalla sigla RDR, RN o EF della stampa, se no (solo EJ200) dalla forma del codice: `EF` + cifra
+  = RI, `RN` = RN, `EJ-` + lettera e tre cifre = OEM, `E2` = data module. L'esito DR va nella riga della fonte che cita il DR (`DRCase`,
   `serialNumber`), se no in una riga in cima con il numero del DR; se il serial non l'ha scritto
   l'utente, il testo dice «Serial … preso dalla stampa (S/N).» o «… preso dal DR citato (un solo
   pezzo).»
