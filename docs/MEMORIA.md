@@ -43,7 +43,11 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   nessuna nota. MG205 (chiesto
   dall'utente: un 340 va sempre letto e analizzato): non si rifiuta se manca «EJ200», basta
   «PVRM340» o un codice `EJ…-`; con la tabella diversa legge il modello. MG204: la sola rimozione di protezioni e mascherature è N/A; la regola nuova del
-  prompt non è ancora misurata con il modello vero. Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
+  prompt non è ancora misurata con il modello vero. MG206 (deciso dall'utente il 22-12): negli
+  EJ200 un numero, un limite, un materiale o un codice che i documenti non dicono è un Warning
+  «Punto non trovato»; anche la frase nuova del prompt è da misurare. MG207: il payload ha
+  `cycle_warnings_count` per la testata «Completed with Warnings» (COPILOT F1-F2). Warning sulle
+  schede EJ200: solo dopo le schede dal NAS (deciso il 22-12). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
   solo estetica.
 - **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
   l'utente il 22-12, a repository reso privato; è l'unico file di `docs/` in più.
@@ -100,7 +104,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git.
 - **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, riscritto il 22-12 con l'ordine deciso
   dall'utente: prima l'agente su `main` (PVRM340 e comportamento, poi i controlli nuovi entro il
-  23-01), il DT solo nel branch, la generazione da RDR più avanti. Le sette domande aperte sono
+  23-01), il DT solo nel branch, la generazione da RDR più avanti. Le domande ancora aperte (3-7) sono
   nella sua sezione 4; la versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero (COPILOT
@@ -270,7 +274,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 
 ## 8. Migliorie
 
-Fatte: MG01-MG205 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
+Fatte: MG01-MG207 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
 **Da vedere in QA** (COPILOT compiti 4-6): MG184, MG186, MG192; MG189 (quanto dura la ricerca
 nel catalogo: riga del log), MG190 (se crescono i «il manuale non basta»), MG191 (se i testi
 EJ200 hanno titoli). MG179 (testo intero delle celle) serve una modifica del frontend, oggi non

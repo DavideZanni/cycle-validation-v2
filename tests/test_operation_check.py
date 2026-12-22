@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -1107,3 +1108,18 @@ def test_preservation_without_tasks_or_limits_is_a_fixed_na() -> None:
     )
     assert is_preservation(plain)
     assert not is_preservation(with_limit)
+
+
+def test_a_missing_limit_is_a_warning_only_for_ej200() -> None:
+    """MG206 (22-12): dalla risposta del modello all'esito, con il profilo EJ200 e il MOS."""
+    output = {**answer("coerente", [QUOTE_OK]), "unchecked": "raggio minimo 6 mm; guanti puliti"}
+    session = ScriptedSession(lambda r, a: output)
+    for name, expected in (("ej200", Reason.DETTAGLIO_NON_TROVATO), ("mos", Reason.VERIFICATO)):
+        warn = profile(name).missing_details_warning
+        context = ctx([op()])
+        context = replace(
+            context, profile=context.profile.model_copy(update={"missing_details_warning": warn})
+        )
+        results, errors = asyncio.run(check_operations(context, session, SETTINGS, "s"))
+        assert not errors and [r.reason for r in results] == [expected]
+        assert results[0].usage.sessions == 1

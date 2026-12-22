@@ -33,6 +33,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 |:-:|---|---|---|
 | 1 | La v2 nuova in QA | 1-2 | **adesso** |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
+| 2b | La scritta «Completed with Warnings» nel frontend | F1 anche subito, F2 dopo il passo 2 | da fare |
 | 3 | Ingestion dei documenti EJ200 che mancano | I1-I2 anche subito, I3-I5 dopo | **serve per C1, C2 e supporto cuscinetto** |
 | 4 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
 | 5 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
@@ -42,7 +43,7 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 ### La v2 nuova in QA e le prove
 
-**1. Aggiornare e salvare** (codice nuovo: MG200-MG205; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
+**1. Aggiornare e salvare** (codice nuovo: MG200-MG207; MG199 è già in QA ✅). **0 «Entrare nella v2»**.
 - Con `ramo develop`: **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
 - Con un altro ramo: **2.3 Blocco 2** (porta su `develop` e mette da parte le modifiche), poi
   **2.1 Aggiornare**, poi **2.2** Blocco 1 e Blocco 2.
@@ -74,10 +75,32 @@ la versione nuova; A3 è a posto).
   C2 005 Op. Warning «Metodo diverso da quello della testata», 010 Op. Warning «Non è nella
   conoscenza», 020 Op. N/A «presa in carico del pezzo»; supporto cuscinetto fonte RI con la
   issue 05, RI e RN senza «Forse intendevi», descrizioni della 045, 059 e 060 senza la data D.T.,
-  062 Op. N/A «rimozione delle protezioni».
-- **Mandami:** queste righe, e la pagina 3 della RI di D1 con le tabelle 1 e 2.
+  062 Op. N/A «rimozione delle protezioni». Può comparire il Warning nuovo «Punto non trovato
+  nei documenti citati» (numeri, limiti, materiali, codici): guarda tu se il punto manca davvero.
+- **Mandami:** queste righe, tutti i Warning «Punto non trovato», e la pagina 3 della RI di D1 con le tabelle 1 e 2.
 
 `Failed to publish CloudWatch metric … AccessDenied` nel log non ferma niente.
+
+### F · La scritta «Completed with Warnings» (frontend)
+
+La v2 manda già il numero dei Warning (`cycle_warnings_count`); manca la scritta nel frontend.
+
+**F1. Trovare il punto** (Copilot su **Ask**, cartella `app_frontend_react`; non cambia niente):
+
+```text
+Non modificare niente. Nella pagina dei risultati della validazione la testata mostra
+"Completed with Errors" o "Validation Passed". Trova dove si decide e scrivimi: 1) file e righe,
+con il codice di oggi; 2) la modifica più piccola per mostrare "Completed with Warnings", in
+giallo, quando non ci sono errori, _pipeline_errors è vuoto e cycle_warnings_count (numero nella
+risposta del backend) è maggiore di 0. Se cycle_warnings_count manca, tutto resta come oggi.
+"Completed with Errors" e "Validation Failed" non cambiano. 3) i test da aggiornare. Non
+scrivere percorsi di Windows, host, nomi di persone né codici.
+```
+
+- **Deve uscire:** un file, poche righe e la modifica proposta. **Mandami:** la risposta.
+
+**F2. Fare la modifica** (dopo l'ok di Claude su F1). Il frontend lo cura il collega: avvisalo
+prima del push. Claude scrive qui il blocco preciso con quello che esce da F1.
 
 ### I · Ingestion dei documenti EJ200 che mancano
 

@@ -10,6 +10,7 @@ capo (ogni parte finisce con il punto, quindi si legge lo stesso).
 import os
 import re
 
+from cycle_validation.checks.missing_details import has_measure, note_parts
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
     MANUAL_NOT_LOADED_LEAD,
@@ -75,6 +76,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.SCHEDA_FORSE_MANCANTE: "Manca la scheda di processo.",
     Reason.RIMANDO_DA_GUARDARE: "Rimando a un'altra operazione da guardare.",
     Reason.METODO_DIVERSO_DALLA_TESTATA: "Metodo diverso da quello della testata.",
+    Reason.DETTAGLIO_NON_TROVATO: "Punto non trovato nei documenti citati.",
     Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
     Reason.LINGUE_DA_GUARDARE: "Punto dell'elenco diverso tra italiano e inglese: controllare.",
     Reason.CODICE_IN_ALTRO_DOCUMENTO: "Codici in un documento non citato dal ciclo: controllare.",
@@ -272,6 +274,8 @@ def detail(result: CheckResult) -> str:
     if result.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO:
         # MG199: tutti i codici, trovati e no: tagliata, la cella taceva il secondo
         return text
+    if result.reason is Reason.DETTAGLIO_NON_TROVATO:
+        return text[:1].upper() + text[1:]  # MG206: tutti i punti e la scheda
     doubt = _DOUBT.match(text) if result.reason is Reason.DATO_INCERTO else None
     if doubt is not None:
         return f"{doubt['what']}, ma: {fit(doubt['why'])}"
@@ -312,30 +316,13 @@ _RESTATES = re.compile(
     r"|^Il\s+(?:documento|manuale)\s+(?:citato\s+)?(?:\S*\d\S*\s+)?è\s+un[a']?\b",
     re.IGNORECASE,
 )
-# MG195: nella nota «Da guardare a mano» delle celle OK restano solo numeri e limiti (scelta
-# dell'utente, 21-12): «X non nominato nel testo» resta nel report, non nella cella.
-_MEASURE = re.compile(
-    r"\d+(?:[.,]\d+)?\s*(?:mm|µm|um|micron\w*|min\b|minut\w*|ore\b|h\b|°|%|volte|in\b|"
-    # MG199: «limitazione alle aree» non è un limite
-    r"inch\w*|bar\b|psi\b|nm\b)|\b(?:limit[ei]\b|(?:massim|minim|toller)\w*)",
-    re.IGNORECASE,
-)
-# MG199: la nota che parla di cosa manca nel ciclo, non nel manuale: niente da guardare
-_ABOUT_THE_CYCLE = re.compile(
-    r"\bnella\s+descrizione\b|\bnel\s+ciclo\b|\bsenza\s+valori\b", re.IGNORECASE
-)
-
-
-def has_measure(text: str) -> bool:
-    """La nota parla di un numero con la sua unità o di un limite."""
-    return _MEASURE.search(text) is not None
 
 
 def manual_note(text: str) -> str:
     """La nota «Da guardare a mano» della cella OK: solo le parti (separate da «;») con un
-    numero o un limite che il manuale non scrive (MG195, MG199). Vuota se non ne resta."""
-    parts = [part.strip() for part in " ".join(text.split()).split(";")]
-    kept = [part for part in parts if has_measure(part) and not _ABOUT_THE_CYCLE.search(part)]
+    numero o un limite che il manuale non scrive (MG195, MG199; scelta dell'utente, 21-12: «X
+    non nominato nel testo» resta nel report). Vuota se non ne resta."""
+    kept = [part for part in note_parts(text) if has_measure(part)]
     note = fit("; ".join(kept))
     return f"{note.rstrip(' .')}." if has_measure(note) else ""
 

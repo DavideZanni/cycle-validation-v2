@@ -118,6 +118,11 @@ def _description_ways(description: str) -> dict[Decimal, set[str]]:
     return ways
 
 
+def _supported(result: CheckResult) -> bool:
+    """Il modello ha detto «coerente»: CORRETTO, o WARNING per un dettaglio mancante (MG206)."""
+    return result.verdict is Verdict.CORRETTO or result.reason is Reason.DETTAGLIO_NON_TROVATO
+
+
 def limit_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
     """MG87 (28-11): il modello dice CORRETTO, ma la riga del manuale che lui stesso cita dà lo
     stesso valore con il limite al contrario («al massimo» contro «almeno»). Sulle prove di
@@ -129,7 +134,7 @@ def limit_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[CheckR
         index = result.target.index
         if (
             result.check is not CheckName.OPERATION_DESCRIPTION
-            or result.verdict is not Verdict.CORRETTO
+            or not _supported(result)
             or index is None
             or not 0 <= index < len(cycle.operations)
         ):
@@ -197,7 +202,7 @@ def limit_word_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[C
         index = result.target.index
         if (
             result.check is not CheckName.OPERATION_DESCRIPTION
-            or result.verdict is not Verdict.CORRETTO
+            or not _supported(result)
             or index is None
             or not 0 <= index < len(cycle.operations)
         ):

@@ -470,6 +470,12 @@ ha sempre i documenti interi.
   il manuale non scrive non bastano per `non_verificabile`; se il manuale sostiene la lavorazione
   principale il modello dice `coerente` e scrive in `unchecked` (15 parole) cosa non nomina:
   CORRETTO con «Da guardare a mano: …».
+- **Punto non trovato** (`checks/missing_details.py`, profilo `missing_details_warning`: solo
+  EJ200): se in `unchecked` c'è un numero, un limite, un materiale o un codice, il CORRETTO
+  diventa WARNING `DETTAGLIO_NON_TROVATO`. Non contano provini, protezioni, movimentazione,
+  schede e moduli, né la prima riga che presenta il ciclo. Valori e codici si cercano prima in
+  tutto il testo dei documenti dell'operazione (`1,6 micron` = `1.60 µm`): se ci sono resta OK. Se
+  l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano, se no WARNING `GIUDIZIO_INSTABILE` (o
   `ERRORE_TECNICO`).
@@ -569,6 +575,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `SCHEDA_FORSE_MANCANTE`, `SCHEDA_TIPO_DA_GUARDARE` | scheda mancante / locale contro intera |
 | | `LINGUE_DA_GUARDARE`, `RIMANDO_DA_GUARDARE` | punto dell'elenco diverso / rimando sbagliato |
 | | `METODO_DIVERSO_DALLA_TESTATA` | «METODO n» dell'operazione diverso da quello in testata |
+| | `DETTAGLIO_NON_TROVATO` | EJ200: numero, limite, materiale o codice della descrizione non nei documenti |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
@@ -779,6 +786,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | | `mos` | `dr` | `ej200` |
 |---|---|---|---|
 | controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
+| punto non trovato (`missing_details_warning`) | — | — | sì: WARNING |
 | lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: solo il cartellino (6.7) |
 | serial e condition | no | sì, facoltativi | no |
 | riferimenti | task | task | RDR, EF, RN: le pagine con i codici (o i documenti interi) |
@@ -887,7 +895,8 @@ stessi cartellini, stessi esiti subito e 0 $ (in memoria, 200 risultati per 6 or
 ### 13.4 Il payload per il frontend (`report/legacy_payload.py`)
 
 In alto: `cycleCode`, `cycleDescription`, `engineModel`, `operationType`, `repairCode`,
-`cycle_errors_count`, `cycle_errors_count_perc`, `cycle_status`, `_pipeline_errors`, `profile`.
+`cycle_errors_count`, `cycle_errors_count_perc`, `cycle_warnings_count` (le celle con un
+Warning), `cycle_status`, `_pipeline_errors`, `profile`.
 `_pipeline_errors` (riquadro «Pipeline issues», al massimo 3 righe di testo): prima «Validazione
 fermata dal DR: le operazioni non si controllano.» se il DR ferma il ciclo; poi i guasti
 («Operazione 030: il modello non ha risposto in tempo. Rifare la validazione o guardare a mano.»,
