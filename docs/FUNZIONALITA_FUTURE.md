@@ -27,7 +27,7 @@ Priorità: 1 = la più importante. Le scadenze della lista sono indicative: prim
 | # | Cosa | Priorità | Scadenza | Sezione | Stato |
 |:-:|---|:-:|---|:-:|---|
 | 1 | Correzione del PDF PVRM340 (formato nuovo della stampa) | 1.0 | 22-12 | 2.1 | fatto (MG196, 21-12): testata letta anche con etichette e posizioni diverse; stampe vere non ci saranno |
-| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN | 1.0 | 22-12 | 2.2 | ramo `dt`; da provare sul PC (COPILOT gruppo D) |
+| 2 | DT del lavaggio: ciclo di lavaggio controllato con cartellino e RN | 1.0 | 22-12 | 2.2 | ramo `dt`; da provare sul PC (COPILOT passi 6-14) |
 | 3 | DT caricato dall'utente (se manca, ciclo fermo) + colonna DT | 1.1 | 23-01 | 2.3 | caricamento e colonna fatti (frontend e v2); ciclo fermo e DT nel controllo della descrizione da fare |
 | 4 | Date di emissione e revisione del DT | 1.1 | 23-01 | 2.4 | ramo `dt`; da provare |
 | 5 | Frontespizio: numero e descrizione dell'operazione | 1.1 | 23-01 | 2.5 | ramo `dt`; da provare |
