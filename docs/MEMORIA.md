@@ -141,8 +141,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   raccordature il modello non li trova nel manuale, li controlla una persona. Non si cambia.
 - **MG228 (22-12, sì dell'utente; da portare in QA):** supporto 067 «Limite residui non quantificato»: un limite
   senza numero non fa Warning se neanche la descrizione scrive un valore o rimanda a una tabella o a una figura.
-- **MG229, da chiedere all'utente (22-12):** buco di MG212: se il ciclo scrive «Ra 1,6» senza la parola «rugosità» e la
-  nota dice «limite di rugosità non trovato», il Warning (giusto) sparisce. Proposta: «Ra» vale come «rugosità».
+- **MG229 (22-12, sì dell'utente; da portare in QA con MG228):** «Ra 1,6» nel ciclo vale come «rugosità»: con la nota
+  «limite di rugosità non trovato» il Warning resta (prima, senza la parola «rugosità», spariva).
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
   e trascrivono didascalia ed etichette del disegno; il prompt non nomina quote, tolleranze e rugosità. Le
   **RDR** si leggono solo come testo (`rdr_text_only=True`): le figure si perdono, resta la loro posizione.

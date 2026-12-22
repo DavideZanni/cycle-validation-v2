@@ -69,6 +69,7 @@ _FACTOR = re.compile(
 _DEPTH = re.compile(r"\bprofond|\bdepth|\bdeep", re.IGNORECASE)
 _RANGE = re.compile(rf"(\d+(?:[.,]\d+)?)\s*[-÷]\s*(\d+(?:[.,]\d+)?)\s*({_UNIT})", re.IGNORECASE)
 _ROUGHNESS = re.compile(r"\bra\s*(\d+(?:[.,]\d+)?)", re.IGNORECASE)
+_RA_VALUE = re.compile(r"\bra\s*\d|\d\s*ra\b", re.IGNORECASE)
 # dettagli dell'officina: un numero qui (scheda, modulo, operazione, timbro) non è un punto tecnico.
 # Le schede EJ200 non sono ancora nei dati: il loro avviso aspetta (deciso dall'utente il 22-12)
 _SHOP = re.compile(
@@ -121,7 +122,8 @@ _POWER = re.compile(r"(\d+(?:[.,]\d+)?)\s*[x×]\b", re.IGNORECASE)
 
 def _dimensions_with_a_number(description: str) -> set[str]:
     """Le grandezze che nella descrizione hanno un numero: dopo («raggio: min 6 mm»), subito prima
-    («6 mm di raggio») o insieme a un'altra («lunghezza e larghezza 5 mm»)."""
+    («6 mm di raggio») o insieme a un'altra («lunghezza e larghezza 5 mm»). MG229: «Ra 1,6» è
+    una rugosità."""
     found: set[str] = set()
     for clause in _CLAUSE.split(description):
         names = list(_DIMENSION.finditer(clause))
@@ -138,6 +140,8 @@ def _dimensions_with_a_number(description: str) -> set[str]:
             if has:
                 found.add(name[1].lower())
             following = has
+    if _RA_VALUE.search(description):
+        found.add("rugosit")
     return found
 
 
