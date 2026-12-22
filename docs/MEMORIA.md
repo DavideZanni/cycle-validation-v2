@@ -227,7 +227,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
-  (COPILOT I2 chiede a Copilot cosa cambiare: tipi `OEM` e `DM`, i nomi che la v2 conosce già).
+  (più avanti, deciso dall'utente il 22-12: tipi `OEM` e `DM`, i nomi che la v2 conosce già).
   Quando i data module ci sono, la v2 deve ancora imparare a leggerli per le operazioni che li
   citano tra i codici (A3 070, C3 080): oggi legge solo le fonti della testata. L'autorizzazione scritta D-146 arriva a 400
   PDF, il campione ne ha 700: da chiarire prima di aggiungerne.
