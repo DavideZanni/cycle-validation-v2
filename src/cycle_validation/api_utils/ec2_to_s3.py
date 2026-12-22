@@ -8,14 +8,21 @@ Gli altri servizi copiano file con `aws s3 cp`; qui non serve: la conoscenza la 
 """
 
 import json
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.stores import ObjectNotFoundError, WritableObjectStore
+
+log = logging.getLogger(__name__)
 
 # Come gli altri servizi: un S3 che non risponde dà errore in secondi, non blocca la richiesta.
 CONNECT_TIMEOUT_S = 5
 READ_TIMEOUT_S = 20
 MAX_ATTEMPTS = 3
+# Chat lette insieme per l'elenco
+_LIST_WORKERS = 8
 
 
 def s3_client(boto3: Any, region: str | None) -> Any:
@@ -51,10 +58,16 @@ class SessionStore:
     def _complete(self, sso: str, session_id: str) -> str:
         return f"{self._root}/ChatSessionsComplete/{sso}/{session_id}.json"
 
-    def save(self, sso: str, session_id: str, session: dict[str, Any]) -> None:
+    def save(self, sso: str, session_id: str, session: dict[str, Any]) -> int:
+        """Scrive la chat e la sua copia; restituisce i byte. La copia che non si scrive non fa
+        fallire il salvataggio (MG216)."""
         data = json.dumps(session, ensure_ascii=False).encode("utf-8")
         self._store.put_bytes(self._active(sso, session_id), data)
-        self._store.put_bytes(self._complete(sso, session_id), data)
+        try:
+            self._store.put_bytes(self._complete(sso, session_id), data)
+        except SourceUnavailableError as exc:
+            log.warning("Copia completa della chat non scritta: %s", exc)
+        return len(data)
 
     def get(self, sso: str, session_id: str) -> dict[str, Any] | None:
         try:
@@ -65,11 +78,34 @@ class SessionStore:
         except ObjectNotFoundError:
             return None
 
+    def _read_or_error(self, key: str) -> dict[str, Any] | SourceUnavailableError | None:
+        try:
+            loaded = json.loads(self._store.get_bytes(key))
+        except SourceUnavailableError as exc:
+            return exc
+        except (ObjectNotFoundError, ValueError):
+            return None  # cancellata nel frattempo, o un file rovinato
+        return loaded if isinstance(loaded, dict) else None
+
     def list(self, sso: str) -> list[dict[str, Any]]:
-        sessions: list[dict[str, Any]] = []
-        for key in self._store.list_keys(f"{self._root}/ChatSessions/{sso}/"):
-            if key.endswith(".json"):
-                sessions.append(json.loads(self._store.get_bytes(key)))
+        """Le chat dell'utente, dalla più recente. MG216: una chat che non si legge si salta
+        (prima bastava quella per non vedere più nessuna chat); se non se ne legge nessuna è S3
+        che non risponde."""
+        keys = [
+            key
+            for key in self._store.list_keys(f"{self._root}/ChatSessions/{sso}/")
+            if key.endswith(".json")
+        ]
+        if not keys:
+            return []
+        with ThreadPoolExecutor(max_workers=min(_LIST_WORKERS, len(keys))) as pool:
+            read = list(pool.map(self._read_or_error, keys))
+        sessions = [item for item in read if isinstance(item, dict)]
+        failed = [item for item in read if isinstance(item, SourceUnavailableError)]
+        if failed and not sessions:
+            raise failed[0]
+        if len(sessions) < len(read):
+            log.warning("Chat non lette, saltate: %d su %d", len(read) - len(sessions), len(read))
         return sorted(
             sessions,
             # come la v1: `updated_at` per le chat salvate con il nome vecchio

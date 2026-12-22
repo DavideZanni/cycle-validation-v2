@@ -50,6 +50,8 @@ class Reason(StrEnum):
     # lavaggio (15-12): il P/N di una riga del cartellino non è nell'RN della riga (né negli RN
     # a cui rimanda). Deciso dall'utente: Error
     PN_ASSENTE_NELL_RN = "PN_ASSENTE_NELL_RN"
+    # EJ200 (MG215, scelta dell'utente del 22-12): il numero da marcare non è quello della RDR
+    MARCATURA_NUMERO_DIVERSO = "MARCATURA_NUMERO_DIVERSO"
 
     EVIDENZA_NON_TROVATA = "EVIDENZA_NON_TROVATA"
     FONTE_ASSENTE = "FONTE_ASSENTE"
@@ -92,6 +94,8 @@ class Reason(StrEnum):
     # EJ200 (MG189): un codice dell'operazione non è nei documenti citati ma è in un'altra
     # pubblicazione del catalogo. Da guardare: forse il ciclo cita il documento sbagliato
     CODICE_IN_ALTRO_DOCUMENTO = "CODICE_IN_ALTRO_DOCUMENTO"
+    # EJ200 (MG215): il ciclo marca il pezzo, ma la RDR dice «Parts to be marked …: No»
+    MARCATURA_NON_RICHIESTA = "MARCATURA_NON_RICHIESTA"
     # lavaggio: l'operazione non ha il cartellino caricato, o il cartellino non ha righe lette
     CARTELLINO_MANCANTE = "CARTELLINO_MANCANTE"
     CARTELLINO_NON_LETTO = "CARTELLINO_NON_LETTO"
@@ -111,6 +115,9 @@ class Reason(StrEnum):
     GIA_SEGNALATO = "GIA_SEGNALATO"
     # EJ200 (MG211): la seconda riga OEM del piè di pagina, un documento che non abbiamo
     SECONDO_MANUALE_ASSENTE = "SECONDO_MANUALE_ASSENTE"
+    # EJ200 (MG215): i codici della marcatura non sono nella RDR, ma il numero è giusto e la RDR
+    # la chiede; stanno in un altro documento, in un punto che parla di marcatura
+    CODICI_DELLA_MARCATURA = "CODICI_DELLA_MARCATURA"
 
     @classmethod
     def _missing_(cls, value: object) -> "Reason | None":
@@ -133,6 +140,7 @@ _ERRATO = (
     Reason.DR_DIVERSO,
     Reason.LIMITE_CONTRO_CITAZIONE,
     Reason.PN_ASSENTE_NELL_RN,
+    Reason.MARCATURA_NUMERO_DIVERSO,
 )
 _NON_APPLICABILE = (
     Reason.CAMPO_ASSENTE,
@@ -142,6 +150,7 @@ _NON_APPLICABILE = (
     Reason.FUORI_TEMA,
     Reason.GIA_SEGNALATO,
     Reason.SECONDO_MANUALE_ASSENTE,
+    Reason.CODICI_DELLA_MARCATURA,
 )
 
 

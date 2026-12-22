@@ -38,9 +38,9 @@ indicative: prima si fa, meglio è.
 
 | N. | Funzionalità | Che cosa fa | Difficoltà | Prio. | Stato |
 |:-:|---|---|:-:|:-:|---|
-| 1.1 | Conto del manuale | Riconosce che 0,31 mm è 1,25 volte un difetto di 0,25 mm | bassa | — | 🟡 funziona solo a volte |
+| 1.1 | Conto del manuale | Riconosce che 0,31 mm è 1,25 volte un difetto di 0,25 mm | bassa | — | 🟡 corretto, da portare in QA |
 | 1.2 | Error con i due lati | «Nel ciclo: … Nel manuale: …» | bassa | — | 🟡 da provare |
-| 1.3 | Chat vecchie | Le chat precedenti devono restare salvate | ? | — | ❌ da controllare in QA (Q1) |
+| 1.3 | Chat vecchie | Le chat precedenti devono restare salvate | ? | — | 🟡 v2 più robusta, causa da trovare (COPILOT 1-4) |
 | 1.4 | Pagina e riga nei Warning | Dice dove guardare anche quando c'è un avviso | bassa | 4 | 🟡 |
 | 1.5 | Leggibilità | Colore solo su Info, OK, Error; testo nero o bianco | bassa | 4 | 🟡 colori: frontend |
 | 1.6 | Warning nella colonna Scheda | Avviso se la scheda di processo EJ200 non si trova (ciclo D1) | bassa | — | ⏸ dopo 4.2 |
@@ -66,6 +66,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 2.6 | Prodotto chimico | Se c'è, controlla il codice SAP e la scritta «cod. SAP» | media | 1.3 | ⏸ Q3 |
 | 2.7 | Verbale CND | La scheda FPI del ciclo è quella del verbale per quel P/N | alta | 1.5 | ⏸ Q4 |
 | 2.8 | Timbro | Nelle tabelle pre e post c'è il campo per il timbro e, con un «IF», lo spazio per la condizione scelta | media | 3 | ⏸ Q5 |
+| – | Marcatura e RDR | Il numero da marcare è quello della RDR (pagina 1) e la RDR chiede la marcatura | media | — | 🟡 scritto, da portare in QA |
 | 2.9 | Attrezzature su SAP | Controlla le attrezzature scritte nel ciclo | ? | — | ⏸ da valutare con il cliente |
 
 ### 3. DT, cartellini operativi (solo ramo `dt`)
@@ -144,13 +145,13 @@ distruttivi, lega P/N e scheda FPI · *DT* = dettaglio tecnico, cioè il cartell
 Serve a dare risposte corte, con pochi avvisi e tutti utili. Prima di cambiare una risposta si chiede
 all'utente.
 
-- **1.1 Conto del manuale.** Visto in A3, 020 e 040. Il programma fa il conto solo se il modello
-  scrive la nota in un certo modo. Correzione proposta: prendere «1,25 volte» dal manuale e il valore
-  dalla descrizione. Un valore sbagliato (0,35 mm) deve restare un Warning.
+- **1.1 Conto del manuale.** Visto in A3, 020 e 040. Ora «1,25 volte» si prende dal manuale, comunque
+  il modello scriva la nota. Un valore sbagliato (0,35 mm) resta un Warning.
 - **1.2 Error con i due lati.** È in QA, ma nessun ciclo provato ha avuto un Error: si vede con «A3
   errori».
-- **1.3 Chat vecchie.** Negli appunti: «sessioni/chat precedenti che non rimangono salvate». Prima si
-  prova in QA: fare una validazione, uscire, rientrare e guardare se c'è ancora.
+- **1.3 Chat vecchie.** In QA il 22-12 nella barra ci sono le chat civili (dal 9 al 16-12) e una sola
+  EJ200, quella aperta: le altre validazioni EJ200 del giorno mancano. Al cliente non ne resta nessuna.
+  Va capito se non arrivano su S3 o se il frontend non le mostra.
 - **1.4 Pagina e riga.** La pagina c'è negli OK (con paragrafo e passo negli EJ200) e in una parte dei
   Warning. Manca negli altri Warning; la riga nella cella non c'è mai, è solo nel report.
 - **1.5 Leggibilità.** I testi sono stati accorciati. I colori li cambia il collega che cura il
@@ -267,7 +268,7 @@ rilascia.
 
 | # | Domanda | Chi risponde | Serve a |
 |:-:|---|---|---|
-| Q1 | Chat vecchie: in QA succede ancora che non restano salvate? Tutte o solo alcune? | utente | 1.3 |
+| Q1 | Chat vecchie: il cliente usa solo EJ200 o anche i cicli civili? In QA o in produzione? | utente | 1.3 |
 | Q2 | Un esempio di operazione con «FONTE OEM», «CHANGE», «TASK» | collega | 2.4 |
 | Q3 | Codici SAP dei prodotti chimici: da dove si prende l'elenco giusto, da MOS? | cliente | 2.6, 3.11 |
 | Q4 | Verbale CND: è una tabella SQL (appunti) o un file da scaricare da MOS (Excel)? Un estratto | cliente | 2.7, 3.10 |
@@ -301,6 +302,8 @@ Ogni riga degli appunti, come è stata interpretata e dov'è finita. Serve a non
 | Verbale CND | 2.7 |
 | Attrezzature su SAP | 2.9 |
 | Chat precedenti; storico chat in QA | 1.3 |
+| Codici della marcatura: togliere «per esempio», confrontare con pagina 1, vedere se da marcare | 2, scritto |
+| 0,31 mm: verificare la congruenza con la RI | 1.1 |
 | **DT:** foto, disegni e dati interni | 3.7, 3.8 |
 | Immagini diverse che devono combaciare | 3.9 |
 | Qualità, Opus o Haiku | 3.8 |

@@ -91,6 +91,7 @@ class CodeHit(_Entry):
     kind: str | None = None
     page: int | None = None
     written: str = ""  # il codice come lo scrive il documento, senza spazi
+    marking: bool = False  # MG215: vicino al codice il documento parla di marcatura
 
 
 def codes_elsewhere(

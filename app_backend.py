@@ -451,18 +451,41 @@ def _found(track: Track, user: VerifiedUser, session_id: str) -> dict[str, Any]:
     return session
 
 
+def _now(backend: BackendState) -> str:
+    return backend.services.clock().isoformat()
+
+
+def _save(
+    track: Track, name: str, user: VerifiedUser, session_id: str, data: dict[str, Any]
+) -> None:
+    """Salva la chat e lo scrive nel log (MG216): il frontend non dice se non riesce. Mai il
+    contenuto né l'utente."""
+    size = track.sessions.save(user.sso, session_id, data)
+    logger.info(
+        f"Chat saved: {name}, session={session_id}, messages={len(data['messages'])}, "
+        f"{size / 1024:.0f} KB"
+    )
+
+
+def _listed(track: Track, name: str, user: VerifiedUser) -> SessionList:
+    """Le chat dell'utente, con quante sono nel log (MG216)."""
+    sessions = track.sessions.list(user.sso)
+    logger.info(f"Chats listed: {name}, {len(sessions)}")
+    return SessionList(sessions=sessions)
+
+
 @civil.post("/sessions", response_model=SessionSaved)
 def save_session(session: ChatSession, backend: Backend, user: CurrentUser) -> SessionSaved:
     """Salva (o sovrascrive) una sessione civile dell'utente, più la copia completa che la
     cancellazione non tocca."""
-    backend.civil.sessions.save(user.sso, session.id, session.model_dump())
+    _save(backend.civil, "cv", user, session.id, session.to_save(_now(backend)))
     return SessionSaved(status="success", session_id=session.id)
 
 
 @civil.get("/sessions/{username}", response_model=SessionList)
 def list_sessions(username: str, backend: Backend, user: CurrentUser) -> SessionList:
     """Le sessioni civili dell'utente, dalla più recente."""
-    return SessionList(sessions=backend.civil.sessions.list(user.sso))
+    return _listed(backend.civil, "cv", user)
 
 
 @civil.get("/sessions/{username}/{session_id}", response_model=SessionOne)
@@ -486,15 +509,15 @@ def delete_session(
 def ej200_save_session(session: Ej200Session, backend: Backend, user: CurrentUser) -> OkResponse:
     """Salva (o sovrascrive) una sessione EJ200 dell'utente; `track` e `owner` li mette il
     server."""
-    data = {**session.model_dump(), "track": "ej200", "owner": user.sso}
-    backend.military.sessions.save(user.sso, session.id, data)
+    data = {**session.to_save(_now(backend)), "track": "ej200", "owner": user.sso}
+    _save(backend.military, "cv_ej200", user, session.id, data)
     return OkResponse(ok=True, id=session.id)
 
 
 @military.get("/sessions", response_model=SessionList)
 def ej200_list_sessions(backend: Backend, user: CurrentUser) -> SessionList:
     """Le sessioni EJ200 dell'utente, dalla più recente."""
-    return SessionList(sessions=backend.military.sessions.list(user.sso))
+    return _listed(backend.military, "cv_ej200", user)
 
 
 @military.get("/sessions/{session_id}", response_model=SessionOne)
@@ -599,10 +622,29 @@ async def _hide_unexpected_errors(
         return error_response(500, INTERNAL_ERROR_DETAIL)
 
 
+def _log_refused_session(request: Request, exc: Exception) -> None:
+    """MG216: una chat rifiutata lascia una riga nel log, con il motivo e i nomi dei campi: il
+    frontend non mostra niente. Mai il percorso, che può avere il nome dell'utente."""
+    if "/sessions" not in request.url.path:
+        return
+    track = "cv_ej200" if request.url.path.startswith(MILITARY_PREFIX) else "cv"
+    why = type(exc).__name__
+    if isinstance(exc, RequestValidationError):
+        why = "campi " + ", ".join(
+            dict.fromkeys(str(error["loc"][1]) for error in exc.errors() if len(error["loc"]) > 1)
+        )
+    elif isinstance(exc, ApiError):
+        why = str(exc.status)
+    elif isinstance(exc, StarletteHTTPException):
+        why = str(exc.status_code)
+    logger.warning(f"Chat request refused: {track}, {request.method}, {why}")
+
+
 async def _known_error_response(request: Request, exc: Exception) -> JSONResponse:
     """Gli errori previsti nella forma della v1 (`{"ok": false, "error": ...}`): `ApiError` con
     il suo codice, una sorgente non raggiungibile (S3, conoscenza) con 503, una richiesta
     sbagliata con 422 e il primo errore, un percorso o un metodo sbagliato con il suo codice."""
+    _log_refused_session(request, exc)
     if isinstance(exc, ApiError):
         return error_response(exc.status, exc.message)
     if isinstance(exc, SourceUnavailableError):

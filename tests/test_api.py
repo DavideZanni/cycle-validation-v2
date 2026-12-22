@@ -449,6 +449,41 @@ def test_a_bad_session_is_422(env: Env) -> None:
     assert env.client.get(f"{MILITARY}/sessions/bad id!", headers=headers).status_code == 422
 
 
+def test_a_chat_with_empty_fields_is_saved_and_found_again(env: Env) -> None:
+    """MG216: se il salvataggio è rifiutato il frontend non lo dice e la chat si perde. Basta
+    l'id; i campi in più restano, la data c'è sempre."""
+    headers = env.auth("tutto")
+    body = {"id": "e1", "name": None, "username": None, "messages": None, "nuovo": {"a": 1}}
+    for base, listed in ((BASE, "/sessions/x"), (MILITARY, "/sessions")):
+        assert env.client.post(f"{base}/sessions", json=body, headers=headers).status_code == 200
+        (chat,) = env.client.get(f"{base}{listed}", headers=headers).json()["sessions"]
+        assert (chat["name"], chat["messages"], chat["nuovo"]) == ("Chat", [], {"a": 1})
+        assert chat["createdAt"].startswith("2026-11-13") and chat["updatedAt"]
+        assert chat["useCase"] == ("cv" if base == BASE else "cv_ej200")
+
+
+def test_the_log_says_when_a_chat_is_saved_or_refused(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """MG216: senza il nome della chat né l'utente."""
+    import app_backend
+
+    lines: list[str] = []
+    monkeypatch.setattr(app_backend.logger, "info", lines.append)
+    monkeypatch.setattr(app_backend.logger, "warning", lines.append)
+    headers = env.auth("ej200")
+    env.client.post(f"{MILITARY}/sessions", json=session_body(), headers=headers)
+    env.client.get(f"{MILITARY}/sessions", headers=headers)
+    env.client.post(f"{MILITARY}/sessions", json=session_body("a b"), headers=headers)
+    env.client.get(f"{MILITARY}/sessions/nope", headers=headers)
+    assert lines == [
+        "Chat saved: cv_ej200, session=s1, messages=0, 0 KB",
+        "Chats listed: cv_ej200, 1",
+        "Chat request refused: cv_ej200, POST, campi id",
+        "Chat request refused: cv_ej200, GET, 404",
+    ]
+
+
 # --- feedback -----------------------------------------------------------------------------
 
 

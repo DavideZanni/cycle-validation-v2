@@ -59,33 +59,40 @@ class ConversationRequest(BaseModel):
         return self
 
 
-class ChatSession(BaseModel):
-    """Sessione civile: `username` del body viene ricevuto ma l'owner è l'SSO verificato."""
+class _Session(BaseModel):
+    """Una chat come la manda il frontend. MG216: serve solo l'id. Se il salvataggio non riesce il
+    frontend non lo dice, quindi un campo vuoto o in più non deve far perdere la chat."""
 
     model_config = ConfigDict(extra="allow")
 
     id: str = Field(pattern=SESSION_ID.pattern)
-    name: str
-    username: str
-    createdAt: str
-    updatedAt: str
+    name: str | None = None
+    createdAt: str | int | float | None = None
+    updatedAt: str | int | float | None = None
+    messages: list[Any] | None = None
+    file_key: str | None = None  # il PDF della chat
+
+    def to_save(self, now: str) -> dict[str, Any]:
+        """La chat da scrivere, con le date (il frontend le usa per l'elenco) e i messaggi."""
+        data = self.model_dump()
+        data["name"] = data["name"] or "Chat"
+        data["createdAt"] = data["createdAt"] or now
+        data["updatedAt"] = data["updatedAt"] or now
+        data["messages"] = data["messages"] or []
+        return data
+
+
+class ChatSession(_Session):
+    """Sessione civile: `username` del body viene ricevuto ma l'owner è l'SSO verificato."""
+
+    username: str | None = None
     useCase: str = "cv"
-    messages: list[Any] = Field(default_factory=list)
-    file_key: str | None = None
 
 
-class Ej200Session(BaseModel):
-    """Sessione EJ200: campi extra (`username`, `track`, ...) ignorati; li imposta il server."""
+class Ej200Session(_Session):
+    """Sessione EJ200: `track` e `owner` li imposta il server."""
 
-    model_config = ConfigDict(extra="ignore")
-
-    id: str = Field(pattern=SESSION_ID.pattern)
-    name: str
-    createdAt: str
-    updatedAt: str
-    useCase: str = "ej200"
-    messages: list[Any] = Field(default_factory=list)
-    file_key: str | None = None  # il PDF della chat, come nel civile
+    useCase: str = "cv_ej200"  # il frontend mostra solo `cv` e `cv_ej200`
 
 
 class Ej200Feedback(BaseModel):

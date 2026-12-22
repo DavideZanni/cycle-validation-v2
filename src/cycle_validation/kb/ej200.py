@@ -473,9 +473,15 @@ class Ej200KnowledgeBase:
                 if text is None:
                     unread += 1
                     continue
-                for code, page, written in _hits(text, patterns):
+                for code, page, written, marking in _hits(text, patterns):
                     found[code].append(
-                        CodeHit(key=entry.key, kind=entry.kind, page=page, written=written)
+                        CodeHit(
+                            key=entry.key,
+                            kind=entry.kind,
+                            page=page,
+                            written=written,
+                            marking=marking,
+                        )
                     )
         # solo conteggi: i codici EJ200 non vanno nel log
         log.info(
@@ -533,12 +539,31 @@ class Ej200KnowledgeBase:
 _SEARCH_WORKERS = 8
 
 
-def _hits(text: str, patterns: dict[str, re.Pattern[str]]) -> list[tuple[str, int | None, str]]:
-    """(codice, pagina, codice come lo scrive il testo) per la prima volta che ogni codice
-    compare nel testo, normalizzato come i documenti citati (`folded_text`)."""
+# MG215: il testo parla di marcatura; non i segni di lavorazione («tool marks»)
+_ABOUT_MARKING = re.compile(
+    r"\bmarking\b|\bre-?mark|\bmark(?:ed)?\b.{0,40}\b(?:numbers?|no|rdr|p/?n|s/?n|parts?)\b|"
+    r"\bvibro|\bengrav|\bmarca(?:re|tura)\b",
+    re.IGNORECASE,
+)
+_NEAR = 3
+
+
+def _hits(
+    text: str, patterns: dict[str, re.Pattern[str]]
+) -> list[tuple[str, int | None, str, bool]]:
+    """(codice, pagina, codice come lo scrive il testo, vicino si parla di marcatura) per la prima
+    volta che ogni codice compare nel testo, normalizzato come i documenti citati (`folded_text`).
+    La marcatura si cerca vicino a ogni punto in cui c'è il codice."""
     lines = text.splitlines()
     folded = "\n".join("" if PAGE_MARKER.match(line) else normalize_quote(line) for line in lines)
-    out: list[tuple[str, int | None, str]] = []
+    rows = folded.split("\n")
+
+    def near_marking(at: int) -> bool:
+        line = folded.count("\n", 0, at)
+        near = " ".join(rows[max(line - _NEAR, 0) : line + _NEAR + 1])
+        return _ABOUT_MARKING.search(near) is not None
+
+    out: list[tuple[str, int | None, str, bool]] = []
     for code, pattern in patterns.items():
         match = pattern.search(folded)
         if match is None:
@@ -552,7 +577,8 @@ def _hits(text: str, patterns: dict[str, re.Pattern[str]]) -> list[tuple[str, in
             ),
             None,
         )
-        out.append((code, page, squash(match.group(0))))
+        marking = any(near_marking(other.start()) for other in pattern.finditer(folded))
+        out.append((code, page, squash(match.group(0)), marking))
     return out
 
 

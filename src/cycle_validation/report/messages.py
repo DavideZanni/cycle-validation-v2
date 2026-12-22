@@ -102,6 +102,9 @@ HEADLINES: dict[Reason, str] = {
     Reason.GIA_SEGNALATO: "Già segnalato.",
     Reason.FIGURA_DIVERSA: "Figura diversa.",
     Reason.SECONDO_MANUALE_ASSENTE: "Secondo manuale citato, non caricato: non controllato.",
+    Reason.MARCATURA_NUMERO_DIVERSO: "Numero da marcare diverso da quello della RDR.",
+    Reason.MARCATURA_NON_RICHIESTA: "La RDR dice di non marcare il pezzo.",
+    Reason.CODICI_DELLA_MARCATURA: "Codici della marcatura, non scritti nella RDR.",
 }
 # Titoli che dipendono dal controllo
 _BY_CHECK: dict[tuple[Reason, CheckName], str] = {
@@ -121,6 +124,7 @@ _HEADLINE_ONLY = {
     Reason.BUDGET_ESAURITO,
     Reason.CARTELLINO_MANCANTE,
     Reason.SECONDO_MANUALE_ASSENTE,
+    Reason.CODICI_DELLA_MARCATURA,
 }
 
 # Pezzi del testo intero che nella cella non servono
@@ -377,23 +381,22 @@ _MISREAD = "Dato incerto nell'indice: un valore letto non si ritrova nel testo d
 
 
 def _codes_elsewhere(text: str, *, others_found: bool) -> str:
-    """I codici che esistono ma non nei documenti citati, con un esempio solo. Il testo intero,
-    con tutte le pubblicazioni, resta nel report. `others_found`: altri codici dell'operazione
-    sono a posto, quindi si dice quali non lo sono."""
+    """I codici che esistono ma non nei documenti citati. MG214 (scelta dell'utente, 22-12): dove
+    stanno resta nel report. `others_found`: altri codici dell'operazione sono a posto, quindi si
+    dice quali non lo sono."""
     match = _ELSEWHERE.match(text)
     if match is None:
         return text
     codes = match["codes"].split("; ")
-    example = codes[0].partition(" in ")[2].split(", ")[0]
-    example = re.sub(r" e altre \d+$", "", example)
     names = [item.partition(" in ")[0] for item in codes]
+    one = len(names) == 1
     if others_found or match["rest"].strip() or any("scritto" in name for name in names):
-        lead = f"{' e '.join(names)}: {'esiste' if len(names) == 1 else 'esistono'}"
+        lead = f"{'Codice' if one else 'Codici'} {' e '.join(names)} non"
     else:
-        lead = "Il codice esiste" if len(names) == 1 else "I codici esistono"
+        lead = "Codice non" if one else "Codici non"
     return (
-        f"{lead}, ma non in {match['searched']} (per esempio in {example}). Controlla che "
-        f"{'sia giusto' if len(names) == 1 else 'siano giusti'}.{match['rest']}"
+        f"{lead} {'scritto' if one else 'scritti'} in {match['searched']}: controlla che "
+        f"{'sia giusto' if one else 'siano giusti'}.{match['rest']}"
     )
 
 
@@ -425,7 +428,11 @@ def _both_sides(result: CheckResult, *, steps: bool) -> str:
 
 def _one_sentence(result: CheckResult) -> str:
     """MG210: gli avvisi che dicono tutto in una frase; vuoto per gli altri."""
-    if result.reason is Reason.FIGURA_DIVERSA:
+    if result.reason in (
+        Reason.FIGURA_DIVERSA,
+        Reason.MARCATURA_NUMERO_DIVERSO,
+        Reason.MARCATURA_NON_RICHIESTA,
+    ):
         return _MODEL_SAID.sub("", result.rationale)
     if result.reason is Reason.EVIDENZA_NON_TROVATA and result.rationale.startswith(SD_LEAD):
         return result.rationale

@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
+from cycle_validation.checks.marking import marking_of
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
     MANUAL_NOT_LOADED_LEAD,
@@ -284,10 +285,19 @@ def _by_document(
             text = f"Nel catalogo: {'; '.join(other)} (non in {searched})."
             if nowhere:
                 text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."
+        reason = Reason.CODICE_IN_ALTRO_DOCUMENTO if other else Reason.EVIDENZA_NON_TROVATA
+        # MG215 (scelta dell'utente, 22-12): se la marcatura torna con la RDR, i suoi codici non
+        # sono un avviso; un codice di un altro lavoro sì
+        if (
+            all(any(hit.marking for hit in elsewhere.get(code, ())) for code in missing)
+            and (marking := marking_of(ctx, operation)) is not None
+            and marking.state == "ok"
+        ):
+            reason = Reason.CODICI_DELLA_MARCATURA
         return make_result(
             CHECK,
             target,
-            Reason.CODICE_IN_ALTRO_DOCUMENTO if other else Reason.EVIDENZA_NON_TROVATA,
+            reason,
             f"{text}{note}",
             evidence=[hit[0] for hit in found.values() if hit is not None],  # MG187
         )

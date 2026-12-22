@@ -304,10 +304,10 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
    I codici non trovati si cercano una volta per ciclo nell'ultima issue pubblicata di tutte le
    altre pubblicazioni del catalogo (testi letti da S3 in memoria, 8 alla volta, mai su disco;
    si ricorda dove sta ogni codice per la versione del catalogo, se tutte le pubblicazioni si
-   sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «I codici esistono,
-   ma non in <documenti citati> (per esempio in RDR X-02 pag. 3). Controlla che siano giusti.»; se
-   altri codici della stessa operazione sono a posto o non sono da nessuna parte, la frase comincia
-   con i codici da guardare e finisce con «Non in altre pubblicazioni: …». Nel report restano
+   sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «Codici non
+   scritti in <documenti citati>: controlla che siano giusti.»; se altri codici della stessa
+   operazione sono a posto o non sono da nessuna parte, la frase dice quali codici guardare e
+   finisce con «Non in altre pubblicazioni: …». Dove stanno non è nella cella: nel report ci sono
    tutti i posti («Nel catalogo: …», al massimo 3 pubblicazioni per codice). Nel
    log solo i conteggi: «Codici cercati in tutto il catalogo EJ200: N codici, M pubblicazioni
    (K non lette), trovati T, t s».
@@ -485,7 +485,8 @@ ha sempre i documenti interi.
   schede e moduli, né la prima riga che presenta il ciclo. Valori e codici si cercano prima in
   tutto il testo dei documenti dell'operazione (`1,6 micron` = `1.60 µm` = `1.6 Ra`): se ci sono resta OK. Una profondità può essere un conto
   del manuale: con «1,25 volte la profondità» e un difetto di 0,25 mm, 0,31 mm è giusto e la cella
-  scrive «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm». Se
+  scrive «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm». Il fattore si prende dal documento (nella
+  frase sulla profondità), quindi non conta come il modello scrive la nota. Se
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
   Non contano una grandezza a cui il ciclo non dà un numero («lunghezza: il minimo necessario») e
   la lente, che è un attrezzo, se la nota non scrive un altro ingrandimento: la nota resta nel report.
@@ -498,6 +499,19 @@ ha sempre i documenti interi.
   (15 parole l'uno). La cella dice «Nel ciclo: … Nel manuale: … (documento, pag. N, passo N).» (il
   passo solo negli EJ200); spiegazione e frase del manuale restano nel report. Se manca un lato la
   cella è quella di prima («Il manuale dice altro. …»). Vale per tutti i cicli.
+- **La marcatura (EJ200)** (`checks/marking.py`, senza modello): un'operazione «MARCARE …» si
+  confronta con la RDR citata. Il numero da marcare deve essere quello scritto a pagina 1 della RDR
+  e la RDR deve dire «Parts to be marked with RDR No»: Yes (risposta sola o casella segnata).
+
+  | La RDR | Colonna Op. | Colonna Task Code |
+  |---|---|---|
+  | numero uguale, Yes | CORRETTO con le pagine; altezza e profondità restano in «Da guardare a mano» | N/A `CODICI_DELLA_MARCATURA`, solo se ogni codice sta in un altro documento in un punto che parla di marcatura; se no il Warning resta |
+  | numero diverso | ERRATO `MARCATURA_NUMERO_DIVERSO` | come prima |
+  | numero uguale, No | WARNING `MARCATURA_NON_RICHIESTA` | come prima |
+  | RDR, numero o risposta che non si leggono | come prima (N/A «Già segnalato») | come prima |
+
+  Il numero diverso si riconosce dalla forma del codice della RDR (stesse lettere e cifre, con una
+  cifra in più o in meno); un numero dopo «P/N» o «S/N» non conta. Un ERRATO del modello resta.
 - **La SD (EJ200):** la riga che dice solo «riparazione secondo SD …» non va al modello: il numero si
   cerca nei documenti citati. C'è = CORRETTO; non c'è = WARNING «Il numero della SD (…) non è
   scritto in …: controlla che sia giusto.»
@@ -591,6 +605,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `SCHEDA_INESISTENTE`, `SCHEDA_ALTRO_MOTORE`, `SCHEDA_MATERIALE_DIVERSO` | scheda non coerente |
 | | `DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`, `DR_DIVERSO` | DR |
 | | `PN_ASSENTE_NELL_RN` | lavaggio: il P/N del cartellino non è nell'RN |
+| | `MARCATURA_NUMERO_DIVERSO` | EJ200: il numero da marcare non è quello della RDR |
 | **WARNING** | `FONTE_ASSENTE` | documento, task, targa o scheda non nella conoscenza |
 | | `EVIDENZA_NON_TROVATA` | il testo non basta per decidere |
 | | `TARGA_SCONOSCIUTA` | targa né nei dati TM né tra le attive |
@@ -603,6 +618,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `DETTAGLIO_NON_TROVATO` | EJ200: numero, limite, materiale o codice della descrizione non nei documenti |
 | | `FIGURA_DIVERSA` | EJ200: ciclo e documento citano figure con numeri diversi, e nient'altro |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
+| | `MARCATURA_NON_RICHIESTA` | EJ200: il ciclo marca il pezzo, la RDR dice di no |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette |
@@ -610,6 +626,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |
 | | `SECONDO_MANUALE_ASSENTE` | EJ200: seconda riga `OEM:` del piè di pagina, documento non caricato |
+| | `CODICI_DELLA_MARCATURA` | EJ200: codici della marcatura non scritti nella RDR, ma la marcatura torna |
 
 **Due tipi di WARNING** (`warning_kind`): **`[non controllabile]`** (`FONTE_ASSENTE`,
 `EVIDENZA_NON_TROVATA`, `PUBBLICAZIONE_PARZIALE`, `DR_NON_VERIFICATA`, `BUDGET_ESAURITO`,
@@ -866,6 +883,10 @@ modello …, sessioni insieme …, tempi, nuovi tentativi, EJ200 acceso/spento`;
 non si scrive) e, la prima volta e a ogni versione nuova, `Catalogo EJ200 letto: versione V, N
 voci`.
 
+**Le chat** (il frontend non dice se un salvataggio non riesce): `Chat saved: cv_ej200, session=…,
+messages=N, K KB`, `Chats listed: cv, N`, `Chat request refused: cv_ej200, POST, <campi o codice>`,
+`Chat non lette, saltate: N su M`. Mai il nome della chat né l'utente.
+
 Solo conteggi, esiti, controlli e numeri di operazione: vanno bene anche per EJ200. Mai il
 testo degli errori del modello, delle citazioni o dei manuali.
 
@@ -892,6 +913,8 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 
 In più `POST /validation` sotto tutti e due i prefissi (rotta unica del collega, non usata dal
 frontend di oggi). Il proprietario delle chat è sempre l'SSO del token, anche se c'è `{username}`.
+Per salvare una chat basta l'`id`: gli altri campi possono mancare (nome «Chat», date di adesso) e
+quelli in più si tengono. Nell'elenco una chat che non si legge si salta, le altre restano.
 
 ### 13.3 La risposta
 

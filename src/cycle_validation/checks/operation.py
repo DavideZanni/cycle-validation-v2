@@ -66,6 +66,7 @@ from cycle_validation.checks.languages import (
     strict_difference,
     without_precautions,
 )
+from cycle_validation.checks.marking import with_marking
 from cycle_validation.checks.missing_details import with_missing_details
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
 from cycle_validation.checks.references import other_method, wrong_references
@@ -1368,6 +1369,7 @@ async def check_operations(
     results = await asyncio.to_thread(
         with_missing_details, ctx, results, lambda index: read.get(index, ())
     )
+    results = await asyncio.to_thread(with_marking, ctx, results)
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors
 

@@ -647,8 +647,8 @@ def test_codes_missing_from_the_cited_document_are_searched_in_the_whole_catalog
     )
     # MG197, MG210: la cella dice dove sta un codice e che l'altro non c'è
     assert feedback_text(other) == (
-        f"Warning: [da guardare] {DM_C}: esiste, ma non in RN-100 (per esempio in EF-200-1 "
-        "pag. 1). Controlla che sia giusto. Non in altre pubblicazioni: ZZ-NIENTE-99."
+        f"Warning: [da guardare] Codice {DM_C} non scritto in RN-100: controlla che sia giusto. "
+        "Non in altre pubblicazioni: ZZ-NIENTE-99."
     )
     assert found.reason is Reason.VERIFICATO
     # le pubblicazioni non pubblicate e le issue vecchie non si leggono

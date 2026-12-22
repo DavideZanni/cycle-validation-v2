@@ -54,7 +54,11 @@ _AREA = re.compile(
 )
 # «Tabella 3», «Fig. 2»: si cercano nelle due lingue
 _REFERENCE = re.compile(r"\b(tab|fig)[a-z]*\.?\s*(\d+)\b", re.IGNORECASE)
-_TIMES = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:volte|times|x)\b", re.IGNORECASE)
+_TIMES = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:(?:volte|times|x)\b|×)", re.IGNORECASE)
+# MG213: il fattore scritto solo nel documento: non «3 x 0,5», che è una misura
+_FACTOR = re.compile(
+    r"(\d+(?:[.,]\d+)?)\s*(?:(?:volte|times)\b|(?:x\b|×)(?!\s*[\d.,]))", re.IGNORECASE
+)
 _DEPTH = re.compile(r"\bprofond|\bdepth|\bdeep", re.IGNORECASE)
 _RANGE = re.compile(rf"(\d+(?:[.,]\d+)?)\s*[-÷]\s*(\d+(?:[.,]\d+)?)\s*({_UNIT})", re.IGNORECASE)
 _ROUGHNESS = re.compile(r"\bra\s*(\d+(?:[.,]\d+)?)", re.IGNORECASE)
@@ -206,32 +210,47 @@ def _written(part: str, texts: Sequence[str]) -> bool:
 
 def _computed(part: str, note: str, texts: Sequence[str], description: str) -> str | None:
     """MG193: il valore è un conto del manuale. «1,25 volte la profondità» e un difetto di 0,25
-    mm fanno 0,31 mm. Il fattore è nella nota e nei documenti («1.25 times»); la misura è una
+    mm fanno 0,31 mm. Il fattore è nei documenti («1.25 times»), nella nota o vicino a una
+    profondità (MG213: la nota del modello cambia da una volta all'altra); la misura è una
     profondità scritta nella descrizione o in una riga dei documenti: se bastasse un numero
     qualunque, un valore sbagliato tornerebbe per caso. Restituisce il conto scritto, o None."""
     if not _DEPTH.search(part):
         return None
 
-    def times(text: str) -> set[Decimal]:
-        return {Decimal(factor.replace(",", ".")) for factor in _TIMES.findall(text)}
+    def times(text: str, pattern: re.Pattern[str] = _TIMES) -> set[Decimal]:
+        return {Decimal(factor.replace(",", ".")) for factor in pattern.findall(text)}
 
     factors = times(note) & {factor for text in texts for factor in times(text)}
+    for text in texts:
+        rows = text.splitlines()
+        for at, row in enumerate(rows):
+            # la frase può andare a capo tra il fattore e «depth»
+            if not _LENS.search(row) and _DEPTH.search(" ".join(rows[max(at - 1, 0) : at + 2])):
+                factors |= times(row, _FACTOR)
     lines = [line for text in texts for line in text.splitlines() if _DEPTH.search(line)]
     bases = {
         value for text in (*lines, description) for value, unit in _values(text) if unit == "mm"
     }
-    wanted = {value for value, unit in _values(part) if unit == "mm"}
-    if len(wanted) != 1:
+    values = _values(part)
+    wanted = {value for value, unit in values if unit == "mm"}
+    others = {item for item in values if item[1] not in ("mm", "volte")}
+    if not wanted or not others <= set().union(*(_values(text) for text in texts)):
         return None
-    value = next(iter(wanted))
-    for factor in sorted(factors):
-        for base in sorted(bases - {value}):
-            product = factor * base
-            if factor != 1 and value in (
-                product.quantize(value, ROUND_HALF_UP),
-                product.quantize(value, ROUND_DOWN),
-            ):
-                return f"{factor} × {base} mm = {value} mm".replace(".", ",")
+    for value in sorted(wanted, reverse=True):
+        for factor in sorted(factors):
+            for base in sorted(bases - {value}):
+                product = factor * base
+                # la nota può scrivere anche la misura di partenza («1,25 × difetto 0,25 mm»)
+                if (
+                    factor > 1
+                    and wanted <= {value, base}
+                    and value
+                    in (
+                        product.quantize(value, ROUND_HALF_UP),
+                        product.quantize(value, ROUND_DOWN),
+                    )
+                ):
+                    return f"{factor} × {base} mm = {value} mm".replace(".", ",")
     return None
 
 
@@ -286,6 +305,11 @@ def _values_to_check(description: str, texts: Sequence[str]) -> str:
     return ", ".join(missing[:3])
 
 
+def values_to_check(description: str, documents: Sequence[DocumentInfo]) -> str:
+    """I valori della descrizione da guardare a mano, letti i documenti (`_values_to_check`)."""
+    return _values_to_check(description, _read(documents))
+
+
 def _read(documents: Sequence[DocumentInfo]) -> list[str]:
     texts = []
     for document in documents:
@@ -316,7 +340,7 @@ def with_missing_details(
             and not result.rationale.startswith(OUT_OF_SCOPE_REFUSED)
         ):
             wanted = ctx.cycle.operations[index].operation_description
-            values = _values_to_check(wanted, _read(documents(index)))
+            values = values_to_check(wanted, documents(index))
             if values:
                 text = f"{result.rationale}{VALUES_TO_CHECK}{values}."
                 result = result.model_copy(update={"rationale": text})

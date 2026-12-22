@@ -82,3 +82,55 @@ def test_the_s3_client_has_the_timeouts_of_the_other_services() -> None:
     assert (service, kwargs["region_name"]) == ("s3", "eu-south-1")
     assert (config.connect_timeout, config.read_timeout) == (5, 20)
     assert config.retries == {"max_attempts": 3}
+
+
+# --- MG216: una chat non deve sparire senza dirlo
+
+
+class _Picky(InMemoryObjectStore):
+    """S3 che non lascia scrivere o leggere le chiavi con un certo testo dentro."""
+
+    def __init__(self, *refused: str) -> None:
+        super().__init__()
+        self.refused = refused
+
+    def _check(self, key: str) -> None:
+        if any(text in key for text in self.refused):
+            raise SourceUnavailableError("S3 non raggiungibile (ClientError).")
+
+    def put_bytes(self, key: str, data: bytes) -> None:
+        self._check(key)
+        super().put_bytes(key, data)
+
+    def get_bytes(self, key: str) -> bytes:
+        self._check(key)
+        return super().get_bytes(key)
+
+
+def test_a_broken_chat_does_not_hide_the_others() -> None:
+    store = InMemoryObjectStore()
+    sessions = SessionStore(store, EJ200)
+    sessions.save("sso1", "buona", session("buona", "2026-01-01"))
+    store.put(f"{EJ200}/ChatSessions/sso1/rotta.json", "{non è json")
+    store.put(f"{EJ200}/ChatSessions/sso1/lista.json", "[]")
+    assert [item["id"] for item in sessions.list("sso1")] == ["buona"]
+
+
+def test_a_chat_that_cannot_be_read_is_skipped_but_s3_down_is_an_error() -> None:
+    store = _Picky()
+    sessions = SessionStore(store, CIVIL)
+    for name in ("a", "b"):
+        sessions.save("sso1", name, session(name, "2026-01-01"))
+    store.refused = ("/a.json",)
+    assert [item["id"] for item in sessions.list("sso1")] == ["b"]
+    store.refused = ("ChatSessions/",)
+    with pytest.raises(SourceUnavailableError):
+        sessions.list("sso1")
+
+
+def test_the_chat_is_saved_even_without_the_complete_copy() -> None:
+    sessions = SessionStore(_Picky("ChatSessionsComplete/"), CIVIL)
+    assert sessions.save("sso1", "s1", session("s1", "2026-01-01")) > 0
+    assert sessions.get("sso1", "s1") is not None
+    with pytest.raises(SourceUnavailableError):  # la chat vera non scritta resta un errore
+        SessionStore(_Picky("ChatSessions/"), CIVIL).save("sso1", "s1", {})
