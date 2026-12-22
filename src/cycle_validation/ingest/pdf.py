@@ -1,6 +1,7 @@
 """Stadio 1: PDF → pagine di testo con PDFium. Deterministico, nessuna chiamata al modello."""
 
 import hashlib
+import re
 import threading
 from dataclasses import dataclass
 from itertools import pairwise
@@ -209,7 +210,11 @@ def read_pdf_bytes(
 
 
 def check_required_text(document: PdfDocument, limits: FileLimits) -> None:
-    """Il testo contiene le parole obbligatorie del profilo (per EJ200: «EJ200»)."""
+    """Il testo contiene le parole obbligatorie del profilo (per EJ200: «EJ200»). MG205: o una
+    delle forme accettate (una PVRM340, un ciclo «EJ…»): una stampa giusta non si rifiuta perché
+    la sua testata non scrive la parola."""
+    if any(re.search(pattern, document.text) for pattern in limits.accepted_patterns):
+        return
     haystack = squash(document.text)
     missing = [marker for marker in limits.required_text if squash(marker) not in haystack]
     if missing:

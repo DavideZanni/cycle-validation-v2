@@ -218,6 +218,8 @@ class FileLimits(_Strict):
     max_transcribed_pages: int = Field(default=60, ge=1)
     min_chars: int = Field(default=100, ge=0)
     required_text: list[str] = Field(default_factory=list)
+    # MG205: espressioni che da sole bastano al posto di `required_text`
+    accepted_patterns: list[str] = Field(default_factory=list)
 
 
 class ProfileConfig(_Strict):

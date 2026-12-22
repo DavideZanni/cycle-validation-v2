@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fakes import ScriptedSession
 from kb_fixtures import profile
 from pdf_factory import build_pdf, synthetic_cycle_pdf
@@ -422,7 +423,7 @@ def _entry(code: str, issue: str, document_id: str) -> dict[str, Any]:
     }
 
 
-def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
+def _ej200_deps(tmp_path: Path) -> Dependencies:
     entries = [
         _entry("EJ00020L-01", "01", "EJ00020L-01-0a1b2c3d"),
         _entry("EJ00020L-02", "02", "EJ00020L-02-1b2c3d4e"),
@@ -443,7 +444,7 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
         tags=civil.machine_tags,
     )
     session = ScriptedSession(coherent)
-    deps = Dependencies(
+    return Dependencies(
         settings=load_settings(None).model_copy(),
         profile=profile("ej200"),
         kb=kb,
@@ -453,6 +454,84 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
         system_prompt="sistema",
         prompt_version="test",
     )
+
+
+HEADERS_340 = [
+    ["CICLO........ {c}     DESCR.CICLO.... {d}", "PROGETTO..... {m}", "RIPARAZIONE.. A3   {n}"],
+    ["COD. CICLO: {c}   DESCRIZIONE CICLO: {d}", "MOTORE : {m}   RIPARAZIONE: A3", "NOTE: {n}"],
+    ["CICLO :", "{c}", "DESCRIZIONE :", "{d}", "PROGETTO :", "{m}", "RIPARAZIONE :", "A3"],
+    ["CYCLE CODE: {c}  CYCLE DESCRIPTION: {d}", "ENGINE MODEL: {m}  REPAIR CODE: A3"],
+    ["CICLO : {c}   DESCRIZIONE : {d}", "PROGETTO: {m}   RIP.: A3   NOTA: {n}"],
+    ["TIPO CICLO : NORMALE   CICLO : {c}", "DESCR.CICLO : {d}", "MODELLO : {m}", "RIP. : A3"],
+]
+
+
+@pytest.mark.parametrize("lines", HEADERS_340)
+def test_ej200_with_a_pvrm340_header_gives_the_same_payload(
+    tmp_path: Path, lines: list[str]
+) -> None:
+    """MG203: la stessa stampa con la testata PVRM340 dà al frontend la stessa risposta."""
+    values = {
+        "c": _header(1)[2].split()[2],
+        "d": "PEZZO DI PROVA",
+        "m": "EJ200 RICAMBI N",
+        "n": "S26/00001",
+    }
+    pages = []
+    for number, text in enumerate(ej200_pages(), start=1):
+        head = [f"PGM PVRM340     PAG. {number}", *(line.format(**values) for line in lines)]
+        pages.append("\n".join([*head, *text.split("\n")[len(_header(1)) :]]))
+    payloads = []
+    for name, print_pages in (("320", ej200_pages()), ("340", pages)):
+        folder = tmp_path / name
+        folder.mkdir()
+        run_dir = folder / "run"
+        run_validation(RunRequest(pdf_bytes=build_pdf(print_pages)), _ej200_deps(folder), run_dir)
+        payloads.append(json.loads((run_dir / "payload.json").read_text("utf-8")))
+    old, new = payloads
+    assert len(old["operations"]) == 7
+    for payload in payloads:
+        payload.pop("profile")  # i tempi delle fasi
+    assert old == new
+
+
+@pytest.mark.parametrize("header", [[], ["CICLO : {c}"], ["TESTATA MAI VISTA", "X = {c}"]])
+@pytest.mark.parametrize("title", ["C.RESP.", "C. RESP", "C RESP."])
+def test_a_pvrm340_with_an_unknown_header_is_still_validated(
+    tmp_path: Path, header: list[str], title: str
+) -> None:
+    """MG205 (chiesto dall'utente il 22-12): una PVRM340 non si rifiuta mai. Senza «EJ200» e
+    senza i campi della testata, operazioni e fonti si leggono e si controllano lo stesso."""
+    code = _header(1)[2].split()[2]
+    pages = []
+    for number, text in enumerate(ej200_pages(), start=1):
+        head = [f"PGM PVRM340     PAG. {number}", *(line.format(c=code) for line in header)]
+        body = "\n".join(text.split("\n")[len(_header(1)) :]).replace("C.RESP.", title)
+        pages.append("\n".join([*head, body]))
+    assert not any("EJ200" in text for text in pages)
+    run_dir = tmp_path / "run"
+    run_validation(RunRequest(pdf_bytes=build_pdf(pages)), _ej200_deps(tmp_path), run_dir)
+    payload = json.loads((run_dir / "payload.json").read_text("utf-8"))
+    ops = payload["operations"]
+    assert [op["operationNumber"] for op in ops] == [
+        "005",
+        "010",
+        "015",
+        "020",
+        "030",
+        "040",
+        "050",
+    ]
+    assert ops[3]["operationFeedback"].startswith("Error")  # il limite sbagliato si trova
+    assert [s["manual"] for s in payload["sources"]] == ["RDR · EJ00020L-01"]
+    assert payload["cycle_status"] == "completo"
+    if header:
+        assert payload["engineModel"] == "EJ200"
+        assert ops[4]["taskCodeCited"] is not None
+
+
+def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
+    deps = _ej200_deps(tmp_path)
     run_dir = tmp_path / "run"
     report = run_validation(RunRequest(pdf_bytes=build_pdf(ej200_pages())), deps, run_dir)
 
@@ -559,4 +638,4 @@ def test_ej200_from_the_print_to_the_frontend_payload(tmp_path: Path) -> None:
     assert payload["cycle_errors_count"] == 2
     assert payload["cycle_status"] == "completo"
     assert payload["_pipeline_errors"] == []
-    assert len(session.planned) == 5  # la 010 e la 015 non vanno al modello (MG180, MG192)
+    assert len(deps.session.planned) == 5  # la 010 e la 015 non vanno al modello (MG180, MG192)

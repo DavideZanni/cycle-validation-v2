@@ -162,24 +162,41 @@ _PAGE_REPAIR_NOTE = re.compile(
 # cercano con etichette scritte in altri modi, in qualsiasi punto della riga, con «:» o con i
 # puntini, oppure in una riga di sole etichette con i valori sotto, in colonna.
 _TABLE_HEAD = re.compile(r"\bTARGA\s*\*\s*NUM\.?\s*\*\s*DESCRIZIONE\s+OPERAZIONE\b", re.IGNORECASE)
+# seconda riga dei titoli della tabella, «C.RESP.» (MG205: anche «C. RESP», «C RESP.»)
+_TABLE_HEAD_2 = re.compile(r"\bC\s?[. ]\s*RESP\b", re.IGNORECASE)
 _LOOSE_LABELS = {
     # prima la descrizione: contiene la parola CICLO
-    "cycle_description": r"DESCR(?:IZIONE|\.)?\s*(?:DEL\s+)?CICLO|CYCLE\s+DESCR(?:IPTION|\.)?",
+    "cycle_description": (
+        r"DESCR(?:IZIONE|\.)?(?:\s*(?:DEL\s+)?CICLO)?|(?:CYCLE\s+)?DESCRIPTION|CYCLE\s+DESCR\.?"
+    ),
     "cycle_code": (
         r"(?:COD(?:ICE|\.)?\s*|N(?:UM(?:ERO|\.)?|\.|R\.?)?\s*)?CICLO"
         r"|CYCLE(?:\s+(?:CODE|N(?:O|R|UMBER)?\.?))?"
     ),
     "engine_model": r"PROGETTO|MODELLO(?:\s+MOTORE)?|MOTORE|ENGINE(?:\s+MODEL)?",
-    "repair_code": r"(?:COD(?:ICE|\.)?\s*)?RIPARAZIONE|REPAIR(?:\s+CODE)?",
-    "note": r"NOTE|NOTES",
+    "repair_code": r"(?:COD(?:ICE|\.)?\s*)?RIPARAZIONE|REPAIR(?:\s+CODE)?|RIP",
+    "note": r"NOTES?|NOTA",
 }
 _LOOSE_LABEL = "|".join(f"(?P<{key}>{value})" for key, value in _LOOSE_LABELS.items())
-# un'etichetta comincia la riga o viene dopo almeno due spazi; poi «:» o i puntini
+# un'etichetta comincia la riga o viene dopo uno spazio; poi «:» o i puntini. Uno solo, perché
+# l'estrazione dal PDF riduce a uno gli spazi tra le colonne (MG203, 22-12); allora «TIPO
+# CICLO :» e «MODIFICHE DELLA RIPARAZIONE :» sono altre etichette
 _LOOSE_FIELD = re.compile(
-    rf"(?:^|(?<=\s\s))\s*(?:{_LOOSE_LABEL})\s*(?:\.{{2,}}\s*:?|\.?\s*:)\s*", re.IGNORECASE
+    rf"(?:^|(?<=\s))(?<!TIPO )(?<!STATO )(?<!DATA )(?<!DELLA )(?<!DEL )"
+    rf"(?:{_LOOSE_LABEL})\s*(?:\.{{2,}}\s*:?|\.?\s*:)\s*",
+    re.IGNORECASE,
 )
-# un'etichetta qualsiasi (anche non conosciuta) dopo due spazi: lì finisce il valore
-_ANY_LABEL = re.compile(r"\s{2,}(?=[A-Z][A-Z0-9 ./]{0,30}?\s*(?:\.{2,}|:)(?:\s|$))")
+# un'etichetta qualsiasi (anche non conosciuta) dopo due spazi, o una delle altre della
+# PVRM320 dopo uno: lì finisce il valore
+_ANY_LABEL = re.compile(
+    r"\s{2,}(?=[A-Z][A-Z0-9 ./]{0,30}?\s*(?:\.{2,}|:)(?:\s|$))"
+    r"|\s+(?=(?:TIPO\s+CICLO|DISEGNO|STATO|PAG|DATA)\b[^:]{0,12}?(?:\.|:))",
+    re.IGNORECASE,
+)
+# MG205: il codice di un ciclo militare comincia con EJ e altre due lettere
+_MILITARY_CODE = re.compile(r"EJ[A-Z]{2}-\d{6}")
+# MG203: il codice del ciclo riconosciuto dalla forma, quando l'etichetta non basta
+_CYCLE_SHAPE = re.compile(r"(?<!\S)[A-Z]{3,5}-\d{6,}[A-Z0-9]*(?:-[A-Z0-9]+)+(?!\S)")
 # riga di sole etichette: i valori sono nella riga sotto, nelle stesse colonne
 _LABEL_ONLY = re.compile(rf"(?:^|(?<=\s\s))(?:{_LOOSE_LABEL})(?=\s{{2,}}|\s*$)", re.IGNORECASE)
 
@@ -188,7 +205,11 @@ def _header_lines(page_text: str) -> list[str]:
     """Le righe sopra la tabella (tutta la pagina se la tabella non c'è)."""
     lines = page_text.translate(_STAR_GLYPHS).splitlines()
     end = next(
-        (i for i, line in enumerate(lines) if _TABLE_HEAD.search(line) or "C.RESP" in line),
+        (
+            i
+            for i, line in enumerate(lines)
+            if _TABLE_HEAD.search(line) or _TABLE_HEAD_2.search(line)
+        ),
         len(lines),
     )
     return lines[:end]
@@ -199,7 +220,7 @@ def _field_name(match: re.Match[str]) -> str:
 
 
 def loose_header(page_text: str) -> dict[str, str]:
-    """MG196: i campi della testata scritti in un altro modo (PVRM340)."""
+    """MG196, MG203: i campi della testata scritti in un altro modo (PVRM340)."""
     fields: dict[str, str] = {}
     lines = _header_lines(page_text)
     for index, line in enumerate(lines):
@@ -207,6 +228,11 @@ def loose_header(page_text: str) -> dict[str, str]:
         for number, match in enumerate(found):
             end = found[number + 1].start() if number + 1 < len(found) else len(line)
             value = _ANY_LABEL.split(line[match.end() : end], maxsplit=1)[0].strip()
+            if not value and match.end() == len(line):
+                value = _value_below(lines, index)
+            if _field_name(match) == "cycle_code":
+                # un codice: la prima parola, con almeno una cifra
+                value = value.split(" ")[0] if re.search(r"\d", value.split(" ")[0]) else ""
             if value and not _EQUALS.match(value):
                 fields.setdefault(_field_name(match), value)
         labels = list(_LABEL_ONLY.finditer(line))
@@ -218,6 +244,27 @@ def loose_header(page_text: str) -> dict[str, str]:
             value = below[match.start() : end].strip()
             if value:
                 fields.setdefault(_field_name(match), value)
+    return fields
+
+
+def _value_below(lines: list[str], index: int) -> str:
+    """Il valore scritto da solo nella riga sotto l'etichetta; vuoto se sotto c'è un'altra
+    etichetta."""
+    below = next((item.strip() for item in lines[index + 1 :] if item.strip()), "")
+    return "" if re.search(r"(?:\.{2,}|:)(?:\s|$)", below) else below
+
+
+def _fields_by_shape(page_text: str) -> dict[str, str]:
+    """MG203: codice del ciclo e nota riconosciuti dalla forma del codice, senza etichetta.
+    Solo sopra la tabella delle operazioni: la pagina delle modifiche cita altri codici."""
+    if _TABLE_HEAD.search(page_text.translate(_STAR_GLYPHS)) is None:
+        return {}
+    fields: dict[str, str] = {}
+    for line in _header_lines(page_text):
+        if (code := _CYCLE_SHAPE.search(line)) is not None:
+            fields.setdefault("cycle_code", code[0])
+        if (cited := _REFERENCE.search(line)) is not None:
+            fields.setdefault("note", line[cited.start() :].strip())
     return fields
 
 
@@ -343,7 +390,7 @@ def is_pvrm320_report(pdf: PdfDocument) -> bool:
             # MG196: la testata può non scrivere il programma; la tabella è la stessa
             or _TABLE_HEAD.search(text.translate(_STAR_GLYPHS))
         )
-        and "C.RESP" in text
+        and _TABLE_HEAD_2.search(text)
         and re.search(r"\bTARGA\b", text)
     )
 
@@ -479,7 +526,7 @@ def _body(page_text: str) -> tuple[list[str], str | None]:
     if _COMBINED.search(page_text):
         # MG120: nel ciclo combinato le operazioni si chiudono con una riga di «=»
         lines = ["-" * 20 if _EQUALS.match(line) else line for line in lines]
-    start = next((i for i, line in enumerate(lines) if "C.RESP" in line), None)
+    start = next((i for i, line in enumerate(lines) if _TABLE_HEAD_2.search(line)), None)
     if start is None:
         return [], None
     body: list[str] = []
@@ -550,7 +597,7 @@ def _header_fields(pdf: PdfDocument) -> dict[str, str]:
     patterns = {
         "cycle_code": re.compile(r"^\s*CICLO\s*:\s*(\S+)"),
         "cycle_description": re.compile(r"DESCR\.CICLO\s*:\s*(\S.*?)\s*$"),
-        "engine_model": re.compile(r"PROGETTO\.*\s+(\S.*?)\s*$"),
+        "engine_model": re.compile(r"PROGETTO\.*\s*:?\s+([^:\s].*?)\s*$"),
         # MG120: il ciclo combinato scrive il motore dopo MODELLO (poi, staccato, altro)
         "model": re.compile(r"^\s*MODELLO\.*\s+(\S+(?: \S+)*)"),
     }
@@ -560,13 +607,19 @@ def _header_fields(pdf: PdfDocument) -> dict[str, str]:
         for index, line in enumerate(lines):
             for key, pattern in patterns.items():
                 if key not in fields and (m := pattern.search(line)) is not None:
-                    fields[key] = m[1]
+                    # MG203: senza i due punti davanti e senza l'etichetta dopo, sulla stessa riga
+                    value = m[1].lstrip(": ")
+                    if (after := _LOOSE_FIELD.search(value)) is not None:
+                        value = value[: after.start()].strip()
+                    if value:
+                        fields[key] = value
             if "repair_code" not in fields and (m := repair.search(line)) is not None:
                 fields["repair_code"] = m["repair"]
                 if m["note"]:
                     fields["note"] = m["note"]
             if "note" not in fields and re.search(r"NOTE\.+\s*$", line):
-                following = lines[index + 1].strip() if index + 1 < len(lines) else ""
+                # MG203: con la nota vuota sotto c'è già l'etichetta dopo («RIPARAZIONE : C2»)
+                following = _value_below(lines[: index + 2], index)
                 if following and not _EQUALS.match(following):
                     fields["note"] = following
     return fields
@@ -585,12 +638,17 @@ def _fill_from_loose_header(
                     head.setdefault("note", note)
             elif key != "repair_code":
                 head.setdefault(key, value)
+    for page in pdf.pages:
+        for key, value in _fields_by_shape(page.text).items():
+            head.setdefault(key, value)
     if "repair_code" not in head and repair_oems:
         head["repair_code"] = next(iter(repair_oems))
     if "engine_model" not in head and any(
         "EJ200" in normalize_code(" ".join(_header_lines(page.text))) for page in pdf.pages
     ):
         head["engine_model"] = "EJ200"
+    if "engine_model" not in head and _MILITARY_CODE.match(head.get("cycle_code") or ""):
+        head["engine_model"] = "EJ200"  # MG205: dal codice del ciclo
 
 
 def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:

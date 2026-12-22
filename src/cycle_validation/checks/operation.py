@@ -528,6 +528,33 @@ def is_preservation(operation: Operation) -> bool:
     )
 
 
+# MG204 (appunti del cliente, 22-12): togliere protezioni e mascherature alla fine è buona
+# pratica d'officina, i documenti di solito non lo scrivono: non è un Warning. Solo se
+# l'operazione dice quello e basta, dall'inizio alla fine.
+_UNMASKING = re.compile(
+    r"^\W*(?:\*[^*]*\*\s*)?(?:eseguire\s+(?:la\s+)?)?(?:rimozione|rimuovere|togliere)\s+"
+    r"(?:\w+\s+|\w+'\s*){0,3}?(?:protezion[ei]|mascheratur[ae])"
+    r"(?:\s+(?:e|ed|o)\s+(?:\w+\s+)?(?:protezion[ei]|mascheratur[ae]))?"
+    r"(?:\s+(?:dal|del)\s+(?:particolare|pezzo|componente))?\W*$",
+    re.IGNORECASE,
+)
+UNMASKING_NOTE = (
+    "Niente da confrontare: rimozione delle protezioni e delle mascherature, buona pratica "
+    "d'officina senza limiti né task citati."
+)
+
+
+def is_unmasking(operation: Operation) -> bool:
+    """La sola rimozione di protezioni e mascherature, senza task citati né limiti."""
+    parts = language_parts(operation.operation_description or "")
+    text = parts[0] if parts else operation.operation_description or ""
+    return (
+        not operation.task_codes
+        and _UNMASKING.search(text) is not None
+        and not _has_rule(operation)
+    )
+
+
 # MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
 # modello a volte dava «verifiche in disaccordo» (QA, 11-12); i task li controlla il Task Code.
 _ACCORDING_TO = re.compile(r"\bsecondo\b|\bi\.\s*a\.\s*w\.|\baccording\s+to\b", re.IGNORECASE)
@@ -552,7 +579,7 @@ def is_note_with_sources(cycle: Cycle, operation: Operation) -> bool:
 
 
 def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
-    """MG177, MG178, MG180, MG192: la nota della riga senza niente da confrontare (N/A prima del
+    """MG177, MG178, MG180, MG192, MG204: la nota della riga senza niente da confrontare (N/A prima del
     modello), None per le altre."""
     if is_note_with_sources(cycle, operation):
         return NOTE_SOURCES_NOTE
@@ -564,6 +591,8 @@ def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
         return SURVEY_INTAKE_NOTE
     if is_preservation(operation):
         return PRESERVATION_NOTE
+    if is_unmasking(operation):
+        return UNMASKING_NOTE
     return None
 
 

@@ -152,9 +152,16 @@ del programma o, se manca, dalla riga dei titoli `TARGA * NUM. * DESCRIZIONE OPE
 testata si legge prima come la PVRM320; i campi rimasti vuoti si cercano:
 - con etichette scritte in altri modi (`COD. CICLO`, `N. CICLO`, `CYCLE`; `DESCRIZIONE CICLO`,
   `CYCLE DESCRIPTION`; `MOTORE`, `MODELLO`, `ENGINE`; `COD. RIPARAZIONE`, `REPAIR`; `NOTE`), in
-  qualsiasi punto della riga (all'inizio o dopo due spazi), seguite da `:` o dai puntini; il
-  valore finisce alla prossima etichetta;
+  qualsiasi punto della riga (all'inizio o dopo uno spazio: l'estrazione dal PDF riduce a uno gli
+  spazi tra le colonne), seguite da `:` o dai puntini; il valore finisce alla prossima etichetta
+  («TIPO CICLO» è un'altra) o sta da solo nella riga sotto;
 - in una riga di sole etichette, con i valori nella riga sotto, nelle stesse colonne;
+- senza etichetta, dalla forma: il codice del ciclo e la nota con un documento RDR, RN o EF (solo
+  nelle pagine con la tabella: quella delle modifiche cita altri codici); un codice `EJ…-` senza
+  motore in testata vuol dire EJ200;
+- non si rifiuta mai per la testata: nel tipo EJ200 il file deve contenere «EJ200» **oppure**
+  «PVRM340» o un codice di ciclo `EJ…-` (`file_limits.accepted_patterns`); se cambia anche la
+  tabella, la legge il modello;
 - la riparazione, se manca, dal piè di pagina (`RIP:`); il motore EJ200 se la testata scrive
   EJ200 da qualche parte.
 
@@ -417,7 +424,9 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
   - presa in carico del pezzo da perizia («handling of the part to the repair area») o «presa in
     carico» da sola, senza task citati: «presa in carico del pezzo».
   - preservazione del componente («preservazione», «preservation»), senza task citati:
-    «preservazione del componente secondo la scheda tecnica».
+    «preservazione del componente secondo la scheda tecnica»;
+  - sola rimozione di protezioni e mascherature, senza altro lavoro nella descrizione né task
+    citati (`is_unmasking`): «buona pratica d'officina».
 
 **Testi di riferimento** (`resolve/civil.py`, `context_locations`), il primo che c'è:
 

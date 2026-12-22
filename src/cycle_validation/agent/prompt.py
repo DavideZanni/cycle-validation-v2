@@ -329,7 +329,8 @@ OUT_OF_SCOPE_NOTE = (
 # «non verificabile»: OK con la citazione e «Da guardare a mano: …» (`unchecked`).
 SHOP_VALUES_NOTE = (
     "Le descrizioni dei cicli hanno spesso **dettagli dell'officina** che il manuale non "
-    "nomina: provini e loro P/N, moduli e checklist, zone da proteggere, prove di collaudo, "
+    "nomina: provini e loro P/N, moduli e checklist, zone da proteggere, protezioni e "
+    "mascherature da togliere, prove di collaudo, "
     "movimentazione del pezzo, e anche valori, limiti o divieti che il testo non scrive (per "
     "esempio un raggio o una quota). Questi da soli non bastano per `non_verificabile`. Se il "
     "testo di riferimento sostiene la lavorazione principale (che cosa si fa, su quale parte, "
