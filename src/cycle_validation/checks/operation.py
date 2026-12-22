@@ -556,6 +556,44 @@ def is_unmasking(operation: Operation) -> bool:
     )
 
 
+# MG210 (QA, 22-12, scelta dell'utente): mascherare con le protezioni del dettaglio tecnico (DT)
+# è lavoro d'officina: il modello diceva «il manuale non basta» senza dire cosa guardare. Solo se
+# ogni frase parla di quello: con un'altra lavorazione decide il modello, come prima.
+_MASKING = re.compile(r"^\W*(?:mascherare|proteggere)\b", re.IGNORECASE)
+# «D.T. 01-01-26» è la data di modifica della stampa, non il dettaglio tecnico
+_IN_THE_DT = re.compile(r"\bDT\b|\bdettaglio\s+tecnico\b", re.IGNORECASE)
+_AROUND_MASKING = re.compile(
+    r"^\W*(?:operazione\s+eventuale\W+)?(?:$|attenzione\W+operazione\s+valida\s+solo\s+per\b"
+    r"|operazione\s+eventuale\W*$|in\s+caso\s+di\s+riparazione\b.*\bannullare\s+l\W*operazione"
+    r"|utilizzare\s+le\s+protezioni\b|facendo\s+riferimento\s+al\s+DT\b|laddove\s+le\s+protezioni\b|per\s+le\s+aree\s+da\s+riparare\s+vedere\b"
+    r"|(?:e|è)\W*\s*richiesta\s+l\W*approvazione\b|firma\s+\w+\W*$)",
+    re.IGNORECASE,
+)
+MASKING_NOTE = (
+    "Niente da confrontare: mascheratura con le protezioni del dettaglio tecnico (DT), senza "
+    "limiti né task citati; non è nei manuali."
+)
+
+
+def is_masking(operation: Operation) -> bool:
+    """La sola mascheratura con le protezioni del DT, senza task, scheda né limiti."""
+    text = operation.operation_description or ""
+    if operation.task_codes or operation.process_sheet or not _IN_THE_DT.search(text):
+        return False
+    phrases = [part for part in re.split(r"(?<=[.:;])\s+(?=\S)|\*{3,}", text) if part.strip(" .*:")]
+    joined: list[str] = []
+    for phrase in phrases:  # «ATTENZIONE: OPERAZIONE VALIDA …» è una frase sola
+        if joined and re.search(r"\battenzione\W*$", joined[-1], re.IGNORECASE):
+            joined[-1] += f" {phrase}"
+        else:
+            joined.append(phrase)
+    masking = [_MASKING.search(phrase) is not None for phrase in joined]
+    return any(masking) and all(
+        yes or _AROUND_MASKING.search(phrase) is not None
+        for yes, phrase in zip(masking, joined, strict=True)
+    )
+
+
 # MG178: la riga NOTE che dice solo «lavorazione secondo: task …» (le fonti del ciclo). Il
 # modello a volte dava «verifiche in disaccordo» (QA, 11-12); i task li controlla il Task Code.
 _ACCORDING_TO = re.compile(r"\bsecondo\b|\bi\.\s*a\.\s*w\.|\baccording\s+to\b", re.IGNORECASE)
@@ -580,8 +618,8 @@ def is_note_with_sources(cycle: Cycle, operation: Operation) -> bool:
 
 
 def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
-    """MG177, MG178, MG180, MG192, MG204: la nota della riga senza niente da confrontare (N/A prima del
-    modello), None per le altre."""
+    """MG177, MG178, MG180, MG192, MG204, MG210: la nota della riga senza niente da confrontare (N/A
+    prima del modello), None per le altre."""
     if is_note_with_sources(cycle, operation):
         return NOTE_SOURCES_NOTE
     if is_final_inspection(operation):
@@ -594,6 +632,8 @@ def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
         return PRESERVATION_NOTE
     if is_unmasking(operation):
         return UNMASKING_NOTE
+    if is_masking(operation):
+        return MASKING_NOTE
     return None
 
 

@@ -592,11 +592,12 @@ def test_a_source_one_character_away_suggests_the_catalog_code(tmp_path: Path) -
     from cycle_validation.report.legacy_payload import feedback_text
 
     assert feedback_text(first) == (
-        "Warning: [da guardare] Non è nella conoscenza: controllo non possibile. Il riferimento "
-        "RN-1000 non è nella knowledge base. Forse intendevi RN-100? Differisce di un "
-        "carattere: da controllare."
+        "Warning: [da guardare] Documento non caricato: controllo non fatto. Forse intendevi "
+        "RN-100? Differisce di un carattere: da controllare."
     )
-    assert feedback_text(alone).startswith("Warning: [non controllabile]")
+    assert feedback_text(alone) == (  # MG210
+        "Warning: [non controllabile] Documento non caricato: controllo non fatto."
+    )
 
 
 def test_forget_removes_the_texts_from_the_disk_and_reads_them_again(tmp_path: Path) -> None:
@@ -644,11 +645,10 @@ def test_codes_missing_from_the_cited_document_are_searched_in_the_whole_catalog
         f"Nel catalogo: {DM_C} in EF-200-1 pag. 1 (non in RN-100). Non in altre "
         "pubblicazioni: ZZ-NIENTE-99."
     )
-    # MG197, MG199: la cella dice dove sta un codice e che l'altro non c'è
+    # MG197, MG210: la cella dice dove sta un codice e che l'altro non c'è
     assert feedback_text(other) == (
-        "Warning: [da guardare] Codici in un documento non citato dal ciclo: controllare. "
-        f"Nel catalogo: {DM_C} in EF-200-1 pag. 1 (non in RN-100). Non in altre "
-        "pubblicazioni: ZZ-NIENTE-99."
+        f"Warning: [da guardare] {DM_C}: esiste, ma non in RN-100 (per esempio in EF-200-1 "
+        "pag. 1). Controlla che sia giusto. Non in altre pubblicazioni: ZZ-NIENTE-99."
     )
     assert found.reason is Reason.VERIFICATO
     # le pubblicazioni non pubblicate e le issue vecchie non si leggono
@@ -799,6 +799,10 @@ def test_found_in_says_the_paragraph_of_the_document(tmp_path: Path) -> None:
     assert feedback_text(ok, headings=True) == (
         "No errors found. Trovato in rdr.md, pag. 2, «2.1 RACCORDATURA DEI DIFETTI»."
     )
+    stepped = ok.model_copy(update={"evidence": (ok.evidence[0].model_copy(update={"step": "4"}),)})
+    assert feedback_text(stepped, headings=True) == (  # MG210
+        "No errors found. Trovato in rdr.md, pag. 2, «2.1 RACCORDATURA DEI DIFETTI», passo 4."
+    )
     assert feedback_text(ok) == "No errors found. Trovato in rdr.md, pag. 2."
 
 
@@ -948,6 +952,59 @@ def test_only_removing_the_masking_is_not_a_warning(text: str, expected: bool) -
     operation = Operation(operation_number="062", operation_description=text)
     assert is_unmasking(operation) is expected
     assert not is_unmasking(operation.model_copy(update={"task_codes": ["X1-0001"]}))
+
+
+# MG210: il testo della stampa, con le frasi intorno alla mascheratura
+_MASKING_OP = (
+    "***** OPERAZIONE EVENTUALE ***** . ATTENZIONE: OPERAZIONE VALIDA SOLO PER PARTI MONTATE IN "
+    "ASSIEME (ML2). IN CASO DI RIPARAZIONE A ML3, ANNULLARE L'OPERAZIONE. MASCHERARE ACCURATAMENTE "
+    "TUTTE LE CAVITÀ ESPOSTE CHE POSSONO ESSERE CONTAMINATE DALLA LAVORAZIONE. UTILIZZARE LE "
+    "PROTEZIONI IN DOTAZIONE, FACENDO RIFERIMENTO AL DT DEL CICLO. LADDOVE LE PROTEZIONI IN "
+    "DOTAZIONE DOVESSERO RISULTARE INADEGUATE PER LE AREE OGGETTO DELLA RIPARAZIONE, VALUTARE "
+    "MASCHERATURA ALTERNATIVA ALLA PRESENZA DI TECNOLOGIE. PER LE AREE DA RIPARARE VEDERE MAPPATURA "
+    "OP.10. E' RICHIESTA L'APPROVAZIONE DI TECNOLOGIE. FIRMA TECNOLOGIE:......................"
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (_MASKING_OP, True),
+        (_MASKING_OP.replace("DOTAZIONE, FACENDO", "DOTAZIONE. FACENDO"), True),
+        ("MASCHERARE LE CAVITÀ CON LE PROTEZIONI DEL DETTAGLIO TECNICO.", True),
+        # senza il DT, con un'altra lavorazione o con un limite: decide il modello
+        ("MASCHERARE ACCURATAMENTE FORI E CONDOTTI DELLA SCATOLA.", False),
+        ("D.T. 15-09-26 MASCHERARE FORI E CONDOTTI DELLA SCATOLA.", False),
+        (f"{_MASKING_OP} RACCORDARE LE ZONE DIFETTOSE.", False),
+        (f"{_MASKING_OP} PROFONDITÀ MASSIMA 0.50 MM.", False),
+        ("RACCORDATURA DEI BORDI. MASCHERARE I FORI COME DA DT.", False),
+    ],
+)
+def test_masking_with_the_protections_of_the_sheet_is_not_a_warning(
+    text: str, expected: bool
+) -> None:
+    """MG210: la mascheratura con le protezioni del DT è N/A, prima del modello."""
+    from cycle_validation.checks.operation import is_masking
+
+    operation = Operation(operation_number="016", operation_description=text)
+    assert is_masking(operation) is expected
+    assert not is_masking(operation.model_copy(update={"task_codes": ["X1-0001"]}))
+    assert not is_masking(operation.model_copy(update={"process_sheet": "PG 100"}))
+
+
+def test_the_ok_says_the_numbered_step(tmp_path: Path) -> None:
+    """MG210: il passo si dice solo se il documento lo numera nello stesso paragrafo."""
+    from cycle_validation.kb.documents import step_at
+
+    path = tmp_path / "doc.txt"
+    path.write_text(
+        "<!-- page 3 -->\n## 2.1 Raccordatura\nTesto senza passi\n1. Pulire il pezzo\n"
+        "2. Raccordare il difetto\ncontinua il passo due\n(3) Controllare\n| 4. | tabella |\n"
+        "## 2.2 Altro\nTesto\n2.3 Titolo numerato\nStep 7 Lavare",
+        encoding="utf-8",
+    )
+    steps = [step_at(path, line) for line in range(1, 14)]
+    assert steps == ["", "", "", "1", "2", "2", "3", "", "", "", "", "7", ""]
 
 
 def test_a_data_module_gets_its_dashes_even_when_no_document_is_there() -> None:

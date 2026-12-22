@@ -10,7 +10,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from cycle_validation.domain.check import Evidence
-from cycle_validation.kb.documents import PAGE_MARKER, heading_at, page_at, read_lines
+from cycle_validation.kb.documents import PAGE_MARKER, heading_at, page_at, read_lines, step_at
 from cycle_validation.kb.port import DocumentInfo
 from cycle_validation.text import normalize_code, normalize_quote
 
@@ -74,6 +74,7 @@ def verify_citation(
                     line=start,
                     quote=" ".join(citation.quote.split()),
                     heading=heading_at(document.path, start),
+                    step=step_at(document.path, start),
                 )
             if len(joined) > len(wanted) + 400:
                 break

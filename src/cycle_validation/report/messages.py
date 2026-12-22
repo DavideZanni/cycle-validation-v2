@@ -288,9 +288,6 @@ def detail(result: CheckResult) -> str:
         return f"{what[:1].upper()}{what[1:]}" + (f": {why}" if why else ".")
     for lead in _DROP_LEADS:
         text = text.removeprefix(lead)
-    if result.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO:
-        # MG199: tutti i codici, trovati e no: tagliata, la cella taceva il secondo
-        return text
     if result.reason is Reason.DETTAGLIO_NON_TROVATO:
         return text[:1].upper() + text[1:]  # MG206: tutti i punti e la scheda
     doubt = _DOUBT.match(text) if result.reason is Reason.DATO_INCERTO else None
@@ -357,8 +354,59 @@ def _says_it_alone(result: CheckResult) -> bool:
     )
 
 
+# MG210 (scelta dell'utente, 22-12): una frase sola che dice cosa fare, senza ripetere il titolo
+NOT_LOADED = "Documento non caricato: controllo non fatto."
+MACHINE_WITHOUT_DATA = (
+    "Macchina attiva, ma non è nei dati delle targhe: controlla che sia giusta per questa "
+    "operazione."
+)
+MAYBE_MISREAD = "Un numero di questo documento può essere letto male: controllalo sul PDF."
+_NOT_IN_CATALOG = re.compile(r"^Il riferimento .+? non è nella knowledge base\.")
+_ELSEWHERE = re.compile(
+    r"^Nel catalogo: (?P<codes>.*) \(non in (?P<searched>[^()]*)\)\.(?P<rest>.*)$", re.DOTALL
+)
+_MISREAD = "Dato incerto nell'indice: un valore letto non si ritrova nel testo della fonte."
+
+
+def _codes_elsewhere(text: str, *, others_found: bool) -> str:
+    """I codici che esistono ma non nei documenti citati, con un esempio solo. Il testo intero,
+    con tutte le pubblicazioni, resta nel report. `others_found`: altri codici dell'operazione
+    sono a posto, quindi si dice quali non lo sono."""
+    match = _ELSEWHERE.match(text)
+    if match is None:
+        return text
+    codes = match["codes"].split("; ")
+    example = codes[0].partition(" in ")[2].split(", ")[0]
+    example = re.sub(r" e altre \d+$", "", example)
+    names = [item.partition(" in ")[0] for item in codes]
+    if others_found or match["rest"].strip() or any("scritto" in name for name in names):
+        lead = f"{' e '.join(names)}: {'esiste' if len(names) == 1 else 'esistono'}"
+    else:
+        lead = "Il codice esiste" if len(names) == 1 else "I codici esistono"
+    return (
+        f"{lead}, ma non in {match['searched']} (per esempio in {example}). Controlla che "
+        f"{'sia giusto' if len(names) == 1 else 'siano giusti'}.{match['rest']}"
+    )
+
+
+def _one_sentence(result: CheckResult) -> str:
+    """MG210: gli avvisi che dicono tutto in una frase; vuoto per gli altri."""
+    if result.reason is Reason.FONTE_ASSENTE and result.check is CheckName.MACHINE_TAG:
+        return MACHINE_WITHOUT_DATA if "è attiva ma non è presente" in result.rationale else ""
+    if result.reason is Reason.FONTE_ASSENTE and result.check is CheckName.SOURCE:
+        found = _NOT_IN_CATALOG.match(result.rationale)
+        return "" if found is None else f"{NOT_LOADED}{result.rationale[found.end() :]}"
+    if result.reason is Reason.DATO_INCERTO and result.check is CheckName.SOURCE:
+        return MAYBE_MISREAD if result.rationale.endswith(_MISREAD) else ""
+    if result.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO:
+        return _codes_elsewhere(result.rationale, others_found=bool(result.evidence))
+    return ""
+
+
 def message(result: CheckResult) -> str:
     """Titolo, poi il perché e la prova: il testo dopo il prefisso."""
+    if short := _one_sentence(result):
+        return short
     if (
         result.reason is Reason.FONTE_ASSENTE
         and result.rationale.startswith((INCOMPLETE_TASK_LEAD, MANUAL_NOT_LOADED_LEAD))

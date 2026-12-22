@@ -299,11 +299,11 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
    I codici non trovati si cercano una volta per ciclo nell'ultima issue pubblicata di tutte le
    altre pubblicazioni del catalogo (testi letti da S3 in memoria, 8 alla volta, mai su disco;
    si ricorda dove sta ogni codice per la versione del catalogo, se tutte le pubblicazioni si
-   sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «Codici in un
-   documento non citato dal ciclo: controllare.», poi
-   «Nel catalogo: CODICE in RDR X-02 pag. 3 (non in <documenti citati>).» (codice con i
-   trattini del documento, al massimo 3 pubblicazioni per codice) e «Non in altre
-   pubblicazioni: …» per gli altri. Nel
+   sono lette). Se uno c'è: WARNING `CODICE_IN_ALTRO_DOCUMENTO` `[da guardare]` «I codici esistono,
+   ma non in <documenti citati> (per esempio in RDR X-02 pag. 3). Controlla che siano giusti.»; se
+   altri codici della stessa operazione sono a posto o non sono da nessuna parte, la frase comincia
+   con i codici da guardare e finisce con «Non in altre pubblicazioni: …». Nel report restano
+   tutti i posti («Nel catalogo: …», al massimo 3 pubblicazioni per codice). Nel
    log solo i conteggi: «Codici cercati in tutto il catalogo EJ200: N codici, M pubblicazioni
    (K non lette), trovati T, t s».
 
@@ -425,6 +425,9 @@ L'unico controllo con il modello (`checks/operation.py`). In ordine:
     carico» da sola, senza task citati: «presa in carico del pezzo».
   - preservazione del componente («preservazione», «preservation»), senza task citati:
     «preservazione del componente secondo la scheda tecnica»;
+  - sola mascheratura con le protezioni del dettaglio tecnico (`is_masking`): la descrizione nomina
+    il DT, ogni frase parla di quello, senza task né scheda; con un'altra lavorazione o un limite
+    decide il modello;
   - sola rimozione di protezioni e mascherature, senza altro lavoro nella descrizione né task
     citati (`is_unmasking`): «buona pratica d'officina».
 
@@ -479,6 +482,8 @@ ha sempre i documenti interi.
   del manuale: con «1,25 volte la profondità» e un difetto di 0,25 mm, 0,31 mm è giusto e la cella
   scrive «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm». Se
   l'operazione ha una scheda il messaggio lo dice. Un limite al contrario resta ERRATO.
+  Se il modello dice che il valore può stare in una figura del documento, la cella dice quale e,
+  se si trova la didascalia, a che pagina: «guardala sul PDF».
 - **Conferma degli ERRATO:** ogni `CONTRADDIZIONE` si rifà con `confirm_contradiction` (2)
   sessioni; resta ERRATO solo se tutte la ritrovano, se no WARNING `GIUDIZIO_INSTABILE` (o
   `ERRORE_TECNICO`).
@@ -955,7 +960,7 @@ o una riga «Controllo non finito su N operazioni»).
 
 | Esito | Testo | Bollino |
 |---|---|---|
-| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri), poi `Da guardare a mano: …` solo se la nota parla di un numero con la sua unità o di un limite che il manuale non scrive (`manual_note`: delle parti separate da «;» solo quelle; le altre note restano nel report); mai nella prima riga EJ200 senza targa, codici né scheda («riparazione secondo RI …») | OK verde |
+| CORRETTO | `No errors found.`, poi «Trovato in <documento>, pag. N.» (al massimo due documenti; nei cicli EJ200 anche il titolo del paragrafo, «pag. 4, «2.1 Raccordatura»»: l'ultimo titolo markdown o paragrafo numerato prima della riga, al massimo 50 caratteri; e «passo 4» se il documento numera i passi, `step_at`), poi `Da guardare a mano: …` solo se la nota parla di un numero con la sua unità o di un limite che il manuale non scrive (`manual_note`: delle parti separate da «;» solo quelle; le altre note restano nel report); mai nella prima riga EJ200 senza targa, codici né scheda («riparazione secondo RI …») | OK verde |
 | ERRATO | `Error found: <messaggio>` | Error rosso |
 | WARNING | `Warning: [da guardare] …` o `Warning: [non controllabile] …` | Warning giallo |
 | N/A per campo assente, blocco DR o scheda EJ200 | `N/A` | grigio |
@@ -975,6 +980,11 @@ o una riga «Controllo non finito su N operazioni»).
    senza la issue, in testata e in un'operazione o in due operazioni: allora manca il documento); per le «Verifiche in disaccordo» quante volte
    e la differenza trovata;
 3. per gli ERRATO, **la prova**: `Manuale <documento>, riga N: «…»` (frase fino a 80 caratteri).
+
+Una frase sola anche per: fonte che manca («Documento non caricato: controllo non fatto.», più il
+«Forse intendevi …»), targa attiva senza dati («Macchina attiva, ma non è nei dati delle targhe:
+controlla che sia giusta per questa operazione.»), fonte con un valore letto male («Un numero di
+questo documento può essere letto male: controllalo sul PDF.»).
 
 Senza titolo, solo la frase, quando il titolo la ripeterebbe: italiano contro inglese
 («Italiano e inglese con numeri diversi (…)»), le N/A senza sessione qui sopra («Prelievo e

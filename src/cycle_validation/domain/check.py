@@ -251,6 +251,8 @@ class Evidence(BaseModel):
     quote: str = ""
     # MG191: il titolo del paragrafo della riga, se il documento ne ha
     heading: str = ""
+    # MG210: il numero del passo («2.»), se il documento numera i passi del paragrafo
+    step: str = ""
 
 
 class Usage(BaseModel):

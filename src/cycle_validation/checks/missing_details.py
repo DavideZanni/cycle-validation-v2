@@ -20,7 +20,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.errors import SourceUnavailableError
-from cycle_validation.kb.documents import folded_text
+from cycle_validation.kb.documents import folded_text, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo
 from cycle_validation.text import normalize_code
 
@@ -162,6 +162,30 @@ def _computed(part: str, note: str, texts: Sequence[str], description: str) -> s
     return None
 
 
+def _in_a_figure(note: str, description: str, documents: Sequence[DocumentInfo]) -> str:
+    """MG210: il modello dice che il valore può stare in una figura del documento: quale, e a che
+    pagina se si trova la sua didascalia. Le figure non si leggono: si guardano sul PDF."""
+    said = {number for kind, number in _REFERENCE.findall(note) if kind.lower() == "fig"}
+    said -= {number for kind, number in _REFERENCE.findall(description) if kind.lower() == "fig"}
+    if len(said) != 1:
+        return ""
+    number = said.pop()
+    caption = re.compile(rf"^\W*fig(?:ure|ura)?\.?\s*{number}\b", re.IGNORECASE)
+    pages = set()
+    for document in documents:
+        try:
+            lines = read_lines(document.path)
+            pages |= {
+                page_at(document.path, line)
+                for line, text in enumerate(lines, start=1)
+                if caption.match(text)
+            }
+        except SourceUnavailableError:
+            continue
+    where = f", pag. {next(iter(pages))}" if len(pages) == 1 and None not in pages else ""
+    return f" Il valore può essere nella figura {number}{where}: guardala sul PDF."
+
+
 def _introduces_the_cycle(index: int, operation: Operation) -> bool:
     """La prima riga («riparazione secondo …»): i suoi numeri si controllano dopo (MG199)."""
     return index == 0 and not (
@@ -210,7 +234,7 @@ def with_missing_details(
         if not parts:
             out.append(result)
             continue
-        text = f"{'; '.join(parts)}."
+        text = f"{'; '.join(parts)}.{_in_a_figure(note, description, documents(index))}"
         sheet = operation.process_sheet
         if sheet is not None and sheet.code and not ctx.profile.verify_process_sheet:
             text += f" Può essere nella scheda {sheet.code}, che non si controlla."

@@ -129,11 +129,12 @@ _WHERE_MAX = 2
 def where_found(result: CheckResult, *, headings: bool = False) -> str:
     """MG163: «Trovato in <documento>, pag. N.» dalle prove con la pagina, o vuoto. MG191: con
     `headings` (cicli EJ200) il titolo del paragrafo, se il documento ne ha («pag. 4,
-    «2.1 Raccordatura»»): nei civili il punto lo dice già il task."""
+    «2.1 Raccordatura»») e il passo numerato (MG210): nei civili il punto lo dice già il task."""
     places = list(
         dict.fromkeys(
             f"{item.document_key}, pag. {item.page}"
             + (f", «{item.heading}»" if headings and item.heading else "")
+            + (f", passo {item.step}" if headings and item.step else "")
             for item in result.evidence
             if item.document_key and item.page is not None
         )
