@@ -20,7 +20,8 @@ manuale EJ200, codice `E2-…` · *SP* = scheda di processo · *verbale CND* = l
 
 ### 1.1 Le due fondamentali (scadenza 22-12)
 
-**PVRM340** (priorità 1.0): ✅ scritto (MG196). Stampe vere non ci saranno; da portare in QA.
+**PVRM340** (priorità 1.0): ✅ scritto (MG196, MG203, MG205) e provato con sei testate inventate
+(stessa risposta della PVRM320) e con testate sconosciute (letto e controllato lo stesso). Stampe vere non ci saranno; da portare in QA.
 
 **Comportamento dell'agente** (note «Errori EJ200»):
 
@@ -29,7 +30,7 @@ manuale EJ200, codice `E2-…` · *SP* = scheda di processo · *verbale CND* = l
 | OK senza consigli né commenti (es. 005 «non nominati nel documento fonte»), solo la pagina | ✅ MG195: la nota resta solo con un numero o un limite. Da rivedere in QA |
 | Meno «Da guardare a mano» negli OK | ✅ MG195, come sopra |
 | Niente doppioni nelle risposte | ✅ MG195 |
-| Rimozione delle protezioni non scritta: buona pratica, non un Warning | in parte: l'agente ha la regola per le «zone da proteggere», non per la rimozione |
+| Rimozione delle protezioni non scritta: buona pratica, non un Warning | ✅ MG204: N/A se l'operazione è solo quella; se è insieme ad altro, l'agente non la conta. Da vedere in QA |
 | «Il manuale non basta», ma il punto è nella scheda di processo: non è un avviso | da fare; negli EJ200 servono le schede (1.3) |
 | Tutto il contenuto della descrizione va trovato, se no Warning (o scritto nel DT) | da fare: vedi domanda 1 |
 | Colonna scheda EJ200: Warning se la scheda non si trova (oggi N/A) | da fare: vedi domanda 2 |

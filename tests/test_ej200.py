@@ -929,6 +929,27 @@ def test_the_intake_without_survey_is_not_applicable() -> None:
     assert not intake("PRESA IN CARICO E RACCORDATURA DEI BORDI")
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("RIMOZIONE PROTEZIONI E MASCHERATURE.", True),
+        ("RIMUOVERE LE PROTEZIONI DAL PARTICOLARE", True),
+        ("ESEGUIRE LA RIMOZIONE DELLE MASCHERATURE", True),
+        ("RIMOZIONE PROTEZIONI E LAVAGGIO DEL PEZZO", False),
+        ("RIMUOVERE LE PROTEZIONI. PROFONDITA' MASSIMA 0.50 MM", False),
+        ("ESEGUIRE LA MASCHERATURA DI TUTTE LE AREE", False),
+        ("RIMUOVERE IL RIVESTIMENTO E LE PROTEZIONI", False),
+    ],
+)
+def test_only_removing_the_masking_is_not_a_warning(text: str, expected: bool) -> None:
+    """MG204: buona pratica d'officina, N/A; con altro lavoro o un limite va al modello."""
+    from cycle_validation.checks.operation import is_unmasking
+
+    operation = Operation(operation_number="062", operation_description=text)
+    assert is_unmasking(operation) is expected
+    assert not is_unmasking(operation.model_copy(update={"task_codes": ["X1-0001"]}))
+
+
 def test_a_data_module_gets_its_dashes_even_when_no_document_is_there() -> None:
     from cycle_validation.checks.task_code import dashed_like_others
 

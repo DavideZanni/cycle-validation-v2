@@ -38,7 +38,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   intendevi» se il codice è uguale in due operazioni; «PRESA IN CARICO» da sola è N/A; la data
   D.T. accanto a «* FASE VITALE *» non entra nella descrizione. MG202: testata «METODO 2» e
   operazione «METODO 1» dello stesso documento → Warning (C2 005; da chiedere all'utente se è un
-  errore voluto). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
+  errore voluto). MG203: testata PVRM340 letta anche quando il PDF riduce a uno gli spazi tra le
+  colonne (prima il codice del ciclo si prendeva dietro la descrizione); nota vuota in testata =
+  nessuna nota. MG205 (chiesto
+  dall'utente: un 340 va sempre letto e analizzato): non si rifiuta se manca «EJ200», basta
+  «PVRM340» o un codice `EJ…-`; con la tabella diversa legge il modello. MG204: la sola rimozione di protezioni e mascherature è N/A; la regola nuova del
+  prompt non è ancora misurata con il modello vero. Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
   solo estetica.
 - **Documenti da cercare:** `docs/DOCUMENTI_MANCANTI.txt`, con i codici veri: lo ha chiesto
   l'utente il 22-12, a repository reso privato; è l'unico file di `docs/` in più.
@@ -240,7 +245,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   prima di correggere (MG130, messa da parte).
 - N/A dal codice, senza modello: NOTE con le sole fonti (MG178), collaudo finale con checklist
   (MG177), prelievo e identificazione senza limiti (MG180), presa in carico, da perizia
-  o da sola (MG192, MG201); il «non basta» del modello su un controllo visivo del lavoro di un'altra operazione
+  o da sola (MG192, MG201), sola rimozione delle protezioni (MG204); il «non basta» del modello su un controllo visivo del lavoro di un'altra operazione
   (MG186).
 
 ## 7. Problemi già visti
@@ -265,7 +270,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 
 ## 8. Migliorie
 
-Fatte: MG01-MG192 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
+Fatte: MG01-MG205 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
 **Da vedere in QA** (COPILOT compiti 4-6): MG184, MG186, MG192; MG189 (quanto dura la ricerca
 nel catalogo: riga del log), MG190 (se crescono i «il manuale non basta»), MG191 (se i testi
 EJ200 hanno titoli). MG179 (testo intero delle celle) serve una modifica del frontend, oggi non

@@ -95,6 +95,91 @@ def test_pvrm340_header_with_labels_in_a_row_and_values_below() -> None:
     assert parse_pvrm320_report(as_document(pages)) == civil()
 
 
+NOTE_340 = "EF000A0000-07 METODO 2"
+HEADERS_340 = {
+    "un'etichetta per campo": [
+        f"COD. CICLO: {CODE}     DESCRIZIONE CICLO: ANELLO DI PROVA",
+        "TIPO CICLO : NORMALE     MOTORE : EJ200 RICAMBI N",
+        "COD. RIPARAZIONE: C2",
+        f"NOTE: {NOTE_340}",
+    ],
+    "puntini": [
+        f"CICLO........ {CODE}     DESCR.CICLO.... ANELLO DI PROVA",
+        "PROGETTO..... EJ200 RICAMBI N",
+        "RIPARAZIONE.. C2",
+        f"NOTE......... {NOTE_340}",
+    ],
+    "valore nella riga sotto": [
+        *("CICLO :", CODE, "DESCRIZIONE :", "ANELLO DI PROVA", "PROGETTO :", "EJ200 RICAMBI N"),
+        *("RIPARAZIONE :", "C2", "NOTE :", NOTE_340),
+    ],
+    "inglese": [
+        f"CYCLE CODE: {CODE}   CYCLE DESCRIPTION: ANELLO DI PROVA",
+        "ENGINE MODEL: EJ200 RICAMBI N   REPAIR CODE: C2",
+        f"NOTES: {NOTE_340}",
+    ],
+    "abbreviata": [
+        f"CICLO : {CODE}     DESCRIZIONE : ANELLO DI PROVA",
+        f"PROGR.: EJ200 RICAMBI N    RIP.: C2     NOTA: {NOTE_340}",
+    ],
+    "senza etichette": [f"{CODE}   EJ200 RICAMBI N", NOTE_340],
+}
+
+
+@pytest.mark.parametrize("squeezed", [False, True])
+@pytest.mark.parametrize("name", HEADERS_340)
+def test_pvrm340_headers_are_read_with_or_without_the_columns(name: str, squeezed: bool) -> None:
+    """MG203 (22-12): l'estrazione dal PDF riduce a uno gli spazi tra le colonne; il codice del
+    ciclo si prendeva dietro la descrizione. Stessa lettura con e senza le colonne."""
+    body = block(["NOTE"], "005", ["RIPARAZIONE SECONDO IL RI EF000A0000"])
+    footer = ["RIP: C2 OEM: AA/BB/CCC".ljust(46) + "CHANGE: 0"]
+    lines = [" PGM PVRM340", *HEADERS_340[name], *page(1, body, footer).split("\n")[10:]]
+    pages = ["\n".join(lines)]
+    cycle = parse_pvrm320_report(as_document(squeeze(pages) if squeezed else pages))
+    assert cycle.cycle_code == CODE
+    assert cycle.repair_code == "C2"
+    assert "EJ200" in (cycle.engine_model or "")
+    assert cycle.operation_type == NOTE_340
+    assert [source.manual for source in cycle.sources] == ["EF000A0000-07"]
+    if name != "senza etichette":
+        assert cycle.cycle_description == "ANELLO DI PROVA"
+
+
+def test_a_civil_pvrm340_without_a_known_header_keeps_its_operations() -> None:
+    """MG205: testata mai vista, cicli civili: operazioni e manuale del piè di pagina ci sono."""
+    cycle = parse_pvrm320_report(as_document(_with_header(lambda n: [f"PGM PVRM340 PAG. {n}"])))
+    fields = {"repair_code"}  # la riparazione della pagina sta solo nella testata
+    assert [op.model_dump(exclude=fields) for op in cycle.operations] == [
+        op.model_dump(exclude=fields) for op in civil().operations
+    ]
+    assert cycle.repair_code == "B1"
+    assert {source.manual for source in cycle.sources} == {s.manual for s in civil().sources}
+
+
+def test_a_pvrm340_with_another_table_goes_to_the_model() -> None:
+    """MG205: se cambia anche la tabella il parser si ferma con `ExtractionError`: allora la
+    stampa la legge il modello (`FallbackCycleExtractor`), non si rifiuta."""
+    with pytest.raises(ExtractionError):
+        parse_pvrm320(as_document(["PGM PVRM340\nFASE | MACCHINA | TESTO\n010 | AB1 | PULIRE"]))
+
+
+def test_the_changes_page_of_a_print_is_not_read_as_its_header() -> None:
+    """MG203: la pagina delle modifiche cita altri codici e altre riparazioni."""
+    changes = [
+        " PGM PVRM320",
+        "STATO... UTILIZZAB.                           NOTE.......",
+        "RIPARAZIONE : C2",
+        "MODIFICHE DELLA RIPARAZIONE",
+        "   10 AGGIORNATO A EF000A0000-06              01-01-2030",
+    ]
+    body = block(["AB1"], "010", ["PULIRE IL PEZZO"])
+    cycle = parse_pvrm320_report(
+        as_document(["\n".join(changes), page(2, body, repair="C2", note="")])
+    )
+    assert cycle.operation_type is None
+    assert cycle.repair_code == "C2"
+
+
 def test_pvrm340_header_without_repair_takes_it_from_the_footer() -> None:
     """MG196: riparazione dal piè di pagina («RIP: B1»), EJ200 se la testata lo scrive."""
 

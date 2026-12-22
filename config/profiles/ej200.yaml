@@ -6,6 +6,8 @@ file_limits:
   max_pages: 60
   min_chars: 100
   required_text: [EJ200]
+  # al posto di «EJ200» basta una stampa PVRM340 o un codice di ciclo militare (EJ…-numeri)
+  accepted_patterns: ['PVRM\s*340', '\bEJ[A-Z]{2}-\d{6}']
 checks:
   - source
   - task_code
