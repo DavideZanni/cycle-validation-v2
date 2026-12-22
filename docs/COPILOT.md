@@ -80,20 +80,26 @@ L'elenco è in `docs\DOCUMENTI_MANCANTI.txt`. Adesso si possono ingestionare **s
 il manuale OEM e i 2 data module non c'è ancora una cartella (lo chiede I2). Il DT non si
 ingestiona mai.
 
-**I1. I documenti sono già su S3?** (0 $, nella v2; cerca soltanto, non copia). Metti prima le
-stampe C1, C3 e D1 in `C:\stampe-ej200`.
+**I1. Cercare i 5 documenti.** ✅ Su S3 non c'è nessuno (22-12): restano i dischi di rete e il
+gestionale. A mano: in Esplora file, nella casella di ricerca, le parole di `cerca:` in
+`docs\DOCUMENTI_MANCANTI.txt`. Oppure con questo blocco (0 $, nella v2; legge solo i nomi, con o
+senza trattini). Su un disco intero può metterci ore: meglio partire dalla cartella EJ200.
 
 ```powershell
 if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  uv run cycle-validation ej200-manuali "C:\stampe-ej200" --bucket (Get-Content data/bucket.txt) --regione eu-south-1 --cerca "Manufacturing AI/raw/" --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json"
+  $da = (Read-Host "Cartella da cui partire (Ctrl+V, Invio)").Trim().Trim('"')
+  $codici = @(Select-String -Path docs\DOCUMENTI_MANCANTI.txt -Pattern '\[ \]\s+(RI|MANUALE OEM|DATA MODULE)\s+([A-Z0-9-]+)' | ForEach-Object { $_.Matches[0].Groups[2].Value })
+  if (-not $da -or -not (Test-Path -LiteralPath $da)) { "FERMO: cartella non trovata." } elseif (-not $codici) { "FERMO: nessun codice in docs\DOCUMENTI_MANCANTI.txt." } else {
+    $chiavi = $codici | ForEach-Object { (($_ -replace '^EJ-', '') -replace '-\d{2}$', '') -replace '[^A-Za-z0-9]', '' }
+    $trovati = @(Get-ChildItem -LiteralPath $da -Recurse -ErrorAction SilentlyContinue | Where-Object { $n = $_.Name -replace '[^A-Za-z0-9]', ''; $chiavi | Where-Object { $n -like "*$_*" } })
+    $trovati | ForEach-Object { $_.FullName }
+    "Codici cercati: " + $codici.Count + "; file o cartelle trovati: " + $trovati.Count
+  }
 }
 ```
 
-- **Deve uscire:** per ogni stampa `fonte «…»: nel catalogo sì/no · su S3 N file, con la stessa
-  issue M`; in fondo `Manuali: fonti … · niente copiato`.
-- Guarda solo le fonti in testata: la RI della 010 di C3 va cercata nel gestionale.
-- **Mandami:** la foto.
+- **Deve uscire:** i percorsi trovati e `Codici cercati: 5; file o cartelle trovati: N`.
+- **Mandami:** solo quali dei 5 hai trovato e con che issue (niente foto dei percorsi).
 
 **I2. Quanto rifà un giro** (Copilot su **Ask**, cartella `ingestion_v2`, ramo `develop`):
 
@@ -112,12 +118,12 @@ Guarda solo il codice di ingestion_v2 e rispondi corto, con file e riga.
   scritta (D-146) arriva a 400 PDF.
 
 **I3. Mettere le 2 RI nel campione di test** (dopo l'ok di Claude su I1 e I2).
-1. Scarica dal gestionale quelle che I1 non trova. Il nome del file deve avere il codice e
+1. Prendi le 2 RI trovate in I1. Il nome del file deve avere il codice e
    l'issue.
 2. Console AWS, account **QA** → **S3** → il bucket → `Manufacturing AI/` →
    `ingestion-v2-test-qa/` → `RI/` → `raw/` → `EF/` → **Upload**. **Mai** in `Manufacturing
    AI/raw/`: lì ci sono gli originali.
-3. Cancella i PDF dal PC, anche dal cestino.
+3. Se le avevi copiate sul PC, cancellale, anche dal cestino.
 - **Deve uscire:** `Upload succeeded`. **Mandami:** solo «fatto»: la pagina ha codici e bucket.
 
 **I4. Il giro da SageMaker** (dopo l'ok di Claude). Apri `avvio_sagemaker.ipynb` in

@@ -196,7 +196,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   conflitti, i 9 documenti in meno.
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Oggi il campione accetta solo RDR, RN e RI;
+- I documenti EJ200 che mancano (22-12): COPILOT I1-I5. Su S3 nessuno dei 5 (cercati per nome);
+  le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella. L'autorizzazione scritta D-146 arriva a 400
   PDF, il campione ne ha 700: da chiarire prima di aggiungerne.
 
