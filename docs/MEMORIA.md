@@ -13,7 +13,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   preservazione è N/A fissa). Dopo le prime prove EJ200 in QA, MG197: «Nel catalogo: …» come
   prima frase del Task Code (la cella ne mostra una sola, prima si perdeva) e nel «Già
   segnalato» il nome della colonna («colonna Targa», non `machine_tag`): da portare in QA
-  (COPILOT 1-2), poi le prove in QA. Il ramo lo dice il blocco «Entrare nella v2», non la barra di VS Code
+  (fatto il 22-12), poi le prove in QA. Il ramo lo dice il blocco «Entrare nella v2», non la barra di VS Code
   (cartella dei progetti con più repository). 2.3 Blocco 2 porta su `develop` da qualunque ramo
   (mette da parte con `git stash` i file non salvati).
   Fatto senza PC dal 17-12: sul ramo `dt` il cartiglio del DT (ciclo, data uguale = Error,
@@ -46,7 +46,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   prompt non è ancora misurata con il modello vero. MG206 (deciso dall'utente il 22-12): negli
   EJ200 un numero, un limite, un materiale o un codice che i documenti non dicono è un Warning
   «Punto non trovato»; anche la frase nuova del prompt è da misurare. MG207: il payload ha
-  `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (COPILOT 4: messaggio al collega; l'utente **non può modificare né mettere online il frontend**, detto il 22-12). Warning sulle
+  `cycle_warnings_count` (MG208: tipo del documento per esteso in Reference, anche se manca) per la testata «Completed with Warnings» (fatto il 22-12, online; l'utente **non può modificare né mettere online il frontend**, detto il 22-12). Warning sulle
   schede EJ200: solo dopo le schede dal NAS (deciso il 22-12). Non corretto: le parole divise dal trattino a fine riga («RIPRI- STINO»),
   solo estetica.
 - **QA del 22-12 con MG208, cinque cicli EJ200 rifatti:** C2 e supporto cuscinetto come atteso; un
@@ -55,6 +55,13 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   essere nella descrizione. 0,31 mm di A3 si calcola (MG193). La 020 di D1 mostrava la frase che
   corrisponde, non la differenza. D1 022: per una verifica su 3 il documento rimanda alla figura 4:
   da guardare sulla stampa quale figura cita il ciclo.
+- **QA del 22-12, ore 14:43, D1, C3 e A3:** in QA c'era ancora MG208, non MG209 (C3 050 «Macchina …» e
+  D1 040 «Area A5» con MG209 non escono): COPILOT 2. Visto sulle stampe: D1 020 cita la figura 5, la
+  RI la figura 4, ma la 022 dice «figura 5 **del DT**»: forse sono due disegni diversi e l'Error è
+  falso; il DT non lo leggiamo. Trovati, da correggere (chiesto all'utente, **non cambiare le
+  risposte senza il suo sì**): un limite con minimo e massimo insieme non conta come limite, quindi C3
+  080 resta N/A mentre A3 070, stessa marcatura, è Warning; di due righe OEM nel piè di pagina si
+  legge solo la prima (D1); «non basta per decidere» senza dire cosa guardare (D1 016, C3 005).
 - **Ricerca dei 7 documenti (22-12, S3 e dischi di rete):** su S3 nessuno; trovati i 2 data module, il
   manuale OEM alla issue 57 (manca la 56; dal nome del file sembra un «Repair Index»: da chiedere
   se «Manuale OEM» è il nome giusto), la RN alla issue 15 (il ciclo cita la 09). Le 3 RI vanno
@@ -93,7 +100,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   10); nella versione `55aad41` ci sono: produzione (P1-P5), DT (6-15, 2.3 ramo `feature/dt`), ricerca e
   caricamento dei documenti (I1-I3), prova dal frontend in locale (3). Si rimettono quando servono.
 - **RN alla issue 15 caricata nel campione di test su S3** (22-12, dall'utente). Risposte
-  di Copilot e ok del responsabile arrivati: si lancia (COPILOT 8). MG209 è in QA (22-12).
+  di Copilot e ok del responsabile arrivati: giro fatto. MG209 non è ancora in QA (22-12, 14:43).
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
   pipeline, poi «Force new deployment». La v1 è stata tolta da `develop` (16-12).
 - **Ultimo deploy in QA** (16-12): `Configurazione` con Haiku, 12 sessioni insieme, 90 s,
@@ -225,9 +232,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   «da rivedere»; il secondo 700 input, 104,8 $, 336 «da rivedere», 316 markdown incompleti.
   **Da capire:** i motivi dei «da rivedere» e dei markdown incompleti (forse RN scansionati), i 4
   conflitti, i 9 documenti in meno.
+- Giro della RN issue 15 (22-12, cella 5): 702 input, 698 saltati, 4 lavorati, 0 falliti, 0,71 $, 29
+  chiamate, pochi minuti; indice pubblicato, 693 documenti, 4 conflitti. Rispetto al 10-12: +2 «da
+  rivedere» e +2 markdown incompleti (338 e 318): forse c'è la RN, da controllare (COPILOT 1).
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 4, 8 e 9. Sono 7; trovati la RN (issue 15, già su S3), il
+- I documenti EJ200 che mancano (22-12): COPILOT 3. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -389,6 +399,9 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 22-12 | EJ200 D1 (MG208 in QA) | D1 | 1 (020) | da dire (utente) | da dire | 025 Op. (MG209) | la 020 non dice la differenza (MG209); 022 in disaccordo sulla figura 4; 040 Tabella 3 non nel testo: da guardare |
 | 22-12 | EJ200 C3 (MG208 in QA) | C3 | 0 | — | 0 | 037 Op. (MG209) | 020 spigoli e 035 rugosità: numeri non nel testo |
 | 22-12 | EJ200 A3 (MG208 in QA) | A3 | 0 | — | 0 | 020, 040 e 050 Op. (MG209) | 070: numeri della marcatura, stanno nei data module |
+| 22-12 | EJ200 D1, ore 14:43 (ancora MG208) | D1 | 1 (020: figura 5 contro 4) | da dire: il ciclo intende la figura del DT? | da dire | 040 «Area A5» da guardare sulla RI | 016 «non basta» senza dire cosa; 022 Warning per la stessa figura della 020; manca la seconda riga OEM |
+| 22-12 | EJ200 C3, ore 14:44 (ancora MG208) | C3 | 0 | — | 0 | 050 Op. «Macchina» (MG209) | 080 Op. N/A con 3 limiti scritti: doveva essere Warning come A3 070; 020 e 035 giuste |
+| 22-12 | EJ200 A3, ore 14:45 (ancora MG208) | A3 | 0 | — | 0 | 020 e 040 Op. (MG209: 1,25 × 0,25 = 0,31) | 070 giusta; «Completed with Warnings» si vede |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
