@@ -56,7 +56,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   corrisponde, non la differenza. D1 022: per una verifica su 3 il documento rimanda alla figura 4:
   da guardare sulla stampa quale figura cita il ciclo.
 - **QA del 22-12, ore 14:43, D1, C3 e A3:** in QA c'era ancora MG208, non MG209 (C3 050 «Macchina …» e
-  D1 040 «Area A5» con MG209 non escono): COPILOT 2. Visto sulle stampe: D1 020 cita la figura 5, la
+  D1 040 «Area A5» con MG209 non escono): sul PC e su `develop` MG209 non c'era, Aggiornare era
+  stato fatto prima (visto alle 14:57). Visto sulle stampe: D1 020 cita la figura 5, la
   RI la figura 4, ma la 022 dice «figura 5 **del DT**»: forse sono due disegni diversi e l'Error è
   falso; il DT non lo leggiamo. Trovati, da correggere (chiesto all'utente, **non cambiare le
   risposte senza il suo sì**): un limite con minimo e massimo insieme non conta come limite, quindi C3
@@ -234,7 +235,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   conflitti, i 9 documenti in meno.
 - Giro della RN issue 15 (22-12, cella 5): 702 input, 698 saltati, 4 lavorati, 0 falliti, 0,71 $, 29
   chiamate, pochi minuti; indice pubblicato, 693 documenti, 4 conflitti. Rispetto al 10-12: +2 «da
-  rivedere» e +2 markdown incompleti (338 e 318): forse c'è la RN, da controllare (COPILOT 1).
+  rivedere» e +2 markdown incompleti (338 e 318). La RN: 29 pagine, nessuna vuota, 163 righe di
+  tabella, incompleta per `fidelity_check_failed` (un valore non si ritrova nel testo; quale, non lo
+  dice): da confrontare con il PDF (COPILOT 1). Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
 - I documenti EJ200 che mancano (22-12): COPILOT 3. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
