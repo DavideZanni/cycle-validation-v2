@@ -52,6 +52,7 @@ from cycle_validation.checks.dr_recommendation import (
     dr_number_mismatches,
     dr_tasks,
 )
+from cycle_validation.checks.figures import Drawings
 from cycle_validation.checks.languages import (
     action_mismatches,
     extreme_mismatch,
@@ -1186,6 +1187,19 @@ async def _run(
     )
 
 
+_FIGURES_S = 60.0
+_FIGURES_MIN_S = 20.0
+
+
+def _time_for_figures() -> float:
+    """MG217: secondi per guardare i disegni, dopo le sessioni: pochi se il tempo della
+    validazione è finito (il backend si ferma a 600 s, le sessioni a 480)."""
+    deadline = _DEADLINE.get()
+    if deadline is None:
+        return _FIGURES_S
+    return min(_FIGURES_S, max(deadline - asyncio.get_running_loop().time(), _FIGURES_MIN_S))
+
+
 # Le tre tornate di sessioni di un ciclo, una dopo l'altra (MG105, `eval tempi`): la prima
 # (manuale e lingue insieme), la seconda ricerca dei «fuori tema» (MG45), le conferme degli
 # ERRATO. Ogni tornata aspetta la fine della precedente: il ciclo dura la somma.
@@ -1366,9 +1380,14 @@ async def check_operations(
     results = _with_method(ctx, results)
     # legge i testi dei documenti: fuori dal loop degli eventi, come la pianificazione
     read = {job.index: job.documents for job in jobs}
+    drawings = Drawings(ctx.figures, _time_for_figures()) if ctx.figures is not None else None
     results = await asyncio.to_thread(
-        with_missing_details, ctx, results, lambda index: read.get(index, ())
+        with_missing_details, ctx, results, lambda index: read.get(index, ()), drawings
     )
+    if drawings is not None and drawings.states:
+        # solo conteggi: dice se in QA i PDF si trovano e si possono leggere
+        states = ", ".join(f"{state} {n}" for state, n in sorted(drawings.states.items()))
+        report_progress(f"   disegni dei manuali, pagine: {states}")
     results = await asyncio.to_thread(with_marking, ctx, results)
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors

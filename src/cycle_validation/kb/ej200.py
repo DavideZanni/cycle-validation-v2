@@ -27,7 +27,7 @@ from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
-from cycle_validation.kb.documents import PAGE_MARKER, digest, file_name
+from cycle_validation.kb.documents import PAGE_MARKER, digest, file_name, page_text
 from cycle_validation.kb.pointer import read_pointer
 from cycle_validation.kb.port import (
     CodeHit,
@@ -280,6 +280,11 @@ class Ej200Catalog:
             return found
 
 
+# MG217: (document_id, codice e issue, pagina, testo della pagina) → le immagini della pagina nel
+# PDF originale, None se non si trova (`ingest/originals.py`)
+OriginalPage = Callable[[str, str, int, str], list[tuple[bytes, str]] | None]
+
+
 class Ej200KnowledgeBase:
     """La conoscenza EJ200: catalogo e testi delle pubblicazioni su S3, targhe dalla civile."""
 
@@ -293,7 +298,9 @@ class Ej200KnowledgeBase:
         *,
         text_prefix: str = DEFAULT_TEXT_PREFIX,
         tags: Callable[[], Sequence[MachineTagEntry]] | None = None,
+        originals: OriginalPage | None = None,
     ) -> None:
+        self._originals = originals
         self._version = version
         self._catalog = catalog
         self._workdir = workdir
@@ -412,6 +419,18 @@ class Ej200KnowledgeBase:
             ):
                 latest[entry.code] = entry
         return [self._materialize(entry, full=latest.get(entry.code) is entry) for entry in entries]
+
+    def page_views(self, document: DocumentInfo, page: int) -> list[tuple[bytes, str]] | None:
+        """MG217: la pagina del PDF originale di un documento già letto, per i suoi disegni."""
+        if self._originals is None:
+            return None
+        text = page_text(document.path, page)
+        for entry in self._catalog.entries():
+            if entry.key == document.key:
+                views = self._originals(entry.document_id, entry.key, page, text)
+                if views is not None:
+                    return views
+        return None
 
     def _by_code_and_issue(self, manual: str) -> list[CatalogEntry]:
         """Il ciclo può citare una pubblicazione con la issue attaccata al codice

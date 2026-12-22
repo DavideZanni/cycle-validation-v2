@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from cycle_validation.errors import ConfigError
+from cycle_validation.ingest.originals import DEFAULT_ORIGINALS
 from cycle_validation.kb.ej200 import DEFAULT_CATALOG_KEY as DEFAULT_EJ200_CATALOG_KEY
 from cycle_validation.kb.pointer import DEFAULT_CIVIL_POINTER, DEFAULT_EJ200_POINTER
 
@@ -28,6 +29,8 @@ class AppConfig:
     # `current.json` pubblicati da knowledge-index (None = non usato, chiavi fisse).
     civil_knowledge_pointer: str | None = DEFAULT_CIVIL_POINTER
     ej200_knowledge_pointer: str | None = DEFAULT_EJ200_POINTER
+    # Dove stanno i PDF originali EJ200, per leggerne i disegni (MG217). Vuoto = non si leggono.
+    ej200_originals: tuple[str, ...] = DEFAULT_ORIGINALS
     # Validazioni contemporanee (API_MAX_WORKERS); le altre aspettano il loro turno.
     max_workers: int = 6
     # Tetto del file caricato, per ogni rotta: i limiti del profilo (EJ200: 20 MB) valgono
@@ -69,6 +72,14 @@ def _optional(environ: Mapping[str, str], name: str, default: str) -> str | None
     return raw.strip() or None
 
 
+def _list(environ: Mapping[str, str], name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    """Valori separati da «;». Assente = valore standard; presente ma vuota = nessuno."""
+    raw = environ.get(name)
+    if raw is None:
+        return default
+    return tuple(item.strip() for item in raw.split(";") if item.strip())
+
+
 def load_app_config(environ: Mapping[str, str]) -> AppConfig:
     """Raccoglie tutti i problemi e li riporta insieme, senza stampare valori di secret."""
     problems = [
@@ -88,6 +99,7 @@ def load_app_config(environ: Mapping[str, str]) -> AppConfig:
         ej200_knowledge_pointer=_optional(
             environ, "EJ200_KNOWLEDGE_POINTER", DEFAULT_EJ200_POINTER
         ),
+        ej200_originals=_list(environ, "EJ200_ORIGINALS", DEFAULT_ORIGINALS),
         max_workers=_number(environ, "API_MAX_WORKERS", int, 6, problems),
         max_upload_bytes=_number(environ, "API_MAX_UPLOAD_MB", int, 50, problems) * 1024 * 1024,
     )
