@@ -40,7 +40,7 @@ indicative: prima si fa, meglio è.
 |:-:|---|---|:-:|:-:|---|
 | 1.1 | Conto del manuale | Riconosce che 0,31 mm è 1,25 volte un difetto di 0,25 mm | bassa | — | 🟡 corretto, da portare in QA |
 | 1.2 | Error con i due lati | «Nel ciclo: … Nel manuale: …» | bassa | — | 🟡 da provare |
-| 1.3 | Chat vecchie | Le chat precedenti devono restare salvate | ? | — | 🟡 si salvano, non si vedono: manca l'elenco (COPILOT 1) |
+| 1.3 | Chat vecchie | Le chat precedenti devono restare salvate | ? | — | 🔶 si salvano; l'elenco EJ200 è corretto (MG218), da provare in QA |
 | 1.4 | Pagina e riga nei Warning | Dice dove guardare anche quando c'è un avviso | bassa | 4 | 🟡 |
 | 1.5 | Leggibilità | Colore solo su Info, OK, Error; testo nero o bianco | bassa | 4 | 🟡 colori: frontend |
 | 1.6 | Warning nella colonna Scheda | Avviso se la scheda di processo EJ200 non si trova (ciclo D1) | bassa | — | ⏸ dopo 4.2 |

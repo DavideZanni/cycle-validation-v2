@@ -30,6 +30,8 @@ Cicli militari (EJ200), sotto `/cycle_validation/ej200`:
     POST   /sessions                            salva una sessione
     GET    /sessions                            le sessioni dell'utente
     GET    /sessions/{session_id}               una sessione dell'utente
+    GET    /sessions/{username}                 le sessioni dell'utente, come le chiede il frontend
+    GET    /sessions/{username}/{session_id}    una sessione dell'utente
     DELETE /sessions/{session_id}               cancella una sessione
     POST   /feedback                            salva un voto
     POST   /validation                          valida un ciclo
@@ -517,12 +519,31 @@ def ej200_save_session(session: Ej200Session, backend: Backend, user: CurrentUse
 @military.get("/sessions", response_model=SessionList)
 def ej200_list_sessions(backend: Backend, user: CurrentUser) -> SessionList:
     """Le sessioni EJ200 dell'utente, dalla più recente."""
-    return _listed(backend.military, "cv_ej200", user)
+    listed = _listed(backend.military, "cv_ej200", user)
+    for session in listed.sessions:
+        # le chat salvate prima di MG216 senza `useCase` hanno "ej200", che il frontend non mostra
+        if session.get("useCase") in (None, "", "ej200"):
+            session["useCase"] = "cv_ej200"
+    return listed
 
 
-@military.get("/sessions/{session_id}", response_model=SessionOne)
-def ej200_get_session(session_id: SessionId, backend: Backend, user: CurrentUser) -> SessionOne:
-    """Una sessione EJ200 dell'utente, oppure 404."""
+@military.get("/sessions/{session_id}", response_model=SessionList | SessionOne)
+def ej200_get_session(
+    session_id: SessionId, backend: Backend, user: CurrentUser
+) -> SessionList | SessionOne:
+    """Una sessione EJ200 dell'utente, oppure 404. MG218: il frontend chiede l'elenco come nel
+    civile, `/sessions/{username}`: con l'utente al posto dell'id (gli id delle chat sono UUID,
+    mai solo cifre) risponde l'elenco. Sono sempre e solo le chat dell'utente verificato."""
+    if session_id.isdigit() or session_id.casefold() == user.sso.casefold():
+        return ej200_list_sessions(backend, user)
+    return SessionOne(session=_found(backend.military, user, session_id))
+
+
+@military.get("/sessions/{username}/{session_id}", response_model=SessionOne)
+def ej200_get_user_session(
+    username: str, session_id: SessionId, backend: Backend, user: CurrentUser
+) -> SessionOne:
+    """Come sopra, con l'utente nel percorso come nel civile (ricevuto e ignorato)."""
     return SessionOne(session=_found(backend.military, user, session_id))
 
 

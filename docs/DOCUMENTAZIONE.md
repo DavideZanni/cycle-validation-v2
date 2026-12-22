@@ -953,7 +953,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
 | `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo di lavaggio, 6.7) e `dm_files` (i data module: per ora solo la nota «Data module caricati (N) non ancora usati.») |
-| `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username` |
+| `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username`. Il frontend chiede l'elenco con `GET /sessions/{username}`: se al posto dell'id c'è l'utente (il suo SSO, o solo cifre) risponde l'elenco. Vale anche `GET /sessions/{username}/{session_id}` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 
 In più `POST /validation` sotto tutti e due i prefissi (rotta unica del collega, non usata dal

@@ -7,31 +7,51 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Chat: la riga giusta in F12 | **adesso**, prima del deploy, 2 minuti |
-| 2 | Figure: foto di pagina 6 della RDR di C3 | quando puoi |
-| 3 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
-| 4 | Aggiornare, salvare, deploy in QA (figure, marcatura, 0,31 mm, chat) | dopo l'1 |
-| 5 | Prova delle chat in QA | dopo il 4 |
-| 6 | Prove QA: A3, C3 e supporto cuscinetto | dopo il 4 |
-| 7 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo il 4 |
-| 8 | Messaggio al cliente | in chiamata |
+| 1 | Aggiornare, salvare, deploy in QA (chat, figure, marcatura, 0,31 mm) | **adesso** |
+| 2 | Prova delle chat in QA | dopo l'1 |
+| 3 | Prove QA: C3, A3 e supporto cuscinetto | dopo l'1 |
+| 4 | Prove QA: «A3 errori» e «stadio 5 A1» | dopo l'1 |
+| 5 | Figure: foto di pagina 6 della RDR di C3 | quando puoi |
+| 6 | Figure: domanda a Copilot sull'ingestion | **prima di far partire l'ingestion** |
+| 7 | Messaggio al cliente | in chiamata |
 
-✅ 22-12: PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano; manca l'elenco), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
+✅ 22-12: causa delle chat trovata (F12), PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Chat: la riga giusta.** Nella foto delle 17:22 le righe `sessions` sono di più servizi e non si
-vede quale è la nostra. In QA, nella pagina della cycle validation:
-1. premi **F12** → **Network**, con **Preserve log**; premi l'icona 🚫 per svuotare la lista;
-2. nel filtro scrivi `ej200/sessions`; premi **F5** e aspetta 30 secondi;
-3. se c'è una riga di tipo `xhr`, cliccala e apri **Preview**; poi apri la scheda **Console**.
-- **Deve uscire:** una riga `xhr` con Status 200 e, in Preview, `sessions` con dentro delle chat.
-- **Mandami:** la lista filtrata (anche se è vuota), la Preview e le righe rosse della Console (copri
-  i nomi).
+**1. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
+1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
+2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
+3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
+   deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
+- **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
+- **Mandami:** la riga `Configurazione` con l'ora.
 
-**2. Figure: foto di pagina 6 della RDR di C3,** i due disegni, leggibile.
+**2. Prova delle chat in QA.** «New conversation», ciclo EJ200, aspetta il risultato, premi **F5**.
+Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
+- **Deve uscire:** dopo F5 a sinistra ci sono le chat EJ200, anche quelle di prima; nel log `Chat saved: cv_ej200, …` e
+  `Chats listed: cv_ej200, N`.
+- **Mandami:** la barra a sinistra dopo F5 e le righe del log con `Chat`.
+
+**3. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
+- **Deve uscire:**
+  - C3 020 e 035: OK «Letto nel disegno: figura …, pag. 6: …» con il valore del ciclo. Se è ancora
+    Warning, il testo dice perché; nel log di ECS cerca `disegni dei manuali`;
+  - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
+  - A3 070 e C3 080: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
+    scritti nella RDR». Se restano «Già segnalato» e Warning, la scritta della RDR non è stata letta;
+  - supporto cuscinetto: la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
+    069 controllate (non «Già segnalato»).
+- **Mandami:** le righe 020, 040, 070 di A3, le 020, 035, 080 di C3, la riga `disegni dei manuali` del log, le fonti e le righe 067, 069, 075 del supporto.
+
+**4. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
+- **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
+  sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
+- **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
+
+**5. Figure: foto di pagina 6 della RDR di C3,** i due disegni, leggibile.
 - **Mandami:** la foto: controllo che la v2 legga i valori giusti.
 
-**3. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
+**6. Figure: domanda a Copilot,** su **Ask**, con aperta la cartella `ingestion_v2`:
 
 ```text
 Rispondi solo leggendo il codice e la configurazione, senza modificare niente e senza aprire documenti EJ200:
@@ -44,37 +64,7 @@ Per ogni punto: file, funzione e riga.
 
 - **Mandami:** la risposta.
 
-**4. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, poi **2.2** Blocco 1 e Blocco 2. Poi:
-1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
-2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
-3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
-   deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
-- **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
-- **Mandami:** la riga `Configurazione` con l'ora.
-
-**5. Prova delle chat in QA.** «New conversation», ciclo EJ200, aspetta il risultato, premi **F5**.
-Poi ECS → servizio → **Log**, e nel filtro scrivi `Chat`.
-- **Deve uscire:** dopo F5 la chat è ancora a sinistra; nel log `Chat saved: cv_ej200, …` e
-  `Chats listed: cv_ej200, N`.
-- **Mandami:** la barra a sinistra dopo F5 e le righe del log con `Chat`.
-
-**6. Prove QA: A3, C3 e supporto cuscinetto.** Validazioni nuove, non quelle già aperte.
-- **Deve uscire:**
-  - C3 020 e 035: OK «Letto nel disegno: figura …, pag. 6: …» con il valore del ciclo. Se è ancora
-    Warning, il testo dice perché; nel log di ECS cerca `disegni dei manuali`;
-  - A3 020 e 040: OK, «Calcolo del manuale: 1,25 × 0,25 mm = 0,31 mm»;
-  - A3 070 e C3 080: Op. OK con la pagina 1 della RDR, Task Code Info «Codici della marcatura, non
-    scritti nella RDR». Se restano «Già segnalato» e Warning, la scritta della RDR non è stata letta;
-  - supporto cuscinetto: la RN dice «Edizione del documento diversa…, è caricata la issue 15»; 067 e
-    069 controllate (non «Già segnalato»).
-- **Mandami:** le righe 020, 040, 070 di A3, le 020, 035, 080 di C3, la riga `disegni dei manuali` del log, le fonti e le righe 067, 069, 075 del supporto.
-
-**7. Prove QA: «A3 errori»** (`e9b74c84`) **e «stadio 5 A1».**
-- **Deve uscire:** «A3 errori» 3 Error scritti «Nel ciclo: … Nel manuale: …» se li trova il modello, Task Code della 025 «Task code non nel manuale, probabilmente
-  sbagliato», 020 N/A, targhe OK. «stadio 5 A1» 0 Error, 010 N/A.
-- **Mandami:** le intestazioni, le righe 020, 025, 035 del primo e 010 del secondo.
-
-**8. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**7. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 
