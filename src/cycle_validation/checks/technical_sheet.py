@@ -1,6 +1,6 @@
 """Controllo `technical_sheet`: nel ciclo di lavaggio EJ200, le righe del cartellino contro gli RN.
 
-Regole dette dall'utente il 15-12 (`FUNZIONALITA_FUTURE.md` 2.2):
+Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
 
 - un ciclo è di lavaggio quando la sua descrizione dice «CLEANING» (parole nel profilo);
 - per ogni riga del cartellino dell'operazione: l'RN si prende dalla conoscenza su S3 (la
@@ -33,7 +33,7 @@ from cycle_validation.resolve.civil import resolve_document
 from cycle_validation.text import normalize_code
 
 CHECK = CheckName.TECHNICAL_SHEET
-# Salti da un RN all'altro (D11, 15-12: «al massimo 2-3»)
+# Salti da un RN all'altro (detto dall'utente: «al massimo 2-3»)
 MAX_HOPS = 3
 # Quanti RN si aprono al massimo seguendo i rimandi di una riga
 _MAX_DOCUMENTS = 10

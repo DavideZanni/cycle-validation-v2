@@ -34,8 +34,8 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 | 1 | La v2 nuova in QA | 1-2 | **adesso** |
 | 2 | Prove in QA | 3-5 | dopo il passo 2 |
 | 3 | Produzione (agente e PVRM340) | P1-P2 anche subito, P3-P5 dopo 5 | 22-12 |
-| 4 | Il DT sul PC | 6-14, anche mentre aspetti la produzione | scade 22-12 |
-| 5 | Il DT in QA | 15 | dopo P5 e il passo 14 |
+| 4 | Il DT sul PC (resta nel branch) | 6-14 | prima di presentarlo |
+| 5 | Il DT in QA | 15 | solo quando lo dici tu |
 
 `develop` = QA; `main` = produzione; `feature/dt` = il DT.
 
