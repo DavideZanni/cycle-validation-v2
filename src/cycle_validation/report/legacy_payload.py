@@ -162,7 +162,7 @@ def _limits_in_other_codes(operation: CheckResult | None, codes: CheckResult | N
     return (
         operation is not None
         and codes is not None
-        and operation.reason is Reason.EVIDENZA_NON_TROVATA
+        and operation.reason in (Reason.EVIDENZA_NON_TROVATA, Reason.DETTAGLIO_NON_TROVATO)
         and codes.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO
     )
 
@@ -202,7 +202,12 @@ def feedback_text(
             # MG91: anche la fonte EJ200 a un carattere da un codice del catalogo
             if shown_kind(result) is WarningKind.NON_CONTROLLABILE:
                 return f"Warning: [non controllabile] {message(result)}"
-            return f"Warning: [da guardare] {message(result)}"
+            text = f"Warning: [da guardare] {message(result)}"
+            if result.reason is Reason.DETTAGLIO_NON_TROVATO:
+                # MG206: il resto della descrizione è stato trovato, e dove
+                where = where_found(result, headings=headings)
+                text += f" Il resto: {where[0].lower()}{where[1:]}" if where else ""
+            return text
         case Verdict.NON_APPLICABILE:
             return f"N/A - {message(result)}"
 
@@ -417,6 +422,13 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         "sources": sources,
         "operations": operations,
         "cycle_errors_count": errors,
+        # MG207: per la testata «Completed with Warnings» del frontend
+        "cycle_warnings_count": sum(
+            str(text).startswith("Warning")
+            for row in [*sources, *operations]
+            for name, text in row.items()
+            if name.endswith("Feedback")
+        ),
         "cycle_errors_count_perc": errors / applicable if applicable else 0.0,
         "profile": dict(report.timings_ms),
         "cycle_status": report.status.value,

@@ -66,6 +66,7 @@ from cycle_validation.checks.languages import (
     strict_difference,
     without_precautions,
 )
+from cycle_validation.checks.missing_details import with_missing_details
 from cycle_validation.checks.process_sheet import engine_family, treatment_for_family
 from cycle_validation.checks.references import other_method, wrong_references
 from cycle_validation.checks.task_code import code_pattern
@@ -1272,6 +1273,11 @@ async def check_operations(
     results = _with_references(ctx, results)
     results = _with_points(ctx, results)
     results = _with_method(ctx, results)
+    # legge i testi dei documenti: fuori dal loop degli eventi, come la pianificazione
+    read = {job.index: job.documents for job in jobs}
+    results = await asyncio.to_thread(
+        with_missing_details, ctx, results, lambda index: read.get(index, ())
+    )
     results.sort(key=lambda item: item.target.index or 0)
     return results, errors
 

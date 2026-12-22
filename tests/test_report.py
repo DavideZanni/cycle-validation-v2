@@ -146,6 +146,13 @@ def test_payload_has_every_key() -> None:
     assert second["operationFeedback"].startswith("Error found:")
     assert payload["cycle_errors_count"] == 2
     assert payload["cycle_errors_count_perc"] == 2 / 5
+    shown = [
+        text
+        for row in [*payload["sources"], *payload["operations"]]
+        for name, text in row.items()
+        if name.endswith("Feedback") and text.startswith("Warning")
+    ]
+    assert payload["cycle_warnings_count"] == len(shown)  # MG207: quelli che si vedono
     assert payload["profile"] == {"ingest": 5, "total": 50}
     assert payload["cycle_status"] == "completo"
     assert payload["_pipeline_errors"] == []

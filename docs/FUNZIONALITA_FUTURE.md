@@ -32,9 +32,9 @@ manuale EJ200, codice `E2-…` · *SP* = scheda di processo · *verbale CND* = l
 | Niente doppioni nelle risposte | ✅ MG195 |
 | Rimozione delle protezioni non scritta: buona pratica, non un Warning | ✅ MG204: N/A se l'operazione è solo quella; se è insieme ad altro, l'agente non la conta. Da vedere in QA |
 | «Il manuale non basta», ma il punto è nella scheda di processo: non è un avviso | da fare; negli EJ200 servono le schede (1.3) |
-| Tutto il contenuto della descrizione va trovato, se no Warning (o scritto nel DT) | da fare: vedi domanda 1 |
-| Colonna scheda EJ200: Warning se la scheda non si trova (oggi N/A) | da fare: vedi domanda 2 |
-| Testata «Completed with Warnings» se ci sono solo Warning | da fare nel frontend |
+| Tutto il contenuto della descrizione va trovato, se no Warning (o scritto nel DT) | ✅ MG206 (EJ200): Warning solo per numeri, limiti, materiali e codici (deciso il 22-12). Da vedere in QA. Nei civili resta OK con la nota |
+| Colonna scheda EJ200: Warning se la scheda non si trova (oggi N/A) | aspetta le schede dal NAS (deciso il 22-12) |
+| Testata «Completed with Warnings» se ci sono solo Warning | la v2 manda il numero dei Warning (MG207); la scritta è da fare nel frontend (COPILOT F1-F2) |
 
 ### 1.2 Controlli nuovi (scadenza 23-01)
 
@@ -114,8 +114,6 @@ si rilascia.
 
 | # | Domanda | Chi risponde |
 |:-:|---|---|
-| 1 | Un punto della descrizione che non si trova nei documenti: Warning **sempre**, o solo se è un numero, un limite, un materiale o un codice? Sempre vuol dire molti più Warning. Proposta: solo questi | utente |
-| 2 | Le schede EJ200 oggi non sono nei dati: con la regola nuova **ogni** scheda EJ200 darebbe Warning. Proposta: prima le schede dal NAS, poi il Warning | utente |
 | 3 | Un esempio di operazione con «FONTE OEM», «CHANGE», «TASK» | collega |
 | 4 | Da dove si prendono i codici SAP dei prodotti chimici e il verbale CND: MOS o una tabella SQL? Un estratto di ciascuno | cliente |
 | 5 | Schede dal NAS «non mascherate»: cosa vuol dire, e chi può copiarle su S3? | cliente |

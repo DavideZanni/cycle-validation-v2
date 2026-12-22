@@ -77,6 +77,9 @@ class Reason(StrEnum):
     # l'operazione cita un metodo diverso da quello della testata, per lo stesso documento
     # (MG202, 22-12): uno dei due è sbagliato, non si sa quale
     METODO_DIVERSO_DALLA_TESTATA = "METODO_DIVERSO_DALLA_TESTATA"
+    # un numero, un limite, un materiale o un codice della descrizione non è nei documenti
+    # (MG206, scelta dell'utente del 22-12; prima OK con «Da guardare a mano»)
+    DETTAGLIO_NON_TROVATO = "DETTAGLIO_NON_TROVATO"
     # scheda dei liquidi penetranti locale con un task del pezzo intero, o il contrario
     # (MG152, 7-12): un avviso da guardare finché le 14 stampe giuste non dicono che non dà falsi
     SCHEDA_TIPO_DA_GUARDARE = "SCHEDA_TIPO_DA_GUARDARE"
