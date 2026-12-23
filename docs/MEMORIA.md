@@ -286,6 +286,28 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **PC, 23-12 ore 14:04:** MG236-MG240 su `feature/dt` aziendale (commit `6fd70d8`), non in QA.
 - **MG240 (23-12, ramo `dt`, `789e299`, chiesto dall'utente):** `rn-dei-dt`: dai DT (e dalla stampa) l'elenco delle RN da
   cercare e di quelle già nella conoscenza, con i codici veri, solo a schermo.
+- **Cinque lavaggi veri sul PC (23-12, 15:28-15:35, `prova-ej200 --dt --dm --diagnosi`):** M01, M03, M04, M10, M12 (il pezzo
+  che cambia nel numero della stampa; non sono i manuali M1…M6).
+  - **M01 (`144b495d`) e M04 (`bc1be652`): la stampa non si legge.** La pagina 3 comincia con «continuazione dalla pagina
+    precedente» e subito un tratteggio, poi il seguito dell'operazione (gli altri «Task», la SCHEDA): il parser crede che
+    l'operazione sia chiusa. Il difetto è anche su `main`. Correzione provata con pagine inventate (dopo quel tratteggio il
+    blocco senza numero va all'operazione della pagina prima), **non salvata: aspetta il sì dell'utente** (MG241).
+  - **M03 (`0005c0c3`), M10 (`cd212472`), M12 (`d4ea4f76`):** stampe lette, ciclo uguale in tutti i DT, schede uguali dove
+    lette. La 020 di M03 ha le 36 righe e i P/N attesi. M10 torna tutto, mancano solo RN.
+  - **Data module:** i 5 file non scrivono né METODO, né RN, né P/N. Così la regola «METODO» darebbe un Warning falso a ogni DT
+    con «METODO B»: proposto di non confrontare se il file non scrive metodi (MG242). Motore e versione si leggono sempre.
+  - **P/N che la RN non ha: 30** (M01 12, M03 8, M04 7, M12 3): oggi Error. Da capire se sono scritti in un altro modo.
+    Uno di M12 (020 riga 2) è un Error falso: la riga ha due RN, una non è nella conoscenza e il P/N può essere lì. Proposto:
+    finché manca una RN della riga, solo il Warning della RN che manca (MG246).
+  - **Data module del DT che la RN non ha:** M01 030 (23 righe su 23), M04 030, 040 e 050 riga 2; M03 020 riga 35 ce l'ha
+    ma non sotto Cleaning.
+  - **Date:** M12 050 e 055 «un'altra» (055: revisione non letta). M03 050 e M12 070: revisione non letta, ma la data della
+    stampa è quella dell'emissione: oggi Warning, proposto OK (MG243).
+  - **RN dell'operazione che il DT non ha:** M03 020 (la 1049), M12 030 (2 su 6), 050 (1 su 2), 060 (1 su 1).
+  - **DT letti male o vuoti:** M03 040 e 050; `righe 0` M03 045 e 055, M12 060; senza RN: M01 030 righe 20 e 34, M04 050
+    riga 1. Chieste le foto (COPILOT, passo 4).
+  - Proposti anche: la diagnosi che dice che cosa di simile c'è nella RN (MG244) e l'elenco delle RN di tutti i lavaggi in
+    un colpo solo (MG245).
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
