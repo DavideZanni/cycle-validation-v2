@@ -157,7 +157,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   modello lo trova tra i fatti già verificati e giudica sulla issue caricata. La riga della fonte resta Warning.
 - **MG232 (23-12, sì dell'utente; A3 070 e C3 080 OK in QA):** la colonna Task Code della marcatura (A3 070, C3 080) dice cosa
   risponde la RDR a «Parts to be marked with RDR No.»: YES = OK con la pagina, NO = Warning, non si legge = Warning.
-  Prima era Info «Codici della marcatura, non scritti nella RDR». Le altre celle non cambiano.
+  Prima era Info «Codici della marcatura, non scritti nella RDR». Le altre celle non cambiano. Tolta dalla cella
+  la frase «I codici non sono scritti nella RDR» (sì dell'utente, da vedere in QA); nel report i codici restano.
 - **QA del 23-12, ore 10:42-10:48, i sei cicli EJ200:** 0 Error, 25 Warning (alle 10:15 erano 27), nessuno falso: 14
   documenti che mancano, 7 targhe (due sole macchine), 2 issue diverse, RI di D1 con un numero incerto, C2 005.
 - **C2 010 Op. (23-12):** Warning, in C1 è N/A: la 010 di C2 scrive «che non siano A4» e quel «non» sembra un

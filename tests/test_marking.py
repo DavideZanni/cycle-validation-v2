@@ -128,8 +128,7 @@ def test_the_right_number_asked_by_the_report_is_ok(tmp_path: Path, repo_root: P
     (codes,) = check_task_codes(ctx)
     assert codes.verdict is Verdict.CORRETTO
     assert feedback_text(codes, headings=True) == (
-        "No errors found. La RDR chiede la marcatura: YES (pag. 2). "
-        "I codici non sono scritti nella RDR."
+        "No errors found. La RDR chiede la marcatura: YES (pag. 2)."
     )
     assert "E2-A-1" in codes.rationale  # nel report restano i codici e dove stanno
 

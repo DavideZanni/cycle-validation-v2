@@ -206,8 +206,7 @@ def codes_of(marking: Marking, codes: str) -> tuple[Reason, str] | None:
     page = _page(marking.evidence[-1:])
     detail = f"{MARKING_CODES}{codes}"
     if marking.state == "ok":
-        text = f"{MARKING_ASKED}{page}. I codici non sono scritti nella RDR."
-        return Reason.VERIFICATO, text + detail
+        return Reason.VERIFICATO, f"{MARKING_ASKED}{page}.{detail}"
     if marking.state == "not_asked":
         text = f"La RDR dice di non marcare il pezzo: NO{page}."
         return Reason.MARCATURA_NON_RICHIESTA, text + detail
