@@ -7,8 +7,8 @@ Un passo alla volta, nell'ordine: ogni passo usa il blocco con lo stesso numero 
 
 | | Passo | Blocco | Stato |
 |:-:|---|:-:|:-:|
-| 1 | Aggiornare il codice su `feature/dt` | 2.1 | **adesso** |
-| 2 | Salvarlo nel repository aziendale, su `feature/dt` | 2.2 | dopo l'1 |
+| 1 | Aggiornare il codice su `feature/dt` | 2.1 | ✅ |
+| 2 | Salvarlo nel repository aziendale, su `feature/dt` | 2.2 | commit ✅, **adesso** il Blocco 2 (corretto) |
 | 3 | Leggere il DT della 030 | 2.3 | dopo l'1 |
 | 4 | Ingestionare le RN 1001 e 1006 | 2.4 | quando vuoi, prima del 5 |
 | 5 | Il DT contro la stampa | 2.5 | dopo il 3 e il 4 |
@@ -114,9 +114,13 @@ git commit -m "v2: aggiornamento dal repository personale"
 git fetch --quiet origin develop
 $branch = git branch --show-current
 $fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
-if ($branch -ne "feature/dt") { "FERMO: sei sul branch '$branch', non su feature/dt. Niente push." }
-elseif ($fuori) { "FERMO: nei tuoi commit ci sono file fuori dalle cartelle previste. Niente push:"; $fuori }
-else { git push -u origin feature/dt; git log --oneline -1; git status -sb | Select-Object -First 1 }
+if ($branch -ne "feature/dt") {
+  "FERMO: sei sul branch '$branch', non su feature/dt. Niente push."
+} elseif ($fuori) {
+  "FERMO: nei tuoi commit ci sono file fuori dalle cartelle previste. Niente push:"; $fuori
+} else {
+  git push -u origin feature/dt; git log --oneline -1; git status -sb | Select-Object -First 1
+}
 ```
 
 - **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`. `Everything up-to-date` va bene.
