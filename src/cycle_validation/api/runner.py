@@ -21,6 +21,7 @@ from cycle_validation.errors import (
     ProfileUnavailableError,
     SourceUnavailableError,
 )
+from cycle_validation.kb.uploaded import version_of
 from cycle_validation.pipeline import Dependencies, Progress, RunRequest, arun_validation
 
 logger = get_logger(__name__)
@@ -173,6 +174,8 @@ class PipelineRunner:
             return None
         current = getattr(type(deps.kb), "current", None)
         kb = deps.kb.current() if callable(current) else deps.kb  # type: ignore[attr-defined]
+        # MG260: con i documenti caricati la conoscenza è quella, non l'ingestionata
+        version = version_of(d.data for d in request.documents) if request.documents else kb.version
         selectors = request.selectors
         return (
             profile,
@@ -181,7 +184,7 @@ class PipelineRunner:
             repr(list(selectors.conditions) if selectors else None),
             ",".join(sorted(str(c) for c in request.skip_checks)),
             str(request.check_integrity),
-            kb.version,
+            version,
             deps.settings.agent.model,
             deps.prompt_version,
             __version__,
@@ -209,6 +212,9 @@ class PipelineRunner:
                 f", cartellini {len(request.technical_sheets)}, "
                 f"data module {len(request.data_modules)}"
             )
+        if request.documents:
+            total = sum(len(document.data) for document in request.documents)
+            size += f", documenti {len(request.documents)} ({total / 1024 / 1024:.1f} MB)"
         with self._lock:
             others = sum(self._running.values())
         progress(

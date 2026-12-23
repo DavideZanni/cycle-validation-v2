@@ -26,7 +26,7 @@ Cicli civili, sotto `/cycle_validation`:
 Cicli militari (EJ200), sotto `/cycle_validation/ej200`:
 
     GET    /flow/start                          la prima frase della chat
-    POST   /upload                              valida un ciclo (`dt_files`, `dm_files`: facoltativi)
+    POST   /upload                              valida un ciclo (`dt_files`, `dm_files`, `doc_files`: facoltativi)
     POST   /sessions                            salva una sessione
     GET    /sessions                            le sessioni dell'utente
     GET    /sessions/{session_id}               una sessione dell'utente
@@ -132,13 +132,14 @@ from cycle_validation.api_utils.utils import (
     parse_yes_no,
     raise_for,
     read_upload,
+    read_uploads,
     succeeded,
     with_job,
 )
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import ConfigError, SelectionError, SourceUnavailableError
 from cycle_validation.kb.stores import S3ObjectStore
-from cycle_validation.pipeline import RunRequest, UploadedSheet
+from cycle_validation.pipeline import RunRequest
 from cycle_validation.selection import CIVIL as CIVIL_DOMAIN
 from cycle_validation.selection import DR, MILITARY, MILITARY_PROFILE, MOS, resolve_profile
 
@@ -335,39 +336,28 @@ async def ej200_upload(
     file: Annotated[UploadFile, File()],
     dt_files: Annotated[list[UploadFile] | None, File()] = None,
     dm_files: Annotated[list[UploadFile] | None, File()] = None,
+    doc_files: Annotated[list[UploadFile] | None, File()] = None,
     session_id: QuerySessionId = None,
 ) -> ValidationResult:
     """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
     risposta ha anche `job_id` e `finished_at`. `dt_files` (facoltativo, più file): i
     cartellini operativi del ciclo di lavaggio, restano solo in memoria; `dm_files` (facoltativo,
-    più file): i data module, per ora solo contati in una nota."""
+    più file): i data module, per ora solo contati in una nota.
+    `doc_files` (facoltativo, più file): RN, RI e RDR; se ce n'è almeno uno la validazione usa solo
+    quelli, non i documenti ingestionati (MG260)."""
     if not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)
     max_bytes = backend.services.config.max_upload_bytes
     data = await read_upload(file, max_bytes)
-    sheets = tuple(
-        [
-            UploadedSheet(
-                item.filename or f"cartellino-{n}.pdf",
-                await read_upload(item, max_bytes, any_type=True),
-            )
-            for n, item in enumerate(dt_files or [], 1)
-        ]
-    )
-    modules = tuple(
-        [
-            UploadedSheet(
-                item.filename or f"data-module-{n}.pdf",
-                await read_upload(item, max_bytes, any_type=True),
-            )
-            for n, item in enumerate(dm_files or [], 1)
-        ]
-    )
+    sheets = await read_uploads(dt_files, "cartellino", max_bytes)
+    modules = await read_uploads(dm_files, "data-module", max_bytes)
+    documents = await read_uploads(doc_files, "documento", max_bytes)
     run = RunRequest(
         pdf_bytes=data,
         pdf_name=file.filename or DEFAULT_FILE_NAME,
         technical_sheets=sheets,
         data_modules=modules,
+        documents=documents,
     )
     logger.info(f"Validation started: profile={MILITARY_PROFILE}, session={session_id}")
     try:

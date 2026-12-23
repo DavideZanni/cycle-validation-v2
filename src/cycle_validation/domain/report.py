@@ -25,6 +25,9 @@ class _Strict(BaseModel):
 # Le note sui cartellini operativi caricati (lavaggio, 15-12): non sono guasti, il frontend
 # le mostra com'è nel riquadro in alto (senza nomi di file né codici)
 SHEET_STAGE = "cartellino"
+# MG260: lo stesso per i documenti (RN, RI, RDR) caricati con il ciclo
+DOCUMENT_STAGE = "documento"
+NOTE_STAGES = (DOCUMENT_STAGE, SHEET_STAGE)
 
 
 class PipelineError(_Strict):

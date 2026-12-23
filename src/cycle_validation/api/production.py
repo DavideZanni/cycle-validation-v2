@@ -63,7 +63,7 @@ from cycle_validation.errors import ConfigError, CycleValidationError
 from cycle_validation.extract.factory import make_pdf_extractor
 from cycle_validation.ingest.figures import BedrockFigureReader, FigureReader
 from cycle_validation.ingest.originals import OriginalPdfs
-from cycle_validation.ingest.transcribe import make_transcriber
+from cycle_validation.ingest.transcribe import MANUAL_PROMPT, make_transcriber
 from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
 from cycle_validation.kb.port import KnowledgeBase
 from cycle_validation.kb.published import PublishedKnowledgeBase
@@ -319,6 +319,7 @@ def _profile_dependencies(
         prompt_version=prompt_version(system_prompt, extraction_prompt),
         transcriber=make_transcriber(settings.agent),
         figures=figures,
+        manual_transcriber=make_transcriber(settings.agent, MANUAL_PROMPT),
     )
 
 

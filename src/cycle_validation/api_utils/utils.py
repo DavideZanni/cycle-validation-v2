@@ -22,6 +22,7 @@ from cycle_validation.errors import (
     SelectionError,
     SourceUnavailableError,
 )
+from cycle_validation.pipeline import UploadedSheet
 from cycle_validation.report.legacy_payload import build_legacy_payload
 from cycle_validation.resolve.dr import DrSelectors, SelectorError, parse_selectors
 
@@ -90,6 +91,30 @@ async def read_upload(file: UploadFile, max_bytes: int, *, any_type: bool = Fals
     if not data and not any_type:
         raise ApiError(400, "Il file è vuoto.")
     return data
+
+
+# MG260: i file facoltativi caricati insieme al ciclo (DT, data module, RN, RI, RDR), ogni campo
+MAX_FILES = 80
+MAX_FILES_MB = 300
+
+
+async def read_uploads(
+    files: Sequence[UploadFile] | None, kind: str, max_bytes: int
+) -> tuple[UploadedSheet, ...]:
+    """I file di un campo facoltativo, in memoria. Un file vuoto o di un altro tipo non ferma la
+    richiesta (lo dice una nota); troppi file, o troppo pesanti in tutto, sì: 413."""
+    given = files or []
+    if len(given) > MAX_FILES:
+        raise ApiError(413, f"Troppi file ({kind}): {len(given)}, il massimo è {MAX_FILES}.")
+    found: list[UploadedSheet] = []
+    total = 0
+    for number, item in enumerate(given, 1):
+        data = await read_upload(item, max_bytes, any_type=True)
+        total += len(data)
+        if total > MAX_FILES_MB * 1024 * 1024:
+            raise ApiError(413, f"I file ({kind}) superano in tutto {MAX_FILES_MB} MB.")
+        found.append(UploadedSheet(item.filename or f"{kind}-{number}.pdf", data))
+    return tuple(found)
 
 
 def succeeded(report: Report, file_name: str) -> ValidationResult:

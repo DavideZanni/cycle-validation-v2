@@ -123,6 +123,13 @@ def ej200_trial(
             "collega all'operazione dal numero nel cartiglio."
         ),
     ] = None,
+    doc: Annotated[
+        list[Path] | None,
+        typer.Option(
+            help="MG260: RN, RI, RDR del ciclo, file o cartella (ripetibile): la validazione usa "
+            "solo questi e non quelli ingestionati."
+        ),
+    ] = None,
 ) -> None:
     """Valida cicli EJ200 sul PC: conoscenza letta da S3, testi dei manuali in una cartella
     temporanea cancellata alla fine; a schermo e nel riepilogo (`--cartella`) solo esiti,
@@ -162,6 +169,10 @@ def ej200_trial(
         if not path.is_file():
             raise fail(CycleValidationError(f"Il cartellino «{path}» non esiste."))
     sheets = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dt or [])
+    for path in doc or []:
+        if not path.exists():
+            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
+    documents = tuple(UploadedSheet(path.name, path.read_bytes()) for path in pdfs_of(doc or []))
     leftovers = remove_leftovers()
     if leftovers:
         typer.echo(f"Cancellate {leftovers} cartelle temporanee di una prova interrotta.")
@@ -214,7 +225,7 @@ def ej200_trial(
                 reports: dict[Path, Report] = {}
 
                 def validate(pdf: Path) -> Report:
-                    request = RunRequest(pdf_path=pdf, technical_sheets=sheets)
+                    request = RunRequest(pdf_path=pdf, technical_sheets=sheets, documents=documents)
                     reports[pdf] = run_validation(request, deps, None)
                     return reports[pdf]
 
@@ -236,6 +247,42 @@ def ej200_trial(
         else "Attenzione: la cartella temporanea non si è cancellata (vedi DOCUMENTAZIONE)."
     )
     typer.echo(f"Riepilogo: {summary}")
+
+
+@app.command("leggi-documenti")
+def read_documents(
+    documenti: Annotated[list[Path], typer.Argument(help="PDF di RN, RI, RDR o cartelle.")],
+) -> None:
+    """MG260: come si leggono i documenti da caricare con il ciclo, 0 $ e senza rete: tipo, codice,
+    issue, pagine, scansioni e tempo. Niente codici a schermo: solo se sono quelli del nome del file."""
+    from cycle_validation.ingest.uploaded import read_uploaded
+    from cycle_validation.kb.ej200 import compact_code
+    from cycle_validation.kb.uploaded import identify
+
+    for path in documenti:
+        if not path.exists():
+            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
+    pdfs = pdfs_of(documenti)
+    if not pdfs:
+        raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
+    good = 0
+    for number, path in enumerate(pdfs, 1):
+        [document] = read_uploaded([path.read_bytes()], None)
+        found = identify(document.pages)
+        if document.problem:
+            typer.echo(f"{number}. {document.sha256[:8]}: NON LETTO ({document.problem})")
+            continue
+        same = found is not None and compact_code(found.code) in compact_code(path.stem)
+        good += found is not None
+        tables = sum(line.startswith("| ") for page in document.pages for line in page.split("\n"))
+        typer.echo(
+            f"{number}. {document.sha256[:8]}: {found.kind if found else 'NON RICONOSCIUTO'}, "
+            f"codice {'uguale al' if same else 'diverso dal'} nome del file, issue "
+            f"{found.issue if found and found.issue else 'non letta'}, pagine "
+            f"{len(document.pages)}, da trascrivere {len(document.unread)}, righe di tabella "
+            f"{tables}, {document.seconds:.1f} s"
+        )
+    typer.echo(f"Riconosciuti {good} su {len(pdfs)}.")
 
 
 @app.command("ej200-manuali")

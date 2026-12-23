@@ -14,11 +14,13 @@ catalogo, quella parte si ignora con un avviso nel log e il catalogo resta usabi
 """
 
 import json
+import math
 import re
 import shutil
 import threading
 import time
-from collections.abc import Callable, Sequence
+import uuid
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Protocol
@@ -37,7 +39,7 @@ from cycle_validation.kb.port import (
     ProcessSheetEntry,
     TaskLocation,
 )
-from cycle_validation.kb.stores import ObjectNotFoundError, ObjectStore
+from cycle_validation.kb.stores import InMemoryObjectStore, ObjectNotFoundError, ObjectStore
 from cycle_validation.kb.structured import StructuredData, StructuredLayout, load_structured
 from cycle_validation.text import normalize_code, normalize_quote, squash
 
@@ -174,7 +176,9 @@ class Ej200Catalog:
         clock: Callable[[], float] = time.monotonic,
         *,
         pointer_key: str | None = None,
+        entries: Sequence[CatalogEntry] | None = None,
     ) -> None:
+        """`entries`: un catalogo già in memoria, che non si rilegge mai (MG260)."""
         self._store, self._key, self._ttl, self._clock = store, key, ttl_s, clock
         self._pointer_key = pointer_key
         self._version: str | None = None
@@ -183,6 +187,9 @@ class Ej200Catalog:
         self._by_compact: dict[str, list[CatalogEntry]] = {}
         self._loaded_at = 0.0
         self._lock = threading.Lock()
+        if entries is not None:
+            self._ttl = math.inf
+            self._use(list(entries))
 
     def _current(self) -> list[CatalogEntry]:
         """Catalogo valido, ricaricato se scaduto. Da chiamare con il lock preso."""
@@ -211,24 +218,27 @@ class Ej200Catalog:
                 entries = [
                     entry.model_copy(update={"text_prefix": text_prefix}) for entry in entries
                 ]
-            # Indice per nome (codice e riferimenti), nell'ordine del catalogo: una ricerca
-            # non riscorre tutte le voci. Si ricostruisce solo a ogni ricarica.
-            by_name: dict[str, list[CatalogEntry]] = {}
-            by_compact: dict[str, list[CatalogEntry]] = {}
-            for entry in entries:
-                names = {normalize_code(entry.code), *map(normalize_code, entry.references)}
-                for name in names:
-                    by_name.setdefault(name, []).append(entry)
-                for compact in {compact_code(name) for name in names} - {""}:
-                    by_compact.setdefault(compact, []).append(entry)
             if self._entries is None or version != self._version:
                 # solo versione e conteggi: i codici EJ200 non vanno nel log
                 log.info("Catalogo EJ200 letto: versione %s, %d voci", version or "-", len(entries))
-            self._entries, self._by_name, self._version = entries, by_name, version
-            self._by_compact = by_compact
-            self._loaded_at = self._clock()
+            self._version = version
+            self._use(entries)
         assert self._entries is not None
         return self._entries
+
+    def _use(self, entries: list[CatalogEntry]) -> None:
+        """Il catalogo in uso, con l'indice per nome (codice e riferimenti) nell'ordine del catalogo:
+        una ricerca non riscorre tutte le voci. Si ricostruisce solo a ogni ricarica."""
+        by_name: dict[str, list[CatalogEntry]] = {}
+        by_compact: dict[str, list[CatalogEntry]] = {}
+        for entry in entries:
+            names = {normalize_code(entry.code), *map(normalize_code, entry.references)}
+            for name in names:
+                by_name.setdefault(name, []).append(entry)
+            for compact in {compact_code(name) for name in names} - {""}:
+                by_compact.setdefault(compact, []).append(entry)
+        self._entries, self._by_name, self._by_compact = entries, by_name, by_compact
+        self._loaded_at = self._clock()
 
     def _with_doubts(self, entries: list[CatalogEntry], key: str) -> list[CatalogEntry]:
         try:
@@ -348,6 +358,42 @@ class Ej200KnowledgeBase:
             self._documents.clear()
             self._building.clear()
             shutil.rmtree(self._workdir / "ej200", ignore_errors=True)
+
+    def only_with(
+        self,
+        version: str,
+        entries: Sequence[CatalogEntry],
+        texts: Mapping[str, str],
+        originals: Originals,
+    ) -> "Ej200KnowledgeBase":
+        """MG260: una conoscenza con i soli documenti dati (`texts`: document_id → testo) e le
+        targhe di questa. Ha una cartella sua, da togliere con `discard`: due validazioni insieme
+        non vedono mai i documenti l'una dell'altra."""
+        store = InMemoryObjectStore(
+            {
+                f"{DEFAULT_TEXT_PREFIX}{e.document_id}/{e.content_hash}.md": texts[e.document_id]
+                for e in entries
+            }
+        )
+        return Ej200KnowledgeBase(
+            version,
+            Ej200Catalog(store, entries=entries),
+            # dentro la cartella che `forget` svuota: niente resta nemmeno dopo un arresto forzato
+            self._workdir / "ej200" / "caricati" / uuid.uuid4().hex[:8],
+            store,
+            tags=self._tags,
+            originals=originals,
+        )
+
+    def discard(self) -> None:
+        """MG260: toglie la cartella di una conoscenza fatta con `only_with`."""
+        with self._lock:
+            self._documents.clear()
+            shutil.rmtree(self._workdir, ignore_errors=True)
+
+    def catalog_entries(self) -> list[CatalogEntry]:
+        """Le voci del catalogo in uso."""
+        return self._catalog.entries()
 
     def _structured(self) -> StructuredData:
         if self._data is None:

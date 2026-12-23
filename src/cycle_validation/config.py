@@ -225,6 +225,8 @@ class FileLimits(_Strict):
     required_text: list[str] = Field(default_factory=list)
     # MG205: espressioni che da sole bastano al posto di `required_text`
     accepted_patterns: list[str] = Field(default_factory=list)
+    # MG247: legge anche le celle delle tabelle dalle linee della pagina (i cartellini)
+    read_cells: bool = False
 
 
 class ProfileConfig(_Strict):

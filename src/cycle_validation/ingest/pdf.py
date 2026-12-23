@@ -13,6 +13,15 @@ from pydantic import BaseModel, ConfigDict
 
 from cycle_validation.config import FileLimits
 from cycle_validation.errors import IngestError
+from cycle_validation.ingest.table_cells import (
+    END_HYPHENS,
+    PdfCell,
+    PdfGrid,
+    PdfMark,
+    image_area,
+    page_grid,
+    table_rows,
+)
 from cycle_validation.text import squash
 
 _HEADER = b"%PDF-"
@@ -20,9 +29,6 @@ _HEADER_WINDOW = 1024
 # PDFium non è thread-safe, nemmeno su documenti diversi, e l'ingest gira in un thread per
 # richiesta: ogni chiamata alla libreria passa da questo lock.
 PDFIUM_LOCK = threading.RLock()
-# MG255: un trattino in fondo alla riga («RN-XX-» e sotto «100») PDFium lo cambia in uno di questi
-# segni e toglie il ritorno a capo: le due righe diventano una e il codice si spezza
-END_HYPHENS = "\ufffe\x02"
 
 
 class NoTextLayerError(IngestError):
@@ -38,6 +44,11 @@ class PdfPage(BaseModel):
     text: str
     # True se le righe sono state rimesse nell'ordine in cui si vedono (stampa modificata)
     reordered: bool = False
+    # MG247: le celle delle tabelle, solo se il limite `read_cells` le chiede
+    cells: tuple[PdfCell, ...] = ()
+    # MG256: con lo stesso limite, le frasi fuori dalle celle e le figure della pagina
+    loose: tuple[str, ...] = ()
+    marks: tuple[PdfMark, ...] = ()
 
 
 class PdfDocument(BaseModel):
@@ -79,7 +90,9 @@ class _Segment:
 
 
 def with_hyphens(text: str) -> str:
-    """Il testo con i trattini e i ritorni a capo di fine riga, come si vedono sulla pagina."""
+    """Il testo con i trattini e i ritorni a capo di fine riga, come si vedono sulla pagina.
+    MG255: un trattino in fondo alla riga («RN-XX-» e sotto «100») PDFium lo cambia in uno di
+    `END_HYPHENS` e toglie il ritorno a capo: le due righe diventano una e il codice si spezza."""
     return re.sub(rf"[{END_HYPHENS}]\r?\n?", "-\n", text)
 
 
@@ -210,6 +223,48 @@ def _page_text(document: Any, index: int, reorder: bool = True) -> tuple[str, bo
     return "\n".join(line.rstrip() for line in lines).strip(), reordered
 
 
+def _grid_of(document: Any, index: int) -> PdfGrid:
+    page = document[index]
+    textpage = page.get_textpage()
+    try:
+        return page_grid(page, textpage)
+    finally:
+        textpage.close()
+        page.close()
+
+
+@dataclass(frozen=True)
+class PageLayout:
+    """Una pagina di un documento caricato con il ciclo (MG260)."""
+
+    text: str
+    # quanta parte della pagina è coperta da immagini, da 0 a 1 (una scansione: quasi tutta)
+    images: float
+
+
+def page_layout(document: Any, index: int) -> PageLayout:
+    """MG260: il testo della pagina come si vede e, dopo le righe da cui viene, ogni riga di tabella
+    con le celle separate («| RN-XX-100 | AB1 |»): nel testo semplice le colonne si mescolano. Da
+    chiamare con `PDFIUM_LOCK` preso."""
+    page = document[index]
+    textpage = page.get_textpage()
+    try:
+        segments = _segments(textpage)
+        in_order = _in_reading_order(segments)
+        rows = [[s] for s in segments] if in_order else _rows(segments)
+        lines = [(row[0].bottom, _merged_row(row)) for row in rows]
+        for top, bottom, text in reversed(table_rows(page_grid(page, textpage).cells)):
+            inside = [n for n, (at, _) in enumerate(lines) if bottom - 1 <= at <= top + 1]
+            if inside:
+                lines.insert(inside[-1] + 1, (bottom, text))
+        width, height = page.get_size()
+        covered = image_area(page) / max(width * height, 1.0)
+    finally:
+        textpage.close()
+        page.close()
+    return PageLayout("\n".join(text for _, text in lines).strip(), min(covered, 1.0))
+
+
 def is_pdf(data: bytes) -> bool:
     """La firma `%PDF-` è nel primo kilobyte."""
     return _HEADER in data[:_HEADER_WINDOW]
@@ -248,11 +303,22 @@ def read_pdf_bytes(
                     f"Il PDF {name} ha {n_pages} pagine: il limite è {limits.max_pages}."
                 )
             texts = [_page_text(document, index, reorder) for index in range(n_pages)]
+            grids = [
+                _grid_of(document, index) if limits.read_cells else PdfGrid()
+                for index in range(n_pages)
+            ]
         finally:
             document.close()
     pages = tuple(
-        PdfPage(number=number, text=text, reordered=reordered)
-        for number, (text, reordered) in enumerate(texts, 1)
+        PdfPage(
+            number=number,
+            text=text,
+            reordered=reordered,
+            cells=grid.cells,
+            loose=grid.loose,
+            marks=grid.marks,
+        )
+        for number, ((text, reordered), grid) in enumerate(zip(texts, grids, strict=True), 1)
     )
     result = PdfDocument.of(data, name, pages)
     if result.n_chars < limits.min_chars:

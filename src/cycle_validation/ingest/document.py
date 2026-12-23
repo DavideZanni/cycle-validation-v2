@@ -101,6 +101,16 @@ def _render_page(document: Any, index: int) -> tuple[bytes, str]:
     return _png(image)
 
 
+def page_image(data: bytes, name: str, index: int) -> tuple[bytes, str]:
+    """MG260: una pagina di un documento caricato con il ciclo, da trascrivere."""
+    with PDFIUM_LOCK:
+        document = open_pdf(data, name)
+        try:
+            return _render_page(document, index)
+        finally:
+            document.close()
+
+
 # Sopra questi limiti il modello rimpicciolisce l'immagine e le quote piccole si perdono
 _VIEW_PX = 1568
 _VIEW_AREA = 1_150_000
