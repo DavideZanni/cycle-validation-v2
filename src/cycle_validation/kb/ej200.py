@@ -315,7 +315,10 @@ class Ej200KnowledgeBase:
         text_prefix: str = DEFAULT_TEXT_PREFIX,
         tags: Callable[[], Sequence[MachineTagEntry]] | None = None,
         originals: Originals | None = None,
+        hints: bool = True,
     ) -> None:
+        """`hints`: se manca un documento propone quello con il codice a un carattere."""
+        self._hints = hints
         self._originals = originals
         self._version = version
         self._catalog = catalog
@@ -383,6 +386,7 @@ class Ej200KnowledgeBase:
             store,
             tags=self._tags,
             originals=originals,
+            hints=False,
         )
 
     def discard(self) -> None:
@@ -507,7 +511,10 @@ class Ej200KnowledgeBase:
 
     def similar_codes(self, manual: str, limit: int = 3) -> list[str]:
         """MG91: i codici del catalogo a un carattere da quello citato, per dire «forse
-        intendevi…» quando la fonte non c'è."""
+        intendevi…» quando la fonte non c'è. Con i soli documenti caricati no: due RN vicine hanno
+        spesso un carattere di differenza, e quello che manca si dice già in alto (MG260)."""
+        if not self._hints:
+            return []
         codes = dict.fromkeys(entry.code for entry in self._catalog.similar(manual))
         return sorted(codes)[:limit]
 

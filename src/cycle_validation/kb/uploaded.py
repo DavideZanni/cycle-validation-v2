@@ -299,11 +299,14 @@ class UploadedKnowledge:
 
     def missing(self) -> list[Cited]:
         """I documenti che il ciclo cita e nessuno ha caricato (un'altra issue vale: lo dice la riga
-        della fonte) e i data module della marcatura che non sono scritti in nessun file."""
+        della fonte) e i data module della marcatura che non sono scritti in nessun file. Il manuale
+        OEM no: è grande e non si carica con il ciclo, lo dice già la riga della sua fonte."""
         absent = [
             item
             for item in self.cited
-            if not self.kb.find_manuals(item.name) and other_issue(item.name, self.kb) is None
+            if kind_of(item.name) != "OEM"
+            and not self.kb.find_manuals(item.name)
+            and other_issue(item.name, self.kb) is None
         ]
         written = self.kb.codes_elsewhere({c: code_pattern(c) for c in self.marking}, set())
         return absent + [Cited(code) for code in self.marking if not written[code]]
