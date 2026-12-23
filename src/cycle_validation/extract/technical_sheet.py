@@ -28,6 +28,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import date
+from itertools import pairwise
 
 from cycle_validation.ingest.pdf import PdfDocument
 
@@ -61,7 +62,7 @@ _THREE_DIGITS = re.compile(r"(?<![\w/.,-])(\d{3})(?![\w/.,-])")
 # «PG 100» nella descrizione dell'operazione: un numero dopo una sigla non è l'operazione
 _AFTER_CODE = re.compile(r"[A-Z]{1,4}\s*$")
 # Più lontano di così da un data module, un codice non è della riga
-_MAX_DISTANCE = 8
+_MAX_DISTANCE = 12
 # Le date del cartiglio e del ciclo: gg/mm/aaaa (anche con «.» o «-», anno di due cifre)
 _DATE = r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})"
 DATE = re.compile(rf"(?<![\d/.-]){_DATE}(?![\d/.-]*\d)")
@@ -224,6 +225,34 @@ def _second_sheet(
     return None if complete and _between(found["pn"], word, modules[index]) else word
 
 
+def _share(items: list[_Found], rows: list[list[_Found]]) -> list[list[_Found]]:
+    """MG235: i codici divisi tra le righe della tabella, nell'ordine in cui sono scritti: ogni
+    riga ne ha almeno uno (se bastano) e la distanza dai suoi data module è la più piccola. Vale
+    sia per il testo scritto riga per riga sia per quello scritto cella per cella."""
+    lines = [[module.line for module in row] for row in rows]
+    near = [
+        item
+        for item in sorted(items, key=lambda i: (i.line, i.column))
+        if min(abs(line - item.line) for row in lines for line in row) <= _MAX_DISTANCE
+    ]
+    least = 1 if len(near) >= len(rows) else 0
+    # per ogni numero di codici già dati: la distanza totale e dove comincia ogni riga
+    best: dict[int, tuple[int, tuple[int, ...]]] = {0: (0, ())}
+    for row in lines:
+        after: dict[int, tuple[int, tuple[int, ...]]] = {}
+        for start, (total, cuts) in best.items():
+            cost = total
+            for end in range(start, len(near) + 1):
+                if end > start:
+                    cost += min(abs(line - near[end - 1].line) for line in row)
+                # a pari distanza il codice va alla riga sopra: vince il taglio più avanti
+                if end - start >= least and (end not in after or cost <= after[end][0]):
+                    after[end] = (cost, (*cuts, start))
+        best = after
+    cuts = (*best[len(near)][1], len(near))
+    return [near[first:last] for first, last in pairwise(cuts)]
+
+
 def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]:
     """Le righe della pagina, dalle sue linee senza la tabella *Revision* o «Modifiche»."""
     modules = _found(_DATA_MODULE, lines)
@@ -250,33 +279,29 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
         if word and (code := sheets[index]):
             then = word.value.startswith("SEGUIT")
             others.setdefault(starts[-1], {True: [], False: []})[then].append(code)
-    parts: dict[int, dict[str, list[_Found]]] = {
-        index: {"rn": [], "pn": [], "method": []} for index in starts
-    }
-    for kind in ("rn", "pn", "method"):
-        for item in found[kind]:
-            # al data module più vicino; a pari distanza, a quello sopra
-            index = min(
-                range(len(modules)),
-                key=lambda i: (abs(modules[i].line - item.line), modules[i].line > item.line),
-            )
-            if abs(modules[index].line - item.line) <= _MAX_DISTANCE:
-                parts[starts[index]][kind].append(item)
+    firsts = list(dict.fromkeys(starts))
+    groups = [[m for m, first in zip(modules, starts, strict=True) if first == i] for i in firsts]
+    shared = {kind: _share(found[kind], groups) for kind in ("rn", "pn")}
+    # il metodo può mancare in una riga: va al data module più vicino
+    methods: dict[int, list[_Found]] = {}
+    for item in found["method"]:
+        index = min(
+            range(len(modules)),
+            key=lambda i: (abs(modules[i].line - item.line), modules[i].line > item.line),
+        )
+        if abs(modules[index].line - item.line) <= _MAX_DISTANCE:
+            methods.setdefault(starts[index], []).append(item)
     rows: list[SheetRow] = []
-    for index, items in parts.items():
-        ordered = {
-            kind: [i.value for i in sorted(values, key=lambda i: (i.line, i.column))]
-            for kind, values in items.items()
-        }
+    for index, rns, part_numbers in zip(firsts, shared["rn"], shared["pn"], strict=True):
         second = others.get(index, {True: [], False: []})
         rows.append(
             SheetRow(
                 page=page,
                 number=first_number + len(rows),
-                rns=tuple(dict.fromkeys(ordered["rn"])),
-                part_numbers=tuple(dict.fromkeys(ordered["pn"])),
+                rns=tuple(dict.fromkeys(item.value for item in rns)),
+                part_numbers=tuple(dict.fromkeys(item.value for item in part_numbers)),
                 data_module=modules[index].value,
-                method=ordered["method"][0] if ordered["method"] else None,
+                method=methods[index][0].value if index in methods else None,
                 sheet=sheets[index],
                 followed_by=tuple(dict.fromkeys(second[True])),
                 alternatives=tuple(dict.fromkeys(second[False])),

@@ -1114,3 +1114,59 @@ def test_the_diagnosis_counts_the_rns_and_the_sheets() -> None:
         "dell'ultima modifica",
         "  contro l'operazione: RN dell'operazione nel DT 1 su 2; scheda uguale in 1 righe su 1",
     ]
+
+
+# --- la forma vera della 030 e della sua RN (MG235, 23-12) --------------------------------------
+
+DM_E, DM_A = "E2-A-11-20-00-04E-251A-D", "E2-A-11-20-00-04A-251A-D"
+# lo stesso cartellino: il testo cella per cella e riga per riga
+BY_CELL = [
+    *["Casing A/O", "Intermediate", "(RN-XX-133-1001)"],
+    *["AB12345G01", "AB12346G01", "(1234 01 100)", "(1234 021)", "1"],
+    *["PG115", f"({DM_E})", "UTILIZZARE SPUGNA", "NELLE ZONE AFFETTE DA", "CORROSIONE"],
+    *["Nut, Shaft", "(RN-XX-136-1006)", "AB12347P01", "(1234 01 670)", "(1234 002)", "1"],
+    *["PG115", f"({DM_E})", "se presente corrosione è consentito", "utilizzare", "PG200"],
+    *["(E2-A-11-20-00-13A-251A-D)", "ATTENZIONE: può rimuovere i rivestimenti"],
+]
+BY_LINE = [
+    *["PG115", f"AB12345G01 ({DM_E})", "Casing A/O AB12346G01"],
+    *["Intermediate (1234 01 100) 1 UTILIZZARE SPUGNA", "(RN-XX-133-1001) (1234 021) NELLE ZONE"],
+    *["PG115", f"({DM_E})", "AB12347P01"],
+    *["Nut, Shaft (1234 01 670) 1 se presente corrosione è consentito"],
+    *["(RN-XX-136-1006) utilizzare", "(1234 002) PG200", "(E2-A-11-20-00-13A-251A-D)"],
+]
+
+
+def rn_1001(module: str) -> list[str]:
+    return [
+        *["REPAIR NOTE RN-XX-133-1001-15", "PART NO.", "AB12345G01", "AB12346G01", "AB12399G01"],
+        *["MAINTENANCE LEVEL 3", "<!-- page 2 -->", "1 General", "2 Cleaning Procedure"],
+        *[f"Clean to {module}", "Loose traces are to be removed using a sponge."],
+        *[f"3) Clean the Case to {module}.", "3 Examination Procedure"],
+        *["Crack examination to E2-A-11-30-00-02A-351A-D"],
+    ]
+
+
+@pytest.mark.parametrize("table", [BY_CELL, BY_LINE])
+@pytest.mark.parametrize("module", [DM_E, DM_A])
+def test_the_part_numbers_and_the_data_module_are_checked_in_the_rn(
+    tmp_path: Path, table: list[str], module: str
+) -> None:
+    head = [line.format(sheet=1) for line in HEADER_IT]
+    sheet = parse_technical_sheet(sheet_document([[*head, *table, *CHANGES_IT]]))
+    assert [(row.rns, row.part_numbers, row.alternatives) for row in sheet.rows] == [
+        (("RN-XX-133-1001",), ("AB12345G01", "AB12346G01"), ()),
+        (("RN-XX-136-1006",), ("AB12347P01",), ("PG200",)),
+    ]
+    texts = {
+        ("RN-XX-133-1001", "15"): rn_1001(module),
+        ("RN-XX-136-1006", "01"): ["AB12347P01", "2 Cleaning Procedure", f"Clean to {DM_E}"],
+    }
+    cycle = washing_operation("Task : RN-XX-133-1001 Task : RN-XX-136-1006", "PG 115")
+    _, checked = results_for(tmp_path, sheet, cycle, texts=texts)
+    if module == DM_E:
+        assert checked.verdict is Verdict.CORRETTO, checked.rationale
+        return
+    # «04E» nel cartellino e «04A» nell'RN: non è lo stesso data module
+    assert checked.reason is Reason.DATA_MODULE_ASSENTE_NELL_RN
+    assert "Riga 1 (pag. 1): il data module" in checked.rationale

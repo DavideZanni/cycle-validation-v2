@@ -617,8 +617,9 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 
 - l'operazione è il numero di tre cifre vicino alla parola `Operation` del cartiglio (non quello
   dopo un codice come «PG 100»); si collega all'operazione del ciclo con lo stesso numero;
-- una riga della tabella è riconosciuta dal suo **data module** (`E2-…`); RN (`RN-…`), P/N e
-  `METODO X` vanno al data module più vicino (al massimo 8 righe; a pari distanza quello sopra);
+- una riga della tabella è riconosciuta dal suo **data module** (`E2-…`). RN (`RN-…`) e P/N si
+  dividono tra le righe nell'ordine in cui sono scritti: ogni riga ne ha almeno uno, il più vicino
+  possibile al suo data module (al massimo 12 righe di testo). `METODO X` va al data module più vicino;
 - un data module che va a capo resta l'inizio del codice (finisce con `-`) e si cerca come inizio;
 - la **scheda** della riga è il «PG nnn» scritto sopra il data module;
 - un pezzo può avere **due schede**: «PG100 seguita da PG115», oppure «è consentito utilizzare
