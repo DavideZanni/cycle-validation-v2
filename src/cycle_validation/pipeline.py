@@ -33,6 +33,7 @@ from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report, RunMeta
 from cycle_validation.errors import CycleValidationError, ExtractionError, ProfileUnavailableError
 from cycle_validation.extract.base import CycleExtractor
+from cycle_validation.extract.data_module import DataModule, parse_data_module
 from cycle_validation.extract.integrity import IntegrityOutcome, check_extraction_integrity
 from cycle_validation.extract.technical_sheet import TechnicalSheet, parse_technical_sheet
 from cycle_validation.ingest.document import read_document, read_document_bytes
@@ -102,7 +103,7 @@ class RunRequest:
     # I cartellini operativi (DT) caricati con il ciclo: nel lavaggio si controllano le righe,
     # nelle riparazioni solo l'intestazione (MG233)
     technical_sheets: tuple[UploadedSheet, ...] = ()
-    # I data module (DM) caricati con il ciclo: per ora non si usano (solo una nota)
+    # I data module (DM) caricati con un ciclo di lavaggio: metodo e motore del DT (MG239)
     data_modules: tuple[UploadedSheet, ...] = ()
 
 
@@ -246,6 +247,50 @@ _SHEET_UNREAD = {
 }
 
 
+def _read_upload(
+    item: UploadedSheet,
+    label: str,
+    transcriber: PageTranscriber | None,
+    notes: list[PipelineError],
+) -> tuple[PdfDocument | None, Usage]:
+    """Un file caricato con il ciclo; se non si legge aggiunge la nota."""
+    try:
+        return read_document_bytes(item.data, item.name, SHEET_LIMITS, transcriber)
+    except CycleValidationError as error:
+        # mai il messaggio: ha il nome del file, che può avere codici
+        why = _SHEET_UNREAD.get(getattr(error, "http_status", 0), type(error).__name__)
+        notes.append(PipelineError(stage=SHEET_STAGE, message=f"{label} non letto: {why}."))
+        return None, Usage()
+
+
+def _read_modules(
+    items: tuple[UploadedSheet, ...],
+    sheets: dict[int, tuple[TechnicalSheet, ...]],
+    transcriber: PageTranscriber | None,
+) -> tuple[tuple[DataModule, ...], list[PipelineError], Usage]:
+    """MG239: i data module letti. Uno che nessun DT cita diventa una nota."""
+    modules: list[DataModule] = []
+    notes: list[PipelineError] = []
+    usage = Usage()
+    cited = [row.data_module for found in sheets.values() for sheet in found for row in sheet.rows]
+    for position, item in enumerate(items, 1):
+        label = f"Data module {position} di {len(items)}"
+        document, used = _read_upload(item, label, transcriber, notes)
+        if document is None:
+            continue
+        usage = usage + used
+        module = parse_data_module(document)
+        why = ""
+        if module.code is None:
+            why = "il codice (DMC) non si legge"
+        elif not any(map(module.is_cited, cited)):
+            why = "nessun DT caricato lo cita"
+        if why:
+            notes.append(PipelineError(stage=SHEET_STAGE, message=f"{label}: {why}."))
+        modules.append(module)
+    return tuple(modules), notes, usage
+
+
 def _read_sheets(
     sheets: tuple[UploadedSheet, ...],
     cycle: Cycle,
@@ -258,12 +303,8 @@ def _read_sheets(
     usage = Usage()
     for position, item in enumerate(sheets, 1):
         label = f"Cartellino {position} di {len(sheets)}"
-        try:
-            document, used = read_document_bytes(item.data, item.name, SHEET_LIMITS, transcriber)
-        except CycleValidationError as error:
-            # mai il messaggio: ha il nome del file, che può avere codici
-            why = _SHEET_UNREAD.get(getattr(error, "http_status", 0), type(error).__name__)
-            notes.append(PipelineError(stage=SHEET_STAGE, message=f"{label} non letto: {why}."))
+        document, used = _read_upload(item, label, transcriber, notes)
+        if document is None:
             continue
         usage = usage + used
         sheet = parse_technical_sheet(document)
@@ -402,11 +443,20 @@ async def _arun_validation(
             f"operazioni {linked or 'nessuna'}, righe "
             f"{sum(len(s.rows) for found in sheets.values() for s in found)}"
         )
-    if request.data_modules:
+    modules: tuple[DataModule, ...] = ()
+    if request.data_modules and washing:
+        modules, module_notes, module_usage = await asyncio.to_thread(
+            _read_modules, request.data_modules, sheets, deps.transcriber
+        )
+        sheet_notes += module_notes
+        sheet_usage = sheet_usage + module_usage
+        progress(f"   data module {len(request.data_modules)}, letti {len(modules)}")
+    elif request.data_modules:
         sheet_notes.append(
             PipelineError(
                 stage=SHEET_STAGE,
-                message=f"Data module caricati ({len(request.data_modules)}) non ancora usati.",
+                message=f"Data module caricati ({len(request.data_modules)}): si controllano "
+                "solo nei cicli di lavaggio.",
             )
         )
     ctx = CheckContext(
@@ -418,6 +468,7 @@ async def _arun_validation(
         integrity.unconfirmed,
         washing=washing,
         technical_sheets=sheets,
+        data_modules=modules,
         figures=deps.figures,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]

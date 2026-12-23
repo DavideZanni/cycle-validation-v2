@@ -18,6 +18,8 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
   contrario (se no Error); la scheda del DT deve essere quella dell'operazione (se no Error). Una
   scheda che il testo dell'operazione nomina va bene; «PG100 seguita da PG115»: conta la prima;
 - un'operazione che non cita un DT (prelievo, controllo finale) non lo deve avere;
+- il file del data module caricato (MG239, 23-12), per le righe che lo citano: deve avere il
+  «METODO» del DT e lo stesso motore e versione (se no Warning); se non è caricato, niente;
 - nei cicli di riparazione (MG233, 23-12) solo l'intestazione, e solo dei DT caricati: le righe
   non si guardano e un DT che manca non si segnala;
 - tutto dal codice, senza modello.
@@ -33,6 +35,7 @@ from functools import partial
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Cycle, Operation
+from cycle_validation.extract.data_module import DataModule
 from cycle_validation.extract.technical_sheet import (
     DATA_MODULE,
     RN_CODE,
@@ -71,6 +74,7 @@ _PRIORITY = (
     Reason.SCHEDA_DIVERSA_DAL_DT,
     Reason.PN_ASSENTE_NELL_RN,
     Reason.DATA_MODULE_ASSENTE_NELL_RN,
+    Reason.DATA_MODULE_DA_GUARDARE,
     Reason.DT_REVISIONE_DA_GUARDARE,
     Reason.DT_DESCRIZIONE_DA_GUARDARE,
     Reason.RIFERIMENTO_AMBIGUO,
@@ -373,6 +377,47 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
             outcome.hops.append(f"data module{via}")
 
 
+def _check_module_files(
+    modules: tuple[DataModule, ...], sheets: tuple[TechnicalSheet, ...], outcome: _Outcome
+) -> None:
+    """MG239: i data module caricati contro le righe del DT che li citano."""
+    good: list[str] = []
+    for module in modules:
+        fine = True
+        cited = False
+        for sheet in sheets:
+            rows = [row for row in sheet.rows if module.is_cited(row.data_module)]
+            cited = cited or bool(rows)
+            for row in rows:
+                if row.method and row.method.upper() not in module.methods:
+                    fine = False
+                    others = ", ".join(sorted(module.methods))
+                    text = (
+                        f"il DT scrive METODO {row.method}, nel file del data module {module.code} "
+                        + (f"ci sono solo i metodi {others}." if others else "non si trova.")
+                    )
+                    outcome.problems.append(_Problem(Reason.DATA_MODULE_DA_GUARDARE, text, row))
+            if rows and (different := _other_engine(module, sheet)):
+                fine = False
+                outcome.problems.append(_Problem(Reason.DATA_MODULE_DA_GUARDARE, different))
+        if cited and fine:
+            good.append(module.code or "")
+    if good:
+        outcome.notes.append(f"File del data module controllato: {', '.join(good)}.")
+
+
+def _other_engine(module: DataModule, sheet: TechnicalSheet) -> str:
+    """Il motore o la versione del data module, se non sono quelli del DT."""
+    if not (sheet.engine and sheet.engine_version and module.engine and module.versions):
+        return ""
+    if sheet.engine == module.engine and sheet.engine_version in module.versions:
+        return ""
+    return (
+        f"Il file del data module {module.code} è per {module.engine} "
+        f"{', '.join(sorted(module.versions))}, il DT per {sheet.engine} {sheet.engine_version}."
+    )
+
+
 def _words(text: str) -> set[str]:
     return set(_WORD.findall(text.upper()))
 
@@ -457,7 +502,7 @@ def cites_sheet(operation: Operation) -> bool:
     )
 
 
-def _task_rns(operation: Operation) -> list[str]:
+def task_rns(operation: Operation) -> list[str]:
     """MG234: gli RN della voce «Task» sotto l'operazione."""
     lists = _TASK_RNS.findall(operation.operation_description)
     return list(dict.fromkeys(code.upper() for text in lists for code in RN_CODE.findall(text)))
@@ -467,7 +512,7 @@ def _check_task_rns(
     operation: Operation, sheets: tuple[TechnicalSheet, ...], outcome: _Outcome
 ) -> None:
     """Gli RN dell'operazione devono essere nel DT; quelli in più del DT non contano."""
-    cited = _task_rns(operation)
+    cited = task_rns(operation)
     in_sheets = {without_issue(rn) for sheet in sheets for rn in sheet.rns}
     if not cited or not in_sheets:
         return
@@ -567,6 +612,7 @@ def _decide(
         _note_second_sheets(rows, outcome)
     for row in rows:
         _check_row(rns, row, outcome)
+    _check_module_files(ctx.data_modules, sheets, outcome)
     evidence = list(dict.fromkeys(outcome.evidence))
     equal = outcome.equal()
     header = f" DT uguale al ciclo: {', '.join(equal)}." if equal else ""
@@ -633,7 +679,7 @@ def _compare_rows(operation: Operation, sheet: TechnicalSheet) -> list[str]:
     parts: list[str] = []
     if "RN" in outcome.compared:
         in_sheet = {without_issue(rn) for rn in sheet.rns}
-        cited = _task_rns(operation)
+        cited = task_rns(operation)
         found = sum(without_issue(rn) in in_sheet for rn in cited)
         parts.append(f"RN dell'operazione nel DT {found} su {len(cited)}")
     if "scheda" in outcome.compared:

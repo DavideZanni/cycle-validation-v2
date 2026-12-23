@@ -680,6 +680,15 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
 5. due RN e due P/N nella stessa riga vanno **a coppie** (il primo con il primo); un RN solo vale
    per tutti i P/N.
 
+**Il file del data module** (`dm_files`, solo nel lavaggio; `extract/data_module.py`), se l'utente lo carica: il suo
+codice è quello accanto a «DMC:» (se non si legge, quello scritto su più pagine) e si collega alle righe del DT che lo
+citano (un codice spezzato vale come inizio). Per quelle righe deve avere il `METODO` scritto nel DT e lo stesso
+motore e versione («Effectivity: motore, versione» contro «Motore / Versione» del cartiglio): se no WARNING
+`DATA_MODULE_DA_GUARDARE`. Se torna, il CORRETTO dice «File del data module controllato: …». Non caricato: nessun
+avviso. Un file che nessun DT cita, che non si legge o senza codice è una riga di `_pipeline_errors` («Data module
+2 di 3: nessun DT caricato lo cita.»). Passi, tempi e temperature non si confrontano: la stampa dice solo «come
+indicato nel D.T.». Resta in memoria, non si ingestiona.
+
 Un esito per operazione: CORRETTO «Lavaggio: controllati cartellino, RN e data module. N
 righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, RN, scheda, P/N, data
 module, poi i dubbi del cartiglio e la fonte) e tutti i problemi; lo stesso problema su più righe si
@@ -728,6 +737,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il D
 | | `MARCATURA_NON_LETTA` | EJ200: non si legge se la RDR chiede la marcatura |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
+| | `DATA_MODULE_DA_GUARDARE` | lavaggio: il file del data module caricato non ha il METODO del DT, o è di un altro motore o versione |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette; riparazione: intestazione non letta |
 | | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE` | cartiglio del DT: revisione non dopo l'emissione o non letta / descrizione diversa |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
@@ -1017,7 +1027,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 | EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
-| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module: per ora solo la nota «Data module caricati (N) non ancora usati.») |
+| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module, controllati contro i DT nel lavaggio, 6.7; negli altri cicli solo una nota) |
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username`. Il frontend chiede l'elenco con `GET /sessions/{username}`: se al posto dell'id c'è l'utente (il suo SSO, o solo cifre) risponde l'elenco. Vale anche `GET /sessions/{username}/{session_id}` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 
@@ -1233,6 +1243,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
 | `leggi-dt <pdf o cartella>…` | legge i cartellini operativi (DT) come il lavaggio, di una cartella tutti i PDF: operazione, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo (le righe uguali insieme, i P/N di ogni pagina divisi da «\|»); `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
+| `rn-dei-dt <pdf o cartella>…` | gli RN scritti nei DT (e con `--ciclo <pdf>` quelli della voce «Task» della stampa), **con i codici veri**: quali cercare e ingestionare, quali sono già nella conoscenza e con quale issue, e in quali operazioni stanno. Vuole `--bucket` e `--conoscenza-ej200`; non scrive file | no |
 | `risposte <file>…` | i testi delle risposte per colonna (Descrizione, Targa, Task, Scheda, DT, Fonti) con i codici e le citazioni tolti (`#`, `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella stessa cella, lo stesso testo in più colonne della stessa riga. Legge `payload.json`, le cartelle di `run` o i CSV scaricati dal frontend | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
@@ -1278,6 +1289,8 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   e quale data del DT scrive la stampa (revisione, emissione, un'altra, nessuna), e una riga per ogni RN del DT
   con tutti i suoi pezzi: se è nella conoscenza, pagine, sezioni Cleaning, rimandi, quanti P/N e data
   module si trovano e quali no (senza codici);
+- `--dm <data module o cartella>` (ripetibile): i file dei data module (6.7); con `--diagnosi` una riga per file: codice,
+  motore, versioni, metodi, quanti RN e P/N ci sono scritti e in quali operazioni un DT lo cita (senza codici);
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
   ogni stampa e come si trova ogni fonte;
 - `--copie-cieche N --seme S`: copie con **un** errore (`numero_manuale`, `negazione`,

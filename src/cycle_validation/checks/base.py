@@ -18,6 +18,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.errors import CheckDisabledError, SourceUnavailableError
+from cycle_validation.extract.data_module import DataModule
 from cycle_validation.extract.technical_sheet import TechnicalSheet
 from cycle_validation.ingest.figures import FigureReader
 from cycle_validation.kb.documents import heading_at, page_at, read_lines
@@ -41,6 +42,8 @@ class CheckContext:
     # Ciclo di lavaggio EJ200 (15-12): i cartellini caricati, per indice dell'operazione
     washing: bool = False
     technical_sheets: Mapping[int, tuple[TechnicalSheet, ...]] = field(default_factory=dict)
+    # MG239: i data module caricati con un ciclo di lavaggio
+    data_modules: tuple[DataModule, ...] = ()
     # MG217 (EJ200): legge i disegni nei PDF originali; None = non si leggono
     figures: FigureReader | None = None
 

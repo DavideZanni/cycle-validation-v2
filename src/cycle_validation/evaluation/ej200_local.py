@@ -38,6 +38,7 @@ from cycle_validation.domain.cycle import Cycle
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import CycleValidationError, ExtractionError, WrongModuleError
 from cycle_validation.evaluation.trials import KnownErrors, score_cycle
+from cycle_validation.extract.technical_sheet import TechnicalSheet
 from cycle_validation.kb.ej200 import (
     _CODE_AND_ISSUE,
     CatalogEntry,
@@ -477,11 +478,15 @@ def cycles_of(
 
 
 def diagnose_sheets(
-    paths: Sequence[Path], kb: KnowledgeBase, cycles: Sequence[Cycle] = ()
+    paths: Sequence[Path],
+    kb: KnowledgeBase,
+    cycles: Sequence[Cycle] = (),
+    modules: Sequence[Path] = (),
 ) -> list[str]:
-    """I cartellini (DT) contro le stampe (MG233) e contro gli RN della conoscenza: senza codici
-    né nomi di file."""
+    """I cartellini (DT) contro le stampe (MG233) e contro gli RN della conoscenza, poi i data
+    module (MG239): senza codici né nomi di file."""
     from cycle_validation.checks.technical_sheet import compare_with_cycle, diagnose_sheet
+    from cycle_validation.extract.data_module import describe_data_module, parse_data_module
     from cycle_validation.extract.technical_sheet import (
         describe_sheet,
         parse_technical_sheet,
@@ -491,6 +496,8 @@ def diagnose_sheets(
     from cycle_validation.pipeline import SHEET_LIMITS
 
     paths = sheet_files(paths)
+    modules = sheet_files(modules)
+    sheets: list[TechnicalSheet] = []
     lines: list[str] = []
     for position, path in enumerate(paths, 1):
         lines.append(f"Cartellino {position} di {len(paths)}")
@@ -499,11 +506,57 @@ def diagnose_sheets(
         except CycleValidationError as error:
             lines.append(f"  non letto ({type(error).__name__})")
             continue
+        sheets.append(sheet)
         lines += describe_sheet(sheet)
         for cycle in cycles:
             lines += compare_with_cycle(cycle, sheet)
         lines += diagnose_sheet(kb, sheet)
+    for position, path in enumerate(modules, 1):
+        lines.append(f"Data module {position} di {len(modules)}")
+        try:
+            module = parse_data_module(read_pdf(path, SHEET_LIMITS))
+        except CycleValidationError as error:
+            lines.append(f"  non letto ({type(error).__name__})")
+            continue
+        lines.append(describe_data_module(module, sheets))
     return lines
+
+
+def needed_rns(
+    sheets: Sequence[TechnicalSheet], cycles: Sequence[Cycle], catalog: Ej200Catalog
+) -> list[str]:
+    """MG240: gli RN scritti nei DT e nella voce «Task» delle stampe, con i codici veri: prima
+    quelli da cercare e ingestionare, poi quelli già nella conoscenza."""
+    from cycle_validation.checks.technical_sheet import task_rns
+    from cycle_validation.text import without_issue
+
+    where: dict[str, dict[str, None]] = {}
+    for sheet in sheets:
+        for rn in sheet.rns:
+            where.setdefault(without_issue(rn), {})[sheet.operation or "?"] = None
+    in_sheets = set(where)
+    for cycle in cycles:
+        for operation in cycle.operations:
+            for rn in task_rns(operation):
+                code = without_issue(rn)
+                mark = "" if code in in_sheets else " solo nella stampa"
+                where.setdefault(code, {})[f"{operation.operation_number}{mark}"] = None
+    missing: list[str] = []
+    present: list[str] = []
+    for code, operations in sorted(where.items()):
+        found = [entry for entry in catalog.find(code) if entry.published]
+        issues = ", ".join(sorted({entry.issue for entry in found if entry.issue}))
+        line = f"  {code}   (op. {', '.join(sorted(operations))})"
+        if found:
+            present.append(f"{line}, issue {issues or 'non scritta'}")
+        else:
+            missing.append(line)
+    return [
+        f"DA CERCARE E INGESTIONARE: {len(missing)}",
+        *missing,
+        f"GIÀ NELLA CONOSCENZA: {len(present)}",
+        *present,
+    ]
 
 
 # --- I manuali delle stampe su S3 (28-11 sera) -------------------------------------------

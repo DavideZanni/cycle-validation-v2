@@ -658,7 +658,7 @@ def test_the_ej200_upload_route_takes_the_sheets(tmp_path: Path) -> None:
     # il .docx non ferma la validazione: una nota, senza il nome del file
     assert payload["_pipeline_errors"] == [
         "Cartellino 2 di 2 non letto: non è un PDF né un'immagine (JPEG, PNG).",
-        "Data module caricati (1) non ancora usati.",
+        "Data module 1 di 1: il codice (DMC) non si legge.",
     ]
     # senza cartellini la rotta risponde come prima
     plain = env.client.post(

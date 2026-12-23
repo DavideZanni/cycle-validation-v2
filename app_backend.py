@@ -340,7 +340,7 @@ async def ej200_upload(
     """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
     risposta ha anche `job_id` e `finished_at`. `dt_files` (facoltativo, più file): i
     cartellini operativi (DT) del ciclo, restano solo in memoria; `dm_files` (facoltativo,
-    più file): i data module, per ora solo contati in una nota."""
+    più file): i data module, controllati contro i DT nei cicli di lavaggio."""
     if not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)
     max_bytes = backend.services.config.max_upload_bytes

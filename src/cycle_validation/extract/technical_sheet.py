@@ -41,7 +41,7 @@ RN_CODE = re.compile(r"(?<![A-Z0-9-])RN(?:-[A-Z0-9]+){2,5}(?![A-Z0-9])", re.IGNO
 # P/N: lettere, cifre, una o due lettere, cifre (le cifre tra parentesi della stessa cella
 # sono altri numeri del pezzo, non il P/N)
 # MG234: viti, dadi e cuscinetti hanno altre forme: `AB1234-567`, `AB` e sei cifre
-_PART_NUMBER = re.compile(
+PART_NUMBER = re.compile(
     r"(?<![A-Z0-9-])(?!PG)(?:[A-Z]{1,4}\d{3,7}[A-Z]{1,2}\d{1,3}|[A-Z]{1,4}\d{2,6}-\d{3,6}|[A-Z]{2}\d{6})"
     r"(?![A-Z0-9-])"
 )
@@ -94,6 +94,11 @@ _TABLE_HEAD = re.compile(
 _CYCLE_NUMBER_IT = re.compile(r"\bNumero\s+Ciclo\b", re.IGNORECASE)
 _DESCRIPTION_IT = re.compile(r"\bDescrizione\s+operazione\b", re.IGNORECASE)
 _ISSUE_IT = re.compile(r"\bData\s+emissione\b", re.IGNORECASE)
+# MG239: «Motore Versione Tipo …» e sotto «XX200 MK101 CLEANING …»
+_ENGINE_IT = re.compile(r"\bMotore\s+Versione\b", re.IGNORECASE)
+_ENGINE_VALUE = re.compile(
+    r"(?<![\w-])([A-Z]{1,4}\d{2,4})\s+(?:MK\s?)?(\d{1,4})(?![\w-])", re.IGNORECASE
+)
 # «Descrizione operazione Operazione»: vale la seconda, l'altra è della descrizione
 _OPERATION_IT = re.compile(
     r"\bOperazione\b(?!\s+Operazione\b)(?<!Descrizione Operazione)", re.IGNORECASE
@@ -153,6 +158,8 @@ class TechnicalSheet:
     modified_date: date | None = None
     # tutti gli RN della tabella dei pezzi, anche quelli lontani da un data module
     rns: tuple[str, ...] = ()
+    engine: str | None = None  # MG239: motore e versione del cartiglio in italiano
+    engine_version: str | None = None
 
     @property
     def date(self) -> date | None:
@@ -282,7 +289,7 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
         return []
     found = {
         "rn": _found(RN_CODE, lines),
-        "pn": _found(_PART_NUMBER, lines),
+        "pn": _found(PART_NUMBER, lines),
         "method": _found(_METHOD, lines, 1),
         "sheet": _found(SHEET_CODE, lines, 1),
         "second": _found(_SECOND_SHEET, lines),
@@ -486,12 +493,23 @@ def _issue_it(header: list[str]) -> date | None:
     return next((day for v in _values_it(header, _ISSUE_IT) for day in dates_in(v)), None)
 
 
+def _engine_it(header: list[str]) -> tuple[str, str] | None:
+    """Motore e versione: i valori sulla riga sotto le etichette."""
+    for number, line in enumerate(header):
+        if _ENGINE_IT.search(line):
+            for after in header[number + 1 : number + 3]:
+                if value := _ENGINE_VALUE.search(after):
+                    return value[1].upper(), value[2]
+    return None
+
+
 def _parse_italian(
     document: PdfDocument, pages: list[list[str]], headers: list[list[str]]
 ) -> TechnicalSheet:
     """MG234: cartiglio in italiano e tabella «Modifiche»."""
     changes = [lines[start:] for lines in pages if (start := _changes_start(lines)) is not None]
     dates = [day for lines in changes for line in lines for day in dates_in(line)]
+    engine = _most(filter(None, map(_engine_it, headers)))
     return TechnicalSheet(
         name=document.name,
         operation=_operation_it(headers),
@@ -504,6 +522,8 @@ def _parse_italian(
         # le modifiche ci sono ma senza una data che si legge: non vale l'emissione
         revision_unread=not dates
         and any(re.search(r"\bAGG", line, re.IGNORECASE) for lines in changes for line in lines),
+        engine=engine[0] if engine else None,
+        engine_version=engine[1] if engine else None,
     )
 
 
@@ -561,7 +581,7 @@ def line_shape(line: str) -> str:
         for pattern, label in (
             (DATA_MODULE, "[DM]"),
             (RN_CODE, "[RN]"),
-            (_PART_NUMBER, "[PN]"),
+            (PART_NUMBER, "[PN]"),
             (_UIN, "[UIN]"),
             (_METHOD, "[METODO]"),
             (_OPERATION_LABEL, "[Operation]"),

@@ -123,6 +123,10 @@ def ej200_trial(
             "collega all'operazione dal numero nel cartiglio."
         ),
     ] = None,
+    dm: Annotated[
+        list[Path] | None,
+        typer.Option(help="Data module, o cartella di data module, dei DT (ripetibile)."),
+    ] = None,
 ) -> None:
     """Valida cicli EJ200 sul PC: conoscenza letta da S3, testi dei manuali in una cartella
     temporanea cancellata alla fine; a schermo e nel riepilogo (`--cartella`) solo esiti,
@@ -160,11 +164,12 @@ def ej200_trial(
     pdfs = pdfs_of(cicli)
     if not pdfs:
         raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
-    for path in dt or []:
+    for path in [*(dt or []), *(dm or [])]:
         if not path.exists():
-            raise fail(CycleValidationError(f"Il cartellino «{path}» non esiste."))
-    dt = sheet_files(dt or [])
+            raise fail(CycleValidationError(f"Il file «{path}» non esiste."))
+    dt, dm = sheet_files(dt or []), sheet_files(dm or [])
     sheets = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dt)
+    modules = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dm)
     leftovers = remove_leftovers()
     if leftovers:
         typer.echo(f"Cancellate {leftovers} cartelle temporanee di una prova interrotta.")
@@ -200,7 +205,7 @@ def ej200_trial(
                         pdf, catalog, profile.file_limits, parse_pvrm320, profile.washing_words
                     )
                 lines += diagnose_sheets(
-                    dt, kb, cycles_of(pdfs if dt else [], profile.file_limits, parse_pvrm320)
+                    dt, kb, cycles_of(pdfs if dt else [], profile.file_limits, parse_pvrm320), dm
                 )
                 for line in lines:
                     typer.echo(line)
@@ -219,7 +224,9 @@ def ej200_trial(
                 reports: dict[Path, Report] = {}
 
                 def validate(pdf: Path) -> Report:
-                    request = RunRequest(pdf_path=pdf, technical_sheets=sheets)
+                    request = RunRequest(
+                        pdf_path=pdf, technical_sheets=sheets, data_modules=modules
+                    )
                     reports[pdf] = run_validation(request, deps, None)
                     return reports[pdf]
 
@@ -241,6 +248,59 @@ def ej200_trial(
         else "Attenzione: la cartella temporanea non si è cancellata (vedi DOCUMENTAZIONE)."
     )
     typer.echo(f"Riepilogo: {summary}")
+
+
+@app.command("rn-dei-dt")
+def sheet_rns(
+    cartellini: Annotated[
+        list[Path], typer.Argument(help="Cartellini operativi (DT), o la cartella dei DT.")
+    ],
+    bucket: Annotated[str, typer.Option(help="Bucket S3 della conoscenza EJ200.")],
+    conoscenza_ej200: Annotated[
+        str, typer.Option(help="Chiave S3 del current.json della conoscenza EJ200.")
+    ],
+    ciclo: Annotated[
+        Path | None, typer.Option(help="La stampa del ciclo: aggiunge gli RN della voce «Task».")
+    ] = None,
+    regione: Annotated[str | None, typer.Option(help="Regione AWS. Vuoto = ambiente.")] = None,
+) -> None:
+    """MG240: gli RN che servono ai DT, con i codici veri: quali cercare e ingestionare e quali
+    sono già nella conoscenza. 0 $, non scrive file."""
+    from cycle_validation.evaluation.ej200_local import cycles_of, needed_rns
+    from cycle_validation.extract.pvrm320 import parse_pvrm320
+    from cycle_validation.extract.technical_sheet import parse_technical_sheet, sheet_files
+    from cycle_validation.ingest.pdf import read_pdf
+    from cycle_validation.kb.ej200 import Ej200Catalog
+    from cycle_validation.pipeline import SHEET_LIMITS
+
+    for path in [*cartellini, *([ciclo] if ciclo else [])]:
+        if not path.exists():
+            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
+    files = sheet_files(cartellini)
+    if not files:
+        raise fail(CycleValidationError("Nella cartella non c'è nessun PDF."))
+    sheets = []
+    for position, path in enumerate(files, 1):
+        try:
+            sheet = parse_technical_sheet(read_pdf(path, SHEET_LIMITS))
+        except CycleValidationError as error:
+            typer.echo(f"Cartellino {position} di {len(files)}: non letto ({type(error).__name__})")
+            continue
+        sheets.append(sheet)
+        typer.echo(
+            f"Cartellino {position} di {len(files)}: operazione "
+            f"{sheet.operation or 'non trovata'}, RN {len(sheet.rns)}"
+        )
+    cycles = cycles_of([ciclo] if ciclo else [], SHEET_LIMITS, parse_pvrm320)
+    if ciclo and not cycles:
+        typer.echo("La stampa non si legge: mancano gli RN della voce «Task».")
+    try:
+        catalog = Ej200Catalog(_s3_store(bucket, regione), pointer_key=conoscenza_ej200)
+        lines = needed_rns(sheets, cycles, catalog)
+    except Exception as error:  # il messaggio può avere bucket e account
+        raise fail(CycleValidationError(f"conoscenza non letta ({type(error).__name__})")) from None
+    for line in lines:
+        typer.echo(line)
 
 
 @app.command("ej200-manuali")
