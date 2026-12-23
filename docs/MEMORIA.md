@@ -242,9 +242,17 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con COPILOT, parte B):** il DT anche nelle
   riparazioni. Dei DT caricati si controlla solo l'intestazione (ciclo, data, revisione, descrizione,
   «ATTENZIONE»), esito solo nella colonna DT. Un DT citato e non caricato non si segnala: Q6 è aperta.
-- **La data «D.T.» della stampa** è quasi certamente quella del DT: nelle stampe vere di
-  `CONFRONTO_V1_14_CICLI.md` sta su 18 operazioni delle 22 che citano il DT e su 29 delle altre 177. Se è
-  la revisione o l'emissione lo dice il blocco 2.6 di COPILOT.
+- **La data «D.T.» della stampa** è quella dell'ultima modifica del DT, non dell'emissione: visto il 23-12 sul
+  primo DT di lavaggio vero (020). Sta in fondo alla pagina, nella tabella «Modifiche».
+- **Primo lavaggio vero (foto del 23-12; per ora solo ragionato con l'utente, niente codice):** 6 operazioni con «D.T.»
+  e 6 DT, uno per operazione; prelievo e controllo finale non ce l'hanno. Il DT della 020 ha 9 pagine e 36 righe. Provato sul ramo
+  `dt` con un file inventato uguale nella forma, il lettore non basta: (1) cartiglio in italiano («Numero Ciclo»,
+  «Operazione», «Data emissione», «Descrizione operazione»), noi leggiamo solo quello inglese: operazione non trovata, DT non
+  collegato; (2) data nella tabella «Modifiche» non letta; (3) le RN scritte in «Modifiche» finiscono nell'ultima riga della pagina; (4) P/N
+  di viti e dadi con un'altra forma (9 righe) e intervalli «Da … A …» (5 righe); (5) una riga con due schede («SEGUITA DA») letta come
+  due righe; (6) 010 e 060 avrebbero «Manca il cartellino» senza motivo. La stampa è «CON TEMPI»: le colonne dei tempi
+  entrano in titolo e descrizioni (anche in QA). Sotto l'operazione c'è «Fonte OEM / Change / Task», e il Task è una RN (esempio per
+  Q2): quella della 020 non è tra le 9 del suo DT, da chiedere. Le 8 RN dei Task non sono nella conoscenza.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
