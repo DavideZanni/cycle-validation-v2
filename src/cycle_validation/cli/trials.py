@@ -260,6 +260,32 @@ def eval_blind(
     typer.echo(f"Lista: {out / 'lista.txt'} · errori: {out / 'errori.yaml'}")
 
 
+def _new_folder(root: Path, name: str, started: datetime) -> Path:
+    """La cartella della prova, data e nome: due prove nello stesso secondo (campagna su pochi
+    cicli) non si sovrascrivono."""
+    safe = re.sub(r"[^\w.-]+", "-", name).strip("-") or "prova"
+    folder = root / f"{started:%Y%m%d-%H%M%S}-{safe}"
+    copy = 2
+    while folder.exists():
+        folder = root / f"{started:%Y%m%d-%H%M%S}-{copy}-{safe}"
+        copy += 1
+    return folder
+
+
+def _score_line(fingerprint: str, score: CycleScore, profile: str) -> str:
+    """Com'è andato un ciclo, in una riga; di un errore mai visto solo se è stato trovato, non
+    dove sta."""
+    if score.kind == "errori" and not score.seen:
+        return f"{fingerprint} mai visto: {'trovato' if score.found else 'mancato'}"
+    return (
+        f"{fingerprint} {score.kind} ({profile.upper()}): trovati "
+        f"{', '.join(f.op for f in score.found) or '-'}"
+        f" · mancati {', '.join(m.op for m in score.missed) or '-'}"
+        f" · ERRATO in più {', '.join(f'{f.op} ({f.reason})' for f in score.extra) or '-'}"
+        + (f" · in attesa {', '.join(f.op for f in score.pending)}" if score.pending else "")
+    )
+
+
 def _run_trial(
     entries: list[tuple[Path, Path | None]],
     known: KnownErrors,
@@ -275,13 +301,7 @@ def _run_trial(
     prova e il riepilogo della cartella. La usano `eval prova`, `eval campagna` ed `eval
     senza-modello` (con `session`)."""
     started = datetime.now()
-    safe = re.sub(r"[^\w.-]+", "-", nome).strip("-") or "prova"
-    # due prove nello stesso secondo (campagna su pochi cicli) non si sovrascrivono
-    folder = cartella / f"{started:%Y%m%d-%H%M%S}-{safe}"
-    copy = 2
-    while folder.exists():
-        folder = cartella / f"{started:%Y%m%d-%H%M%S}-{copy}-{safe}"
-        copy += 1
+    folder = _new_folder(cartella, nome, started)
     reports: list[Report] = []
     scores: list[CycleScore] = []
     seen: set[str] = set()
@@ -322,17 +342,7 @@ def _run_trial(
         reports.append(report)
         score = score_cycle(report, known, fingerprint)
         scores.append(score)
-        if score.kind == "errori" and not score.seen:
-            # mai visto: solo l'esito, non dove sta l'errore
-            typer.echo(f"{fingerprint} mai visto: {'trovato' if score.found else 'mancato'}")
-            continue
-        typer.echo(
-            f"{fingerprint} {score.kind} ({chosen.upper()}): trovati "
-            f"{', '.join(f.op for f in score.found) or '-'}"
-            f" · mancati {', '.join(m.op for m in score.missed) or '-'}"
-            f" · ERRATO in più {', '.join(f'{f.op} ({f.reason})' for f in score.extra) or '-'}"
-            + (f" · in attesa {', '.join(f.op for f in score.pending)}" if score.pending else "")
-        )
+        typer.echo(_score_line(fingerprint, score, chosen))
     trial = build_trial(nome, started, reports, scores, proposal)
     write_trial(trial, folder)
     write_summary(cartella)
@@ -481,10 +491,7 @@ def eval_without_model(
     try:
         kb = knowledge or latest_knowledge()
         sets = _campaign_sets(runs, KNOWN_ERRORS_FILE)
-        chosen = _split(insiemi) or []
-        unknown = [name for name in chosen if name not in sets]
-        if unknown or not chosen:
-            raise CycleValidationError(f"Insiemi: piccolo, grande (non {', '.join(unknown)}).")
+        chosen = _chosen_sets(insiemi, sets)
         runs_of: list[tuple[str, str, Settings, Proposal]] = [
             (
                 "senza-modello",
@@ -633,6 +640,15 @@ def _campaign_sets(runs: Path, known_file: Path) -> dict[str, _CampaignSet]:
         "piccolo": _CampaignSet(small, load_known_errors(small_known)),
         "grande": _CampaignSet(big, known),
     }
+
+
+def _chosen_sets(insiemi: str, sets: dict[str, _CampaignSet]) -> list[str]:
+    """I nomi di `--insiemi`, controllati."""
+    chosen = _split(insiemi) or []
+    unknown = [name for name in chosen if name not in sets]
+    if unknown or not chosen:
+        raise CycleValidationError(f"Insiemi: piccolo, grande (non {', '.join(unknown)}).")
+    return chosen
 
 
 def _campaign_settings(
@@ -846,11 +862,12 @@ def eval_campaign(
     contiene comunque tutti i modelli del file con le prove che ci sono. Il tetto di spesa vale
     per ogni terminale."""
     try:
+        whole = load_campaign(file)
         campaign = _narrowed(
-            load_campaign(file), varianti, modelli, insiemi, ripetizioni, grande, massimo_dollari
+            whole, varianti, modelli, insiemi, ripetizioni, grande, massimo_dollari
         )
         # le cartelle del primo modello del file restano quelle di sempre anche se lo si salta
-        all_models = list(load_campaign(file).modelli)
+        all_models = list(whole.modelli)
         models = list(campaign.modelli)
         config = pc_config(config)
         for name in campaign.varianti:
@@ -860,7 +877,7 @@ def eval_campaign(
         sets = _campaign_sets(runs, KNOWN_ERRORS_FILE)
         # il riferimento delle decisioni (28-11): in tutte le cartelle, anche dei modelli saltati
         write_reference(
-            load_campaign(file),
+            whole,
             [folder_for(all_models, m, s, runs) for m in all_models for s in ("piccolo", "grande")],
         )
     except (CycleValidationError, OSError, ValueError) as error:
@@ -956,10 +973,7 @@ def eval_replay(
             )
         rules = extra_rules(ref_settings, var_settings)
         sets = _campaign_sets(runs, KNOWN_ERRORS_FILE)
-        chosen = _split(insiemi) or []
-        unknown = [name for name in chosen if name not in sets]
-        if unknown or not chosen:
-            raise CycleValidationError(f"Insiemi: piccolo, grande (non {', '.join(unknown)}).")
+        chosen = _chosen_sets(insiemi, sets)
     except (CycleValidationError, OSError, ValueError) as error:
         raise fail(error) from error
     name = variante if variante.casefold() != reference else f"{variante} rigiocata"

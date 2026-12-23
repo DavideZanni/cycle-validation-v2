@@ -15,6 +15,7 @@ sono da verificare e i suoi WARNING contano nel lavoro a mano.
 
 import hashlib
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -734,24 +735,44 @@ def render_trial(trial: Trial) -> str:
         f"| Tempo totale | {_seconds(trial.duration_ms)} |",
         "",
         *_render_warnings(trial),
+        *_render_reasons(trial),
+        *_render_cycles(trial),
+        *_render_unseen(trial),
+        *_render_known(trial),
+        *_render_extra(trial),
     ]
-    reasons: dict[str, int] = {}
-    for cycle in trial.cycles:
-        for finding in cycle.found:
-            reasons[finding.reason] = reasons.get(finding.reason, 0) + 1
-    if reasons:
-        found = ", ".join(f"`{reason}` {count}" for reason, count in sorted(reasons.items()))
-        lines += [f"**Come li ha trovati:** {found}", ""]
-    lines += [
+    failed = [c for c in trial.cycles if c.failure]
+    if failed:
+        lines += ["", "## Cicli non eseguiti", ""]
+        lines += [f"- {c.fingerprint}: {_cell(c.failure or '')}" for c in failed]
+    return "\n".join(lines) + "\n"
+
+
+def _hidden(cycle: CycleScore) -> bool:
+    """Un ciclo con un errore mai visto: nel report solo i conteggi."""
+    return cycle.kind == "errori" and not cycle.seen
+
+
+def _render_reasons(trial: Trial) -> list[str]:
+    reasons = Counter(finding.reason for cycle in trial.cycles for finding in cycle.found)
+    if not reasons:
+        return []
+    found = ", ".join(f"`{reason}` {count}" for reason, count in sorted(reasons.items()))
+    return [f"**Come li ha trovati:** {found}", ""]
+
+
+def _render_cycles(trial: Trial) -> list[str]:
+    """La tabella dei cicli; quelli con errori mai visti in una riga sola, con i totali."""
+    lines = [
         "## Ciclo per ciclo",
         "",
         "| Ciclo | Tipo | Esito | Corretti / warning / errati / N.A. | Trovati | Mancati | "
         "ERRATO in più | Costo | Tempo |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
-    hidden = [c for c in trial.cycles if c.kind == "errori" and not c.seen]
+    hidden = [c for c in trial.cycles if _hidden(c)]
     for c in trial.cycles:
-        if c in hidden:
+        if _hidden(c):
             continue
         counts = (
             f"{c.counts.get('corretto', 0)} / {c.counts.get('warning', 0)} / "
@@ -772,28 +793,36 @@ def render_trial(trial: Trial) -> str:
             f"{sum(c.cost_usd for c in hidden):.2f} $ | "
             f"{_seconds(sum(c.duration_ms for c in hidden))} |"
         )
+    return lines
+
+
+def _render_unseen(trial: Trial) -> list[str]:
     by_kind = unseen_by_kind(trial)
-    if by_kind:
-        lines += [
-            "",
-            "## Errori mai visti, per tipo",
-            "",
-            "Solo i conteggi: quali sono non si mostra, così chi scrive le migliorie non li "
-            "impara. Se gli errori visti sono trovati molto più spesso di questi, la v2 ha "
-            "imparato la lista e non generalizza. Le migliorie si scelgono sui tipi «modello» "
-            "trovati peggio; i tipi «codice» li trova il codice con la stessa regola che li ha "
-            "messi: servono solo a vedere che non si rompe niente.",
-            "",
-            "| Tipo | Chi lo deve trovare | Trovati | Cosa ha risposto la v2 sui mancati |",
-            "|---|---|---|---|",
-        ]
-        answers = unseen_answers(trial)
-        lines += [
+    if not by_kind:
+        return []
+    answers = unseen_answers(trial)
+    return [
+        "",
+        "## Errori mai visti, per tipo",
+        "",
+        "Solo i conteggi: quali sono non si mostra, così chi scrive le migliorie non li "
+        "impara. Se gli errori visti sono trovati molto più spesso di questi, la v2 ha "
+        "imparato la lista e non generalizza. Le migliorie si scelgono sui tipi «modello» "
+        "trovati peggio; i tipi «codice» li trova il codice con la stessa regola che li ha "
+        "messi: servono solo a vedere che non si rompe niente.",
+        "",
+        "| Tipo | Chi lo deve trovare | Trovati | Cosa ha risposto la v2 sui mancati |",
+        "|---|---|---|---|",
+        *(
             f"| {kind} | {'modello' if kind not in CODE_KINDS else 'codice'} | "
             f"{found} su {total} ({percent(found, total)}) | {answers.get(kind, '-')} |"
             for kind, (found, total) in by_kind.items()
-        ]
-    lines += [
+        ),
+    ]
+
+
+def _render_known(trial: Trial) -> list[str]:
+    lines = [
         "",
         "## Errori noti",
         "",
@@ -801,7 +830,7 @@ def render_trial(trial: Trial) -> str:
         "|---|---|---|---|---|",
     ]
     for c in trial.cycles:
-        if c in hidden:
+        if _hidden(c):
             continue
         for f in c.found:
             lines.append(
@@ -812,30 +841,30 @@ def render_trial(trial: Trial) -> str:
             lines.append(
                 f"| {c.fingerprint} | {m.op} | {_cell(m.known)} | no | {_cell(m.said) or '-'} |"
             )
-    extra = [(c, f) for c in trial.cycles if c not in hidden for f in c.extra]
-    if extra:
-        lines += [
-            "",
-            "## ERRATO in più",
-            "",
-            "Nei cicli giusti sono **falsi errori**; nei cicli con errori sono da guardare (un "
-            "errore vero non messo nella lista, o un falso errore); nei cicli veri (stampe in "
-            "uso, non rivisti) sono quasi sempre falsi errori: si guardano e, se l'errore c'è "
-            "davvero, il ciclo va in `eval/errori-noti.yaml`.",
-            "",
-            "| Ciclo | Tipo | Op | Controllo | Motivo | Spiegazione (inizio) |",
-            "|---|---|---|---|---|---|",
-        ]
-        for c, f in extra:
-            lines.append(
-                f"| {c.fingerprint} | {c.kind} | {f.op} | {f.check} | `{f.reason}` | "
-                f"{_cell(f.rationale)} |"
-            )
-    failed = [c for c in trial.cycles if c.failure]
-    if failed:
-        lines += ["", "## Cicli non eseguiti", ""]
-        lines += [f"- {c.fingerprint}: {_cell(c.failure or '')}" for c in failed]
-    return "\n".join(lines) + "\n"
+    return lines
+
+
+def _render_extra(trial: Trial) -> list[str]:
+    extra = [(c, f) for c in trial.cycles if not _hidden(c) for f in c.extra]
+    if not extra:
+        return []
+    return [
+        "",
+        "## ERRATO in più",
+        "",
+        "Nei cicli giusti sono **falsi errori**; nei cicli con errori sono da guardare (un "
+        "errore vero non messo nella lista, o un falso errore); nei cicli veri (stampe in "
+        "uso, non rivisti) sono quasi sempre falsi errori: si guardano e, se l'errore c'è "
+        "davvero, il ciclo va in `eval/errori-noti.yaml`.",
+        "",
+        "| Ciclo | Tipo | Op | Controllo | Motivo | Spiegazione (inizio) |",
+        "|---|---|---|---|---|---|",
+        *(
+            f"| {c.fingerprint} | {c.kind} | {f.op} | {f.check} | `{f.reason}` | "
+            f"{_cell(f.rationale)} |"
+            for c, f in extra
+        ),
+    ]
 
 
 def write_trial(trial: Trial, folder: Path) -> None:
@@ -1008,33 +1037,7 @@ def build_variants(trials: Sequence[Trial], reference: str = BASE_NAME) -> list[
     groups: dict[str, list[Trial]] = {}
     for trial in trials:
         groups.setdefault(trial.name.strip().casefold(), []).append(trial)
-    variants: list[Variant] = []
-    for group in groups.values():
-        found = [t.known_found for t in group]
-        stable = set.intersection(*(t.found_ops() for t in group))
-        unseen = set.intersection(*(t.unseen_ops() for t in group))
-        variants.append(
-            Variant(
-                name=group[-1].name,
-                repetitions=len(group),
-                known_total=max(t.known_total for t in group),
-                stable=len(stable),
-                unseen_total=max(t.unseen_total for t in group),
-                unseen_stable=len(unseen),
-                found_min=min(found),
-                found_mean=sum(found) / len(found),
-                false_errors=sum(t.false_errors for t in group),
-                false_ok=sum(t.false_ok for t in group) / len(group),
-                extra_max=max(t.extra_errors for t in group),
-                precision_min=min(t.precision for t in group),
-                clean_warnings=sum(t.clean_warnings for t in group) / len(group),
-                cost_per_cycle=sum(t.cost_per_cycle for t in group) / len(group),
-                mean_ms=round(sum(t.mean_ms for t in group) / len(group)),
-                max_ms=max(t.max_ms for t in group),
-                failures=sum(t.failures for t in group),
-                proposal=next((t.proposal for t in reversed(group) if t.proposal), Proposal()),
-            )
-        )
+    variants = [_aggregate(group) for group in groups.values()]
     base = next((v for v in variants if v.name.casefold() == reference.casefold()), None)
     if base is None and reference.casefold() == BASE_NAME:
         # Senza prove «base» vale la variante radice `baseline` (prove con --variante, MG105).
@@ -1045,7 +1048,34 @@ def build_variants(trials: Sequence[Trial], reference: str = BASE_NAME) -> list[
     return variants
 
 
+def _aggregate(group: list[Trial]) -> Variant:
+    """Le ripetizioni di una variante messe insieme (la decisione si aggiunge dopo)."""
+    count = len(group)
+    return Variant(
+        name=group[-1].name,
+        repetitions=count,
+        known_total=max(t.known_total for t in group),
+        stable=len(set.intersection(*(t.found_ops() for t in group))),
+        unseen_total=max(t.unseen_total for t in group),
+        unseen_stable=len(set.intersection(*(t.unseen_ops() for t in group))),
+        found_min=min(t.known_found for t in group),
+        found_mean=sum(t.known_found for t in group) / count,
+        false_errors=sum(t.false_errors for t in group),
+        false_ok=sum(t.false_ok for t in group) / count,
+        extra_max=max(t.extra_errors for t in group),
+        precision_min=min(t.precision for t in group),
+        clean_warnings=sum(t.clean_warnings for t in group) / count,
+        cost_per_cycle=sum(t.cost_per_cycle for t in group) / count,
+        mean_ms=round(sum(t.mean_ms for t in group) / count),
+        max_ms=max(t.max_ms for t in group),
+        failures=sum(t.failures for t in group),
+        proposal=next((t.proposal for t in reversed(group) if t.proposal), Proposal()),
+    )
+
+
 def _decide(variant: Variant, base: Variant | None) -> str:
+    """La decisione a parole, con le regole scritte sopra; comincia sempre con «scartata», «da
+    ripetere», «riferimento», «valida», «si tiene» o «non si tiene»."""
     reason = variant.exclusion(base)
     if reason:
         return f"scartata: {reason}"
@@ -1220,7 +1250,6 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
         return "# Riepilogo delle prove\n\nNessuna prova.\n"
     first, last = trials[0].started_at, trials[-1].started_at
     variants = build_variants(trials, reference)
-    best = best_variant(variants)
     cycle_sets = len({t.cycle_set for t in trials})
     lines = [
         "# Riepilogo delle prove",
@@ -1239,6 +1268,23 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
             if cycle_sets > 1
             else []
         ),
+        *_render_ranking(variants),
+        METRICS_HELP,
+        "",
+        *_render_proposals(variants),
+        *_render_trials(trials),
+        *_render_known_errors(trials),
+        *_render_false_errors(trials),
+        *_render_to_check(trials),
+        *_render_control_metrics(trials),
+        *_render_pending(trials),
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _render_ranking(variants: Sequence[Variant]) -> list[str]:
+    best = best_variant(variants)
+    lines = [
         "## Scelta migliore",
         "",
         (
@@ -1267,10 +1313,11 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
             f"{v.cost_per_cycle:.4f} $ | {_seconds(v.mean_ms)} ({_seconds(v.max_ms)}) | "
             f"{v.decision} |"
         )
-    lines += [
-        "",
-        METRICS_HELP,
-        "",
+    return [*lines, ""]
+
+
+def _render_proposals(variants: Sequence[Variant]) -> list[str]:
+    return [
         "## Le proposte e la decisione",
         "",
         "Cosa voleva provare ogni variante (dal suo file in `eval/varianti/`) accanto a quello "
@@ -1285,6 +1332,11 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
             for v in variants
         ),
         "",
+    ]
+
+
+def _render_trials(trials: Sequence[Trial]) -> list[str]:
+    lines = [
         "## Le prove",
         "",
         "| Data | Prova | Cicli | Trovati | Mai visti | Falsi errori | Da verificare | "
@@ -1307,7 +1359,12 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
             f"{_seconds(trial.duration_ms)} | {trial.model or '-'} | "
             f"{trial.prompt_version or '-'} | {trial.tool_version or '-'} |"
         )
-    lines += [
+    return lines
+
+
+def _render_known_errors(trials: Sequence[Trial]) -> list[str]:
+    """Ogni errore noto (dei cicli visti) nelle colonne delle prove, e l'esito dell'ultima."""
+    lines = [
         "",
         "## Errore per errore",
         "",
@@ -1353,6 +1410,10 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
             f"| {fingerprint} | {op} | {_cell(text)} | " + " | ".join(marks) + f" | "
             f"{count} su {len(trials)} | {last_said.get((fingerprint, op), '-')} |"
         )
+    return lines
+
+
+def _render_false_errors(trials: Sequence[Trial]) -> list[str]:
     false_rows = [
         (trial, cycle, finding)
         for trial in trials
@@ -1360,17 +1421,23 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
         if cycle.kind == "giusto"
         for finding in cycle.extra
     ]
-    lines += ["", "## Falsi errori nei cicli giusti", ""]
-    if false_rows:
-        lines += ["| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |", "|---|---|---|---|---|"]
-        lines += [
+    lines = ["", "## Falsi errori nei cicli giusti", ""]
+    if not false_rows:
+        return [*lines, "Nessuno."]
+    return [
+        *lines,
+        "| Prova | Ciclo | Op | Motivo | Spiegazione (inizio) |",
+        "|---|---|---|---|---|",
+        *(
             f"| {_cell(t.name)} | {c.fingerprint} | {f.op} | `{f.reason}` | {_cell(f.rationale)} |"
             for t, c, f in false_rows
-        ]
-    else:
-        lines.append("Nessuno.")
-    lines += _render_to_check(trials)
-    lines += _render_control_metrics(trials)
+        ),
+    ]
+
+
+def _render_pending(trials: Sequence[Trial]) -> list[str]:
+    """Le operazioni in attesa di una risposta e, per variante, in quante prove sono uscite
+    ERRATO (26-11 sera: con il totale non si sapeva quale variante toglieva un falso errore)."""
     pending = sorted(
         {(c.fingerprint, f.op, f.known or "") for t in trials for c in t.cycles for f in c.pending}
         | {
@@ -1380,7 +1447,7 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
             for op, why in c.waiting.items()
         }
     )
-    lines += [
+    lines = [
         "",
         "## In attesa di una risposta",
         "",
@@ -1390,28 +1457,25 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
         "falso errore, e un errore noto lì non conta come mancato.",
         "",
     ]
-    if pending:
-        # per variante, come gli ERRATO da verificare (26-11 sera: con il totale non si sapeva
-        # se `definizioni_generali` toglieva il falso errore della P7)
-        groups = _by_name(trials)
-        lines += [
-            "| Ciclo | Op | Che cosa aspetta | "
-            + " | ".join(f"ERRATO {_cell(n)}" for n in groups)
-            + " |",
-            "|---|---|---|" + "---|" * len(groups),
-        ]
-        for name, op, question in pending:
-            cells = []
-            for runs in groups.values():
-                hits = sum(
-                    any(f.op == op for c in t.cycles if c.fingerprint == name for f in c.pending)
-                    for t in runs
-                )
-                cells.append(f"{hits} su {len(runs)}")
-            lines.append(f"| {name} | {op} | {_cell(question)} | {' | '.join(cells)} |")
-    else:
-        lines.append("Nessuna.")
-    return "\n".join(lines) + "\n"
+    if not pending:
+        return [*lines, "Nessuna."]
+    groups = _by_name(trials)
+    lines += [
+        "| Ciclo | Op | Che cosa aspetta | "
+        + " | ".join(f"ERRATO {_cell(n)}" for n in groups)
+        + " |",
+        "|---|---|---|" + "---|" * len(groups),
+    ]
+    for name, op, question in pending:
+        cells = []
+        for runs in groups.values():
+            hits = sum(
+                any(f.op == op for c in t.cycles if c.fingerprint == name for f in c.pending)
+                for t in runs
+            )
+            cells.append(f"{hits} su {len(runs)}")
+        lines.append(f"| {name} | {op} | {_cell(question)} | {' | '.join(cells)} |")
+    return lines
 
 
 def write_summary(root: Path) -> Path:

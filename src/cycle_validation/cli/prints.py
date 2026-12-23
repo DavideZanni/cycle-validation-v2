@@ -6,6 +6,7 @@ import difflib
 import json
 import os
 import re
+from itertools import zip_longest
 from pathlib import Path
 from typing import Annotated
 
@@ -21,7 +22,7 @@ from cycle_validation.cli.common import (
     read_print_cycles,
 )
 from cycle_validation.config import ProfileConfig, Settings, load_profile, load_settings
-from cycle_validation.domain.cycle import Cycle
+from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.errors import CycleValidationError
 from cycle_validation.extract.pvrm320 import parse_pvrm320
 from cycle_validation.extract.pvrm320_report import footer_oems, page_structure
@@ -252,54 +253,10 @@ def _write_analysis(
         for result in immediate
         if result.target.index is not None
     }
-    names = list(dict.fromkeys(source.manual for source in cycle.sources))
-    lines = [
-        f"# Analisi a mano: {pdf.name}",
-        "",
-        "Ctrl+clic su un link apre il manuale alla riga giusta. Se non si apre: Ctrl+P, "
-        "scrivi il nome del file, poi Ctrl+G e il numero della riga.",
-        "",
-        "## Fonti (manuali citati dalla stampa)",
-        "",
-    ]
-    for source in cycle.sources:
-        lines.append(
-            f"- M{names.index(source.manual) + 1}: {source.manual} · task "
-            f"{source.task or '-'} · riparazione {source.repair_code or '-'}"
-        )
+    lines = _analysis_header(pdf, cycle)
     for index, op in enumerate(cycle.operations):
-        sheet = op.process_sheet.code if op.process_sheet is not None else "-"
-        refs = resolve_operation(cycle, op, kb)
+        lines += _analysis_operation(cycle, op, kb)
         lines += [
-            "",
-            f"## Operazione {op.operation_number}" + (" (riga NOTE)" if op.note_row else ""),
-            "",
-            f"- Pagina della stampa: {op.page or '-'}",
-            f"- Descrizione: {op.operation_description or '-'}",
-            f"- Targa: {op.machine_tag or '-'}",
-            f"- Task citati: {', '.join(op.task_codes) or '-'}",
-        ]
-        if refs.missing:
-            lines.append(
-                f"- Task NON trovati nei manuali: {', '.join(refs.missing)} (cercali con "
-                "Ctrl+Shift+F nella cartella documents)"
-            )
-        tag = kb.find_machine_tag(op.machine_tag) if op.machine_tag else None
-        lines.append(
-            f"  - targa nella conoscenza: {'sì' if tag else 'no'}"
-            + (f" · funzione: {tag.function}" if tag and tag.function else "")
-        )
-        entry = kb.find_process_sheet(sheet) if op.process_sheet is not None else None
-        lines += [
-            f"- Scheda: {sheet} · SP.ORIG: {op.original_task or '-'}",
-            f"  - scheda nella conoscenza: {'sì' if entry else 'no'}"
-            + (
-                f" · trattamento: {entry.treatment or '-'} · motori: "
-                f"{', '.join(entry.engine_families) or '-'}"
-                if entry
-                else ""
-            ),
-            f"- Riparazione: {op.repair_code or '-'}",
             f"- La v2: {why.get(index, 'confronta con il modello i testi qui sotto')}",
             "- Testi da aprire:",
         ]
@@ -313,10 +270,65 @@ def _write_analysis(
             )
         if not locations:
             lines.append("  - nessuno trovato dal programma: cerca i codici con Ctrl+Shift+F")
-        lines += ["- Errore trovato (sì / no, cosa): "]
+        lines.append("- Errore trovato (sì / no, cosa): ")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     typer.echo(f"  {len(cycle.operations)} operazioni · foglio scritto in {out}")
+
+
+def _analysis_header(pdf: PdfDocument, cycle: Cycle) -> list[str]:
+    names = list(dict.fromkeys(source.manual for source in cycle.sources))
+    return [
+        f"# Analisi a mano: {pdf.name}",
+        "",
+        "Ctrl+clic su un link apre il manuale alla riga giusta. Se non si apre: Ctrl+P, "
+        "scrivi il nome del file, poi Ctrl+G e il numero della riga.",
+        "",
+        "## Fonti (manuali citati dalla stampa)",
+        "",
+        *(
+            f"- M{names.index(source.manual) + 1}: {source.manual} · task "
+            f"{source.task or '-'} · riparazione {source.repair_code or '-'}"
+            for source in cycle.sources
+        ),
+    ]
+
+
+def _analysis_operation(cycle: Cycle, op: Operation, kb: KnowledgeBase) -> list[str]:
+    """Un'operazione nel foglio: che cosa dice la stampa e che cosa ne sa la conoscenza."""
+    lines = [
+        "",
+        f"## Operazione {op.operation_number}" + (" (riga NOTE)" if op.note_row else ""),
+        "",
+        f"- Pagina della stampa: {op.page or '-'}",
+        f"- Descrizione: {op.operation_description or '-'}",
+        f"- Targa: {op.machine_tag or '-'}",
+        f"- Task citati: {', '.join(op.task_codes) or '-'}",
+    ]
+    if missing := resolve_operation(cycle, op, kb).missing:
+        lines.append(
+            f"- Task NON trovati nei manuali: {', '.join(missing)} (cercali con "
+            "Ctrl+Shift+F nella cartella documents)"
+        )
+    tag = kb.find_machine_tag(op.machine_tag) if op.machine_tag else None
+    lines.append(
+        f"  - targa nella conoscenza: {'sì' if tag else 'no'}"
+        + (f" · funzione: {tag.function}" if tag and tag.function else "")
+    )
+    sheet = op.process_sheet.code if op.process_sheet is not None else "-"
+    entry = kb.find_process_sheet(sheet) if op.process_sheet is not None else None
+    known = (
+        f" · trattamento: {entry.treatment or '-'} · motori: "
+        f"{', '.join(entry.engine_families) or '-'}"
+        if entry
+        else ""
+    )
+    return [
+        *lines,
+        f"- Scheda: {sheet} · SP.ORIG: {op.original_task or '-'}",
+        f"  - scheda nella conoscenza: {'sì' if entry else 'no'}{known}",
+        f"- Riparazione: {op.repair_code or '-'}",
+    ]
 
 
 def _print_cycle(pdf: PdfDocument, page: int | None) -> None:
@@ -520,55 +532,56 @@ def _word_changes(first: str, second: str, limit: int = 5) -> list[str]:
 
 
 def _cycle_differences(first: Cycle, second: Cycle) -> list[str]:
-    lines: list[str] = []
-    for name in (
-        "cycle_code",
-        "cycle_description",
-        "engine_model",
-        "operation_type",
-        "repair_code",
-    ):
-        a, b = getattr(first, name) or "", getattr(second, name) or ""
-        if a != b:
-            lines.append(f"  ciclo, {name}: {_changed(a, b)}")
-    for index in range(max(len(first.sources), len(second.sources))):
-        a = first.sources[index] if index < len(first.sources) else None
-        b = second.sources[index] if index < len(second.sources) else None
-        label = f"  fonte {index + 1}"
+    """Le differenze tra due letture dello stesso ciclo: testata, fonti, operazioni; una riga
+    per campo, più una per ogni pezzo di descrizione che cambia. Codici mascherati."""
+    header = ("cycle_code", "cycle_description", "engine_model", "operation_type", "repair_code")
+    lines = [f"  ciclo, {name}: {change}" for name, change in _field_changes(first, second, header)]
+    fields = ("manual", "task", "repair_code", "issue")
+    for index, (a, b) in enumerate(zip_longest(first.sources, second.sources), 1):
+        label = f"  fonte {index}"
         if a is None or b is None:
             lines.append(f"{label}: c'è solo nel {'secondo' if a is None else 'primo'}")
             continue
-        for name in ("manual", "task", "repair_code", "issue"):
-            value_a, value_b = getattr(a, name) or "", getattr(b, name) or ""
-            if value_a != value_b:
-                lines.append(f"{label}, {name}: {_changed(value_a, value_b)}")
+        lines += [f"{label}, {name}: {change}" for name, change in _field_changes(a, b, fields)]
     ops_a = {op.operation_number: op for op in first.operations}
     ops_b = {op.operation_number: op for op in second.operations}
     for number in dict.fromkeys([*ops_a, *ops_b]):
         a_op, b_op = ops_a.get(number), ops_b.get(number)
-        label = f"  op {number}"
         if a_op is None or b_op is None:
-            lines.append(f"{label}: c'è solo nel {'secondo' if a_op is None else 'primo'}")
+            where = "secondo" if a_op is None else "primo"
+            lines.append(f"  op {number}: c'è solo nel {where}")
             continue
-        if a_op.operation_description != b_op.operation_description:
-            lines.append(f"{label}, descrizione:")
-            lines += [
-                f"      {item}"
-                for item in _word_changes(a_op.operation_description, b_op.operation_description)
-            ]
-        pairs = {
-            "task code": (", ".join(a_op.task_codes), ", ".join(b_op.task_codes)),
-            "targa": (a_op.machine_tag or "", b_op.machine_tag or ""),
-            "scheda": (
-                a_op.process_sheet.code if a_op.process_sheet else "",
-                b_op.process_sheet.code if b_op.process_sheet else "",
-            ),
-            "riparazione": (a_op.repair_code or "", b_op.repair_code or ""),
-        }
-        for name, (value_a, value_b) in pairs.items():
-            if value_a != value_b:
-                lines.append(f"{label}, {name}: {_changed(value_a, value_b)}")
+        lines += _operation_differences(f"  op {number}", a_op, b_op)
     return lines
+
+
+def _field_changes(a: object, b: object, names: tuple[str, ...]) -> list[tuple[str, str]]:
+    """I campi diversi, con il cambio scritto da `_changed`."""
+    pairs = [(name, getattr(a, name) or "", getattr(b, name) or "") for name in names]
+    return [(name, _changed(old, new)) for name, old, new in pairs if old != new]
+
+
+def _operation_differences(label: str, a: Operation, b: Operation) -> list[str]:
+    lines: list[str] = []
+    if a.operation_description != b.operation_description:
+        lines.append(f"{label}, descrizione:")
+        changes = _word_changes(a.operation_description, b.operation_description)
+        lines += [f"      {item}" for item in changes]
+
+    def cells(op: Operation) -> dict[str, str]:
+        return {
+            "task code": ", ".join(op.task_codes),
+            "targa": op.machine_tag or "",
+            "scheda": op.process_sheet.code if op.process_sheet else "",
+            "riparazione": op.repair_code or "",
+        }
+
+    other = cells(b)
+    return lines + [
+        f"{label}, {name}: {_changed(value, other[name])}"
+        for name, value in cells(a).items()
+        if value != other[name]
+    ]
 
 
 @app.command("confronta")
