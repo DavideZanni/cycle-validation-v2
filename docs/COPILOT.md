@@ -30,6 +30,7 @@ della cartella: M01, M03, M04, M10, M12.
 **2. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
 - **Deve uscire:** per ogni lavaggio i suoi DT, poi `DA CERCARE E INGESTIONARE: …` con i codici, e
   `GIÀ NELLA CONOSCENZA: …`. Mai `La stampa non si legge`.
+- Se esce `conoscenza non letta`: l'accesso ad AWS è scaduto. Lancia il blocco di 2.0, poi di nuovo questo.
 - **Mandami:** la foto dell'elenco.
 
 **3. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
@@ -99,6 +100,16 @@ if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git 
 
 - **Deve uscire:** `Sei nella v2, ramo feature/dt`. Con `ramo develop`: 2.6 Blocco 2.
 
+### 2.0 Accesso ad AWS
+
+Quando è scaduto (`conoscenza non letta`, `Token has expired`, `SSO session`). Si apre il browser: conferma e torna qui.
+
+```powershell
+aws sso login
+```
+
+- **Deve uscire:** `Successfully logged into Start URL: …`. Niente foto: c'è il link dell'azienda.
+
 ### 2.1 Aggiornare il codice sul PC
 
 Su `feature/dt` scarica da solo la versione `dt`.
@@ -132,7 +143,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "DT: P/N in elenco, avvisi su RN e schede in piu, controllo cartelle DM"
+git commit -m "DT: P/N in elenco, avvisi su RN e schede in piu, motivo degli errori AWS"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
@@ -274,7 +285,7 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 
 | Cosa vedi | Cosa fare |
 |---|---|
-| `Token has expired`, `SSO session` | `aws sso login`, poi rilancia |
+| `conoscenza non letta`, `Token has expired`, `SSO session` | 2.0, poi rilancia; se resta, foto a Claude |
 | errore sui certificati | chiudi e riapri VS Code; se resta, foto a Claude |
 | `FERMO: ...`, `failed`, push rifiutato, `Repository not found` | foto a Claude; mai `--force` |
 | la v2 in QA non parte | foto a Claude: dà il blocco per tornare indietro (`git revert` su `develop`) |
