@@ -255,7 +255,10 @@ def ej200_trial(
 
                 outcomes = run_cycles(pdfs, validate, known)
                 if copie_cieche > 0:
-                    blind = _ej200_copies(reports, deps, kb, copie_cieche, seme)
+                    try:
+                        blind = _ej200_copies(reports, deps, kb, copie_cieche, seme)
+                    except Exception as error:  # la prova è già fatta e pagata: resta
+                        blind = [f"Copie cieche non riuscite ({aws_reason(error)})."]
         cleaned = not workdir.exists()
     except Exception as error:  # il messaggio può contenere testo EJ200
         raise fail(CycleValidationError(f"prova non partita ({aws_reason(error)})")) from None

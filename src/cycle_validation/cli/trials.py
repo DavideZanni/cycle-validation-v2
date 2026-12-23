@@ -172,7 +172,8 @@ def _list_entries(lists: list[Path]) -> list[tuple[Path, Path | None]]:
     cieco: si valida il ciclo del JSON, il PDF serve per la testata)."""
     entries: list[tuple[Path, Path | None]] = []
     for lista in lists:
-        for line in lista.read_text(encoding="utf-8").splitlines():
+        # `utf-8-sig`: su Windows alcuni editor mettono il BOM davanti alla prima riga
+        for line in lista.read_text(encoding="utf-8-sig").splitlines():
             pdf, _, cycle = line.strip().partition("\t")
             if pdf:
                 entries.append((Path(pdf), Path(cycle) if cycle else None))

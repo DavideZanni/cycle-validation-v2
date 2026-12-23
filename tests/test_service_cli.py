@@ -253,3 +253,25 @@ def test_carico_runs_the_service_with_mixed_cycles_together(
     assert "Esito: OK, tutti riusciti sotto il limite." in out
     assert CLIENT_SECRET not in out
     assert dict(os.environ) == before  # l'ambiente del PC torna com'era
+
+
+def test_controlla_qa_goes_on_without_git_and_with_a_broken_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Prima un `data/cv-env-secret.json` rovinato o git non trovato fermavano il comando con un
+    errore Python."""
+    _aws(monkeypatch, QA_SECRET)
+    _v2_folder(tmp_path)
+    (tmp_path / "Dockerfile").write_text(_dockerfile(), encoding="utf-8")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "cv-env-secret.json").write_text('{"A": ', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    def no_git(*args: Any, **kwargs: Any) -> None:
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(service.subprocess, "run", no_git)
+    result = CliRunner().invoke(app, ["controlla-qa"])
+    assert result.exit_code == 0, result.output
+    assert "git non risponde" in result.output
+    assert "data/cv-env-secret.json non si legge" in result.output

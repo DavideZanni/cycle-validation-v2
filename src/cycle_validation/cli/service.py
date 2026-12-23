@@ -105,20 +105,37 @@ def without_v1(dockerfile: str, buildspec: str | None, here: Path) -> tuple[list
     elif not (here / "vendor" / wheel[1]).is_file():
         problems.append("La libreria di accesso non è in vendor/: rilancia `qa`.")
     else:
-        tracked = subprocess.run(
-            ["git", "ls-files", "--error-unmatch", f"vendor/{wheel[1]}"],
-            cwd=here,
-            capture_output=True,
-            check=False,
-        )
-        if tracked.returncode != 0:
-            notes.append("La libreria in vendor/ non è ancora in git: entra con Salvare (2.2).")
+        try:
+            tracked = subprocess.run(
+                ["git", "ls-files", "--error-unmatch", f"vendor/{wheel[1]}"],
+                cwd=here,
+                capture_output=True,
+                check=False,
+                timeout=30,
+            )
+            if tracked.returncode != 0:
+                notes.append("La libreria in vendor/ non è ancora in git: entra con Salvare (2.2).")
+        except (OSError, subprocess.TimeoutExpired):
+            notes.append("git non risponde: non controllato se la libreria in vendor/ è in git.")
     requirements = here / "requirements.txt"
     if requirements.is_file() and re.search(
         r"\.\./|file:", requirements.read_text(encoding="utf-8")
     ):
         problems.append("requirements.txt punta a file fuori dall'immagine.")
     return problems, notes
+
+
+def _qa_file(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
+    """Il file per il secret scritto da `qa` sul PC, se c'è, e una nota se è rovinato."""
+    if not path.is_file():
+        return None, []
+    try:
+        values = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        values = None
+    if not isinstance(values, dict):
+        return None, [f"{SECRET_FILE} non si legge: confronto saltato (lo riscrive `qa`)."]
+    return values, []
 
 
 def _echo_list(title: str, items: list[str]) -> None:
@@ -156,10 +173,9 @@ def check_qa(
     except CycleValidationError as error:
         raise fail(error) from error
 
-    qa_file = None
-    if Path(SECRET_FILE).is_file():
-        qa_file = json.loads(Path(SECRET_FILE).read_text(encoding="utf-8"))
+    qa_file, unreadable = _qa_file(Path(SECRET_FILE))
     review = review_secret(values, qa_file)
+    review.notes.extend(unreadable)
     typer.echo(
         f"2. Secret di ambiente: {len(values)} chiavi; " + ("OK" if review.ok else "DA SISTEMARE")
     )

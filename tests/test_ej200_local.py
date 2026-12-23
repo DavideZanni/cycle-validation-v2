@@ -554,3 +554,20 @@ def test_blind_copies_count_found_and_missed_without_text(
         assert secret not in result.output
         assert secret not in text
     assert list(temp_root.iterdir()) == []
+
+
+def test_failed_blind_copies_do_not_lose_the_trial(
+    tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Le copie cieche vengono dopo la prova, che è già pagata: se falliscono il riepilogo resta."""
+
+    def broken(*args: Any) -> list[str]:
+        raise RuntimeError("testo EJ200 che non si deve vedere")
+
+    monkeypatch.setattr(cli.ej200, "_ej200_copies", broken)
+    pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
+    result = invoke(tmp_path, pdf, extra=("--copie-cieche", "2"))
+    assert result.exit_code == 0, result.output
+    assert "Copie cieche non riuscite (RuntimeError)." in result.output
+    assert "non si deve vedere" not in result.output
+    assert "Riepilogo: " in result.output

@@ -447,6 +447,16 @@ def test_eval_prova_scores_blind_copies_without_showing_them(tmp_path: Path, pdf
     assert "Mai visti stabili" in summary
 
 
+def test_a_list_saved_with_a_bom_is_read(tmp_path: Path) -> None:
+    """Su Windows alcuni editor mettono il BOM: finiva nel nome del primo PDF («File non trovato»)."""
+    lista = tmp_path / "lista.txt"
+    lista.write_text("uno.pdf\ndue.pdf\tdue.json\n", encoding="utf-8-sig")
+    assert cli.trials._list_entries([lista]) == [
+        (Path("uno.pdf"), None),
+        (Path("due.pdf"), Path("due.json")),
+    ]
+
+
 def test_eval_muta_writes_blind_copies_and_hides_them(tmp_path: Path) -> None:
     from pdf_factory import build_pdf
     from pvrm320_report_fixtures import civil_pages
