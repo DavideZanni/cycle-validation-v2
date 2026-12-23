@@ -103,8 +103,9 @@ def test_the_loaded_file_must_have_the_method_and_the_engine_of_the_sheet(tmp_pa
         Reason.DATA_MODULE_DA_GUARDARE,
     )
     assert "METODO B" in no_method.rationale and "solo i metodi A" in no_method.rationale
+    # MG242: i file veri non scrivono metodi: non è un problema
     none_at_all = checked(tmp_path, sheet, replace(module, methods=frozenset()))
-    assert "non si trova" in none_at_all.rationale
+    assert none_at_all.verdict is Verdict.CORRETTO, none_at_all.rationale
 
     engine = checked(tmp_path, sheet, replace(module, versions=frozenset({"105"})))
     assert engine.reason is Reason.DATA_MODULE_DA_GUARDARE
@@ -201,6 +202,35 @@ def test_rn_dei_dt_says_which_rns_to_look_for(tmp_path: Path, monkeypatch: Any) 
         "GIÀ NELLA CONOSCENZA: 1",
         "  RN-XX-100-0001   (op. 020), issue 07",
     ]
+    # MG245: tutti i lavaggi di una cartella; una RN di due lavaggi è scritta una volta sola
+    root = tmp_path / "Lavaggi"
+    for name, code in (("L1", "RN-XX-777-0001-02"), ("L2", "RN-XX-100-0002")):
+        sheets = root / name / "DT"
+        sheets.mkdir(parents=True)
+        (sheets / "020.pdf").write_bytes(build_pdf(["\n".join(PAGE_1), "\n".join(PAGE_2)]))
+        text = TIMED_PRINT.replace("RN-XX-100-0001", code)
+        (root / name / "ciclo.pdf").write_bytes(build_pdf([text]))
+    (root / "L2" / "ciclo.pdf").write_bytes(build_pdf(["un altro PDF"]))
+    (root / "data module").mkdir()
+    result = CliRunner().invoke(cli.app, ["rn-dei-dt", "--lavaggi", str(root), *args[2:]])
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines() == [
+        "L1",
+        "Cartellino 1 di 1: operazione 020, RN 4",
+        "L2",
+        "Cartellino 1 di 1: operazione 020, RN 4",
+        "La stampa non si legge: mancano gli RN della voce «Task».",
+        "DA CERCARE E INGESTIONARE: 4",
+        "  RN-XX-100-0002   (L1 op. 020; L2 op. 020)",
+        "  RN-XX-200-0001   (L1 op. 020; L2 op. 020)",
+        "  RN-XX-200-0002   (L1 op. 020; L2 op. 020)",
+        "  RN-XX-777-0001   (L1 op. 020 solo nella stampa)",
+        "GIÀ NELLA CONOSCENZA: 1",
+        "  RN-XX-100-0001   (L1 op. 020; L2 op. 020), issue 07",
+    ]
+    both = [*args, "--lavaggi", str(root)]
+    assert CliRunner().invoke(cli.app, both).exit_code != 0
     empty = tmp_path / "vuota"
     empty.mkdir()
+    assert CliRunner().invoke(cli.app, ["rn-dei-dt", "--lavaggi", str(empty), *args[2:]]).exit_code
     assert CliRunner().invoke(cli.app, ["rn-dei-dt", str(empty), *args[2:]]).exit_code != 0

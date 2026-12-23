@@ -19,7 +19,8 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
   scheda che il testo dell'operazione nomina va bene; «PG100 seguita da PG115»: conta la prima;
 - un'operazione che non cita un DT (prelievo, controllo finale) non lo deve avere;
 - il file del data module caricato (MG239, 23-12), per le righe che lo citano: deve avere il
-  «METODO» del DT e lo stesso motore e versione (se no Warning); se non è caricato, niente;
+  «METODO» del DT, se ne scrive (MG242), e lo stesso motore e versione (se no Warning); se non è
+  caricato, niente;
 - nei cicli di riparazione (MG233, 23-12) solo l'intestazione, e solo dei DT caricati: le righe
   non si guardano e un DT che manca non si segnala;
 - tutto dal codice, senza modello.
@@ -38,6 +39,7 @@ from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.extract.data_module import DataModule
 from cycle_validation.extract.technical_sheet import (
     DATA_MODULE,
+    PART_NUMBER,
     RN_CODE,
     SHEET_CODE,
     SheetRow,
@@ -331,12 +333,16 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
             readable.append(rn)
     if not readable:
         return
+    # MG246: manca una RN della riga, quello che non si trova può essere lì: basta il suo Warning
+    incomplete = len(readable) < len(row.rns)
     for rn, parts in row.pairs():
         names = [rn] if rn else readable
         if rn and rn not in readable:
             continue
         for part in parts:
             found = _find_part_number(rns, names, part)
+            if found is None and not rn and incomplete:
+                continue
             if found is None:
                 outcome.problems.append(
                     _Problem(
@@ -351,6 +357,8 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
                     outcome.hops.append(f"P/N {part}{via}")
     search = _find_data_module(rns, readable, row.data_module)
     found_module = search.found
+    if found_module is None and incomplete:
+        return
     if found_module is None:
         module, rn_names = row.data_module.rstrip("-"), " / ".join(readable)
         if not search.sections:
@@ -389,12 +397,12 @@ def _check_module_files(
             rows = [row for row in sheet.rows if module.is_cited(row.data_module)]
             cited = cited or bool(rows)
             for row in rows:
-                if row.method and row.method.upper() not in module.methods:
+                # MG242: i data module veri non scrivono metodi: allora non si confronta
+                if row.method and module.methods and row.method.upper() not in module.methods:
                     fine = False
-                    others = ", ".join(sorted(module.methods))
                     text = (
                         f"il DT scrive METODO {row.method}, nel file del data module {module.code} "
-                        + (f"ci sono solo i metodi {others}." if others else "non si trova.")
+                        f"ci sono solo i metodi {', '.join(sorted(module.methods))}."
                     )
                     outcome.problems.append(_Problem(Reason.DATA_MODULE_DA_GUARDARE, text, row))
             if rows and (different := _other_engine(module, sheet)):
@@ -460,7 +468,13 @@ def _check_header(
             )
         )
     written = _written_dates(operation)
-    if written and sheet.revision_unread:
+    if sheet.revision_unread and issue in written:
+        # MG243: la stampa ha la data dell'emissione: va bene, e l'OK dice che cosa non si legge
+        outcome.compared.append("data")
+        outcome.notes.append(
+            f"{label}: la data della revisione non si legge, quella della stampa è l'emissione."
+        )
+    elif written and sheet.revision_unread:
         outcome.problems.append(
             _Problem(
                 Reason.DT_REVISIONE_DA_GUARDARE,
@@ -753,6 +767,45 @@ def diagnose_sheet(kb: KnowledgeBase, sheet: TechnicalSheet) -> list[str]:
     ]
 
 
+def _shape(text: str) -> str:
+    """Un pezzo di testo senza numeri né parole: «G99/99 xxx»."""
+    return re.sub(r"[A-Za-z]{3,}", "xxx", re.sub(r"\d", "9", text)).strip()
+
+
+def _similar_part(texts: list[str], part: str) -> str:
+    """MG244: che cosa c'è negli RN al posto di un P/N che manca, senza dire i codici."""
+    text = "\n".join(texts).upper()
+    if re.sub(r"\W", "", part) in re.sub(r"\W", "", text):
+        return "c'è, scritto con altri segni"
+    base = re.match(r"(.*\d)[A-Z]{1,2}\d{1,3}$|(.*)-\d+$", part)
+    start = next((group for group in base.groups() if group), "") if base else ""
+    if start and (match := re.search(rf"(?<![A-Z0-9]){re.escape(start)}([^\n]{{0,16}})", text)):
+        return f"c'è con un altro finale «{_shape(match[1])}»"
+    for other in set(PART_NUMBER.findall(text)):
+        if len(other) == len(part) and sum(a != b for a, b in zip(other, part, strict=True)) == 1:
+            return "ce n'è uno con un carattere diverso"
+    return "niente di simile"
+
+
+def _similar_module(module: str, written: tuple[str, ...]) -> str:
+    """MG244: in che cosa cambia il data module scritto nell'RN (solo i pezzi diversi)."""
+    if not written:
+        return "nessun data module sotto Cleaning"
+    own = module.upper().rstrip("-").split("-")
+
+    def changes(code: str) -> list[str]:
+        other = code.rstrip("-").split("-")
+        pairs = list(zip(own, other, strict=False))
+        return [f"{a} nel DT, {b} nella RN" for a, b in pairs if a != b]
+
+    nearest = min(map(changes, written), key=len)
+    if not nearest:
+        return "uguale all'inizio, cambia la lunghezza"
+    if len(nearest) > 2:
+        return f"un altro data module, {len(nearest)} pezzi diversi"
+    return "; ".join(nearest)
+
+
 def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> str:
     """Un RN (o una coppia) e i pezzi che lo citano."""
     parts: list[str] = []
@@ -766,20 +819,27 @@ def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> s
         readable.append(rn)
         text = read_lines(document.path)
         own = document.code or document.key
-        others = {
-            other.code or other.key
-            for code in dict.fromkeys(RN_CODE.findall("\n".join(text)))
-            if (other := rns.resolve(code)[0]) is not None
-        } - {own}
+        # gli altri RN nominati nel testo: quelli nella conoscenza e quelli che non ci sono
+        others: set[str] = set()
+        absent: set[str] = set()
+        for code in dict.fromkeys(RN_CODE.findall("\n".join(text))):
+            other = rns.resolve(code)[0]
+            if other is not None:
+                others.add(other.code or other.key)
+            elif without_issue(code.upper()) != without_issue(rn.upper()):
+                absent.add(without_issue(code.upper()))
+        others -= {own}
         parts.append(
             f"{label} di {page_at(document.path, len(text))} pagine, "
             f"sezioni Cleaning {len(cleaning_sections(text))}, rimanda ad altri RN {len(others)}"
+            + (f" (più {len(absent)} non nella conoscenza)" if absent else "")
         )
     if not readable:
         return "; ".join(parts)
     # dove stanno (per posto) e quali mancano (per motivo)
     parts_in: Counter[str] = Counter()
-    parts_out: list[str] = []
+    parts_out: dict[str, list[str]] = {}
+    out_total = 0
     modules_in: Counter[str] = Counter()
     modules_out: dict[str, list[int]] = {}
     for row in rows:
@@ -792,8 +852,17 @@ def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> s
                 position = row.part_numbers.index(part) + 1
                 if found:
                     parts_in[_page(found)] += 1
-                else:
-                    parts_out.append(f"riga {row.number} P/N {position}")
+                    continue
+                out_total += 1
+                texts = [
+                    "\n".join(read_lines(i.document.path)) for n in names for i in rns.chain(n)
+                ]
+                why = "non trovato, " + (
+                    "manca una RN della riga"
+                    if not rn and len(readable) < len(cited)
+                    else _similar_part(texts, part)
+                )
+                parts_out.setdefault(why, []).append(f"riga {row.number} P/N {position}")
         search = _find_data_module(rns, readable, row.data_module)
         if search.found is not None:
             modules_in[_page(search.found)] += 1
@@ -803,10 +872,10 @@ def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> s
         elif search.elsewhere:
             why = "altrove, non sotto Cleaning"
         else:
-            why = "non trovato"
+            why = f"non trovato, {_similar_module(row.data_module, search.written)}"
         modules_out.setdefault(why, []).append(row.number)
-    lost = {"non trovato": ", ".join(parts_out)} if parts_out else {}
+    lost = {why: ", ".join(found) for why, found in parts_out.items()}
     away = {why: f"righe {_spans(numbers)}" for why, numbers in modules_out.items()}
-    parts.append(f"P/N {_tally(parts_in, lost, parts_in.total() + len(parts_out))}")
+    parts.append(f"P/N {_tally(parts_in, lost, parts_in.total() + out_total)}")
     parts.append(f"data module sotto Cleaning {_tally(modules_in, away, len(rows))}")
     return "; ".join(parts)

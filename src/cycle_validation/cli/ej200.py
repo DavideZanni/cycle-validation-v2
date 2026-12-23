@@ -252,51 +252,76 @@ def ej200_trial(
 
 @app.command("rn-dei-dt")
 def sheet_rns(
-    cartellini: Annotated[
-        list[Path], typer.Argument(help="Cartellini operativi (DT), o la cartella dei DT.")
-    ],
     bucket: Annotated[str, typer.Option(help="Bucket S3 della conoscenza EJ200.")],
     conoscenza_ej200: Annotated[
         str, typer.Option(help="Chiave S3 del current.json della conoscenza EJ200.")
     ],
+    cartellini: Annotated[
+        list[Path] | None, typer.Argument(help="Cartellini operativi (DT), o la cartella dei DT.")
+    ] = None,
     ciclo: Annotated[
         Path | None, typer.Option(help="La stampa del ciclo: aggiunge gli RN della voce «Task».")
+    ] = None,
+    lavaggi: Annotated[
+        Path | None,
+        typer.Option(
+            help="La cartella di tutti i lavaggi: una sottocartella per ciclo, con la stampa e "
+            "una cartella «DT» dentro."
+        ),
     ] = None,
     regione: Annotated[str | None, typer.Option(help="Regione AWS. Vuoto = ambiente.")] = None,
 ) -> None:
     """MG240: gli RN che servono ai DT, con i codici veri: quali cercare e ingestionare e quali
     sono già nella conoscenza. 0 $, non scrive file."""
-    from cycle_validation.evaluation.ej200_local import cycles_of, needed_rns
+    from cycle_validation.evaluation.ej200_local import (
+        WashingFiles,
+        cycles_of,
+        needed_rns,
+        washing_folders,
+    )
     from cycle_validation.extract.pvrm320 import parse_pvrm320
     from cycle_validation.extract.technical_sheet import parse_technical_sheet, sheet_files
     from cycle_validation.ingest.pdf import read_pdf
     from cycle_validation.kb.ej200 import Ej200Catalog
     from cycle_validation.pipeline import SHEET_LIMITS
 
-    for path in [*cartellini, *([ciclo] if ciclo else [])]:
+    given = [*(cartellini or []), *([ciclo] if ciclo else [])]
+    for path in [*given, *([lavaggi] if lavaggi else [])]:
         if not path.exists():
             raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
-    files = sheet_files(cartellini)
-    if not files:
-        raise fail(CycleValidationError("Nella cartella non c'è nessun PDF."))
-    sheets = []
-    for position, path in enumerate(files, 1):
-        try:
-            sheet = parse_technical_sheet(read_pdf(path, SHEET_LIMITS))
-        except CycleValidationError as error:
-            typer.echo(f"Cartellino {position} di {len(files)}: non letto ({type(error).__name__})")
-            continue
-        sheets.append(sheet)
-        typer.echo(
-            f"Cartellino {position} di {len(files)}: operazione "
-            f"{sheet.operation or 'non trovata'}, RN {len(sheet.rns)}"
-        )
-    cycles = cycles_of([ciclo] if ciclo else [], SHEET_LIMITS, parse_pvrm320)
-    if ciclo and not cycles:
-        typer.echo("La stampa non si legge: mancano gli RN della voce «Task».")
+    if lavaggi:
+        if given or not lavaggi.is_dir():
+            text = "`--lavaggi` vuole solo la cartella di tutti i lavaggi."
+            raise fail(CycleValidationError(text))
+        groups = washing_folders(lavaggi)
+    else:
+        files = tuple(sheet_files(cartellini or []))
+        groups = [WashingFiles("", files, (ciclo,) if ciclo else ())]
+    if not any(group.sheets for group in groups):
+        raise fail(CycleValidationError("Nella cartella non c'è nessun PDF dei DT."))
+    read = []
+    for group in groups:
+        if group.name:
+            typer.echo(group.name)
+        sheets = []
+        for position, path in enumerate(group.sheets, 1):
+            label = f"Cartellino {position} di {len(group.sheets)}"
+            try:
+                sheet = parse_technical_sheet(read_pdf(path, SHEET_LIMITS))
+            except CycleValidationError as error:
+                typer.echo(f"{label}: non letto ({type(error).__name__})")
+                continue
+            sheets.append(sheet)
+            typer.echo(
+                f"{label}: operazione {sheet.operation or 'non trovata'}, RN {len(sheet.rns)}"
+            )
+        cycles = cycles_of(group.prints, SHEET_LIMITS, parse_pvrm320)
+        if (group.prints or group.name) and not cycles:
+            typer.echo("La stampa non si legge: mancano gli RN della voce «Task».")
+        read.append((group.name, sheets, cycles))
     try:
         catalog = Ej200Catalog(_s3_store(bucket, regione), pointer_key=conoscenza_ej200)
-        lines = needed_rns(sheets, cycles, catalog)
+        lines = needed_rns(read, catalog)
     except Exception as error:  # il messaggio può avere bucket e account
         raise fail(CycleValidationError(f"conoscenza non letta ({type(error).__name__})")) from None
     for line in lines:

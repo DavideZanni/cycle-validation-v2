@@ -403,6 +403,12 @@ def test_an_unread_revision_is_a_warning_and_never_a_date_error(tmp_path: Path) 
     assert "revisione non letta" in describe_sheet(sheet)[1]
     _, checked = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM DT DEL 30/06/2026"))
     assert checked.reason is Reason.DT_REVISIONE_DA_GUARDARE
+    # MG243: la stampa ha la data dell'emissione: va bene, e l'OK dice che cosa non si legge
+    _, same = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM DT DEL 11/06/2022"))
+    assert same.verdict is Verdict.CORRETTO, same.rationale
+    assert "la data della revisione non si legge, quella della stampa è l'emissione" in (
+        same.rationale
+    )
     # la revisione 0 è l'emissione
     zero = parse_technical_sheet(sheet_document([["DATA SHEET Revision 0", *PAGE_1[1:]]]))
     assert not zero.revision_unread and zero.date == date(2022, 6, 11)
@@ -719,7 +725,7 @@ def test_the_diagnosis_of_the_sheets_has_no_codes(tmp_path: Path) -> None:
     assert "riga 1: RN di 2 pagine" in text
     assert "P/N 1 su 1 (pag. 1); data module sotto Cleaning 1 su 1 (pag. 2)" in text
     assert "sotto Cleaning 1 su 1 (pag. 1, rimandi seguiti 1)" in text  # riga 2: RN 0002 → 0003
-    assert "non trovato: riga 3 P/N 2" in text  # AB33333G01 non è nell'RN 0002
+    assert "non trovato, niente di simile: riga 3 P/N 2" in text  # AB33333G01 non è nell'RN 0002
     assert "RN-XX" not in text and "AB1" not in text and "E2-" not in text
     assert "cartellino.pdf" not in text
 
@@ -1255,6 +1261,41 @@ def test_the_diagnosis_of_many_rows_is_one_line_for_each_rn(tmp_path: Path) -> N
     lines = diagnose_sheet(rn_kb(tmp_path), sheet)
     assert len(lines) == 2  # 30 righe del DT, due righe a schermo
     assert lines[0].startswith("  righe 1-28: RN di ")
-    assert "P/N 27 su 28 (pag. 1); non trovato: riga 7 P/N 1" in lines[0]
+    assert "P/N 27 su 28 (pag. 1); non trovato, niente di simile: riga 7 P/N 1" in lines[0]
     assert "data module sotto Cleaning 0 su 28" in lines[0] and "righe 1-28" in lines[0][20:]
     assert lines[1].startswith("  righe 29-30: RN non nella conoscenza")
+
+
+def test_a_missing_rn_of_the_row_is_the_only_problem(tmp_path: Path) -> None:
+    """MG246: due RN e un P/N, una RN non è nella conoscenza: il P/N può essere lì."""
+    both = replace(ROW_1, rns=("RN-XX-100-0001", "RN-XX-777-0001"), part_numbers=("AB99999G01",))
+    _, checked = results_for(tmp_path, rows_sheet(both), washing_operation(""))
+    assert (checked.verdict, checked.reason) == (Verdict.WARNING, Reason.FONTE_ASSENTE)
+    assert "AB99999G01" not in checked.rationale
+    assert "manca una RN della riga: riga 1 P/N 1" in "\n".join(
+        diagnose_sheet(rn_kb(tmp_path), rows_sheet(both))
+    )
+    # a coppie si sa quale RN deve averlo: lì resta un Error
+    pair = replace(both, part_numbers=("AB99999G01", "AB12345G01"))
+    _, wrong = results_for(tmp_path, rows_sheet(pair), washing_operation(""))
+    assert wrong.reason is Reason.PN_ASSENTE_NELL_RN
+
+
+@pytest.mark.parametrize(
+    ("written", "said"),
+    [
+        ("PART NO. AB12345 G01", "c'è, scritto con altri segni"),
+        ("PART NO. AB12345G02/03 E ALTRI", "c'è con un altro finale «G99/99 E xxx»"),
+        ("PART NO. AB12346G01", "ce n'è uno con un carattere diverso"),
+        ("NESSUN PEZZO", "niente di simile"),
+    ],
+)
+def test_the_diagnosis_says_what_is_similar(tmp_path: Path, written: str, said: str) -> None:
+    """MG244: senza codici, per capire da una foto perché un P/N o un data module non si trova."""
+    module = DM.replace("01A", "01E")
+    texts = {("RN-XX-100-0001-07", "07"): [written, "1 Cleaning Procedure", f"Clean to {DM}"]}
+    row = replace(ROW_1, data_module=module)
+    text = "\n".join(diagnose_sheet(rn_kb(tmp_path, texts), rows_sheet(row)))
+    assert f"non trovato, {said}: riga 1 P/N 1" in text
+    assert "non trovato, 01E nel DT, 01A nella RN: righe 1" in text
+    assert "AB12345" not in text and DM not in text

@@ -522,31 +522,61 @@ def diagnose_sheets(
     return lines
 
 
+@dataclass(frozen=True)
+class WashingFiles:
+    """MG245: i DT e la stampa di un lavaggio; `name` è la cartella, vuoto se è uno solo."""
+
+    name: str
+    sheets: tuple[Path, ...]
+    prints: tuple[Path, ...]
+
+
+def washing_folders(root: Path) -> list[WashingFiles]:
+    """MG245: i lavaggi di una cartella: ogni sottocartella con dentro `DT` e la stampa."""
+    from cycle_validation.extract.technical_sheet import sheet_files
+
+    found: list[WashingFiles] = []
+    for folder in sorted(path for path in root.iterdir() if path.is_dir()):
+        inside = [p for p in folder.iterdir() if p.is_dir() and p.name.strip().upper() == "DT"]
+        if inside:
+            files = tuple(sheet_files(inside))
+            found.append(WashingFiles(folder.name, files, tuple(sheet_files([folder]))))
+    return found
+
+
 def needed_rns(
-    sheets: Sequence[TechnicalSheet], cycles: Sequence[Cycle], catalog: Ej200Catalog
+    groups: Sequence[tuple[str, Sequence[TechnicalSheet], Sequence[Cycle]]], catalog: Ej200Catalog
 ) -> list[str]:
-    """MG240: gli RN scritti nei DT e nella voce «Task» delle stampe, con i codici veri: prima
-    quelli da cercare e ingestionare, poi quelli già nella conoscenza."""
+    """MG240, MG245: gli RN scritti nei DT e nella voce «Task» delle stampe, con i codici veri:
+    prima quelli da cercare e ingestionare, poi quelli già nella conoscenza. Un gruppo per
+    lavaggio (nome, DT, stampe): ogni RN è scritto una volta sola."""
     from cycle_validation.checks.technical_sheet import task_rns
     from cycle_validation.text import without_issue
 
-    where: dict[str, dict[str, None]] = {}
-    for sheet in sheets:
-        for rn in sheet.rns:
-            where.setdefault(without_issue(rn), {})[sheet.operation or "?"] = None
-    in_sheets = set(where)
-    for cycle in cycles:
-        for operation in cycle.operations:
-            for rn in task_rns(operation):
-                code = without_issue(rn)
-                mark = "" if code in in_sheets else " solo nella stampa"
-                where.setdefault(code, {})[f"{operation.operation_number}{mark}"] = None
+    where: dict[str, dict[str, set[str]]] = {}
+    for name, sheets, cycles in groups:
+        in_sheets = {without_issue(rn) for sheet in sheets for rn in sheet.rns}
+        for sheet in sheets:
+            for rn in sheet.rns:
+                operations = where.setdefault(without_issue(rn), {}).setdefault(name, set())
+                operations.add(sheet.operation or "?")
+        for cycle in cycles:
+            for operation in cycle.operations:
+                for rn in task_rns(operation):
+                    code = without_issue(rn)
+                    mark = "" if code in in_sheets else " solo nella stampa"
+                    operations = where.setdefault(code, {}).setdefault(name, set())
+                    operations.add(f"{operation.operation_number}{mark}")
     missing: list[str] = []
     present: list[str] = []
-    for code, operations in sorted(where.items()):
+    for code, places in sorted(where.items()):
         found = [entry for entry in catalog.find(code) if entry.published]
         issues = ", ".join(sorted({entry.issue for entry in found if entry.issue}))
-        line = f"  {code}   (op. {', '.join(sorted(operations))})"
+        said = "; ".join(
+            f"{f'{name} ' if name else ''}op. {', '.join(sorted(operations))}"
+            for name, operations in places.items()
+        )
+        line = f"  {code}   ({said})"
         if found:
             present.append(f"{line}, issue {issues or 'non scritta'}")
         else:
