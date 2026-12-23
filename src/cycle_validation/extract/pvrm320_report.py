@@ -37,7 +37,7 @@ from datetime import date
 from cycle_validation.checks.languages import LANGUAGE_SEPARATOR
 from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
 from cycle_validation.errors import ExtractionError
-from cycle_validation.ingest.pdf import PdfDocument
+from cycle_validation.ingest.pdf import PdfDocument, PdfPage
 from cycle_validation.text import normalize_code, without_issue
 
 # Glifi che l'estrazione dal PDF o una trascrizione possono restituire al posto di `*`:
@@ -80,12 +80,12 @@ _TIMES_COLUMNS = re.compile(
 _LAST_FIELDS = re.compile(r"\s+(?:DATA\s+EMISS|EDIZIONE)\s*(?:\.{2,}|:).*$")
 # MG201: la data in fondo alla riga di un titolo («* FASE VITALE *   D.T. 01-02-30»)
 _HEADING_DT = re.compile(r"(?<=\*)\s*D\.T\.\s*\d{2}-\d{2}-\d{2}$")
-# Riga con i codici del data-module dell'operazione: "SP.ORIG. <codice>   SP.FIAT [<codice>]".
-# Lo SP.FIAT è quasi sempre vuoto. Un codice contiene almeno una cifra, così una sigla vuota
-# non prende come codice la sigla che segue.
 # MG136: riga spostata a sinistra, con una sola colonna di asterischi prima del testo
 # («         *          PARENT MATERIAL: INCO718      *»): è testo dell'operazione in corso
 _SHIFTED = re.compile(r"^\s{5,}\*\s{3,}(?P<text>[^*\s][^*]*?)\s*\*?\s*$")
+# Riga con i codici del data-module dell'operazione: "SP.ORIG. <codice>   SP.FIAT [<codice>]".
+# Lo SP.FIAT è quasi sempre vuoto. Un codice contiene almeno una cifra, così una sigla vuota
+# non prende come codice la sigla che segue.
 _SP_LINE = re.compile(r"^\s*SP\.(?:ORIG|FIAT)\b")
 # la colonna dei codici in fondo a una riga di testo: «… ADJACENT AREAS. * SP.ORIG. <task> SP.FIAT»
 _SP_TAIL = re.compile(r"\s*\*?\s*\bSP\.(?:ORIG|FIAT)\b.*$")
@@ -355,6 +355,8 @@ _SECTION = "\x00"
 
 @dataclass
 class _Op:
+    """Un'operazione mentre si legge (o un blocco di righe ancora senza numero)."""
+
     number: str
     page: int
     tag: str | None = None
@@ -378,6 +380,18 @@ class _Op:
                     self.sp_orig, self.sp_orig_class = match["code"], match["grade"]
             else:
                 self.sp_fiat = self.sp_fiat or match["code"]
+
+    def take_sheet(self, code: str) -> None:
+        """La riga SCHEDA: il codice (il primo trovato resta) o il fatto che è vuota."""
+        self.sheet = self.sheet or code or None
+        self.sheet_row_empty = self.sheet_row_empty or not code
+
+    def take_tag(self, tag: str) -> None:
+        """La targa sulla riga del numero; quelle diverse dalla prima si tengono a parte."""
+        if self.tag is None:
+            self.tag = tag
+        elif normalize_code(tag) != normalize_code(self.tag) and tag not in self.other_tags:
+            self.other_tags.append(tag)
 
     def absorb(self, other: "_Op") -> None:
         """Prende testo, scheda e codici di un blocco senza numero (scheda e codici: il primo
@@ -443,6 +457,8 @@ def _without_banner(text: str) -> str:
 
 
 def _add_text(op: _Op, text: str) -> None:
+    """Aggiunge una riga al testo dell'operazione, ripulita: la riga di asterischi diventa il
+    segnaposto tra le lingue, i codici SP vanno nei loro campi, attrezzature e date si saltano."""
     # i puntini sono campi da compilare a mano: si tolgono, il resto della riga (che può
     # contenere limiti e valori) resta nella descrizione
     text = " ".join(_FILL_IN.sub(" ", _without_banner(text)).split())
@@ -687,6 +703,8 @@ def page_structure(page_text: str) -> list[str]:
 
 
 def _header_fields(pdf: PdfDocument) -> dict[str, str]:
+    """I campi della testata PVRM320, il primo valore trovato per ognuno: codice e descrizione del
+    ciclo, motore (`model` nel ciclo combinato), riparazione e nota."""
     fields: dict[str, str] = {}
     patterns = {
         "cycle_code": re.compile(r"^\s*CICLO\s*:\s*(\S+)"),
@@ -746,203 +764,204 @@ def _fill_from_loose_header(
         head["engine_model"] = "EJ200"  # MG205: dal codice del ciclo
 
 
-def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
-    """Legge la stampa PVRM320 (e PVRM340) a colonne: testata, fonti e operazioni."""
-    if not is_pvrm320_report(pdf):
-        raise ExtractionError("Il PDF non ha il layout PVRM320 a colonne TARGA / NUM. OPER.")
-    operations: dict[str, _Op] = {}
-    # Operazione ancora aperta (nessuna riga tratteggiata dopo) alla fine della pagina prima:
-    # le righe senza numero in cima alla pagina dopo sono sue, con o senza il marcatore.
-    carry: _Op | None = None
-    oem: str | None = None
-    # per ogni riparazione (in ordine): la nota della testata e il manuale del piè di pagina
-    repair_notes: dict[str, str | None] = {}
-    repair_oems: dict[str, str] = {}
-    # titoli («***** OPERAZIONE EVENTUALE *****») in attesa della prossima operazione
-    heading: list[str] = []
+class _TableReader:
+    """Legge le operazioni dalla tabella, pagina dopo pagina (`read_page`), nell'ordine della
+    stampa. Il risultato sta in `operations`, per numero.
 
-    def held(pending: _Op) -> bool:
-        if _is_heading(pending):
-            heading.extend(line for line in pending.text if line != _SECTION)
-            return True
-        return False
+    Le righe senza un numero di operazione stanno in `_pending` finché non si sa di chi sono:
+    dell'operazione che comincia sotto, di quella rimasta aperta o di nessuna (allora è un
+    errore: nessuna riga si perde in silenzio)."""
 
-    for page in pdf.pages:
-        body, footer = _body(page.text)
-        if footer is not None and (m := _FOOTER.match(footer)) is not None:
-            oem = oem or m["oem"]
-            repair_oems.setdefault(m["repair"], m["oem"])
-        found_repair = page_repair_note(page.text)
-        if found_repair is not None and not repair_notes.get(found_repair[0]):
-            repair_notes[found_repair[0]] = found_repair[1]
-        current = carry
-        pending = _Op("", page.number)
+    def __init__(self) -> None:
+        self.operations: dict[str, _Op] = {}
+        # Operazione ancora aperta (nessuna riga tratteggiata dopo) alla fine della pagina prima:
+        # le righe senza numero in cima alla pagina dopo sono sue, con o senza il marcatore.
+        self._carry: _Op | None = None
+        # titoli («***** OPERAZIONE EVENTUALE *****») in attesa della prossima operazione
+        self._heading: list[str] = []
+
+    def read_page(self, page: PdfPage, body: list[str], repair: str | None) -> None:
+        """Le righe `body` della tabella di una pagina; `repair` è la riparazione in testata."""
+        self._page, self._repair = page, repair
+        self._times = any(_TIMES_LAYOUT.search(line) for line in _table_titles(page.text))
+        self._current = self._carry
+        self._pending = _Op("", page.number)
         # operazione che la pagina dichiara di continuare ("CONTINUA ALLA PAGINA SEGUENTE"):
         # resta aperta anche se dopo c'è il tratteggio di fine pagina
-        continuing: _Op | None = None
-        after_banner = False
+        self._continuing: _Op | None = None
+        self._after_banner = False
         # MG241: «continuazione dalla pagina precedente» e subito il tratteggio: il blocco senza
         # numero che viene dopo è il seguito dell'operazione della pagina prima
-        just_continued = False
-        resumed: _Op | None = None
+        self._just_continued = False
+        self._resumed: _Op | None = None
         # la data del DT sta sopra il numero dell'operazione: aspetta la prossima
-        next_date: date | None = None
-        times = any(_TIMES_LAYOUT.search(line) for line in _table_titles(page.text))
-        page_repair = (
-            m["repair"]
-            if (m := _PAGE_REPAIR.search(page.text))
-            else (found_repair[0] if found_repair else None)
-        )
+        self._next_date: date | None = None
         for raw in body:
             line = raw.rstrip()
             if not line.strip() or _EQUALS.match(line):
                 continue
             if _DASHES.match(line):
-                if just_continued:
-                    resumed, just_continued = current, False
-                if held(pending):
-                    pass
-                elif resumed is not None and _has_content(pending):
-                    resumed.absorb(pending)
-                    resumed = None
-                else:
-                    _settle(pending, after_banner, _truncated(operations, page.number, continuing))
-                current, pending, next_date = None, _Op("", page.number), None
-                continue
-            if PAGE_END_BANNER.search(line):
-                if not held(pending):
-                    _no_orphan(pending)
-                pending, after_banner = _Op("", page.number), True
-                continue
-            match = _ROW.match(line)
-            if match is None:
-                if (sheet := _SHEET_LINE.match(line)) is not None:
-                    target = current if current is not None else pending
-                    target.sheet = target.sheet or sheet["code"] or None
-                    target.sheet_row_empty = target.sheet_row_empty or not sheet["code"]
-                    target.take_codes(line)
-                elif current is not None and _SP_LINE.match(line):
-                    current.take_codes(line)
-                elif current is not None and (shifted := _SHIFTED.match(line)) is not None:
-                    _add_text(current, shifted["text"])
-                elif page.reordered and current is not None:
-                    # stampa modificata a mano: la riga toccata può aver perso le colonne
-                    # TARGA e NUM. OPER, ma sulla pagina sta dentro l'operazione in corso
-                    _add_text(current, _FRAME.sub("", line))
-                continue
-            left = match["left"].strip()
-            text = _right(match["right"], times)
-            if _CONTINUED_FROM.search(text):
-                just_continued = True
-                continue
-            just_continued = just_continued and not (left or text.strip() or match["num"])
-            if _CONTINUES_ON.search(text):
-                continuing = current or resumed or continuing
-            next_date = _sheet_date(text) or next_date
-            if match["num"]:
-                number, resumed = match["num"], None
-                current = operations.setdefault(
-                    number, _Op(number, page.number, repair=page_repair)
-                )
-                current.sheet_date, next_date = current.sheet_date or next_date, None
-                current.text.extend(heading)
-                heading.clear()
-                current.absorb(pending)
-                pending = _Op("", page.number)
-            target = current if current is not None else pending
-            if match["origin_repair"]:
-                target.repair = target.repair or match["origin_repair"]
-            if (sheet := _SHEET.match(left)) is not None:
-                target.sheet = target.sheet or sheet["code"].strip() or None
-                target.sheet_row_empty = target.sheet_row_empty or not sheet["code"].strip()
-            elif left and match["num"]:
-                # la targa sta sulla riga del numero; sotto c'è il centro responsabile, che non è
-                # una macchina e non deve mai finire nel controllo delle macchine attive
-                if target.tag is None:
-                    target.tag = left
-                elif normalize_code(left) != normalize_code(target.tag) and left not in (
-                    target.other_tags
-                ):
-                    target.other_tags.append(left)
-            _add_text(target, text)
-        if held(pending):
-            pass
-        elif resumed is not None and _has_content(pending):
-            resumed.absorb(pending)
-            current = current or resumed  # nessun tratteggio: può continuare ancora
-        else:
-            _settle(pending, after_banner, _truncated(operations, page.number, continuing))
-        carry = current if current is not None else continuing
-    if not operations:
-        raise ExtractionError("Nessuna operazione trovata nella stampa PVRM320.")
+                self._close_operation()
+            elif PAGE_END_BANNER.search(line):
+                self._close_before_banner()
+            elif (match := _ROW.match(line)) is None:
+                self._read_loose_line(line)
+            else:
+                self._read_row(match)
+        if self._place_pending():
+            # nessun tratteggio: può continuare ancora
+            self._current = self._current or self._resumed
+        self._carry = self._current if self._current is not None else self._continuing
 
-    head = _header_fields(pdf)
-    head.setdefault("engine_model", head.pop("model", ""))
-    if not head["engine_model"]:
-        del head["engine_model"]
-    _fill_from_loose_header(head, pdf, repair_oems)
-    ej200 = "EJ200" in normalize_code(head.get("engine_model") or "")
-    built: list[Operation] = []
-    for op in operations.values():
-        description = _description(op)
-        tag = op.tag if op.tag and op.tag.upper() != "NOTE" else None
-        process_sheet: ProcessSheet | None = None
-        if op.sheet:
-            fields = {"sp_orig": op.sp_orig, "class": op.sp_orig_class}
-            process_sheet = ProcessSheet.model_validate(
-                {"code": op.sheet, **{key: value for key, value in fields.items() if value}}
-            )
-        tasks = [" ".join(t.upper().replace(",", " ").split()) for t in _TASK.findall(description)]
-        if not ej200:
-            tasks += _FULL_TASK_IN_TEXT.findall(description)
-        if ej200:
-            # EJ200: i codici del data-module (SP.ORIG., SP.FIAT) si verificano come i task
-            # code, come nel servizio precedente.
-            tasks += [code for code in (op.sp_orig, op.sp_fiat) if code]
-            tasks += _task_modules(description, tasks)
-        elif op.sp_orig and not op.sheet and not op.sheet_row_empty:
-            # civili, come la v1: lo SP.ORIG. senza scheda è il task citato dall'operazione
+    def _close_operation(self) -> None:
+        """Il tratteggio: l'operazione in corso è finita."""
+        if self._just_continued:
+            self._resumed, self._just_continued = self._current, False
+        if self._place_pending():
+            self._resumed = None
+        self._current, self._next_date = None, None
+        self._pending = _Op("", self._page.number)
+
+    def _close_before_banner(self) -> None:
+        """Il banner di fine pagina: quello che viene dopo è il seguito di un'operazione."""
+        if not self._hold_heading():
+            _no_orphan(self._pending)
+        self._pending, self._after_banner = _Op("", self._page.number), True
+
+    def _hold_heading(self) -> bool:
+        """Un blocco fatto solo di titoli si tiene per la prossima operazione."""
+        if not _is_heading(self._pending):
+            return False
+        self._heading.extend(line for line in self._pending.text if line != _SECTION)
+        return True
+
+    def _place_pending(self) -> bool:
+        """Dà il blocco senza numero a chi spetta. True se va all'operazione ripresa dalla pagina
+        prima; se non è di nessuno l'estrazione si ferma con un errore."""
+        if self._hold_heading():
+            return False
+        if self._resumed is not None and _has_content(self._pending):
+            self._resumed.absorb(self._pending)
+            return True
+        halves = _truncated(self.operations, self._page.number, self._continuing)
+        _settle(self._pending, self._after_banner, halves)
+        return False
+
+    def _read_loose_line(self, line: str) -> None:
+        """Una riga fuori dalle colonne: scheda, codici SP o testo che ha perso gli asterischi."""
+        current = self._current
+        if (sheet := _SHEET_LINE.match(line)) is not None:
+            target = current if current is not None else self._pending
+            target.take_sheet(sheet["code"])
+            target.take_codes(line)
+        elif current is None:
+            return
+        elif _SP_LINE.match(line):
+            current.take_codes(line)
+        elif (shifted := _SHIFTED.match(line)) is not None:
+            _add_text(current, shifted["text"])
+        elif self._page.reordered:
+            # stampa modificata a mano: la riga toccata può aver perso le colonne
+            # TARGA e NUM. OPER, ma sulla pagina sta dentro l'operazione in corso
+            _add_text(current, _FRAME.sub("", line))
+
+    def _read_row(self, match: re.Match[str]) -> None:
+        """Una riga della tabella: colonna sinistra (targa o scheda), numero, testo."""
+        left, number = match["left"].strip(), match["num"]
+        text = _right(match["right"], self._times)
+        if _CONTINUED_FROM.search(text):
+            self._just_continued = True
+            return
+        if left or text.strip() or number:
+            self._just_continued = False
+        if _CONTINUES_ON.search(text):
+            self._continuing = self._current or self._resumed or self._continuing
+        self._next_date = _sheet_date(text) or self._next_date
+        if number:
+            self._open_operation(number)
+        target = self._current if self._current is not None else self._pending
+        if match["origin_repair"]:
+            target.repair = target.repair or match["origin_repair"]
+        if (sheet := _SHEET.match(left)) is not None:
+            target.take_sheet(sheet["code"].strip())
+        elif left and number:
+            # la targa sta sulla riga del numero; sotto c'è il centro responsabile, che non è
+            # una macchina e non deve mai finire nel controllo delle macchine attive
+            target.take_tag(left)
+        _add_text(target, text)
+
+    def _open_operation(self, number: str) -> None:
+        """Comincia (o continua, se il numero c'è già) un'operazione: prende la data del DT, i
+        titoli e il blocco senza numero scritti sopra."""
+        current = self.operations.setdefault(
+            number, _Op(number, self._page.number, repair=self._repair)
+        )
+        current.sheet_date = current.sheet_date or self._next_date
+        current.text.extend(self._heading)
+        current.absorb(self._pending)
+        self._heading.clear()
+        self._current, self._resumed, self._next_date = current, None, None
+        self._pending = _Op("", self._page.number)
+
+
+def _operation(op: _Op, cycle_repair: str | None, *, ej200: bool) -> Operation:
+    """L'operazione del ciclo da quella letta in tabella, con i task e i codici che cita."""
+    description = _description(op)
+    process_sheet: ProcessSheet | None = None
+    if op.sheet:
+        fields = {"sp_orig": op.sp_orig, "class": op.sp_orig_class}
+        process_sheet = ProcessSheet.model_validate(
+            {"code": op.sheet, **{key: value for key, value in fields.items() if value}}
+        )
+    tasks = [" ".join(t.upper().replace(",", " ").split()) for t in _TASK.findall(description)]
+    if ej200:
+        # EJ200: i codici del data-module (SP.ORIG., SP.FIAT) si verificano come i task
+        # code, come nel servizio precedente.
+        tasks += [code for code in (op.sp_orig, op.sp_fiat) if code]
+        tasks += _task_modules(description, tasks)
+    else:
+        tasks += _FULL_TASK_IN_TEXT.findall(description)
+        if op.sp_orig and not op.sheet and not op.sheet_row_empty:
+            # come la v1: lo SP.ORIG. senza scheda è il task citato dall'operazione
             # (con la scheda è il task della scheda)
             tasks.append(op.sp_orig)
-        tasks = list(dict.fromkeys(tasks))
-        built.append(
-            Operation(
-                operation_number=op.number,
-                operation_description=description,
-                repair_code=op.repair or head.get("repair_code"),
-                machine_tag=tag,
-                task_codes=tasks,
-                process_sheet=process_sheet,
-                page=op.page,
-                original_task=op.sp_orig,
-                other_machine_tags=[t for t in op.other_tags if t.upper() != "NOTE"],
-                note_row=(op.tag or "").upper() == "NOTE",
-                sheet_row_empty=op.sheet_row_empty and not op.sheet,
-                technical_sheet_date=op.sheet_date,
-            )
-        )
+    is_note = (op.tag or "").upper() == "NOTE"
+    return Operation(
+        operation_number=op.number,
+        operation_description=description,
+        repair_code=op.repair or cycle_repair,
+        machine_tag=None if is_note else op.tag or None,
+        task_codes=list(dict.fromkeys(tasks)),
+        process_sheet=process_sheet,
+        page=op.page,
+        original_task=op.sp_orig,
+        other_machine_tags=[t for t in op.other_tags if t.upper() != "NOTE"],
+        note_row=is_note,
+        sheet_row_empty=op.sheet_row_empty and not op.sheet,
+        technical_sheet_date=op.sheet_date,
+    )
 
+
+def _repair_sources(
+    repairs: list[tuple[str | None, str | None]],
+    pairs: list[Source],
+    repair_oems: dict[str, str],
+    oem: str | None,
+) -> tuple[list[Source], dict[str, str]]:
+    """Le fonti della testata, una per riparazione, e il task della testata di ognuna.
+
+    Ogni pagina ha in testata la sua riparazione e, nella colonna NOTE, il task del manuale per
+    quella riparazione (`repairs`: riparazione e nota). Con le coppie manuale-task della riga
+    NOTE (`pairs`) le fonti sono quelle (come la v1), più il manuale del piè di pagina
+    (`repair_oems`, o `oem`) se non c'è già; il task della testata resta a parte (MG36)."""
     sources: list[Source] = []
     header_tasks: dict[str, str] = {}
-    # MG113: le coppie manuale-task della riga NOTE (cicli civili), per riparazione
-    pairs = [] if ej200 else note_row_sources(built)
-    # una fonte per riparazione: ogni pagina ha in testata la sua riparazione e, nella colonna
-    # NOTE, il task del manuale per quella riparazione. Con le coppie della riga NOTE le fonti
-    # sono quelle (come la v1), più il manuale del piè di pagina se non c'è già; il task della
-    # testata resta a parte (MG36)
-    first: tuple[str | None, str | None] = (head.get("repair_code"), head.get("note"))
-    repairs: list[tuple[str | None, str | None]] = list(repair_notes.items()) or [first]
     for repair_code, note in repairs:
-        if not note and repair_code == first[0]:
-            note = first[1]
         if (header_task := note_task(note)) is not None:
             header_tasks[repair_code or ""] = header_task
         manual = repair_oems.get(repair_code or "") or oem
-        mine = [
-            pair
-            for pair in pairs
-            if normalize_code(pair.repair_code or "") == normalize_code(repair_code or "")
-        ]
+        wanted = normalize_code(repair_code or "")
+        mine = [pair for pair in pairs if normalize_code(pair.repair_code or "") == wanted]
         sources.extend(mine)
         if not manual or "/" in manual:
             continue
@@ -951,32 +970,79 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         elif normalize_code(manual) not in {normalize_code(pair.manual) for pair in mine}:
             sources.append(Source(manual=manual, repair_code=repair_code))
     sources.extend(pair for pair in pairs if pair not in sources)
-    if ej200:
-        sources.extend(_second_oems(pdf, sources))
-        sources.extend(_operation_oems(built, sources))
-    text = " ".join(op.operation_description for op in built)
-    # MG201: la testata cita il documento con la issue («EF000A0000-05») e l'operazione senza:
-    # vale quello della testata, se no la issue si perde
-    notes = " ".join(note for _, note in [first, *repairs] if note)
+    return sources, header_tasks
+
+
+def _cited_references(operations: list[Operation], notes: str) -> list[Source]:
+    """Le RDR, RN ed EF citate nel testo delle operazioni, con il punto scritto vicino.
+    MG201: la testata (`notes`) cita il documento con la issue («EF000A0000-05») e l'operazione
+    senza: vale quello della testata, se no la issue si perde."""
     with_issue: dict[str, str] = {}
     for match in _REFERENCE.finditer(notes):
         code = match[1] or match[2]
         if without_issue(code) != normalize_code(code):
             with_issue.setdefault(without_issue(code), code)
+    text = " ".join(op.operation_description for op in operations)
     cited: dict[str, str | None] = {}
     for match in _REFERENCE.finditer(text):
         code = match[1] or match[2]
         code = with_issue.get(normalize_code(code), code)
         cited[code] = cited.get(code) or _section_near(text, match.start(), match.end())
-    sources.extend(Source(manual=code, section=section) for code, section in cited.items())
+    return [Source(manual=code, section=section) for code, section in cited.items()]
+
+
+def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
+    """Legge la stampa PVRM320 (e PVRM340) a colonne: testata, fonti e operazioni.
+    `ExtractionError` se il PDF ha un altro layout o una riga che non si sa a chi dare."""
+    if not is_pvrm320_report(pdf):
+        raise ExtractionError("Il PDF non ha il layout PVRM320 a colonne TARGA / NUM. OPER.")
+    table = _TableReader()
+    oem: str | None = None
+    # per ogni riparazione (in ordine): la nota della testata e il manuale del piè di pagina
+    repair_notes: dict[str, str | None] = {}
+    repair_oems: dict[str, str] = {}
+    for page in pdf.pages:
+        body, footer = _body(page.text)
+        if footer is not None and (m := _FOOTER.match(footer)) is not None:
+            oem = oem or m["oem"]
+            repair_oems.setdefault(m["repair"], m["oem"])
+        header = page_repair_note(page.text)
+        if header is not None and not repair_notes.get(header[0]):
+            repair_notes[header[0]] = header[1]
+        written = _PAGE_REPAIR.search(page.text)
+        table.read_page(page, body, written["repair"] if written else header and header[0])
+    if not table.operations:
+        raise ExtractionError("Nessuna operazione trovata nella stampa PVRM320.")
+
+    head = _header_fields(pdf)
+    if model := head.pop("model", ""):
+        head.setdefault("engine_model", model)
+    _fill_from_loose_header(head, pdf, repair_oems)
+    repair_code, note = head.get("repair_code"), head.get("note")
+    ej200 = "EJ200" in normalize_code(head.get("engine_model") or "")
+    operations = [_operation(op, repair_code, ej200=ej200) for op in table.operations.values()]
+
+    # la riparazione in testata al ciclo, se la sua pagina non ha una nota, prende la prima letta
+    repairs: list[tuple[str | None, str | None]] = [
+        (code, text or (note if code == repair_code else None))
+        for code, text in (repair_notes.items() or [(repair_code, note)])
+    ]
+    # MG113: le coppie manuale-task della riga NOTE ci sono solo nei cicli civili
+    pairs = [] if ej200 else note_row_sources(operations)
+    sources, header_tasks = _repair_sources(repairs, pairs, repair_oems, oem)
+    if ej200:
+        sources.extend(_second_oems(pdf, sources))
+        sources.extend(_operation_oems(operations, sources))
+    notes = " ".join(text for text in [note, *repair_notes.values()] if text)
+    sources.extend(_cited_references(operations, notes))
     return Cycle(
         cycle_code=head.get("cycle_code"),
         cycle_description=head.get("cycle_description"),
         engine_model=head.get("engine_model"),
-        repair_code=head.get("repair_code"),
-        operation_type=operation_type(head.get("note")),
+        repair_code=repair_code,
+        operation_type=operation_type(note),
         sources=sources,
-        operations=built,
+        operations=operations,
         header_tasks=header_tasks,
         part_numbers=list(
             dict.fromkeys(m["value"] for page in pdf.pages for m in _DRAWING.finditer(page.text))
