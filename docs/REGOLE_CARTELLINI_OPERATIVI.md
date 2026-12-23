@@ -10,6 +10,8 @@ Cicli EJ200. Aggiornato al 23-12-2026.
 3. Se la stampa cita il DT ma il file non è caricato: **Warning**.
 4. Se l'operazione non cita un DT: **N/A**.
 5. Se nel DT non si legge nessuna riga di pezzi: **Warning**.
+   - Una riga senza RN né scheda («imbustare il particolare») va bene: valgono solo le regole 6, 7, 8 e 10, e l'OK lo dice.
+   - Se la cella della RN è unita, o vuota perché continua dalla riga o dalla pagina sopra, vale la RN di sopra.
 
 ## B. Il DT contro il ciclo
 
@@ -21,10 +23,13 @@ Cicli EJ200. Aggiornato al 23-12-2026.
      bene, e l'OK lo dice.
    - Se la revisione non è successiva all'emissione: **Warning**.
    - Se la stampa non scrive la data, non si confronta.
+   - Se la data della stampa è solo nella tabella «Revision» in fondo al DT, resta **Error** e la cella lo dice: la casella
+     in alto non è aggiornata.
 8. **RN:** ogni RN scritta in «Task» sotto l'operazione è anche nel DT. Se no: **Error**.
    - L'issue non conta. Le RN in più nel DT non si segnalano.
+   - Se nel DT c'è una RN uguale tranne una cifra, la cella la scrive: di solito è un errore di battitura.
 9. **Scheda (PG):** quella di ogni riga del DT è la scheda dell'operazione, o una nominata nel suo testo. Se no: **Error**.
-   - Se la riga ha due schede («seguita da», «è consentito utilizzare»), si confronta la prima.
+   - Se la riga ha due schede («seguita da», «e a seguire», «è consentito utilizzare»), si confronta la prima.
    - Se l'operazione non nomina nessuna scheda, non si confronta.
 10. **Descrizione:** almeno una parola in comune con quella dell'operazione. Se no: **Warning**.
 
@@ -34,6 +39,7 @@ Cicli EJ200. Aggiornato al 23-12-2026.
 12. **P/N:** ogni P/N della riga è scritto nella RN. Se no: **Error**.
     - Per «Da … A …» si controllano il primo e l'ultimo.
 13. **Data module:** è scritto nella RN, sotto «Cleaning Procedure». Se no: **Warning**.
+    - Se la cella ne ha più di uno, si controlla il primo. Se non ne ha («eseguire sabbiatura …»), non si controlla.
     - La cella dice quale codice scrive il DT e quale la RN.
 14. Se la RN rimanda ad altre RN, P/N e data module si cercano anche lì (al massimo 3 passaggi).
 15. Se una riga ha due RN e due P/N, si controllano a coppie: il primo con il primo, il secondo con il secondo.
