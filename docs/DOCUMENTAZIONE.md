@@ -237,7 +237,7 @@ che lavorano sugli esiti già fatti e si provano a 0 $ con `eval rigioca`:
 | `parola_limite_contro_citazione` | un CORRETTO del modello diventa ERRATO `LIMITE_CONTRO_CITAZIONE` se la descrizione dice «massimo» (o «minimo») in tutte e due le lingue e la riga citata ha solo la parola opposta vicino a un numero in comune |
 | `limite_contro_citazione` | come sopra, con il verso letto sullo stesso numero («al massimo 4» contro «almeno 4»); «sino a» è un massimo |
 | `marcatura_nei_codici` | EJ200: marcatura («MARCARE …») con i codici non trovati nei documenti citati: la descrizione è N/A `GIA_SEGNALATO` «I limiti della marcatura stanno nei codici della colonna Task Code.»; il Warning resta sui codici, un ERRATO resta ERRATO |
-| `solo_la_figura` | EJ200: un ERRATO (o un giudizio instabile) in cui ciclo e documento differiscono solo per il numero della figura diventa WARNING `FIGURA_DIVERSA` (la figura può essere del DT, che non si legge); la stessa coppia di figure nelle altre operazioni è N/A `GIA_SEGNALATO`. Se un'operazione del ciclo dice che quella figura è del DT («figura 5 del DT») l'esito è CORRETTO |
+| `solo_la_figura` | EJ200: un ERRATO (o un giudizio instabile) in cui ciclo e documento differiscono solo per il numero della figura diventa WARNING `FIGURA_DIVERSA` (la figura può essere del DT, che non si legge); la stessa coppia di figure nelle altre operazioni è N/A `GIA_SEGNALATO`. Se un'operazione del ciclo dice che quella figura è del DT («figura 5 del DT») l'esito è CORRETTO, anche se il modello nomina più figure del documento |
 
 ### 5.8 Report (`report/`)
 

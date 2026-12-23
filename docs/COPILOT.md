@@ -7,25 +7,38 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Riga `Configurazione` del log di QA | **adesso** |
-| 2 | Messaggio al cliente | in chiamata |
-| 3 | Due targhe da aggiungere ai dati TM | quando senti chi cura i dati |
+| 1 | Aggiornare, salvare, deploy in QA | **adesso** |
+| 2 | Riga `Configurazione` del log | subito dopo il deploy |
+| 3 | Prova QA: D1 | dopo il 2 |
+| 4 | Messaggio al cliente | in chiamata |
+| 5 | Due targhe da aggiungere ai dati TM | quando senti chi cura i dati |
 
 ✅ 23-12: prove di A3, C3, supporto cuscinetto, D1, C1 e C2 (9:50-9:55).
 
 ✅ 22-12: righe del log (18:55), prove di supporto cuscinetto, D1, stadio 5 e stadio 7 (18:47-18:52), prova di «A3 errori» (18:36), deploy delle quattro correzioni e prove di C3, A3, D1, supporto cuscinetto, stadio 5, 6 e 7 (18:26-18:32), domanda a Copilot sulle figure (18:14), deploy con i disegni e prove di C3, A3, D1, supporto cuscinetto, «A3 errori», stadio 5, 6 e 7 (17:59-18:09), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
 Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
-**1. Riga del log.** AWS, account **QA** → **ECS** → servizio della cycle validation → scheda **Registri**, filtro
-`Configurazione`. Serve a sapere se le ultime due correzioni sono in QA.
-- **Deve uscire:** `Configurazione: modello …` con un'ora dopo le 19 del 22-12.
+**1. Aggiornare, salvare, deploy.** Entra nella v2 (sezione 2), poi **2.1**, **2.2** (Blocco 1 e Blocco 2)
+e **2.3**.
+- **Deve uscire:** nessun `failed` al 2.1; pipeline verde.
+- **Mandami:** una foto solo se qualcosa non va.
+
+**2. Riga del log.** AWS, account **QA** → **ECS** → servizio della cycle validation → scheda **Registri**.
+Nella casella del filtro scrivi `Configurazione`; l'intervallo va bene `Da 1 ora fa`.
+- **Deve uscire:** in cima `Configurazione: modello …, EJ200 acceso`. Guarda l'ora della colonna a **sinistra**
+  (Timestamp): dev'essere dopo il deploy. L'ora dentro il messaggio è un'ora indietro, è normale.
+- **Se non c'è una riga nuova:** il servizio non è ripartito, rifai il punto 3 di **2.3**.
 - **Mandami:** la riga con l'ora. Copri account e utente.
 
-**2. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**3. Prova di D1** (EJ200). Validazione nuova.
+- **Deve uscire:** 022 OK con la pagina della RI; 035 OK.
+- **Mandami:** le righe 022 e 035.
+
+**4. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 
-**3. Due targhe.** Chiedi a chi cura i dati delle macchine di controllare e aggiungere la targa della 010 di
+**5. Due targhe.** Chiedi a chi cura i dati delle macchine di controllare e aggiungere la targa della 010 di
 D1 e quella della 035 di D1 (le stesse di C1, C2 e supporto cuscinetto).
 - **Deve uscire:** sono giuste per quelle operazioni e sono nei dati TM.
 - **Mandami:** sì o no per ognuna, senza scrivere la sigla.
