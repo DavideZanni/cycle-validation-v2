@@ -25,7 +25,9 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   responsabile dell'utente ha permesso di tenere nel repository pubblico (27-11): Claude lo
   usa, ma in quello che scrive lui restano impronte e numeri di operazione. Dal 22-12 anche
   `docs/DOCUMENTI_MANCANTI.txt` (chiesto dall'utente, a repository privato): i codici veri
-  dei cicli e dei documenti da cercare; niente nomi di persone né azienda. Valori inventati negli esempi; i comandi leggono i
+  dei cicli e dei documenti da cercare; niente nomi di persone né azienda. In chat, dal 23-12
+  (chiesto dall'utente, che cerca le stampe per numero), ogni ciclo EJ200 da provare si nomina sempre con
+  il **numero della stampa**, preso dal paragrafo CICLI di quel file; negli altri documenti no, lì si rimanda al file. Valori inventati negli esempi; i comandi leggono i
   codici dai file sul PC. Nelle foto può comparire il nome del bucket: non ripeterlo.
 - Documenti e output EJ200 restano su AWS EU: nessuna copia locale della conoscenza EJ200.
   Dal 27-11 l'utente ha l'autorizzazione a provare cicli EJ200 sul suo PC, solo con
