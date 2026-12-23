@@ -1,7 +1,7 @@
 """Impostazioni del servizio, lette dall'ambiente e validate all'avvio con messaggi chiari.
 
-Oggi un valore numerico mancante impedisce l'avvio senza spiegazione: qui ogni problema
-viene elencato con il nome della variabile.
+Un valore che manca o è sbagliato ferma l'avvio: i problemi sono elencati tutti insieme, con il nome
+della variabile.
 """
 
 from collections.abc import Mapping

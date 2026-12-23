@@ -1,5 +1,5 @@
 """Porta verso il modello: una richiesta, un esito. Tutto il resto del codice dipende
-da questa interfaccia, non dal Claude Agent SDK, e si testa senza rete."""
+da questa interfaccia, non dall'SDK del modello, e si testa senza rete."""
 
 from enum import StrEnum
 from pathlib import Path

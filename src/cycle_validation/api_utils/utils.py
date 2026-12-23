@@ -41,11 +41,9 @@ class ApiError(Exception):
         self.message = message
 
 
-def error_response(status: int, message: str, **extra: Any) -> JSONResponse:
-    """La forma degli errori della v1: `{"ok": false, "error": {"code", "message", ...}}`."""
-    return JSONResponse(
-        {"ok": False, "error": {"code": status, "message": message, **extra}}, status
-    )
+def error_response(status: int, message: str) -> JSONResponse:
+    """La forma degli errori della v1: `{"ok": false, "error": {"code", "message"}}`."""
+    return JSONResponse({"ok": False, "error": {"code": status, "message": message}}, status)
 
 
 def first_error(errors: Sequence[Any]) -> str:

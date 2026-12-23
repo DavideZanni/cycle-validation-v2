@@ -191,7 +191,7 @@ def _redshift(environ: Mapping[str, str], problems: list[str]) -> RedshiftTarget
         cluster=cluster,
         db_user=user,
         secret_arn=secret,
-        query=_text(environ, "MACHINES_QUERY") or _table_query(environ, problems) or DEFAULT_QUERY,
+        query=_query(environ, problems),
         ttl_s=_ttl(environ, problems),
     )
 
@@ -220,7 +220,7 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     return DirectRedshift(
         database=database,
         secret_name=secret,
-        query=_text(environ, "MACHINES_QUERY") or _table_query(environ, problems) or DEFAULT_QUERY,
+        query=_query(environ, problems),
         ttl_s=_ttl(environ, problems),
         host=host,
         port=int(raw_port) if raw_port and raw_port.isdigit() else None,
@@ -228,17 +228,18 @@ def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift |
     )
 
 
-def _table_query(environ: Mapping[str, str], problems: list[str]) -> str | None:
-    """Sul PC la tabella sta in `data/pc.env` (`REDSHIFT_TABLE`): la query è quella della v1.
-    Un nome non valido va nell'elenco dei problemi della configurazione."""
-    table = _text(environ, "REDSHIFT_TABLE")
-    if not table:
-        return None
-    try:
-        return machines_query(table.replace('"', ""))
-    except CycleValidationError:
-        problems.append("REDSHIFT_TABLE: nome della tabella non valido (schema.tabella).")
-        return None
+def _query(environ: Mapping[str, str], problems: list[str]) -> str:
+    """La query delle macchine: `MACHINES_QUERY`, se no quella della v1 sulla tabella di
+    `REDSHIFT_TABLE` (sul PC sta in `data/pc.env`), se no quella standard. Un nome di tabella non
+    valido va nell'elenco dei problemi della configurazione."""
+    if query := _text(environ, "MACHINES_QUERY"):
+        return query
+    if table := _text(environ, "REDSHIFT_TABLE"):
+        try:
+            return machines_query(table.replace('"', ""))
+        except CycleValidationError:
+            problems.append("REDSHIFT_TABLE: nome della tabella non valido (schema.tabella).")
+    return DEFAULT_QUERY
 
 
 def _source(environ: Mapping[str, str], problems: list[str]) -> str | None:

@@ -54,7 +54,7 @@ from cycle_validation.ingest.pdf import PdfDocument, check_required_text
 from cycle_validation.ingest.transcribe import PageTranscriber
 from cycle_validation.ingest.uploaded import read_uploaded
 from cycle_validation.kb.ej200 import Ej200KnowledgeBase
-from cycle_validation.kb.port import KnowledgeBase, dr_recommendations
+from cycle_validation.kb.port import KnowledgeBase, dr_recommendations, pinned
 from cycle_validation.kb.uploaded import cited_documents_of, marking_codes_of, uploaded_knowledge
 from cycle_validation.module_kind import check_module_kind
 from cycle_validation.progress import report as report_progress
@@ -455,9 +455,7 @@ async def _arun_validation(
     selectors = _check_selectors(profile, request.selectors)
     # Conoscenza che si aggiorna da sola (puntatore): la versione si fissa qui e vale per
     # tutta la validazione, anche se a metà ne viene pubblicata una nuova.
-    current = getattr(type(deps.kb), "current", None)
-    if callable(current):
-        deps = replace(deps, kb=await asyncio.to_thread(deps.kb.current))  # type: ignore[attr-defined]
+    deps = replace(deps, kb=await asyncio.to_thread(pinned, deps.kb))
 
     progress(f"1/4 lettura del file ({profile.name})")
     mark = perf_counter()

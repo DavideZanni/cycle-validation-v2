@@ -70,6 +70,7 @@ class SessionStore:
         return len(data)
 
     def get(self, sso: str, session_id: str) -> dict[str, Any] | None:
+        """La chat dell'utente; None se non c'è."""
         try:
             loaded: dict[str, Any] = json.loads(
                 self._store.get_bytes(self._active(sso, session_id))
@@ -79,6 +80,8 @@ class SessionStore:
             return None
 
     def _read_or_error(self, key: str) -> dict[str, Any] | SourceUnavailableError | None:
+        """Una chat dell'elenco: l'errore di S3 si restituisce, perché le letture sono in parallelo;
+        None se nel frattempo è stata cancellata o non è leggibile."""
         try:
             loaded = json.loads(self._store.get_bytes(key))
         except SourceUnavailableError as exc:
@@ -127,6 +130,7 @@ class FeedbackStore:
         self._root = root
 
     def save(self, sso: str, timestamp: str, identifier: str, feedback: dict[str, Any]) -> str:
+        """Scrive un voto in un oggetto suo; restituisce la chiave."""
         safe = "".join(c for c in f"{timestamp}_{identifier}" if c.isalnum() or c in "-_.:")
         key = f"{self._root}/Feedback/{sso}/{safe}.json"
         self._store.put_bytes(key, json.dumps(feedback, ensure_ascii=False).encode("utf-8"))

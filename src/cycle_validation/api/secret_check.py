@@ -74,35 +74,33 @@ def as_environment(values: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def review_secret(
-    values: Mapping[str, Any], qa_file: Mapping[str, Any] | None = None
-) -> SecretReview:
-    """Controlla il secret di ambiente di QA. `qa_file` è `data/cv-env-secret.json` scritto da
-    `qa`: le sue chiavi devono essere nel secret con lo stesso valore."""
-    review = SecretReview()
-    problems, notes = review.problems, review.notes
+def _is_empty(values: Mapping[str, Any], name: str) -> bool:
+    value = values.get(name)
+    return value is None or (isinstance(value, str) and not value.strip())
 
-    def empty(name: str) -> bool:
-        value = values.get(name)
-        return value is None or (isinstance(value, str) and not value.strip())
 
+def _check_keys(values: Mapping[str, Any], review: SecretReview) -> None:
+    """Le chiavi: quelle che mancano, quelle vuote e quelle che valgono solo sul PC."""
+    problems = review.problems
     for name, value in values.items():
         if isinstance(value, (dict, list)):
             problems.append(f"{name}: è un oggetto o una lista, deve essere un testo.")
-    missing = [name for name in REQUIRED if name not in values]
-    blank = [name for name in REQUIRED if name in values and empty(name)]
-    if missing:
+    if missing := [name for name in REQUIRED if name not in values]:
         problems.append("Mancano: " + ", ".join(missing) + ".")
-    if blank:
+    if blank := [name for name in REQUIRED if name in values and _is_empty(values, name)]:
         problems.append("Vuote: " + ", ".join(blank) + ".")
     for names in ONE_OF:
-        if all(empty(name) for name in names):
+        if all(_is_empty(values, name) for name in names):
             problems.append(f"Serve {' o '.join(names)}.")
     for name, why in PC_ONLY.items():
         if name in values:
             problems.append(f"{name}: da togliere, vale solo sul PC ({why}).")
 
-    env = as_environment(values)
+
+def _check_values(env: Mapping[str, str], review: SecretReview) -> None:
+    """I valori che in QA sono sbagliati anche se scritti bene, poi la configurazione del
+    servizio come la legge all'avvio."""
+    problems, notes = review.problems, review.notes
     source = env.get("MACHINES_SOURCE", "").strip()
     if source and source != "diretta":
         problems.append(
@@ -126,7 +124,6 @@ def review_secret(
         )
     if env.get("ENABLE_CLOUDWATCH_METRICS", "").strip().casefold() != "true":
         notes.append("ENABLE_CLOUDWATCH_METRICS non è true: niente metriche su CloudWatch.")
-
     for check in (load_app_config, load_production_config):
         try:
             check(env)
@@ -136,23 +133,34 @@ def review_secret(
             if text not in problems:
                 problems.append(text)
 
+
+def _check_qa_file(
+    values: Mapping[str, Any], qa_file: Mapping[str, Any], review: SecretReview
+) -> None:
+    """Quello che `qa` ha scritto sul PC deve essere nel secret, con lo stesso valore."""
+    if absent := [name for name in qa_file if name not in values]:
+        review.problems.append(
+            f"Scritte da `qa` in data/cv-env-secret.json ma non nel secret: {', '.join(absent)}."
+        )
+    different = [
+        name
+        for name, value in qa_file.items()
+        if name in values and str(values[name]) != str(value)
+    ]
+    if different:
+        review.notes.append(
+            f"Diverse da data/cv-env-secret.json (vince il secret): {', '.join(different)}."
+        )
+
+
+def review_secret(
+    values: Mapping[str, Any], qa_file: Mapping[str, Any] | None = None
+) -> SecretReview:
+    """Controlla il secret di ambiente di QA. `qa_file` è `data/cv-env-secret.json` scritto da
+    `qa`: le sue chiavi devono essere nel secret con lo stesso valore."""
+    review = SecretReview()
+    _check_keys(values, review)
+    _check_values(as_environment(values), review)
     if qa_file:
-        absent = [name for name in qa_file if name not in values]
-        different = [
-            name
-            for name, value in qa_file.items()
-            if name in values and str(values[name]) != str(value)
-        ]
-        if absent:
-            problems.append(
-                "Scritte da `qa` in data/cv-env-secret.json ma non nel secret: "
-                + ", ".join(absent)
-                + "."
-            )
-        if different:
-            notes.append(
-                "Diverse da data/cv-env-secret.json (vince il secret): "
-                + ", ".join(different)
-                + "."
-            )
+        _check_qa_file(values, qa_file, review)
     return review

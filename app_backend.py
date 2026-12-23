@@ -269,6 +269,21 @@ def _result(backend: BackendState, report: Report, file_name: str) -> Validation
     return succeeded(report, file_name)
 
 
+async def _validate_or_http(
+    backend: BackendState, profile: str, run: RunRequest, session_id: str | None
+) -> ValidationResult:
+    """La validazione delle rotte dove ogni errore è un codice HTTP; la risposta ha anche `job_id`
+    e `finished_at`."""
+    logger.info(f"Validation started: profile={profile}, session={session_id}")
+    try:
+        report = await _validate(backend, profile, run)
+    except Exception as exc:
+        raise_for(exc)
+        raise
+    finished_at = backend.services.clock().astimezone(UTC)
+    return with_job(_result(backend, report, run.pdf_name), backend.services.new_id(), finished_at)
+
+
 @civil.get("/flow/start", response_model=FlowStartResponse)
 async def flow_start(session_id: QuerySessionId = None) -> FlowStartResponse:
     """La prima domanda della chat civile: è un ciclo DR?"""
@@ -359,14 +374,7 @@ async def ej200_upload(
         data_modules=modules,
         documents=documents,
     )
-    logger.info(f"Validation started: profile={MILITARY_PROFILE}, session={session_id}")
-    try:
-        report = await _validate(backend, MILITARY_PROFILE, run)
-    except Exception as exc:
-        raise_for(exc)
-        raise
-    finished_at = backend.services.clock().astimezone(UTC)
-    return with_job(_result(backend, report, run.pdf_name), backend.services.new_id(), finished_at)
+    return await _validate_or_http(backend, MILITARY_PROFILE, run, session_id)
 
 
 async def _validation(
@@ -391,14 +399,7 @@ async def _validation(
     run = RunRequest(
         pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, selectors=selectors
     )
-    logger.info(f"Validation started: profile={profile}, session={session_id}")
-    try:
-        report = await _validate(backend, profile, run)
-    except Exception as exc:
-        raise_for(exc)
-        raise
-    finished_at = backend.services.clock().astimezone(UTC)
-    return with_job(_result(backend, report, run.pdf_name), backend.services.new_id(), finished_at)
+    return await _validate_or_http(backend, profile, run, session_id)
 
 
 @civil.post("/validation", response_model=ValidationResult, **_OUT)
@@ -610,7 +611,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 async def _track_validation_metrics(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Conteggio e durata delle validazioni (`/upload`) su CloudWatch, come le metriche degli altri."""
+    """Conteggio e durata delle validazioni (`VALIDATION_PATHS`) su CloudWatch, come le metriche
+    degli altri backend."""
     if request.url.path not in VALIDATION_PATHS:
         return await call_next(request)
     cloudwatch = _backend(request).cloudwatch

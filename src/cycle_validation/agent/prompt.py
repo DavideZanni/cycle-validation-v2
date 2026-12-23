@@ -75,7 +75,7 @@ class OperationJudgement(BaseModel):
     judgement: Judgement
     rationale: str = Field(min_length=1)
     citations: list[Citation] = Field(default_factory=list)
-    # MG101 (`agent.shop_details`): i dettagli della descrizione che il testo non nomina
+    # MG101: i dettagli della descrizione che il testo non nomina
     unchecked: str = ""
     # MG211: solo per «contraddetto», cosa dice il ciclo e cosa dice il manuale
     cycle_says: str = ""

@@ -199,6 +199,7 @@ class BotoBedrockClient:
         self.messages = self
 
     async def create(self, **kwargs: Any) -> Any:
+        """La risposta del modello, letta con i tipi dell'SDK; boto3 è sincrono: gira in un thread."""
         from anthropic.types import Message
 
         model = kwargs.pop("model")
@@ -277,9 +278,6 @@ class DirectBedrockSession:
         # cercato a ogni sessione: i test sostituiscono `default_client`
         self._client_factory = client_factory or (lambda settings: default_client(settings))
 
-    def _model(self) -> str:
-        return self._settings.model
-
     def _tools(self, request: SessionRequest) -> list[dict[str, Any]]:
         answer = {
             "name": OUTPUT_TOOL,
@@ -344,6 +342,8 @@ class DirectBedrockSession:
         return {**result, "content": text}
 
     async def run(self, request: SessionRequest) -> SessionOutcome:
+        """Una sessione dall'inizio alla fine, con la durata nel consumo. Non solleva errori: un
+        guasto è un esito `ERROR`."""
         began = time.perf_counter()
         outcome = await self._run(request)
         wall_ms = int((time.perf_counter() - began) * 1000)
@@ -374,7 +374,7 @@ class DirectBedrockSession:
             for turn in range(1, request.max_turns + 1):
                 began = time.perf_counter()
                 response = await client.messages.create(
-                    model=self._model(),
+                    model=self._settings.model,
                     max_tokens=MAX_TOKENS,
                     system=system,
                     tools=tools,
@@ -432,6 +432,7 @@ class DirectBedrockSession:
         messages: list[dict[str, Any]],
         transcript: list[dict[str, Any]],
     ) -> None:
+        """Scrive la conversazione in `transcripts_dir`, se c'è (solo sul PC)."""
         if self._transcripts_dir is None:
             return
         self._transcripts_dir.mkdir(parents=True, exist_ok=True)

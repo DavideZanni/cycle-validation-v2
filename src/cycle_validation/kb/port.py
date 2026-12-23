@@ -153,6 +153,14 @@ class KnowledgeBase(Protocol):
         ...
 
 
+def pinned(kb: KnowledgeBase) -> KnowledgeBase:
+    """La versione pubblicata adesso, per una conoscenza che si aggiorna da sola (puntatore); le
+    altre restano come sono. Può scaricare da S3."""
+    current = getattr(type(kb), "current", None)
+    found: KnowledgeBase = current(kb) if callable(current) else kb
+    return found
+
+
 def original_rows(kb: object, document: DocumentInfo, page: int) -> list[str] | None:
     """MG220: le righe della pagina nel PDF originale, se la conoscenza sa dov'è; None se no."""
     method = getattr(kb, "page_rows", None)

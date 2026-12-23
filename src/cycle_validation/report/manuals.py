@@ -230,83 +230,97 @@ def needed_manuals(
     errors: dict[str, set[str]],
     kb: KnowledgeBase | None = None,
 ) -> ManualsFound:
-    """Come la v2 (`resolve/civil.py`): i task di un'operazione stanno nei manuali delle fonti
-    con lo stesso repair code (se nessuna, tutte le fonti del ciclo); quelli del capitolo 70 nel
-    manuale SPM. Un'operazione senza task si confronta con le fonti collegate. Il nome di un
-    ciclo si confronta con le impronte di `errors` (`errori-298bc28e` o `298bc28e`)."""
+    """I manuali che servono ai cicli, dal più urgente. Un'operazione con un errore noto (`errors`:
+    impronta scritta nel nome del ciclo → numeri di operazione) conta per prima. Con `kb` anche
+    quali ci sono già e quali task mancano."""
+    result = ManualsFound(
+        manuals=[],
+        cycles=sorted(seen.name for seen in cycles),
+        loose_tasks={},
+        unmatched=[],
+        military=sorted(seen.name for seen in cycles if seen.military),
+    )
     found: dict[str, ManualNeed] = {}
-    loose: dict[str, set[str]] = {}
-    unmatched: list[str] = []
-    military = sorted(seen.name for seen in cycles if seen.military)
     for seen in cycles:
-        if seen.military:
-            continue
-        linked_by: list[tuple[str, str]] = []  # (manuale, repair code della fonte)
-        for index, source in enumerate(seen.sources):
-            code = _code(source.get("manual"))
-            if not code:
-                continue
-            need = found.setdefault(code, ManualNeed(code=str(source.get("manual")).strip()))
-            need.cycles.add(seen.name)
-            linked_by.append((code, _code(source.get("repair_code"))))
-            if source.get("issue"):
-                need.issues.add(str(source["issue"]).strip())
-            task = _code(source.get("task"))
-            if task:
-                need.tasks.add(task)
-            if seen.reasons.get(index):
-                need.reasons[seen.reasons[index]] += 1
-        wanted = next((ops for key, ops in errors.items() if key in seen.name.lower()), set())
-        for operation in seen.operations:
-            linked = _linked(linked_by, operation)
-            tasks = _task_codes(operation)
-            own: set[str] = set()
-            for task in tasks:
-                if task.startswith(_SPM_PREFIX):
-                    spm = found.setdefault(SPM, ManualNeed(code=SPM, standard_practices=True))
-                    spm.tasks.add(task)
-                    spm.cycles.add(seen.name)
-                    own.add(SPM)
-                elif linked:
-                    for code in linked:
-                        found[code].tasks.add(task)
-                    own.update(linked)
-                else:
-                    loose.setdefault(task, set()).add(seen.name)
-            targets = own or set(linked)
-            for code in targets:
-                found[code].operations += 1
-            number = _op(operation.get("operation_number"))
-            if number not in wanted:
-                continue
-            if not targets:
-                unmatched.append(f"{seen.name} op {number}: il ciclo non cita nessun manuale")
-            for code in targets:
-                found[code].error_ops.setdefault(seen.name, set()).add(number)
+        if not seen.military:
+            wanted = next((ops for key, ops in errors.items() if key in seen.name.lower()), set())
+            _add_operations(seen, _add_sources(seen, found), wanted, found, result)
     if kb is not None:
         for need in found.values():
-            if need.standard_practices:
-                need.missing_tasks = {
-                    task for task in need.tasks if kb.find_task_in_kind("SPM", task) is None
-                }
-                need.in_knowledge = len(need.missing_tasks) < len(need.tasks)
-                continue
-            need.in_knowledge = bool(kb.find_manuals(need.code))
-            if need.in_knowledge:
-                need.missing_tasks = {
-                    task for task in need.tasks if not _found(kb, need.code, task)
-                }
-    manuals = sorted(
+            _look_in_knowledge(need, kb)
+    result.manuals = sorted(
         found.values(),
         key=lambda m: (-m.error_count, not m.needed, -m.operations, -len(m.cycles), m.code),
     )
-    return ManualsFound(
-        manuals=manuals,
-        cycles=sorted(seen.name for seen in cycles),
-        loose_tasks=loose,
-        unmatched=unmatched,
-        military=military,
-    )
+    return result
+
+
+def _add_sources(seen: CycleSeen, found: dict[str, ManualNeed]) -> list[tuple[str, str]]:
+    """Mette in `found` i manuali delle fonti del ciclo; restituisce (manuale, repair code)."""
+    linked_by: list[tuple[str, str]] = []
+    for index, source in enumerate(seen.sources):
+        code = _code(source.get("manual"))
+        if not code:
+            continue
+        need = found.setdefault(code, ManualNeed(code=str(source.get("manual")).strip()))
+        need.cycles.add(seen.name)
+        linked_by.append((code, _code(source.get("repair_code"))))
+        if source.get("issue"):
+            need.issues.add(str(source["issue"]).strip())
+        if task := _code(source.get("task")):
+            need.tasks.add(task)
+        if reason := seen.reasons.get(index):
+            need.reasons[reason] += 1
+    return linked_by
+
+
+def _add_operations(
+    seen: CycleSeen,
+    linked_by: list[tuple[str, str]],
+    wanted: set[str],
+    found: dict[str, ManualNeed],
+    result: ManualsFound,
+) -> None:
+    """Conta le operazioni del ciclo sui manuali che servono. Come la v2 (`resolve/civil.py`): i
+    task di un'operazione stanno nei manuali delle fonti con lo stesso repair code (se nessuna,
+    tutte le fonti); quelli del capitolo 70 nel manuale SPM. Un'operazione senza task si confronta
+    con le fonti collegate. `wanted`: le operazioni con un errore noto."""
+    for operation in seen.operations:
+        linked = _linked(linked_by, operation)
+        own: set[str] = set()
+        for task in _task_codes(operation):
+            if task.startswith(_SPM_PREFIX):
+                spm = found.setdefault(SPM, ManualNeed(code=SPM, standard_practices=True))
+                spm.tasks.add(task)
+                spm.cycles.add(seen.name)
+                own.add(SPM)
+            elif linked:
+                for code in linked:
+                    found[code].tasks.add(task)
+                own.update(linked)
+            else:
+                result.loose_tasks.setdefault(task, set()).add(seen.name)
+        targets = own or set(linked)
+        number = _op(operation.get("operation_number"))
+        for code in targets:
+            found[code].operations += 1
+            if number in wanted:
+                found[code].error_ops.setdefault(seen.name, set()).add(number)
+        if number in wanted and not targets:
+            result.unmatched.append(f"{seen.name} op {number}: il ciclo non cita nessun manuale")
+
+
+def _look_in_knowledge(need: ManualNeed, kb: KnowledgeBase) -> None:
+    """Segna se la conoscenza ha il manuale e quali dei suoi task le mancano."""
+    if need.standard_practices:
+        need.missing_tasks = {
+            task for task in need.tasks if kb.find_task_in_kind("SPM", task) is None
+        }
+        need.in_knowledge = len(need.missing_tasks) < len(need.tasks)
+        return
+    need.in_knowledge = bool(kb.find_manuals(need.code))
+    if need.in_knowledge:
+        need.missing_tasks = {task for task in need.tasks if not _found(kb, need.code, task)}
 
 
 def _hits(documents: list[DocumentInfo], code: str) -> list[str]:

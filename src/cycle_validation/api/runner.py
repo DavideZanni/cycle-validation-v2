@@ -9,6 +9,7 @@ from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from time import monotonic, perf_counter
+from typing import NamedTuple
 
 from chatbot_ai_sdk.logging import get_logger
 
@@ -21,8 +22,15 @@ from cycle_validation.errors import (
     ProfileUnavailableError,
     SourceUnavailableError,
 )
+from cycle_validation.kb.port import pinned
 from cycle_validation.kb.uploaded import version_of
-from cycle_validation.pipeline import Dependencies, Progress, RunRequest, arun_validation
+from cycle_validation.pipeline import (
+    Dependencies,
+    Progress,
+    RunRequest,
+    UploadedSheet,
+    arun_validation,
+)
 
 logger = get_logger(__name__)
 
@@ -32,18 +40,37 @@ REUSE_MAX = 200
 REUSE_SECONDS = 6 * 3600
 
 
+class ResultKey(NamedTuple):
+    """Tutto quello che può cambiare un risultato: due richieste con la stessa chiave danno lo
+    stesso report."""
+
+    profile: str
+    digest: str
+    serial: str
+    conditions: str
+    skip_checks: str
+    check_integrity: bool
+    knowledge_version: str
+    model: str
+    prompt_version: str
+    tool_version: str
+    # i cartellini e i data module caricati: altri file, altro risultato (MG252)
+    technical_sheets: str
+    data_modules: str
+
+
 class ResultCache:
     """Gli ultimi risultati, in memoria, per chiave (PDF, profilo, richiesta, conoscenza,
     modello, prompt, versione della v2). Si perdono a ogni riavvio: va bene, è solo un
     risparmio. Si tengono solo i risultati senza errori tecnici."""
 
     def __init__(self, max_items: int = REUSE_MAX, seconds: float = REUSE_SECONDS) -> None:
-        self._items: OrderedDict[tuple[str, ...], tuple[float, Report]] = OrderedDict()
+        self._items: OrderedDict[ResultKey, tuple[float, Report]] = OrderedDict()
         self._max = max_items
         self._seconds = seconds
         self._lock = threading.Lock()
 
-    def get(self, key: tuple[str, ...]) -> Report | None:
+    def get(self, key: ResultKey) -> Report | None:
         """Il risultato salvato per la chiave, se non è scaduto."""
         with self._lock:
             item = self._items.get(key)
@@ -55,7 +82,7 @@ class ResultCache:
             self._items.move_to_end(key)
             return item[1]
 
-    def put(self, key: tuple[str, ...], report: Report) -> None:
+    def put(self, key: ResultKey, report: Report) -> None:
         """Salva il risultato; oltre `max_items` toglie il più vecchio."""
         if self._max <= 0:
             return
@@ -73,6 +100,10 @@ def _digest(request: RunRequest) -> str | None:
     if request.pdf_bytes is None:
         return None
     return hashlib.sha256(request.pdf_bytes).hexdigest()
+
+
+def _digests(files: Iterable[UploadedSheet]) -> str:
+    return ",".join(hashlib.sha256(file.data).hexdigest() for file in files)
 
 
 _QUOTED = re.compile(r"«[^»]*»")
@@ -168,29 +199,27 @@ class PipelineRunner:
 
     def _key(
         self, profile: str, request: RunRequest, deps: Dependencies, digest: str | None
-    ) -> tuple[str, ...] | None:
+    ) -> ResultKey | None:
         """La chiave del risultato: None se la richiesta non si può riusare (PDF da file)."""
         if digest is None:
             return None
-        current = getattr(type(deps.kb), "current", None)
-        kb = deps.kb.current() if callable(current) else deps.kb  # type: ignore[attr-defined]
         # MG260: con i documenti caricati la conoscenza è quella, non l'ingestionata
+        kb = pinned(deps.kb)
         version = version_of(d.data for d in request.documents) if request.documents else kb.version
         selectors = request.selectors
-        return (
-            profile,
-            digest,
-            repr(selectors.serial_number if selectors else None),
-            repr(list(selectors.conditions) if selectors else None),
-            ",".join(sorted(str(c) for c in request.skip_checks)),
-            str(request.check_integrity),
-            version,
-            deps.settings.agent.model,
-            deps.prompt_version,
-            __version__,
-            # i cartellini e i data module caricati: altri file, altro risultato (MG252)
-            ",".join(hashlib.sha256(sheet.data).hexdigest() for sheet in request.technical_sheets),
-            ",".join(hashlib.sha256(module.data).hexdigest() for module in request.data_modules),
+        return ResultKey(
+            profile=profile,
+            digest=digest,
+            serial=repr(selectors.serial_number if selectors else None),
+            conditions=repr(list(selectors.conditions) if selectors else None),
+            skip_checks=",".join(sorted(str(c) for c in request.skip_checks)),
+            check_integrity=request.check_integrity,
+            knowledge_version=version,
+            model=deps.settings.agent.model,
+            prompt_version=deps.prompt_version,
+            tool_version=__version__,
+            technical_sheets=_digests(request.technical_sheets),
+            data_modules=_digests(request.data_modules),
         )
 
     async def run(self, profile: str, request: RunRequest) -> Report:
@@ -199,7 +228,8 @@ class PipelineRunner:
         Log del caricamento: una riga per passo, tutte con «Ciclo <impronta>:», così si segue
         un caricamento anche quando ce ne sono altri insieme (0/4 inizio … 4/4 fine, oppure
         FALLITA con il motivo)."""
-        self._check_available(profile)  # profilo spento: lo dice già il gestore degli errori
+        # profilo spento: lo dice già il gestore degli errori; può riprovare a leggere da S3
+        await asyncio.to_thread(self._check_available, profile)
         began = perf_counter()
         digest = await asyncio.to_thread(_digest, request)
         tag = digest[:8] if digest is not None else uuid.uuid4().hex[:8]
@@ -240,6 +270,7 @@ class PipelineRunner:
         progress: Progress,
         digest: str | None,
     ) -> Report:
+        """`run` senza il log di inizio e di errore: riusa un risultato o valida."""
         deps = self._deps_for(profile)
         key = await asyncio.to_thread(self._key, profile, request, deps, digest)
         saved = self._cache.get(key) if key is not None else None
@@ -265,13 +296,18 @@ class PipelineRunner:
             )
             return reused
         report = await self._validate(profile, request, deps, progress)
-        if key is not None and report.meta.knowledge_version == key[6] and _reusable(report):
+        if (
+            key is not None
+            and report.meta.knowledge_version == key.knowledge_version
+            and _reusable(report)
+        ):
             self._cache.put(key, report)
         return report
 
     async def _validate(
         self, profile: str, request: RunRequest, deps: Dependencies, progress: Progress
     ) -> Report:
+        """La validazione; dopo l'ultima in corso del profilo fa la pulizia (`after_last`)."""
         # Il contatore e la pulizia stanno sotto lo stesso lock: una validazione che parte
         # mentre si pulisce aspetta la fine della pulizia, poi riscrive i testi che le servono.
         with self._lock:
