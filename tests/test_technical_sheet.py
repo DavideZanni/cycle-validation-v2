@@ -1043,58 +1043,13 @@ def test_the_cell_has_every_problem_and_the_notes(tmp_path: Path) -> None:
     assert "Il DT ha scritte «ATTENZIONE» (pag. 1)." in cell
 
 
-TIMED_PRINT = """PGM PVRM320 ** C I C L O   D I   L A V O R A Z I O N E   C O N   T E M P I ** PAG. 1
-CICLO :   11AA-B02-CC1-01   DESCR.CICLO : CLEANING CORPO PROVA   DATA EMISS....  22-09-03
-TIPO CICLO : NORMALE        PROGETTO...  EJ200 RICAMBI N   EDIZIONE......
-RIPARAZIONE : A0            LAVAGGIO
------------------------------------------------------------------------------------------
-TARGA     * NUM.  *   DESCRIZIONE  OPERAZIONE            *    T E M P I   * P C * COD.   TAT
-C.RESP.   * OPER  *                                      * PREPAR  LAVORO * D O * DIT  MED REAL
------------------------------------------------------------------------------------------
-QQ/900    * 010   *                                      *          22,500* 0 0 *
-RSP001    *       *  PRELIEVO DEI PARTICOLARI.           *                *     *
------------------------------------------------------------------------------------------
-          *       *  * FASE VITALE *    D.T.   10-06-22  *                *     *
-QQ/901    * 020   *                                      *   5,000  45,000* 0 1 *
-RSP002    *       *  ESEGUIRE LAVAGGIO CON 1,500 LITRI   *                *     *
-          *       *  Task.....: RN-XX-100-0001           *                *     *
-SCHEDA : PG 100     SP.ORIG.              SP.FIAT          RIF.VARI
------------------------------------------------------------------------------------------
-RIP: A0 OEM: XX-X1          CHANGE: 57           DEL :01/11/2026
-"""
-
-
-@pytest.mark.parametrize("squeezed", [False, True])
-def test_the_print_with_times_is_read_without_the_times(squeezed: bool) -> None:
-    """Con gli spazi della stampa o ridotti a uno (come li dà a volte PDFium)."""
-    from pvrm320_report_fixtures import as_document
-
-    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
-
-    text = re.sub(r"(?<=\S) {2,}", " ", TIMED_PRINT) if squeezed else TIMED_PRINT
-    cycle = parse_pvrm320_report(as_document([text]))
-    assert (cycle.cycle_code, cycle.cycle_description) == (
-        "11AA-B02-CC1-01",
-        "CLEANING CORPO PROVA",
-    )
-    assert cycle.engine_model == "EJ200 RICAMBI N"
-    first, second = cycle.operations
-    assert first.operation_description == "PRELIEVO DEI PARTICOLARI."
-    assert first.technical_sheet_date is None
-    assert second.technical_sheet_date == date(2022, 6, 10)
-    assert second.operation_description == (
-        "* FASE VITALE * ESEGUIRE LAVAGGIO CON 1,500 LITRI Task : RN-XX-100-0001"
-    )
-    assert second.process_sheet is not None and second.process_sheet.code == "PG 100"
-    assert (first.machine_tag, second.machine_tag) == ("QQ/900", "QQ/901")
-
-
 def test_a_timed_print_with_its_italian_sheet_to_the_frontend(tmp_path: Path) -> None:
-    from pvrm320_report_fixtures import as_document
+    from pvrm320_report_fixtures import TIMED_PRINT, as_document
 
     from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
 
     cycle = parse_pvrm320_report(as_document([TIMED_PRINT]))
+    assert [op.technical_sheet_date for op in cycle.operations] == [None, date(2022, 6, 10)]
     deps, _ = washing_deps(tmp_path, cycle)
     pdf = tmp_path / "ciclo.pdf"
     pdf.write_bytes(build_pdf([TIMED_PRINT]))
