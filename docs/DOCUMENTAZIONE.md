@@ -1349,7 +1349,8 @@ dipendenze delle dipendenze. `requirements.txt` si fa da `uv.lock`: `uv export -
 sys_platform != 'emscripten'`. Il Docker installa requirements e libreria insieme, poi `pip
 check`. `tests/test_requirements.py` controlla che i tre file dicano le stesse versioni.
 
-I passi sul PC sono in `COPILOT.md`: 2.1, 2.2 e 2.8.
+I passi sul PC sono in `COPILOT.md` (2.1 e 2.2); il push su `develop` e il deploy si rimettono lì
+quando servono.
 
 ---
 

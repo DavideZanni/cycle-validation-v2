@@ -1,20 +1,30 @@
 # Lavorare sul PC aziendale
 
 **Tu** lanci i blocchi e mandi la foto; **Claude** dice il passo dopo; **Copilot** sempre su **Ask**.
-Un passo alla volta, nell'ordine: ogni passo usa il blocco con lo stesso numero (passo 1 → 2.1).
+Un passo alla volta, nell'ordine.
 
-## 1. Da fare, in ordine
+## 1. Da fare
 
-| | Passo | Blocco | Stato |
-|:-:|---|:-:|:-:|
-| 1 | Aggiornare, di nuovo (P/N nella riga giusta, 23-12) | 2.1 | **adesso** |
+| | Che cosa | Blocco | Quando |
+|:-:|---|:-:|---|
+| | **A · Sul PC: i DT del lavaggio** | | |
+| 1 | Aggiornare il codice | 2.1 | **adesso** |
 | 2 | Salvare su `feature/dt` | 2.2 | dopo l'1 |
-| 3 | Ingestionare le RN 1001 e 1006 | 2.3 | quando vuoi, prima del 4 |
-| 4 | Tutti i DT contro la stampa, in un colpo solo | 2.4 | dopo l'1 e il 3 |
-| 5 | Prova dal frontend in locale | 2.5 | dopo la risposta di Claude al 4 |
-| 6 | Tornare su `develop` | 2.6 | dopo il 5 |
+| 3 | Ingestionare le RN 1001 e 1006 (DT della 030) | 2.3 | dopo il 2 |
+| 4 | Tutti i DT contro la stampa | 2.4 | dopo il 3 |
+| 5 | Ingestionare le altre RN dei DT | 2.3 | dopo la risposta di Claude al 4 |
+| 6 | Prova dal frontend in locale | 2.5 | dopo il 5 |
+| 7 | Tornare su `develop` | 2.6 | dopo il 6 |
+| | **B · Da chiedere agli altri** | | |
+| 8 | Messaggio al cliente | – | quando vuoi |
+| 9 | Due targhe | – | quando vuoi |
+| | **C · Da decidere (basta un sì o un no)** | | |
+| 10 | Controllare anche il file del data module | – | quando vuoi |
+| 11 | I tempi fuori dalle descrizioni anche in QA | – | quando vuoi |
 
-Tutto resta sul ramo `feature/dt`: **niente va in QA**. **Non adesso:** produzione, DT in QA, manuale OEM.
+La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** produzione, DT in QA, manuale OEM.
+
+### A · Sul PC
 
 **1. Aggiornare.** Blocco «Entrare nella v2» (se il terminale è nuovo), poi 2.1.
 - **Deve uscire:** `versione: …`, poi `... passed` e nessun `failed`.
@@ -22,32 +32,55 @@ Tutto resta sul ramo `feature/dt`: **niente va in QA**. **Non adesso:** produzio
 
 **2. Salvare.** 2.2 Blocco 1, poi Blocco 2.
 - **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
+- **Mandami:** niente, se è uguale.
 
 **3. Ingestionare le RN della 030** (1001 e 1006, l'ultima issue). 2.3. I DT e i data module **non** si ingestionano.
 - **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
 - **Mandami:** la foto della **sola cella 6**.
 
 **4. Tutti i DT contro la stampa** (0 $). 2.4: prima chiede la **cartella** dei DT, poi il **file** PDF della stampa.
-- **Deve uscire:** `Cartellino 1 di 6`, fino a `6 di 6`. Nella 020 `righe 36`, e i P/N di ogni pagina così:
-  `1 4 1 2 | 2 1 1 1 | 2 1 1 1 | 2 1 1 1 | 1 1 2 2 | 1 1 1 1 | 1 1 1 1 | 2 1 2 1 1 | 1 2`, poi la riga 36 con `1`.
-  Nella 030 `righe 2`, P/N `2` e `1`, `RN dell'operazione nel DT 2 su 2`; per il data module della riga 1
-  `non trovato` è giusto (il DT scrive 04E, la RN 04A). In ogni DT `codice del ciclo uguale sì`.
+- **Deve uscire:** da `Cartellino 1 di 6` a `6 di 6`, e in ognuno `codice del ciclo uguale sì`.
+  - 020: `righe 36`; i P/N delle 9 pagine: `1 4 1 2 | 2 1 1 1 | 2 1 1 1 | 2 1 1 1 | 1 1 2 2 | 1 1 1 1 | 1 1 1 1 |
+    2 1 2 1 1 | 1 2`, e nella riga 36 `1`.
+  - 030: `righe 2`, P/N `2` e `1`, `RN dell'operazione nel DT 2 su 2`. Nella riga 1 il data module `non trovato` è
+    giusto: il DT scrive 04E, la RN 04A.
+  - `RN non nella conoscenza` nelle altre operazioni è previsto: sono le RN del passo 5.
+  - 045 e 055 (preservazione): può uscire `righe 0`. Manda la foto lo stesso.
 - **Mandami:** da `Cartellino 1 di 6` in giù e la riga `ciclo di lavaggio`: una o due foto.
 
-**5. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
-`http://localhost:3000`, **SSO**, parte EJ200. Carica la stampa del lavaggio e i DT in «Dettaglio tecnico (DT)».
-- **Deve uscire:** nella colonna DT l'esito del cartellino, o `Manca il cartellino` se non l'hai caricato; `N/A` nella
-  010 e nella 060. Le altre colonne hanno i loro esiti, come in QA.
+**5. Ingestionare le altre RN.** Come il 3, con le RN che ti dice Claude dopo il 4 (sono nella prima colonna dei DT).
+- **Deve uscire** e **mandami:** come nel 3.
+
+**6. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+`http://localhost:3000`, **SSO**, parte EJ200. Carica la stampa del lavaggio e i 6 DT in «Dettaglio tecnico (DT)».
+- **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
+  loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**6. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**7. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
-**Quando puoi**
-- **Al cliente:** `docs\DOCUMENTI_MANCANTI.txt`, «Da chiedere al cliente» e le righe da 1 a 5; in più, per il DT della 030:
-  «il DT è fermo alla RN 1001 issue 10, adesso c'è la 15: il data module giusto è 04E o 04A?».
-- **Due targhe:** chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1. **Mandami:** sì
-  o no per ognuna, senza la sigla.
+### B · Da chiedere agli altri
+
+**8. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+- le 3 RI che mancano; la più importante è la n. 1;
+- la RN n. 4: serve la issue 09, o va bene la 15?
+- il manuale OEM n. 5: serve la change 56, o va bene la 57?
+- DT della 030: è fermo alla RN 1001 issue 10, adesso c'è la 15. Il data module giusto è 04E o 04A?
+- DT della 020: il ciclo cita la RN 1049, che nel DT non c'è. È un errore del ciclo o del DT?
+
+**Mandami:** le risposte, e la issue dei documenti che ti danno.
+
+**9. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**Mandami:** sì o no per ognuna, senza la sigla.
+
+### C · Da decidere
+
+**10. Il file del data module** che carichi oggi si riceve ma non si controlla. Vuoi che si controlli che sia quello
+scritto nel DT e che contenga il «METODO» indicato?
+
+**11. I tempi** nelle stampe «CON TEMPI» finiscono nel titolo e nelle descrizioni. È corretto solo sul ramo `dt`: vuoi
+la correzione anche su `main`, per il prossimo deploy in QA?
 
 ---
 
@@ -121,32 +154,11 @@ if ($branch -ne "feature/dt") {
 ### 2.3 Ingestionare le RN (SageMaker)
 
 1. Console AWS, account **QA** → **S3**: il bucket → `Manufacturing AI/` → `ingestion-v2-test-qa/` → `RN/` → `raw/` →
-   `RN/` → **Upload** dei 2 PDF (il nome ha codice e issue). **Mai** in `Manufacturing AI/raw/`: lì ci sono gli originali.
+   `RN/` → **Upload** dei PDF delle RN (il nome ha codice e issue). **Mai** in `Manufacturing AI/raw/`: lì ci sono gli originali.
 2. Apri `avvio_sagemaker.ipynb` in `ingestion_v2`. **Niente pull** e niente cella 8.
 3. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta. *Deve uscire* nella 2
    `Codice: develop @ a5e00b7` (con un altro codice **fermati** e dimmelo), nella 4 `Lucchetto: assente, si può lanciare.`
-4. Cella 5: il giro (pochi minuti; il 22-12 è costato 0,71 $). Tieni aperta la scheda. Se dopo 5 minuti gira
-   ancora, apri un Terminal di SageMaker e lancia questo (0 $, solo conteggi):
-
-```bash
-cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && ps -eo etime,time,%cpu,%mem,args | grep "[i]ngestion.cli run" | cut -c1-80; .venv/bin/python - <<'EOF'
-import json, boto3, collections, datetime
-td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
-env = {e["name"]: e["value"] for e in td["environment"]}
-b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
-s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
-oggi = datetime.datetime.now(datetime.timezone.utc).date()
-conta = collections.Counter()
-for page in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=p):
-    for o in page.get("Contents", []):
-        if o["LastModified"].date() == oggi:
-            conta[o["Key"][len(p):].split("/")[0]] += 1
-for k, v in sorted(conta.items()):
-    print(f"{v:5}  {k}")
-print("Scritti oggi:", sum(conta.values()), "alle", datetime.datetime.now().strftime("%H:%M"))
-EOF
-```
-
+4. Cella 5: il giro (pochi minuti; una RN il 22-12 è costata 0,71 $). Tieni aperta la scheda.
    Dopo 15 minuti ancora in corso: **Interrupt** sulla cella 5, mai chiudere il kernel, e dimmelo.
 5. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, circa 700 saltati.
 6. **Edit → Clear All Outputs**, salva, **Stop** dello spazio.
@@ -218,50 +230,6 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 
 - **Deve uscire:** `Sei nella v2, ramo …` con il ramo giusto.
 
-### 2.7 La struttura di un DT (**solo se lo chiede Claude**)
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $dt = (Read-Host "Percorso del DT (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $dt -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
-    uv run cycle-validation leggi-dt $dt --struttura 1
-  }
-}
-```
-
-- **Deve uscire:** l'elenco delle righe della pagina 1, con `[PN]`, `[UIN]`, `[DM]`, `[RN]`.
-
-### 2.8 Portare in QA (**non adesso**: solo quando lo dice Claude)
-
-Sul ramo `develop`: 2.1, 2.2 Blocco 1, poi questo push, che fa partire la pipeline:
-
-```powershell
-git fetch --quiet origin develop
-$branch = git branch --show-current
-$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
-if ($branch -ne "develop") {
-  "FERMO: sei sul branch '$branch', non su develop. Niente push."
-} elseif ($fuori) {
-  "FERMO: nei tuoi commit ci sono file fuori dalle cartelle previste. Niente push:"; $fuori
-} else {
-  git merge --quiet --no-edit origin/develop
-  if ($LASTEXITCODE -ne 0) {
-    git merge --abort; "FERMO: su develop ci sono modifiche che si scontrano con le tue. Niente push."
-  } else {
-    git push origin develop; git log --oneline -1; git status -sb | Select-Object -First 1
-  }
-}
-```
-
-- **Deve uscire:** `## develop...origin/develop` senza `[ahead ...]`.
-
-1. **Pipeline** (account **CI/CD**, `eu-south-1`): tutti i passi verdi (10-20 minuti).
-2. **ECR** (account **QA**): in cima un'immagine **nuova** con `latest`.
-3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
-   deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
-- **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
-
 ---
 
 ## 3. Se qualcosa non va
@@ -271,7 +239,6 @@ if ($branch -ne "develop") {
 | `Token has expired`, `SSO session` | `aws sso login`, poi rilancia |
 | errore sui certificati | chiudi e riapri VS Code; se resta, foto a Claude |
 | `FERMO: ...`, `failed`, push rifiutato, `Repository not found` | foto a Claude; mai `--force` |
-| pipeline con un passo rosso | foto delle ultime righe del log (copri i secret); non rifare Salvare |
 | la v2 in QA non parte | foto a Claude: dà il blocco per tornare indietro (`git revert` su `develop`) |
 | targhe Warning, `Server refuses SSL` nel log | Redshift in pausa: chiedi al collega |
 | `Failed to publish CloudWatch metric` nel log | niente, non ferma nulla |

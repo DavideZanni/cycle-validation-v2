@@ -210,6 +210,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   di una chat nuova. Il 22-12 pomeriggio, seconda pulizia (solo le cose da fare adesso, in fila da 1 a
   10); nella versione `55aad41` ci sono: produzione (P1-P5), DT (6-15, 2.3 ramo `feature/dt`), ricerca e
   caricamento dei documenti (I1-I3), prova dal frontend in locale (3). Si rimettono quando servono.
+  Il 23-12 tolti anche, nella versione `c1e416b`: push su `develop` e deploy in QA (2.8), struttura di un DT (2.7),
+  conteggio durante l'ingestion (2.3).
 - **RN alla issue 15 caricata nel campione di test su S3** (22-12, dall'utente). Risposte
   di Copilot e ok del responsabile arrivati: giro fatto. MG209 non è ancora in QA (22-12, 14:43).
 - **La v2 è in QA**, su `develop` del repository aziendale: il push di Salvare fa partire la
