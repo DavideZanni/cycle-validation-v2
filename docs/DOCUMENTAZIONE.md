@@ -548,7 +548,7 @@ ha sempre i documenti interi.
 
   | La RDR | Colonna Op. | Colonna Task Code |
   |---|---|---|
-  | numero uguale, Yes | CORRETTO con le pagine; altezza e profondità restano in «Da guardare a mano» | CORRETTO «La RDR chiede la marcatura: YES (pag. N). I codici non sono scritti nella RDR.» |
+  | numero uguale, Yes | CORRETTO con le pagine; altezza e profondità restano in «Da guardare a mano» | CORRETTO «La RDR chiede la marcatura: YES (pag. N).» |
   | numero diverso | ERRATO `MARCATURA_NUMERO_DIVERSO` | come prima |
   | numero uguale, No | WARNING `MARCATURA_NON_RICHIESTA` | WARNING `MARCATURA_NON_RICHIESTA` «La RDR dice di non marcare il pezzo: NO (pag. N).» |
   | numero uguale, risposta che non si legge | come prima (N/A «Già segnalato») | WARNING `MARCATURA_NON_LETTA` «… non si legge: guardala sul PDF.» |

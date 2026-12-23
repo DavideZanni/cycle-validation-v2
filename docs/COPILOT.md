@@ -7,9 +7,10 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Prova QA: supporto cuscinetto, un'altra volta | **adesso** |
-| 2 | Messaggio al cliente | in chiamata |
-| 3 | Due targhe da aggiungere ai dati TM | quando senti chi cura i dati |
+| 1 | Deploy in QA: frase tolta dalla marcatura | **adesso** |
+| 2 | Prova QA: A3 e supporto cuscinetto | dopo il deploy |
+| 3 | Messaggio al cliente | in chiamata |
+| 4 | Due targhe da aggiungere ai dati TM | quando senti chi cura i dati |
 
 ✅ 23-12: deploy con la marcatura e prove dei sei cicli EJ200, tutte come attese (10:42-10:48), deploy e riavvio del servizio (10:09), prova di D1 con 022 e 035 OK (10:14), prove di A3, C3, supporto
 cuscinetto, C1 e C2 (9:50-9:55 e 10:11-10:15).
@@ -19,16 +20,21 @@ Warnings» online. **Non adesso:** produzione, DT, data module, manuale OEM.
 
 I numeri delle stampe sono in `docs\DOCUMENTI_MANCANTI.txt`, in fondo, paragrafo «CICLI».
 
-**1. Prova del supporto cuscinetto** (EJ200), una validazione nuova: alle 10:46 era giusta, ma prima la risposta
-cambiava da una prova all'altra.
-- **Deve uscire:** 067 e 069 OK con la pagina della RN.
-- **Mandami:** quelle due righe.
+**1. Deploy in QA:** 2.1 (Aggiornare), 2.2 (Salvare), 2.3 (Deploy in QA), in quest'ordine.
+- **Deve uscire:** quello scritto in ogni blocco.
+- **Mandami:** l'ultima riga dei test e la riga `Configurazione` con l'ora.
 
-**2. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
+**2. Due prove** (EJ200), una validazione nuova per ognuna:
+- **A3.** **Deve uscire:** nella colonna Task Code della 070, OK «La RDR chiede la marcatura: YES (pag. 3).» e
+  basta. **Mandami:** quella riga.
+- **Supporto cuscinetto** (alle 10:46 era giusto, ma prima la risposta cambiava da una prova all'altra).
+  **Deve uscire:** 067 e 069 OK con la pagina della RN. **Mandami:** quelle due righe.
+
+**3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).
 - **Mandami:** che cosa hai avuto e con che issue.
 
-**3. Due targhe.** Chiedi a chi cura i dati delle macchine di controllare e aggiungere la targa della 010 di
+**4. Due targhe.** Chiedi a chi cura i dati delle macchine di controllare e aggiungere la targa della 010 di
 D1 e quella della 035 di D1 (le stesse di C1, C2 e supporto cuscinetto).
 - **Deve uscire:** sono giuste per quelle operazioni e sono nei dati TM.
 - **Mandami:** sì o no per ognuna, senza scrivere la sigla.
