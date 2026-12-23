@@ -97,15 +97,18 @@ class RepairNotes:
             yield from self.chain_from(start)
 
     def chain_from(self, start: DocumentInfo) -> Iterator[Visited]:
-        """Come `chain`, da un documento già scelto (la issue citata dal ciclo)."""
+        """Come `chain`, da un documento già scelto (la issue citata dal ciclo): lui e le prime RN
+        citate, in tutto al massimo `MAX_DOCUMENTS`."""
         queue = [Visited((start.code or start.key,), start)]
         seen = {start.code or start.key}
-        while queue and len(seen) <= MAX_DOCUMENTS:
+        while queue:
             item = queue.pop(0)
             yield item
             if len(item.path) > MAX_HOPS:
                 continue
             for code in dict.fromkeys(RN_CODE.findall("\n".join(read_lines(item.document.path)))):
+                if len(seen) >= MAX_DOCUMENTS:
+                    break
                 other, _, _ = self.resolve(code)
                 if other is not None and (other.code or other.key) not in seen:
                     seen.add(other.code or other.key)

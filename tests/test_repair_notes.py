@@ -10,6 +10,7 @@ import pytest
 
 from cycle_validation.checks.base import CheckContext, make_result
 from cycle_validation.checks.repair_notes import (
+    MAX_DOCUMENTS,
     RepairNotes,
     line_of_part,
     listed_parts,
@@ -120,6 +121,15 @@ def test_a_code_is_found_through_other_notes(tmp_path: Path, repo_root: Path) ->
         f"No errors found. Trovato in {found.evidence[0].document_key}, pag. 2. "
         f"Rimandi seguiti: {CODE} in {FIRST} → {SECOND} → {THIRD}."
     )
+
+
+def test_a_note_that_cites_many_others_still_opens_the_first_ones(tmp_path: Path) -> None:
+    """Con 10 o più RN citate la ricerca si fermava alla prima, e un P/N scritto in quella dopo
+    risultava assente."""
+    others = [f"RN-XX-{number}-0001" for number in range(200, 215)]
+    kb = make_kb(tmp_path, {FIRST: [" ".join(others)], **{name: [name] for name in others}})
+    opened = [item.path[-1] for item in RepairNotes(kb).chain(FIRST)]
+    assert opened == [FIRST, *others[: MAX_DOCUMENTS - 1]]
 
 
 def test_a_code_in_no_note_stays_a_warning(tmp_path: Path, repo_root: Path) -> None:
