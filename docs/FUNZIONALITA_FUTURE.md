@@ -21,19 +21,22 @@ il dettaglio delle voci aperte; poi le domande; in fondo ogni riga degli appunti
 | Argomento | Scadenza | ✅ | 🔵 | 🟡 | ❌ | ⏸ | In breve |
 |---|---|:-:|:-:|:-:|:-:|:-:|---|
 | 1. PVRM340 e agente | 22-12-2026 | 8 | – | 3 | – | 2 | scritto; restano dettagli e ciò che aspetta le schede |
-| 2. Controlli nuovi | 23-01-2027 | 4 | – | 1 | – | 5 | tre scritti, da vedere in QA; gli altri aspettano dati o risposte |
-| 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | 11 | 1 | 2 | 2 | 2 | **in corso**: scritto quasi tutto, da provare con le RN vere |
-| 4. Dati e ingestion | senza data | 1 | 1 | 4 | 3 | 3 | RN, RI e RDR si caricano con il ciclo: manca il pulsante |
+| 2. Controlli nuovi | 23-01-2027 | 4 | – | 1 | – | 1 | tre scritti, da vedere in QA; restano le schede e «CHANGE» |
+| 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | 11 | 1 | 2 | 2 | – | lavaggio scritto, da provare con le RN vere; riparazioni quando arrivano i DT |
+| 4. Dati e ingestion | nelle ferie | 1 | 1 | 3 | 2 | 3 | **in corso**; per RN, RI e RDR caricate con il ciclo manca il pulsante |
 | 5. Produzione | la decide l'utente | – | – | 3 | 2 | – | rimandata |
 | 6. Generazione dei cicli | 26-02-2027 | – | – | – | 9 | 1 | non iniziata |
+| 7. Cose future possibili | – | – | – | 1 | 1 | 6 | solo se il cliente le chiede |
 | **Totale** | | **24** | **2** | **13** | **16** | **13** | 68 voci |
 
-- **In corso adesso:** la prova dei 5 lavaggi con le RN della loro cartella (3.1, 4.10). Il codice è scritto: mancano le
-  prove con i documenti veri.
+- **In corso adesso:** l'ingestion, nelle ferie (4.11, 4.2, 4.8), e la prova dei 5 lavaggi con le RN della loro cartella
+  (3.1, 4.10).
 - **Subito dopo:** il pulsante nel frontend per RN, RI e RDR (4.9), poi il deploy in QA dei controlli nuovi (5.5).
-- **Ciò che sblocca di più:** le schede di processo dal NAS (4.2). Senza restano ferme 1.6, 1.7, 2.5 e 6.6.
-- **Aspettano il cliente:** le 3 RI (4.1), i 10 data module dei lavaggi (4.4) e le domande in fondo.
-- **Messe da parte** (non si possono fare bene adesso): 3.7 e 3.9, immagini; 4.5, manca un esempio; «CHANGE» nella 2.4.
+- **Ciò che sblocca di più:** le schede di processo (4.2). Senza restano ferme 1.6, 1.7, 2.5 e 6.6.
+- **Aspettano il cliente:** le 3 RI (4.1), i 10 data module dei lavaggi (4.4), i DT di riparazione con i disegni (3.2,
+  3.7-3.9) e le domande in fondo.
+- **Solo se richieste:** la sezione 7 (verbale CND, codici SAP, timbro, attrezzature, RDR-QA, data module della marcatura e
+  manuale OEM).
 
 **Ordine tra gli argomenti** (deciso dall'utente): prima l'agente, poi i controlli nuovi. Il DT resta
 nel ramo `dt` e va in QA solo dopo la produzione. La generazione è l'ultima. Le scadenze sono
@@ -72,10 +75,6 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 2.3 | Da una RN all'altra, fino a 3 salti | ✅ | codici e P/N; l'OK scrive il percorso «RN-100 → RN-200» (MG258) | vederlo in QA | alta | 1.3 |
 | 2.4 | «FONTE OEM», «CHANGE», «TASK» | 🟡 | «Fonte OEM» diventa una fonte; un «Task» RN o `E2-…` si cerca come gli altri codici (MG258) | «CHANGE»: si legge ma non si confronta, serve un esempio (Q2) | media | 1.2 |
 | 2.5 | La scheda giusta per il task | ⏸ | – | la tabella delle schede: dopo 4.2 | media | 1.2 |
-| 2.6 | Prodotto chimico e codice SAP | ⏸ | – | l'elenco dei codici (Q3), poi il controllo | media | 1.3 |
-| 2.7 | Verbale CND: la scheda FPI è quella per quel P/N | ⏸ | – | un estratto del verbale (Q4), poi il controllo | alta | 1.5 |
-| 2.8 | Timbro nelle tabelle pre e post | ⏸ | – | capire dove sono le tabelle (Q5), poi il controllo | media | 3 |
-| 2.9 | Attrezzature su SAP | ⏸ | – | da valutare con il cliente | ? | — |
 | – | Marcatura e RDR | ✅ | numero di pagina 1 e risposta YES o NO; in QA il 23-12 su A3 e C3 | niente: i limiti nei 2 data module sono la 4.3 | media | — |
 
 ### 3. DT, cartellini operativi (solo ramo `dt`)
@@ -85,16 +84,14 @@ Le regole una per una: `REGOLE_CARTELLINI_OPERATIVI.md`.
 | N. | Funzionalità | Stato | Che cosa c'è già | Che cosa manca | Diff. | Prio. |
 |:-:|---|:-:|---|---|:-:|:-:|
 | 3.1 | **Lavaggio con i DT veri** | 🔵 | 5 lavaggi veri letti sul PC; trovati errori veri tra stampa e DT; `prova-cartelle` li prova tutti con le RN della loro cartella, senza ingestion (MG262) | rifare i 5 (COPILOT, passo 2); le righe ancora dubbie (sotto); la prova dal frontend | alta | 1.0 |
-| 3.2 | DT anche nelle riparazioni | 🟡 | scritto: ciclo, data, descrizione, firme, «ATTENZIONE» | la prova con il DT vero di una riparazione | media | 1.1 |
+| 3.2 | DT nelle riparazioni | 🟡 | scritto: ciclo, data, descrizione, firme, «ATTENZIONE» | i DT veri di riparazione: li dà il cliente. Poi si decide che cosa controllare in più | media | 1.1 |
 | 3.3 | Descrizione cercata anche nel DT | ✅ | ciò che dice il DT non è più un avviso: «Scritto nel DT: …» (MG257) | vederlo con un DT vero | media | — |
 | 3.4 | Ciclo fermo se manca il DT | ✅ | scritto, ma **spento**: ferma tutto prima del modello e dice quali DT caricare (MG257). Oggi: Warning | decidere se accenderlo (Q6): è una riga del profilo, il frontend non cambia | media | 1.1 |
 | 3.5 | Il contenuto della RN è nel DT | ✅ | Warning se un valore con l'unità sotto «Cleaning Procedure» non è né nel DT né nell'operazione (MG257). Solo lavaggio | vederlo con le RN vere; le parole senza un numero non si confrontano | alta | 1.3 |
 | 3.6 | Firme | ✅ | Error se una casella delle firme è vuota; basta un nome o una firma (MG257) | la risposta a Q7, se serve leggere il nome | media | 1.5 |
-| 3.7 | Foto | ❌ | – | messo da parte: una foto dice poco, darebbe solo avvisi in più | media | — |
-| 3.8 | Disegni del DT | 🟡 | se un valore non è in nessun testo si legge nei disegni del DT, al massimo 3 pagine (MG257) | confrontare tutte le quote dei disegni: serve qualche DT vero con disegni | alta | — |
-| 3.9 | Figura del manuale uguale a quella del DT | ❌ | se il DT nomina la figura citata dal ciclo, l'avviso sulla figura sparisce | confrontare le due immagini: messo da parte, rischio alto di Error falsi | alta | — |
-| 3.10 | Scheda e contenuto: se parla di silicone, il silicone c'è | ⏸ | – | dopo 2.7 e 3.8 | alta | 1.3 |
-| 3.11 | Codice SAP sul DT | ⏸ | – | dopo 2.6 (Q3) | media | 1.3 |
+| 3.7 | Foto | ❌ | – | insieme ai DT di riparazione (3.2); una foto dice poco | media | — |
+| 3.8 | Disegni del DT | 🟡 | se un valore non è in nessun testo si legge nei disegni del DT, al massimo 3 pagine (MG257) | confrontare tutte le quote: insieme ai DT di riparazione (3.2) | alta | — |
+| 3.9 | Figura del manuale uguale a quella del DT | ❌ | se il DT nomina la figura citata dal ciclo, l'avviso sulla figura sparisce | confrontare le due immagini: insieme ai DT di riparazione (3.2) | alta | — |
 | – | Lavaggio riconosciuto da «CLEANING» | ✅ | visto sui 5 lavaggi; gli altri controlli del ciclo restano attivi | niente | media | 1.0 |
 | – | Lettura delle tabelle del DT | ✅ | dalle linee del PDF, in tutte le pagine dei DT provati | niente | alta | 1.0 |
 | – | Intestazione: ciclo, data, descrizione | ✅ | vista sui DT veri; data diversa: Error | niente | media | 1.1 |
@@ -109,9 +106,7 @@ Le regole una per una: `REGOLE_CARTELLINI_OPERATIVI.md`.
 |:-:|---|:-:|---|---|:-:|:-:|
 | 4.1 | Documenti mancanti dei cicli | ⏸ | 4 trovati su 7; la RN issue 15 è ingestionata | le 3 RI: senza, C1, C2 e il supporto cuscinetto non si controllano davvero (Q8) | bassa | — |
 | 4.2 | Schede di processo dal NAS | ⏸ | – | tutto: copia su S3, ingestion, versioni, tabella che lega task e schede (Q9) | alta | 2 |
-| 4.3 | Data module della marcatura e manuale OEM | 🟡 | i 2 data module si possono caricare con il ciclo: i limiti della marcatura si cercano lì (MG261) | ingestionarli, se non li si vuole caricare ogni volta; il manuale OEM: rimandato dall'utente | bassa | — |
 | 4.4 | Data module caricati a mano | 🟡 | motore, versione e metodo; i valori della descrizione cercati nel testo (MG261); lo script che dice quale file va in ogni lavaggio | i 10 file che mancano: il cliente | media | 2 |
-| 4.5 | RDR-QA trovate dal codice nel ciclo | ❌ | – | leggere «Orig. Ref. No.» nell'ingestion; serve anche un esempio vero del codice nella nota della 010 | media | 2 |
 | 4.6 | Documenti su S3 dal 2023 | ❌ | – | il conteggio per tipo e anno e la lista degli incompleti (Q11) | media | — |
 | 4.7 | Errore sul logo | ⏸ | – | capire che errore è (Q12) | ? | — |
 | 4.8 | Figure dei manuali | 🟡 | lette durante la validazione, in QA dal 22-12 (C3 020 e 035) | trascriverle una volta per tutte nell'ingestion | alta | — |
@@ -149,6 +144,21 @@ Priorità 5 per tutte. Non è iniziata.
 | 6.9 | Ciclo simile e ID | ❌ | – | cercarlo su MOS e proporre l'ID del pezzo | ? |
 | 6.10 | Montaggio e smontaggio | ❌ | – | la sequenza dai data module | alta |
 
+### 7. Cose future possibili
+
+**Non si fanno adesso** (deciso dall'utente il 23-12): si fanno solo se il cliente le chiede. Tengono il numero di prima.
+
+| N. | Funzionalità | Stato | Che cosa c'è già | Che cosa manca | Diff. | Prio. |
+|:-:|---|:-:|---|---|:-:|:-:|
+| 2.6 | Prodotto chimico e codice SAP | ⏸ | – | l'elenco dei codici (Q3), poi il controllo | media | 1.3 |
+| 2.7 | Verbale CND: la scheda FPI è quella per quel P/N | ⏸ | – | un estratto del verbale (Q4), poi il controllo | alta | 1.5 |
+| 2.8 | Timbro nelle tabelle pre e post | ⏸ | – | capire dove sono le tabelle (Q5), poi il controllo | media | 3 |
+| 2.9 | Attrezzature su SAP | ⏸ | – | da valutare con il cliente | ? | — |
+| 3.10 | Scheda e contenuto: se parla di silicone, il silicone c'è | ⏸ | – | dopo 2.7 e 3.8 | alta | 1.3 |
+| 3.11 | Codice SAP sul DT | ⏸ | – | dopo 2.6 (Q3) | media | 1.3 |
+| 4.3 | Data module della marcatura e manuale OEM | 🟡 | i 2 data module si possono caricare con il ciclo: i limiti della marcatura si cercano lì (MG261) | ingestionarli, se non li si vuole caricare ogni volta; il manuale OEM: rimandato dall'utente | bassa | — |
+| 4.5 | RDR-QA trovate dal codice nel ciclo | ❌ | – | leggere «Orig. Ref. No.» nell'ingestion; serve anche un esempio vero del codice nella nota della 010 | media | 2 |
+
 ---
 
 ## Il dettaglio delle voci aperte
@@ -171,10 +181,6 @@ Servono a verificare che i documenti citati siano **giusti per quel pezzo**, non
 Li fa il codice, senza modello. Il rischio sono gli avvisi falsi: si provano prima sui cicli già visti in QA.
 
 - **2.4 «CHANGE».** Va capito con che cosa si confronta: con la revisione del manuale OEM?
-- **2.6 Prodotto chimico.** Vale anche per i consumabili. Codice SAP diverso o assente: Warning.
-- **2.7 Verbale CND.** Il verbale diventa una tabella P/N → scheda FPI e si confronta con il ciclo.
-- **2.8 Timbro.** Si controlla solo che il campo ci sia, non che il timbro sia stato messo; con un «IF», anche lo
-  spazio per la condizione scelta.
 
 ### 3. DT, cartellini operativi
 
@@ -196,8 +202,6 @@ e non si ingestiona. Com'è fatto e come si legge: `DOCUMENTAZIONE.md` 6.7, sul 
 - **3.4 Ciclo fermo.** Un DT che manca oggi è un Warning sulla sua operazione. Acceso, si ferma tutto il ciclo e in alto
   esce «Validazione fermata: DT da caricare con il ciclo, operazioni 020, 030.».
 - **3.7, 3.8 e 3.9 Immagini.** Per andare oltre servono 5-10 disegni veri: si prova se basta Haiku o serve Opus.
-- **3.10 Scheda e contenuto.** Esempio degli appunti: il verbale CND parla di silicone, ma
-  nell'immagine il silicone non c'è → avviso.
 
 **Già deciso:** la data del ciclo si confronta con l'**ultima modifica** del DT, o con l'**emissione** se non è mai stato
 rivisto. P/N assente nella RN: Error; data module assente: Warning. Non servono: RN doppia, numero di revisione, riga
@@ -208,12 +212,7 @@ senza foto.
 - **4.1 Documenti mancanti.** L'elenco con i codici è in `DOCUMENTI_MANCANTI.txt`.
 - **4.2 Schede dal NAS.** La cartella è scritta nell'Excel. Si usa sempre l'ultima versione; insieme va presa la
   tabella di correlazione delle SP.
-- **4.3 Data module della marcatura.** Servono per i numeri della marcatura (altezza, profondità) di A3 070, C3 080 e
-  supporto cuscinetto 075. Dagli appunti: i data module stanno in un archivio con un suo numero
-  di issue; il percorso è negli appunti, nella parte sul lavaggio.
 - **4.4 Data module caricati.** Va capito se conviene ingestionarli tutti (Q10).
-- **4.5 RDR-QA.** Il ciclo ne scrive il codice nella nota della 010. Dentro il file è nel campo «Orig.
-  Ref. No.».
 - **4.6 Documenti su S3.** Non si cancella niente senza il sì del cliente.
 - **4.8 Figure dei manuali.** Oggi si legge solo la pagina con la figura, quando un valore non è nel testo; se il disegno
   non si legge bene resta il Warning. Nell'ingestion sono due lavori: il prompt per RN e RI, e le figure delle RDR, che
@@ -287,6 +286,20 @@ rilascia.
 - **6.10 Montaggio e smontaggio.** Si parte dal primo cartellino operativo della cartella: i data module
   danno la sequenza, e dalla sequenza si compone il ciclo.
 
+### 7. Cose future possibili
+
+- **2.6 Prodotto chimico.** Vale anche per i consumabili. Codice SAP diverso o assente: Warning.
+- **2.7 Verbale CND.** Il verbale diventa una tabella P/N → scheda FPI e si confronta con il ciclo.
+- **2.8 Timbro.** Si controlla solo che il campo ci sia, non che il timbro sia stato messo; con un «IF», anche lo
+  spazio per la condizione scelta.
+- **3.10 Scheda e contenuto.** Esempio degli appunti: il verbale CND parla di silicone, ma
+  nell'immagine il silicone non c'è → avviso.
+- **4.3 Data module della marcatura.** Servono per i numeri della marcatura (altezza, profondità) di A3 070, C3 080 e
+  supporto cuscinetto 075. Dagli appunti: i data module stanno in un archivio con un suo numero
+  di issue; il percorso è negli appunti, nella parte sul lavaggio.
+- **4.5 RDR-QA.** Il ciclo ne scrive il codice nella nota della 010. Dentro il file è nel campo «Orig.
+  Ref. No.».
+
 ---
 
 ## Domande aperte
@@ -296,9 +309,9 @@ Q1 (chat vecchie) è chiusa: in QA dal 22-12.
 | # | Domanda | Chi risponde | Serve a |
 |:-:|---|---|---|
 | Q2 | «FONTE OEM», «CHANGE», «TASK»: nei lavaggi il Task è una RN. Un esempio in una riparazione, o con un `E2-…`? | collega | 2.4 |
-| Q3 | Codici SAP dei prodotti chimici: da dove si prende l'elenco giusto, da MOS? | cliente | 2.6, 3.11 |
-| Q4 | Verbale CND: è una tabella SQL (appunti) o un file da scaricare da MOS (Excel)? Un estratto | cliente | 2.7, 3.10 |
-| Q5 | Timbro: le tabelle pre e post sono nella stampa o nel DT? Cosa vuol dire «se controllo p/n a il contenuto del se»? | cliente | 2.8 |
+| Q3 | Codici SAP dei prodotti chimici: da dove si prende l'elenco giusto, da MOS? *(solo se si fa)* | cliente | 2.6, 3.11 |
+| Q4 | Verbale CND: è una tabella SQL (appunti) o un file da scaricare da MOS (Excel)? Un estratto *(solo se si fa)* | cliente | 2.7, 3.10 |
+| Q5 | Timbro: le tabelle pre e post sono nella stampa o nel DT? Cosa vuol dire «se controllo p/n a il contenuto del se»? *(solo se si fa)* | cliente | 2.8 |
 | Q6 | DT che manca: si ferma **tutto** il ciclo o solo l'operazione che lo cita? (per ora: Warning; il fermo è pronto, spento) Negli appunti c'è sia «bloccare» sia «warning su mancato caricamento» | utente, poi cliente | 3.4 |
 | Q7 | Firme: basta vedere che c'è, o bisogna leggere il nome? (per ora: basta che ci sia) | cliente | 3.6 |
 | Q8 | Ci mandate le 3 RI? La RN alla issue 15 va bene al posto della 09? Il manuale OEM alla 57 al posto della 56? | cliente | 4.1 |
