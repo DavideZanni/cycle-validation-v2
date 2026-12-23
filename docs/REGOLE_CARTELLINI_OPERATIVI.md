@@ -37,18 +37,26 @@ Cicli EJ200. Aggiornato al 23-12-2026.
 14. Se la RN rimanda ad altre RN, P/N e data module si cercano anche lì (al massimo 3 passaggi).
 15. Se una riga ha due RN e due P/N, si controllano a coppie: il primo con il primo, il secondo con il secondo.
 
-## D. Come si scrive il risultato
+## D. Il file del data module caricato
 
-16. Un solo risultato per operazione, nella colonna «Dettaglio tecnico (DT)». Vale il problema più grave.
-17. Lo stesso problema su più righe si scrive una volta sola («Righe 1-28: …»).
-18. «ATTENZIONE» e la seconda scheda si scrivono dentro l'OK: non sono un problema.
+16. **Quale:** vale per le righe del DT che scrivono il suo codice (accanto a «DMC:»). Se nessun DT lo cita: una nota
+    sopra la tabella.
+17. **Metodo:** se il DT scrive «METODO B», nel file del data module c'è il metodo B. Se no: **Warning**.
+18. **Motore e versione:** sono quelli del DT. Se no: **Warning**. Se in uno dei due non si leggono, non si confronta.
+19. Se non è caricato: nessun avviso.
 
-## E. Che cosa non si controlla
+## E. Come si scrive il risultato
 
-19. Quantità, foto, numeri U.I.N. e S.I.N.
-20. Il file del data module caricato: per ora si riceve ma non si controlla.
+20. Un solo risultato per operazione, nella colonna «Dettaglio tecnico (DT)». Vale il problema più grave.
+21. Lo stesso problema su più righe si scrive una volta sola («Righe 1-28: …»).
+22. «ATTENZIONE» e la seconda scheda si scrivono dentro l'OK: non sono un problema.
 
-## F. Gli altri controlli
+## F. Che cosa non si controlla
 
-21. Nel ciclo di lavaggio restano attivi gli altri controlli: fonti, task code, targhe e descrizioni.
-22. Nei cicli di riparazione si controlla solo l'intestazione dei DT caricati: numero del ciclo, data e descrizione (regole 6, 7 e 10).
+23. Quantità, foto, numeri U.I.N. e S.I.N.
+24. Nel data module: passi, tempi e temperature (il ciclo dice solo «come indicato nel D.T.») e il tipo di materiale.
+
+## G. Gli altri controlli
+
+25. Nel ciclo di lavaggio restano attivi gli altri controlli: fonti, task code, targhe e descrizioni.
+26. Nei cicli di riparazione si controlla solo l'intestazione dei DT caricati: numero del ciclo, data e descrizione (regole 6, 7 e 10).

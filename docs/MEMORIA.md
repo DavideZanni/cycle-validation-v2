@@ -257,11 +257,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   «ATTENZIONE» si scrive nell'OK e non è un Warning. **Scelte di Claude, dette all'utente:** una scheda nominata nel testo
   dell'operazione va bene; «SEGUITA DA» e «è consentito utilizzare»: conta la prima, la seconda si dice nell'OK; senza
   «SCHEDA» (050) valgono quelle del testo; se non ce ne sono (045, 055) non si confronta; «Da … A …»: il primo e l'ultimo
-  P/N; operazione senza «D.T.» nella stampa: N/A. **Da fare:** data module caricato (codice uguale a quello del DT e
-  «METODO» presente, nessun Warning se manca). **Mancano le foto di:** DT di 040, 045 e 050
-  (prima pagina con «Modifiche»), data module della PG 115. Il DT di preservazione può
-  non avere data module: allora uscirebbe «cartellino non letto», da vedere. La lettura della stampa «CON TEMPI» (tempi fuori
-  da titolo e descrizioni) sta solo su `dt`: serve anche in QA, si porta su `main` se l'utente dice sì.
+  P/N; operazione senza «D.T.» nella stampa: N/A. **Mancano le foto di:** DT di 040, 045 e 050
+  (prima pagina con «Modifiche»). Il DT di preservazione può
+  non avere data module: allora uscirebbe «cartellino non letto», da vedere.
 - **RN 1001 vera (foto del 23-12, issue 15, 30 pagine):** i P/N sono elencati a pagina 1 («PART NO.») e ci sono tutti e due
   quelli della riga 1 del DT 030. A pagina 2 «2 Cleaning Procedure» dice «Clean to …04A…», il DT scrive **…04E…**: data
   module diverso, oggi Warning. Anche un altro ciclo (supporto cuscinetto, 032) ha 04A per la PG 115. Da chiedere al
@@ -276,6 +274,17 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   pagine su 9 qualche P/N finiva nella riga vicina (visto confrontando con le foto del DT). Ora i P/N si dividono per
   cella: dopo un U.I.N. comincia il pezzo sotto. Chiesto dall'utente: la **cartella** dei DT in un colpo solo e l'uscita corta
   (meno foto): righe uguali insieme, una riga per RN.
+- **MG238 (23-12, `main`, sì dell'utente):** i tempi della stampa «CON TEMPI» fuori da titolo e descrizioni anche su `main`:
+  si vede in QA al prossimo deploy.
+- **MG239 (23-12, ramo `dt`, `789e299`, sì dell'utente):** il file del data module caricato: METODO del DT, motore e
+  versione; se no Warning; non caricato, niente. Primo data module visto (foto, il «17E»): 6 pagine in inglese, codice accanto
+  a «DMC:» e in fondo a ogni pagina, «Effectivity: motore, versione»; dentro passi, tempi, temperature e altri data module.
+  **Non ha** scheda PG, METODO, RN e P/N. Il 17E non è nei DT della 020 e della 030: di quale operazione è? Come scrive il
+  metodo il «01A» (nel DT 020 «METODO B») non si è ancora visto: se lo scrive in un altro modo uscirebbe un Warning
+  falso; lo dice la riga `metodi` della diagnosi (`--dm`). L'utente vuole anche sapere se altri data module scrivono RN
+  o P/N: la stessa riga li conta. Rimandato: titolo del data module («senza rivestimenti duri») contro il materiale.
+- **MG240 (23-12, ramo `dt`, `789e299`, chiesto dall'utente):** `rn-dei-dt`: dai DT (e dalla stampa) l'elenco delle RN da
+  cercare e di quelle già nella conoscenza, con i codici veri, solo a schermo.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga

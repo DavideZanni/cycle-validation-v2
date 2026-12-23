@@ -99,7 +99,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 4.1 | Documenti mancanti | Le 3 RI non trovate: senza, C1, C2 e il supporto cuscinetto non si controllano davvero | bassa | — | ⏸ Q8 |
 | 4.2 | Schede di processo dal NAS | Copia su S3, ingestion, controllo delle versioni, tabella che lega task e schede | alta | 2 | ⏸ Q9 |
 | 4.3 | Data module e manuale OEM già trovati | Ingestionarli: servono alla marcatura e alle fonti | bassa | — | ❌ rimandato dall'utente |
-| 4.4 | Data module caricati a mano | Con data module + codice del task si legge il testo di quel task | media | 2 | 🟡 si caricano, ma si contano e basta (Q10) |
+| 4.4 | Data module caricati a mano | Con data module + codice del task si legge il testo di quel task | media | 2 | 🟡 nel lavaggio (ramo `dt`) si controllano metodo, motore e versione; il testo del task no (Q10) |
 | 4.5 | RDR-QA | Trovarle dal codice scritto nel ciclo, che sta solo dentro il file | media | 2 | ❌ |
 | 4.6 | Documenti su S3 | Controllare il contenuto di RDR, RN e RI dal 2023 | media | — | ❌ Q11 |
 | 4.7 | Errore sul logo | Un errore visto nell'ingestion | ? | — | ⏸ Q12 |
@@ -217,7 +217,7 @@ Non servono: RN doppia, numero di revisione, riga senza foto.
 - **4.3 Data module della marcatura.** Senza, i Warning sui codici della marcatura restano (A3 070, C3
   080, supporto cuscinetto 075). Dagli appunti: i data module stanno in un archivio con un suo numero
   di issue; il percorso è negli appunti, nella parte sul lavaggio.
-- **4.4 Data module caricati.** Il pulsante c'è già. Manca: trovare il task nel file e usarne il testo.
+- **4.4 Data module caricati.** Il pulsante c'è già e nel lavaggio si controllano (MG239). Manca: trovare il task nel file e usarne il testo.
   Va capito se conviene ingestionarli tutti.
 - **4.5 RDR-QA.** Il ciclo ne scrive il codice nella nota della 010. Dentro il file è nel campo «Orig.
   Ref. No.»: l'ingestion deve leggerlo e metterlo nell'indice.
