@@ -3,12 +3,12 @@ al loro posto. La lettura le rimette nell'ordine in cui si vedono."""
 
 from pathlib import Path
 
-from pdf_factory import build_positioned_pdf
+from pdf_factory import build_pdf, build_positioned_pdf
 from pvrm320_report_fixtures import civil_pages
 
 from cycle_validation.config import FileLimits
 from cycle_validation.extract.pvrm320 import parse_pvrm320
-from cycle_validation.ingest.pdf import read_pdf_bytes
+from cycle_validation.ingest.pdf import read_pdf_bytes, visual_rows
 
 LIMITS = FileLimits(require_pdf_header=True, min_chars=10)
 
@@ -133,3 +133,25 @@ def test_framed_lines_without_columns_lose_the_frame_and_bare_rules_are_dropped(
     joined = " ".join(descriptions)
     assert "BLOW THE PART WITH CLEAN AND DRY AIR." in joined
     assert "* BLOW" not in joined and "/ ." not in joined
+
+
+def test_a_hyphen_at_the_end_of_a_line_keeps_the_two_lines() -> None:
+    """MG255: PDFium cambia il trattino in fondo alla riga e unisce le due righe: un codice si
+    spezzava, e una riga dopo un testo con il trattino non era più l'inizio di un'operazione."""
+    text = "Riferimento\nVEDERE RN-XX-136-\n0002 E SEGNO-\n00123 * 030 * CONTROLLO\n------\nfine -\nqui"
+    page = read_pdf_bytes(build_pdf([text]), "a.pdf", LIMITS).pages[0]
+    assert page.text == text
+    assert visual_rows(build_pdf([text]), "a.pdf", 0) == text.split("\n")
+
+
+def test_a_hyphen_at_the_end_of_a_line_in_a_page_put_in_order() -> None:
+    pieces = [(5, 0, "0002 sotto"), (4, 0, "RN-XX-136-"), (1, 0, "prima"), (4, 30, "AB-")]
+    page = read_pdf_bytes(build_positioned_pdf([[*pieces, (5, 30, "77")]]), "a.pdf", LIMITS).pages[
+        0
+    ]
+    assert page.reordered
+    assert [line.split() for line in page.text.split("\n")] == [
+        ["prima"],
+        ["RN-XX-136-", "AB-"],
+        ["0002", "sotto", "77"],
+    ]
