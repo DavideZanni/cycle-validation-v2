@@ -518,116 +518,145 @@ def with_missing_details(
 
     def checked(result: CheckResult) -> CheckResult:
         index = result.target.index
+        if index is None:
+            return result
         if (
             result.reason is Reason.EVIDENZA_NON_TROVATA
             and result.check is CheckName.OPERATION_DESCRIPTION
             and result.decided_by == "agent"
-            and index is not None
             and not result.rationale.startswith(OUT_OF_SCOPE_REFUSED)
         ):
-            wanted = ctx.cycle.operations[index].operation_description
-            if elsewhere := values_elsewhere(ctx, index):  # MG257, MG261
-                return make_result(
-                    result.check,
-                    result.target,
-                    Reason.VERIFICATO,
-                    f"{elsewhere}{MODEL_NOTE}{result.rationale}",
-                    evidence=result.evidence,
-                    usage=result.usage,
-                )
-            values = values_to_check(wanted, documents(index))
-            if values:
-                text = f"{result.rationale}{VALUES_TO_CHECK}{values}."
-                result = result.model_copy(update={"rationale": text})
-            return result
-        note = result.rationale.partition(MANUAL_CHECK)[2]
-        if result.reason is not Reason.VERIFICATO or index is None or not note:
-            return result
-        operation = ctx.cycle.operations[index]
-        description = operation.operation_description
-        every = note_parts(note)
-        empty = [part for part in every if _limit_without_a_number(part, description)]
-        parts = [
-            part
-            for part in every
-            if part not in empty
-            and matters(part, description)
-            and not _only_the_issue(part, issues)
-            and not _only_the_lens(part, note, description)
-        ]
-        sums: list[str] = []
-        in_sheet: list[str] = []
-        in_module: list[str] = []
-        if parts and not _introduces_the_cycle(index, operation):
-            texts = read_texts(documents(index))
-            parts = [part for part in parts if not _written(part, texts)]
-            counted = {part: _computed(part, note, texts, description) for part in parts}
-            sums = [text for text in counted.values() if text is not None]
-            parts = [part for part in parts if counted[part] is None]
-            if parts and (sheets := _sheet_texts(ctx, index)):
-                in_sheet = [part for part in parts if _in_the_sheets(part, sheets)]
-                parts = [part for part in parts if part not in in_sheet]
-            if parts and (modules := module_texts(ctx, index)):
-                in_module = [part for part in parts if _in_the_sheets(part, modules)]
-                parts = [part for part in parts if part not in in_module]
-        else:
-            parts = []
-        # quello che si è trovato altrove: un conto del manuale, il DT, il data module
-        others = [f"{COMPUTED}{'; '.join(dict.fromkeys(sums))}."] if sums else []
-        others += [f"{IN_SHEET}{'; '.join(in_sheet)}."] if in_sheet else []
-        others += [f"{IN_MODULE}{'; '.join(in_module)}."] if in_module else []
-        if others and not parts:
-            head = result.rationale.partition(MANUAL_CHECK)[0]
-            text = f"{head}{' '.join(others)}{MODEL_NOTE}{note}"
-            return result.model_copy(update={"rationale": text})
-        if not parts:
-            if empty:  # la nota resta nel report, non nella cella
-                head, _, rest = result.rationale.partition(MANUAL_CHECK)
-                left = "; ".join(part for part in every if part not in empty)
-                text = f"{head}{MANUAL_CHECK}{left}." if left else head.rstrip()
-                result = result.model_copy(update={"rationale": f"{text}{MODEL_NOTE}{rest}"})
-            return result
-        seen: list[Seen] = []
-        read = ""
-        if drawings is not None:
-            readable = [part if _only_values(part) else "" for part in parts]
-            seen, used = drawings.look(
-                readable,
-                note,
-                description,
-                documents(index),
-                result.evidence,
-                ctx.technical_sheets.get(index, ()),
-            )
-            result = result.model_copy(update={"usage": result.usage + used})
-            found = [item.text for item in seen if item.found]
-            parts = [part for part, item in zip(parts, seen, strict=True) if not item.found]
-            seen = [item for item in seen if not item.found]
-            read = f"{FROM_FIGURE}{'; '.join(dict.fromkeys(found))}." if found else ""
-            if not parts:
-                head = result.rationale.partition(MANUAL_CHECK)[0]
-                text = f"{head}{' '.join([*others, read])}{MODEL_NOTE}{note}"
-                return result.model_copy(update={"rationale": text})
-        text = f"{'; '.join(parts)}.{_what_the_drawing_says(seen)}"
-        if not read and not any(item.looked for item in seen):
-            text += _in_a_figure(note, description, documents(index))
-        if read:
-            text += f" {read}"
-        sheet = operation.process_sheet
-        if sheet is not None and sheet.code and not ctx.profile.verify_process_sheet:
-            text += f" Può essere nella scheda {sheet.code}, che non si controlla."
-        return make_result(
-            result.check,
-            result.target,
-            Reason.DETTAGLIO_NON_TROVATO,
-            text,
-            evidence=result.evidence,
-            usage=result.usage,
-        )
+            return _manual_not_enough(ctx, index, result, documents(index))
+        if result.reason is Reason.VERIFICATO and MANUAL_CHECK in result.rationale:
+            return _with_open_points(ctx, index, result, documents, issues, drawings)
+        return result
 
     if drawings is None:
         return [checked(result) for result in results]
     return in_parallel(checked, results)
+
+
+def _manual_not_enough(
+    ctx: CheckContext, index: int, result: CheckResult, documents: Sequence[DocumentInfo]
+) -> CheckResult:
+    """«Il manuale non basta»: OK se i valori sono tutti nel DT o nel data module (MG257, MG261),
+    se no lo stesso avviso con i valori da guardare (MG212)."""
+    if elsewhere := values_elsewhere(ctx, index):
+        return make_result(
+            result.check,
+            result.target,
+            Reason.VERIFICATO,
+            f"{elsewhere}{MODEL_NOTE}{result.rationale}",
+            evidence=result.evidence,
+            usage=result.usage,
+        )
+    values = values_to_check(ctx.cycle.operations[index].operation_description, documents)
+    if not values:
+        return result
+    text = f"{result.rationale}{VALUES_TO_CHECK}{values}."
+    return result.model_copy(update={"rationale": text})
+
+
+def _search_elsewhere(
+    ctx: CheckContext,
+    index: int,
+    parts: list[str],
+    note: str,
+    documents: Sequence[DocumentInfo],
+) -> tuple[list[str], list[str]]:
+    """I punti della nota che non sono scritti da nessuna parte, e le frasi su quelli che si sono
+    trovati fuori dal passo del modello: un conto del manuale (MG193), il DT, il data module. Un
+    punto scritto altrove nei documenti non dice niente: va bene e basta."""
+    description = ctx.cycle.operations[index].operation_description
+    texts = read_texts(documents)
+    parts = [part for part in parts if not _written(part, texts)]
+    counted = {part: _computed(part, note, texts, description) for part in parts}
+    sums = dict.fromkeys(text for text in counted.values() if text is not None)
+    said = [f"{COMPUTED}{'; '.join(sums)}."] if sums else []
+    parts = [part for part in parts if counted[part] is None]
+    for lead, more in ((IN_SHEET, _sheet_texts), (IN_MODULE, module_texts)):
+        if parts and (others := more(ctx, index)):
+            there = [part for part in parts if _in_the_sheets(part, others)]
+            said += [f"{lead}{'; '.join(there)}."] if there else []
+            parts = [part for part in parts if part not in there]
+    return parts, said
+
+
+def _with_open_points(
+    ctx: CheckContext,
+    index: int,
+    result: CheckResult,
+    documents: Callable[[int], Sequence[DocumentInfo]],
+    issues: list[tuple[str, set[Decimal]]],
+    drawings: Drawings | None,
+) -> CheckResult:
+    """Un OK del modello con dei punti da guardare a mano (dopo `MANUAL_CHECK`): resta OK se il
+    codice li trova tutti o se non contano, se no diventa WARNING con quelli che mancano."""
+    head, _, note = result.rationale.partition(MANUAL_CHECK)
+    if not note:
+        return result
+    operation = ctx.cycle.operations[index]
+    description = operation.operation_description
+    every = note_parts(note)
+    empty = [part for part in every if _limit_without_a_number(part, description)]
+    parts = [
+        part
+        for part in every
+        if part not in empty
+        and matters(part, description)
+        and not _only_the_issue(part, issues)
+        and not _only_the_lens(part, note, description)
+    ]
+    elsewhere: list[str] = []
+    if parts and _introduces_the_cycle(index, operation):
+        parts = []
+    elif parts:
+        parts, elsewhere = _search_elsewhere(ctx, index, parts, note, documents(index))
+    if not parts and elsewhere:
+        text = f"{head}{' '.join(elsewhere)}{MODEL_NOTE}{note}"
+        return result.model_copy(update={"rationale": text})
+    if not parts and empty:  # la nota resta nel report, non nella cella
+        left = "; ".join(part for part in every if part not in empty)
+        text = f"{head}{MANUAL_CHECK}{left}." if left else head.rstrip()
+        return result.model_copy(update={"rationale": f"{text}{MODEL_NOTE}{note}"})
+    if not parts:
+        return result
+    seen: list[Seen] = []
+    read = ""
+    if drawings is not None:
+        readable = [part if _only_values(part) else "" for part in parts]
+        looked, used = drawings.look(
+            readable,
+            note,
+            description,
+            documents(index),
+            result.evidence,
+            ctx.technical_sheets.get(index, ()),
+        )
+        result = result.model_copy(update={"usage": result.usage + used})
+        found = [item.text for item in looked if item.found]
+        parts = [part for part, item in zip(parts, looked, strict=True) if not item.found]
+        seen = [item for item in looked if not item.found]
+        read = f"{FROM_FIGURE}{'; '.join(dict.fromkeys(found))}." if found else ""
+        if not parts:
+            text = f"{head}{' '.join([*elsewhere, read])}{MODEL_NOTE}{note}"
+            return result.model_copy(update={"rationale": text})
+    text = f"{'; '.join(parts)}.{_what_the_drawing_says(seen)}"
+    if read:
+        text += f" {read}"
+    elif not any(item.looked for item in seen):
+        text += _in_a_figure(note, description, documents(index))
+    sheet = operation.process_sheet
+    if sheet is not None and sheet.code and not ctx.profile.verify_process_sheet:
+        text += f" Può essere nella scheda {sheet.code}, che non si controlla."
+    return make_result(
+        result.check,
+        result.target,
+        Reason.DETTAGLIO_NON_TROVATO,
+        text,
+        evidence=result.evidence,
+        usage=result.usage,
+    )
 
 
 def _only_values(part: str) -> bool:

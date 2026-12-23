@@ -174,6 +174,8 @@ class _Problem:
 
 @dataclass
 class _Outcome:
+    """Quello che i controlli di un'operazione trovano, prima di decidere l'esito."""
+
     problems: list[_Problem] = field(default_factory=list)
     evidence: list[Evidence] = field(default_factory=list)
     hops: list[str] = field(default_factory=list)
@@ -228,6 +230,8 @@ def _find_part_number(rns: RepairNotes, names: list[str], part: str) -> tuple[Vi
 
 @dataclass(frozen=True)
 class _ModuleSearch:
+    """Dove si è trovato il data module di una riga, o che cosa c'è al suo posto."""
+
     found: tuple[Visited, int] | None
     elsewhere: bool  # il data module è negli RN, ma non sotto «Cleaning Procedure»
     sections: int  # quante sezioni «Cleaning Procedure» hanno gli RN aperti
@@ -294,12 +298,25 @@ def _check_rn_values(search: _ModuleSearch, row: SheetRow, told: str, outcome: _
 
 
 def _check_row(rns: RepairNotes, row: SheetRow, outcome: _Outcome, told: str = "") -> None:
+    """Una riga del DT contro i suoi RN: i P/N e il data module. `told`: il testo del DT e
+    dell'operazione, per i valori della RN che nessuno dei due scrive."""
     if is_plain(row):
         return
     if not row.rns or not row.part_numbers:
         missing = "l'RN" if not row.rns else "il P/N"
         outcome.problems.append(_Problem(Reason.CARTELLINO_NON_LETTO, f"{missing} non letto.", row))
         return
+    readable = _readable_rns(rns, row, outcome)
+    if not readable:
+        return
+    _check_part_numbers(rns, row, readable, outcome)
+    # MG247: la scheda è scritta a parole («eseguire sabbiatura …»); MG263: lavaggio alternativo
+    if row.data_module and not row.alternative:
+        _check_row_module(rns, row, row.data_module, readable, outcome, told)
+
+
+def _readable_rns(rns: RepairNotes, row: SheetRow, outcome: _Outcome) -> list[str]:
+    """Gli RN della riga che la conoscenza ha; per gli altri un avviso."""
     readable: list[str] = []
     for rn in row.rns:
         document, problem, message = rns.resolve(rn)
@@ -308,65 +325,70 @@ def _check_row(rns: RepairNotes, row: SheetRow, outcome: _Outcome, told: str = "
             outcome.problems.append(_Problem(reason, message, row))
         else:
             readable.append(rn)
-    if not readable:
-        return
+    return readable
+
+
+def _check_part_numbers(
+    rns: RepairNotes, row: SheetRow, readable: list[str], outcome: _Outcome
+) -> None:
+    """Ogni P/N della riga è nel suo RN, o in uno a cui rimanda (se no Error)."""
     # MG246: manca una RN della riga, quello che non si trova può essere lì: basta il suo Warning
     incomplete = len(readable) < len(row.rns)
     for rn, parts in row.pairs():
-        names = [rn] if rn else readable
         if rn and rn not in readable:
             continue
+        names = [rn] if rn else readable
         for part in parts:
             found = _find_part_number(rns, names, part)
-            if found is None and not rn and incomplete:
-                continue
-            if found is None:
-                outcome.problems.append(
-                    _Problem(
-                        Reason.PN_ASSENTE_NELL_RN,
-                        f"il P/N {part} non è nell'RN {' / '.join(names)}.",
-                        row,
-                    )
-                )
-            else:
+            if found is not None:
                 outcome.evidence.append(evidence_at(found[0].document, found[1]))
                 if via := _via(found[0].path):
                     outcome.hops.append(f"P/N {part}{via}")
-    # MG247: la scheda è scritta a parole («eseguire sabbiatura …»); MG263: lavaggio alternativo
-    if not row.data_module or row.alternative:
-        return
-    # solo il primo della cella: gli altri sono della scheda dopo o di quella in alternativa, che
-    # l'RN di solito non scrive
-    search = _find_data_module(rns, readable, row.data_module)
-    found_module = search.found
-    if found_module is None and incomplete:
-        return
-    if found_module is None:
-        module, rn_names = row.data_module.rstrip("-"), " / ".join(readable)
-        if not search.sections:
-            message = (
-                f"il data module {module} non si controlla: nel testo dell'RN {rn_names} "
-                "non si trova il titolo «Cleaning Procedure»"
-            )
-        elif search.elsewhere:
-            message = (
-                f"il data module {module} è nell'RN {rn_names} ma non sotto «Cleaning Procedure»"
-                + (f", dove c'è {', '.join(search.written)}" if search.written else "")
-            )
-        elif search.written:
-            message = (
-                f"il DT scrive {module}, l'RN {search.written_in} scrive "
-                f"{', '.join(search.written)}"
-            )
-        else:
-            message = f"il data module {module} non è nell'RN {rn_names}"
-        outcome.problems.append(_Problem(Reason.DATA_MODULE_ASSENTE_NELL_RN, f"{message}.", row))
-    else:
-        outcome.evidence.append(evidence_at(found_module[0].document, found_module[1]))
-        if via := _via(found_module[0].path):
+            elif rn or not incomplete:
+                text = f"il P/N {part} non è nell'RN {' / '.join(names)}."
+                outcome.problems.append(_Problem(Reason.PN_ASSENTE_NELL_RN, text, row))
+
+
+def _check_row_module(
+    rns: RepairNotes,
+    row: SheetRow,
+    module: str,
+    readable: list[str],
+    outcome: _Outcome,
+    told: str,
+) -> None:
+    """Il data module della riga è sotto «Cleaning Procedure» dell'RN (se no Warning). Solo il primo
+    della cella: gli altri sono della scheda dopo o di quella in alternativa, che l'RN di solito
+    non scrive."""
+    search = _find_data_module(rns, readable, module)
+    if search.found is not None:
+        item, line = search.found
+        outcome.evidence.append(evidence_at(item.document, line))
+        if via := _via(item.path):
             outcome.hops.append(f"data module{via}")
         if told:
             _check_rn_values(search, row, told, outcome)
+    elif len(readable) == len(row.rns):  # se manca una RN può essere lì (MG246)
+        text = _missing_module(search, module.rstrip("-"), " / ".join(readable))
+        outcome.problems.append(_Problem(Reason.DATA_MODULE_ASSENTE_NELL_RN, f"{text}.", row))
+
+
+def _missing_module(search: _ModuleSearch, module: str, rn_names: str) -> str:
+    """Perché il data module non si trova: non c'è la sezione, è scritto altrove, l'RN ne scrive un
+    altro o non lo scrive."""
+    if not search.sections:
+        return (
+            f"il data module {module} non si controlla: nel testo dell'RN {rn_names} "
+            "non si trova il titolo «Cleaning Procedure»"
+        )
+    written = ", ".join(search.written)
+    if search.elsewhere:
+        return f"il data module {module} è nell'RN {rn_names} ma non sotto «Cleaning Procedure»" + (
+            f", dove c'è {written}" if written else ""
+        )
+    if written:
+        return f"il DT scrive {module}, l'RN {search.written_in} scrive {written}"
+    return f"il data module {module} non è nell'RN {rn_names}"
 
 
 def _check_module_files(
@@ -629,55 +651,42 @@ def _check_named_sheets(
 
 
 def _note_second_sheets(rows: list[SheetRow], outcome: _Outcome) -> None:
-    """La seconda scheda di un pezzo si dice nell'OK."""
-    found = [
-        _Problem(
-            Reason.VERIFICATO,
-            f"{row.sheet or 'scheda'} seguita da {', '.join(row.followed_by)}.",
-            row,
-        )
+    """La seconda scheda di un pezzo si dice nell'OK: prima quelle che seguono, poi quelle in
+    alternativa, poi le righe del lavaggio alternativo."""
+    said = [
+        (row, f"{row.sheet or 'scheda'} seguita da {', '.join(row.followed_by)}.")
         for row in rows
         if row.followed_by
     ]
-    found += [
-        _Problem(
-            Reason.VERIFICATO,
-            f"{row.sheet or 'scheda'}, in alternativa {', '.join(row.alternatives)}.",
-            row,
-        )
+    said += [
+        (row, f"{row.sheet or 'scheda'}, in alternativa {', '.join(row.alternatives)}.")
         for row in rows
         if row.alternatives
     ]
-    found += [
-        _Problem(
-            Reason.VERIFICATO,
-            f"lavaggio alternativo{f' con {row.sheet}' if row.sheet else ''}, non si confronta.",
+    said += [
+        (
             row,
+            f"lavaggio alternativo{f' con {row.sheet}' if row.sheet else ''}, non si confronta.",
         )
         for row in rows
         if row.alternative
     ]
-    outcome.notes += _texts(found)
+    outcome.notes += _texts([_Problem(Reason.VERIFICATO, text, row) for row, text in said])
 
 
 def _decide(
-    ctx: CheckContext,
-    rns: RepairNotes,
-    target: Target,
-    operation: Operation,
-    sheets: tuple[TechnicalSheet, ...],
+    ctx: CheckContext, rns: RepairNotes, index: int, target: Target, operation: Operation
 ) -> CheckResult:
+    """L'esito della colonna DT di un'operazione. Nei cicli di riparazione conta solo
+    l'intestazione del DT (MG233); nel lavaggio anche gli RN, le schede e le righe."""
+    sheets = ctx.technical_sheets.get(index, ())
     if not sheets:
         # MG234: se la stampa dice quali operazioni hanno un DT, alle altre non serve
         if not cites_sheet(operation) and any(map(cites_sheet, ctx.cycle.operations)):
             text = "Nella stampa questa operazione non ha un DT."
             return make_result(CHECK, target, Reason.CAMPO_ASSENTE, text)
-        return make_result(
-            CHECK,
-            target,
-            Reason.CARTELLINO_MANCANTE,
-            "Manca il cartellino operativo (DT) di questa operazione: caricalo insieme al ciclo.",
-        )
+        text = "Manca il cartellino operativo (DT) di questa operazione: caricalo insieme al ciclo."
+        return make_result(CHECK, target, Reason.CARTELLINO_MANCANTE, text)
     outcome = _Outcome()
     for number, sheet in enumerate(sheets, 1):
         label = f"Il DT {number} di {len(sheets)}" if len(sheets) > 1 else "Il DT"
@@ -685,47 +694,46 @@ def _decide(
     if not ctx.washing:
         return _header_only(target, outcome)
     rows = [row for sheet in sheets for row in sheet.rows]
-    if not rows:
-        outcome.problems.append(
-            _Problem(
-                Reason.CARTELLINO_NON_LETTO,
-                "Il cartellino caricato non ha righe lette (RN, P/N, data module): controllare "
-                "a mano.",
-            )
-        )
-    else:
+    if rows:
         _check_task_rns(operation, sheets, outcome)
         _check_process_sheet(operation, rows, outcome)
         _note_second_sheets(rows, outcome)
+    else:
+        text = (
+            "Il cartellino caricato non ha righe lette (RN, P/N, data module): controllare a mano."
+        )
+        outcome.problems.append(_Problem(Reason.CARTELLINO_NON_LETTO, text))
     told = "\n".join([operation.operation_description, *(sheet.text for sheet in sheets)])
     for row in rows:
         _check_row(rns, row, outcome, told)
     _check_module_files(ctx.data_modules, sheets, outcome)
-    evidence = list(dict.fromkeys(outcome.evidence))
+    return _washing_result(target, rows, outcome)
+
+
+def _washing_result(target: Target, rows: list[SheetRow], outcome: _Outcome) -> CheckResult:
+    """L'esito di un'operazione di lavaggio: il problema più grave, o l'OK con che cosa si è
+    controllato e che cosa no."""
     equal = outcome.equal()
     header = f" DT uguale al ciclo: {', '.join(equal)}." if equal else ""
     hops = f" {HOPS} {'; '.join(outcome.hops)}." if outcome.hops else ""
+    evidence = list(dict.fromkeys(outcome.evidence))
+    if outcome.problems:
+        reason, text = _worst(outcome)
+        return make_result(CHECK, target, reason, text + header + hops, evidence=evidence)
     plain = [row for row in rows if is_plain(row)]
-    if not outcome.problems and len(plain) == len(rows) and not equal:
+    if len(plain) == len(rows) and not equal:
         text = "Del DT non si leggono l'intestazione, gli RN e le schede: controllare a mano."
         return make_result(CHECK, target, Reason.CARTELLINO_NON_LETTO, text)
-    if not outcome.problems:
-        notes = "".join(f" {note}" for note in outcome.notes)
-        checked = len(rows) - len(plain)
-        said = f" {checked} righe: P/N e data module trovati negli RN." if checked else ""
-        if plain:
-            said += f" {_numbers(plain)}: senza RN né scheda, i P/N non si confrontano."
-        if bare := [row for row in rows if not row.data_module and not is_plain(row)]:
-            said += f" {_numbers(bare)}: nel DT non c'è il data module."
-        return make_result(
-            CHECK,
-            target,
-            Reason.VERIFICATO,
-            f"{WASHING_OK}{said}{header}{notes}{hops}",
-            evidence=evidence,
-        )
-    reason, text = _worst(outcome)
-    return make_result(CHECK, target, reason, text + header + hops, evidence=evidence)
+    said = ""
+    if checked := len(rows) - len(plain):
+        said = f" {checked} righe: P/N e data module trovati negli RN."
+    if plain:
+        said += f" {_numbers(plain)}: senza RN né scheda, i P/N non si confrontano."
+    if bare := [row for row in rows if not row.data_module and not is_plain(row)]:
+        said += f" {_numbers(bare)}: nel DT non c'è il data module."
+    notes = "".join(f" {note}" for note in outcome.notes)
+    text = f"{WASHING_OK}{said}{header}{notes}{hops}"
+    return make_result(CHECK, target, Reason.VERIFICATO, text, evidence=evidence)
 
 
 def _worst(outcome: _Outcome) -> tuple[Reason, str]:
@@ -747,12 +755,6 @@ def _header_only(target: Target, outcome: _Outcome) -> CheckResult:
     notes = "".join(f" {note}" for note in outcome.notes)
     text = f"{HEADER_OK} {', '.join(equal)}. Il contenuto del DT non si controlla.{notes}"
     return make_result(CHECK, target, Reason.VERIFICATO, text)
-
-
-def _one(
-    ctx: CheckContext, rns: RepairNotes, index: int, target: Target, operation: Operation
-) -> CheckResult:
-    return _decide(ctx, rns, target, operation, ctx.technical_sheets.get(index, ()))
 
 
 def missing_sheets(ctx: CheckContext) -> list[str]:
@@ -808,7 +810,7 @@ def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
         if not ctx.washing and index not in ctx.technical_sheets:
             continue
         target = Target.operation(index, operation)
-        results.append(guarded(CHECK, target, partial(_one, ctx, rns, index, target, operation)))
+        results.append(guarded(CHECK, target, partial(_decide, ctx, rns, index, target, operation)))
     return results
 
 
