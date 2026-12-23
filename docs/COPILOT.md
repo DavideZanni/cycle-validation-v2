@@ -8,11 +8,11 @@ Un passo alla volta, nell'ordine.
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
 | | **A · Sul PC: i DT del lavaggio** | | |
-| 1 | Data module abbinati ai DT; prova su M01, M03, M04 e M12 | – | ✅ |
-| 2 | Aggiornare e salvare | 2.1, 2.2 | **adesso** |
-| 3 | Controllare le cartelle `DM`, scaricare quelli che mancano | 2.4 Blocco 3 | dopo il 2 |
+| 1 | Aggiornamento; cartelle `DM` giuste in tutti e 5; prova su M01, M03, M04 e M12 | – | ✅ |
+| 2 | Salvare nel repository aziendale | 2.2 | **adesso**, se non l'hai già fatto |
+| 3 | Scaricare i 10 data module che mancano | 2.4 Blocco 3 | quando li trovi, non blocca il resto |
 | 4 | Tre foto | – | quando vuoi |
-| 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 2 |
+| 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | **adesso** |
 | 6 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 5 |
 | 7 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo il 6 |
 | 8 | Prova dal frontend in locale | 2.5 | dopo il 7 |
@@ -28,17 +28,15 @@ descrizioni (MG238) e la lettura delle stampe che si fermavano a pagina 3 (MG241
 
 I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12.
 
-**2. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
-- **Deve uscire:** `... passed`, poi `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
+**2. Salvare.** 2.2 Blocco 1 e Blocco 2.
+- **Deve uscire:** `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**3. Controllare le cartelle `DM`.** 2.4 Blocco 3, con la cartella che contiene **tutti** i lavaggi (lascia lì anche
-`data module`). In fondo c'è `LE CARTELLE DM DEI LAVAGGI`, una riga per lavaggio:
-- `giusta`: niente da fare. `MANCA: copia …`: copia quel file nella sua `DM`. `DI TROPPO: …`: toglilo da quella `DM`.
-- `da scaricare: …`: non ce l'hai ancora. Mettilo in `data module` e nella `DM` di quel lavaggio, poi rilancia.
+**3. Scaricare i data module che mancano.** I codici sono in fondo a 2.4 Blocco 3, righe `da scaricare`: 6 per M03, 1 per
+M04, 3 per M12. M01 e M10 sono a posto. Ogni file va in `data module` e nella `DM` di quel lavaggio, poi rilancia.
 - Attento alla **lettera**: 13A non è 13E. I tuoi 13E, 17E e 19E nessun DT li scrive: servono 13A, 17A e 19A.
 - Uno ha il codice incompleto (M03 050): al DT manca il «70» dopo `E2-A-`.
-- Due sono scritti solo nella stampa (M01 020 e M12 060): per i DT non servono, lasciali per ultimi.
-- **Deve uscire:** `giusta` per tutti e 5, mai `DA CORREGGERE`. **Mandami:** la foto da `LE CARTELLE DM DEI LAVAGGI` in giù.
+- Se uno non si trova, vai avanti e dimmelo: la prova si fa lo stesso.
+- **Deve uscire:** `giusta` per tutti e 5, senza righe `da scaricare`. **Mandami:** la foto da `LE CARTELLE DM DEI LAVAGGI` in giù.
 
 **4. Tre foto.** Con lo schermo dritto e il testo grande.
 - **M01, DT 030, righe da 20 a 33** (le pagine da 6 a 10): la 20 è senza RN, la 33 senza P/N.
