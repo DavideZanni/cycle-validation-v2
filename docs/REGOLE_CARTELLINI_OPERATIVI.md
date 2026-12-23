@@ -26,10 +26,13 @@ Cicli EJ200. Aggiornato al 23-12-2026.
    - Se la data della stampa è solo nella tabella «Revision» in fondo al DT, resta **Error** e la cella lo dice: la casella
      in alto non è aggiornata.
 8. **RN:** ogni RN scritta in «Task» sotto l'operazione è anche nel DT. Se no: **Error**.
-   - L'issue non conta. Le RN in più nel DT non si segnalano.
+   - L'issue non conta.
+   - Al contrario, una RN del DT che l'operazione non cita (né in «Task» né nel testo): **Warning**.
+   - Se l'operazione non cita nessuna RN in «Task», non si confronta.
    - Se nel DT c'è una RN uguale tranne una cifra, la cella la scrive: di solito è un errore di battitura.
 9. **Scheda (PG):** quella di ogni riga del DT è la scheda dell'operazione, o una nominata nel suo testo. Se no: **Error**.
    - Se la riga ha due schede («seguita da», «e a seguire», «è consentito utilizzare»), si confronta la prima.
+   - Al contrario, una scheda nominata nel testo dell'operazione che non è in nessuna riga del DT: **Warning**.
    - Se l'operazione non nomina nessuna scheda, non si confronta.
 10. **Descrizione:** almeno una parola in comune con quella dell'operazione. Se no: **Warning**.
 
@@ -37,9 +40,10 @@ Cicli EJ200. Aggiornato al 23-12-2026.
 
 11. **RN:** è tra i documenti ingestionati. Se no: **Warning**. Vale l'issue più recente.
 12. **P/N:** ogni P/N della riga è scritto nella RN. Se no: **Error**.
-    - Per «Da … A …» si controllano il primo e l'ultimo.
+    - Per «Da … A …» nel DT si controllano il primo e l'ultimo.
+    - Nella RN vale anche dentro un elenco («G01/G02»), un intervallo («P01 TO P05» ha anche il P03) o spezzato su due righe.
 13. **Data module:** è scritto nella RN, sotto «Cleaning Procedure». Se no: **Warning**.
-    - Se la cella ne ha più di uno, si controlla il primo. Se non ne ha («eseguire sabbiatura …»), non si controlla.
+    - Se la cella ne ha più di uno, si controlla il primo (gli altri sono della seconda scheda). Se non ne ha («eseguire sabbiatura …»), non si controlla.
     - La cella dice quale codice scrive il DT e quale la RN.
 14. Se la RN rimanda ad altre RN, P/N e data module si cercano anche lì (al massimo 3 passaggi).
 15. Se una riga ha due RN e due P/N, si controllano a coppie: il primo con il primo, il secondo con il secondo.
@@ -48,7 +52,7 @@ Cicli EJ200. Aggiornato al 23-12-2026.
 
 ## D. Il file del data module caricato
 
-16. **Quale:** vale per le righe del DT che scrivono il suo codice (accanto a «DMC:»). Se nessun DT lo cita: una nota
+16. **Quale:** vale per le righe del DT che scrivono il suo codice (accanto a «DMC:»), anche come secondo della cella. Se nessun DT lo cita: una nota
     sopra la tabella.
 17. **Metodo:** se il DT scrive «METODO B», nel file del data module c'è il metodo B. Se no: **Warning**. Se il file non
     scrive nessun metodo, non si confronta (i 5 visti finora non ne scrivono).
