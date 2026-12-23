@@ -253,6 +253,15 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   due righe; (6) 010 e 060 avrebbero «Manca il cartellino» senza motivo. La stampa è «CON TEMPI»: le colonne dei tempi
   entrano in titolo e descrizioni (anche in QA). Sotto l'operazione c'è «Fonte OEM / Change / Task», e il Task è una RN (esempio per
   Q2): quella della 020 non è tra le 9 del suo DT, da chiedere. Le 8 RN dei Task non sono nella conoscenza.
+- **Regole del lavaggio, ragionate con l'utente il 23-12 (niente ancora nel codice).** Dette dall'utente: le RN dei
+  «Task» del ciclo devono essere nel DT (solo in questo verso); la riga «SCHEDA» del ciclo è uguale alla scheda che nel DT sta
+  sopra il data module (lo spazio non conta). Già decise il 15-12: P/N nella RN (se manca Error), data module nella RN
+  sotto «Cleaning Procedure» (se manca Warning), data uguale (Error). **Proposte di Claude, da confermare:** Error per RN
+  o scheda diversa; scheda alternativa OK se la nomina il testo del ciclo (030, PG 200); «SEGUITA DA»: conta la prima; ciclo senza
+  «SCHEDA» (050): quelle del testo; preservazione (045, 055): non si confronta; «ATTENZIONE» scritta nell'OK e non Warning;
+  «Da … A …»: il primo e l'ultimo P/N; data module caricato: codice uguale a quello del DT e «METODO» presente, nessun
+  Warning se manca. **Mancano le foto di:** RN 1001 della 030 (P/N e «Cleaning Procedure»), DT di 040, 045 e 050 (prima
+  pagina con «Modifiche»), data module della PG 115. Per provare P/N e data module le RN vanno prima ingestionate.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
