@@ -96,7 +96,7 @@ SHEET_LIMITS = FileLimits(max_bytes=20 * 1024 * 1024, max_pages=60, min_chars=20
 
 @dataclass(frozen=True)
 class UploadedSheet:
-    """Un cartellino operativo (DT) caricato insieme al ciclo: resta solo in memoria."""
+    """Un file caricato insieme al ciclo (DT, data module o documento): resta solo in memoria."""
 
     name: str
     data: bytes
@@ -193,6 +193,8 @@ def _read(
     module_check: ModuleCheckSettings,
     concurrency: int = 1,
 ) -> tuple[PdfDocument, Usage]:
+    """Il ciclo letto e controllato (tipo di modulo, testo richiesto dal profilo) e il consumo
+    della trascrizione, se è una scansione."""
     # Il testo richiesto dal profilo si controlla dopo il tipo di modulo: a chi carica un
     # ciclo di un altro tipo va detto quale ha caricato, non quale parola manca.
     limits = profile.file_limits.model_copy(update={"required_text": []})
@@ -236,6 +238,8 @@ def _timed_check(check: CheckName, ctx: CheckContext) -> list[CheckResult]:
 
 
 async def _run_sync(checks: Collection[CheckName], ctx: CheckContext) -> list[CheckResult]:
+    """I controlli del codice, insieme e fuori dal loop degli eventi: gli esiti nell'ordine di
+    `checks`."""
     batches = await asyncio.gather(
         *(asyncio.to_thread(_timed_check, check, ctx) for check in checks)
     )
@@ -438,6 +442,8 @@ async def _arun_validation(
     progress: Progress,
     after: list[Callable[[], None]],
 ) -> Report:
+    """I passi di `arun_validation`: lettura (1/4), estrazione (2/4), controlli (3/4), regole finali
+    e report (4/4). In `after` le pulizie da fare alla fine, comunque vada."""
     started = datetime.now(UTC)
     began = perf_counter()
     timings: dict[str, int] = {}
@@ -447,7 +453,6 @@ async def _arun_validation(
             f"Il profilo {profile.name} non è attivo: {profile.disabled_reason or 'disabilitato'}."
         )
     selectors = _check_selectors(profile, request.selectors)
-    serial_source: str | None = None  # MG166: da dove viene il serial (frontend, stampa, DR)
     # Conoscenza che si aggiorna da sola (puntatore): la versione si fissa qui e vale per
     # tutta la validazione, anche se a metà ne viene pubblicata una nuova.
     current = getattr(type(deps.kb), "current", None)
@@ -472,31 +477,15 @@ async def _arun_validation(
         f"1/4 letto: pagine {len(pdf.pages)}, caratteri {pdf.n_chars}{transcribed}, "
         f"tipo di modulo giusto, {timings['ingest'] / 1000:.1f} s"
     )
-    progress("2/4 estrazione delle operazioni")
 
+    progress("2/4 estrazione delle operazioni")
     mark = perf_counter()
     cycle, extraction_usage = await deps.extractor.extract(pdf)
     if not cycle.operations:
         raise ExtractionError("Il ciclo estratto non contiene operazioni.")
+    serial_source: str | None = None  # MG166: da dove viene il serial (frontend, stampa, DR)
     if selectors is not None:
-        # serial number non indicato: si prende dalla stampa ("APPLY ON S/N ...")
-        # più serial number nella stampa: vale quello che ha recommendation nei dati DR
-        kb = deps.kb
-        given = selectors.serial_number
-        selectors = with_serial_from_text(
-            selectors, pdf.text, lambda serial: bool(kb.find_dr_recommendations(serial))
-        )
-        from_text = selectors.serial_number
-        # MG161: niente «S/N» nella stampa: il serial delle recommendation del DR citato
-        selectors = with_serial_from_dr_number(
-            selectors, cycle_dr_numbers(cycle), lambda: dr_recommendations(kb)
-        )
-        if given:
-            serial_source = SERIAL_GIVEN
-        elif from_text:
-            serial_source = SERIAL_FROM_PRINT
-        elif selectors.serial_number:
-            serial_source = SERIAL_FROM_DR
+        selectors, serial_source = _find_serial(selectors, deps.kb, cycle, pdf.text)
         record = {**(cycle.dr_record or {}), **_selector_fields(selectors)}
         cycle = cycle.model_copy(update={"dr_record": record})
     if deps.settings.agent.italian_only:
@@ -518,34 +507,8 @@ async def _arun_validation(
         else IntegrityOutcome((), frozenset())
     )
     washing = is_washing(cycle.cycle_description, profile.washing_words)
-    sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
-    sheet_notes: list[PipelineError] = []
-    sheet_usage = Usage()
-    if washing or request.technical_sheets:
-        sheets, sheet_notes, sheet_usage = await asyncio.to_thread(
-            _read_sheets, request.technical_sheets, cycle, deps.transcriber
-        )
-        linked = ", ".join(cycle.operations[index].operation_number for index in sorted(sheets))
-        progress(
-            f"   ciclo di {'lavaggio' if washing else 'riparazione'}: cartellini "
-            f"{len(request.technical_sheets)}, collegati alle "
-            f"operazioni {linked or 'nessuna'}, righe "
-            f"{sum(len(s.rows) for found in sheets.values() for s in found)}"
-        )
-    modules: tuple[DataModule, ...] = ()
-    if request.data_modules:
-        modules, module_notes, module_usage = await asyncio.to_thread(
-            _read_modules, request.data_modules, cycle, sheets, deps.transcriber
-        )
-        sheet_notes += module_notes
-        sheet_usage = sheet_usage + module_usage
-        progress(f"   data module {len(request.data_modules)}, letti {len(modules)}")
-    if request.documents:
-        deps, document_notes, document_usage = await _with_documents(
-            request, deps, cycle, sheets, modules, progress, after
-        )
-        sheet_notes = [*document_notes, *sheet_notes]
-        sheet_usage = sheet_usage + document_usage
+    attached = await _read_attachments(request, deps, cycle, washing, progress, after)
+    deps = attached.deps
     ctx = CheckContext(
         cycle,
         deps.kb,
@@ -554,8 +517,8 @@ async def _arun_validation(
         selectors,
         integrity.unconfirmed,
         washing=washing,
-        technical_sheets=sheets,
-        data_modules=modules,
+        technical_sheets=attached.sheets,
+        data_modules=attached.modules,
         figures=deps.figures,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]
@@ -564,80 +527,20 @@ async def _arun_validation(
             f"   integrità: {len(integrity.unconfirmed)} valori estratti non ritrovati nel PDF"
         )
     progress(f"3/4 controlli: {', '.join(c.value for c in active) or 'nessuno'}")
-    results: list[CheckResult] = []
-    pipeline_errors: list[PipelineError] = list(sheet_notes)
-    blocked = False
     session_modes: dict[str, int] = {}
-
     mark = perf_counter()
-    missing = missing_sheets(ctx) if washing and profile.stop_without_sheets else []
-    blocking = [CheckName.TECHNICAL_SHEET] if missing else profile.blocking_checks
-    first = [c for c in active if c in blocking and c in SYNC_CHECKS]
-    rest = [c for c in active if c not in first]
-    results.extend(await _run_sync(first, ctx))
-    cause = next(
-        (
-            item
-            for item in results
-            if (item.reason is Reason.CARTELLINO_MANCANTE if missing else is_blocking_failure(item))
-        ),
-        None,
+    results, errors, blocked = await _run_checks(
+        ctx, deps, active, session_modes, timings, progress
     )
-    if missing and cause is not None:
-        text = f"Validazione fermata: DT da caricare con il ciclo, operazioni {', '.join(missing)}."
-        pipeline_errors.append(PipelineError(stage=SHEET_STAGE, message=text))
-    if cause is not None:
-        blocked = True
-        progress(f"3/4 bloccato dal controllo {cause.check.value} ({cause.reason.value})")
-        results.extend(blocked_results(cycle, rest, cause))
-    else:
-        # I controlli deterministici (knowledge base, registro macchine) e le sessioni
-        # dell'agente non dipendono gli uni dalle altre: procedono insieme.
-        sync_rest = [c for c in rest if c in SYNC_CHECKS]
-        sync_task = asyncio.ensure_future(_run_sync(sync_rest, ctx))
-        operation_task: asyncio.Future[tuple[list[CheckResult], list[PipelineError]]] | None = None
-        if CheckName.OPERATION_DESCRIPTION in rest:
-            operation_task = asyncio.ensure_future(
-                check_operations(
-                    ctx,
-                    deps.session,
-                    deps.settings.agent,
-                    deps.system_prompt,
-                    session_modes,
-                    timings,
-                )
-            )
-        try:
-            results.extend(await sync_task)
-            if operation_task is not None:
-                op_results, op_errors = await operation_task
-                results.extend(op_results)
-                pipeline_errors.extend(op_errors)
-        except BaseException:
-            # il run è fallito: le sessioni ancora in corso non devono continuare a spendere
-            for task in (sync_task, operation_task):
-                if task is not None:
-                    task.cancel()
-            await asyncio.gather(
-                *(task for task in (sync_task, operation_task) if task is not None),
-                return_exceptions=True,
-            )
-            raise
+    errors = [*attached.notes, *errors]
     timings["checks"] = _ms(mark)
     progress(f"3/4 controlli finiti: {_verdicts(results)}, {timings['checks'] / 1000:.1f} s")
-    if pipeline_errors:
-        stages = Counter(error.stage for error in pipeline_errors)
-        where = ", ".join(dict.fromkeys(e.target for e in pipeline_errors if e.target))
-        progress(
-            f"   guasti tecnici: {len(pipeline_errors)} ("
-            + ", ".join(f"{stage} {n}" for stage, n in stages.items())
-            + (f"; operazioni {where}" if where else "")
-            + ")"
-        )
+    if errors:
+        progress(_faults_line(errors))
 
     results = apply_integrity(results, integrity.unconfirmed)
     results = apply_final_rules(cycle, results, deps.settings.agent.final_rules)
-    if sheets:
+    if attached.sheets:
         results = figures_in_the_sheets(ctx, results)
     timings["total"] = _ms(began)
     meta = RunMeta(
@@ -662,23 +565,177 @@ async def _arun_validation(
         cycle,
         [*integrity.results, *results],
         timings_ms=timings,
-        pipeline_errors=pipeline_errors,
+        pipeline_errors=errors,
         blocked=blocked,
-        extra_usage=extraction_usage + ingest_usage + sheet_usage,
+        extra_usage=extraction_usage + ingest_usage + attached.usage,
         session_modes=session_modes,
     )
-    errati = _errati(report.results)
-    warnings = _where_verdict(report.results, Verdict.WARNING)
-    progress(
-        f"4/4 fine: run {meta.run_id}, stato {report.status.value}, esiti {_verdicts(report.results)}"
-        + (f"; ERRATO in {errati}" if errati else "")
-        + (f"; WARNING in {warnings}" if warnings else "")
-        + f"; sessioni del modello {report.usage.sessions}, costo {report.usage.cost_usd:.3f} $, "
-        f"{timings['total'] / 1000:.1f} s"
-    )
+    progress(_last_line(report))
     if run_dir is not None:
         await asyncio.to_thread(write_outputs, report, run_dir)
     return report
+
+
+def _find_serial(
+    selectors: DrSelectors, kb: KnowledgeBase, cycle: Cycle, text: str
+) -> tuple[DrSelectors, str | None]:
+    """Il serial number del ciclo DR e da dove viene, dal più sicuro: scritto dall'utente; dalla
+    stampa («APPLY ON S/N ...»; se sono più di uno, quello che ha una recommendation); dalle
+    recommendation del DR citato (MG161)."""
+    given = selectors.serial_number
+    selectors = with_serial_from_text(
+        selectors, text, lambda serial: bool(kb.find_dr_recommendations(serial))
+    )
+    from_text = selectors.serial_number
+    selectors = with_serial_from_dr_number(
+        selectors, cycle_dr_numbers(cycle), lambda: dr_recommendations(kb)
+    )
+    if given:
+        return selectors, SERIAL_GIVEN
+    if from_text:
+        return selectors, SERIAL_FROM_PRINT
+    return selectors, SERIAL_FROM_DR if selectors.serial_number else None
+
+
+@dataclass(frozen=True)
+class _Attachments:
+    """I file caricati insieme al ciclo, letti: i DT per operazione, i data module, le note per
+    l'utente, il consumo e le dipendenze con la conoscenza da usare (MG260)."""
+
+    deps: Dependencies
+    sheets: dict[int, tuple[TechnicalSheet, ...]]
+    modules: tuple[DataModule, ...]
+    notes: list[PipelineError]
+    usage: Usage
+
+
+async def _read_attachments(
+    request: RunRequest,
+    deps: Dependencies,
+    cycle: Cycle,
+    washing: bool,
+    progress: Progress,
+    after: list[Callable[[], None]],
+) -> _Attachments:
+    """Legge i file in ordine: i DT, i data module (contano quelli che i DT citano), i documenti
+    (contano quelli che ciclo e DT citano)."""
+    sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
+    modules: tuple[DataModule, ...] = ()
+    notes: list[PipelineError] = []
+    usage = Usage()
+    if washing or request.technical_sheets:
+        sheets, notes, usage = await asyncio.to_thread(
+            _read_sheets, request.technical_sheets, cycle, deps.transcriber
+        )
+        linked = ", ".join(cycle.operations[index].operation_number for index in sorted(sheets))
+        progress(
+            f"   ciclo di {'lavaggio' if washing else 'riparazione'}: cartellini "
+            f"{len(request.technical_sheets)}, collegati alle "
+            f"operazioni {linked or 'nessuna'}, righe "
+            f"{sum(len(s.rows) for found in sheets.values() for s in found)}"
+        )
+    if request.data_modules:
+        modules, module_notes, module_usage = await asyncio.to_thread(
+            _read_modules, request.data_modules, cycle, sheets, deps.transcriber
+        )
+        notes += module_notes
+        usage = usage + module_usage
+        progress(f"   data module {len(request.data_modules)}, letti {len(modules)}")
+    if request.documents:
+        deps, document_notes, document_usage = await _with_documents(
+            request, deps, cycle, sheets, modules, progress, after
+        )
+        notes = [*document_notes, *notes]
+        usage = usage + document_usage
+    return _Attachments(deps, sheets, modules, notes, usage)
+
+
+async def _run_checks(
+    ctx: CheckContext,
+    deps: Dependencies,
+    active: list[CheckName],
+    session_modes: dict[str, int],
+    timings: dict[str, int],
+    progress: Progress,
+) -> tuple[list[CheckResult], list[PipelineError], bool]:
+    """I controlli attivi: prima quelli che possono fermare il ciclo, poi gli altri insieme.
+    Restituisce gli esiti, i guasti tecnici e se il ciclo è stato fermato."""
+    profile = ctx.profile
+    missing = missing_sheets(ctx) if ctx.washing and profile.stop_without_sheets else []
+    blocking = [CheckName.TECHNICAL_SHEET] if missing else profile.blocking_checks
+    first = [c for c in active if c in blocking and c in SYNC_CHECKS]
+    rest = [c for c in active if c not in first]
+    results = await _run_sync(first, ctx)
+    cause = next(
+        (
+            item
+            for item in results
+            if (item.reason is Reason.CARTELLINO_MANCANTE if missing else is_blocking_failure(item))
+        ),
+        None,
+    )
+    if cause is not None:
+        errors: list[PipelineError] = []
+        if missing:
+            text = f"Validazione fermata: DT da caricare con il ciclo, operazioni {', '.join(missing)}."
+            errors.append(PipelineError(stage=SHEET_STAGE, message=text))
+        progress(f"3/4 bloccato dal controllo {cause.check.value} ({cause.reason.value})")
+        return [*results, *blocked_results(ctx.cycle, rest, cause)], errors, True
+
+    # I controlli deterministici (knowledge base, registro macchine) e le sessioni
+    # dell'agente non dipendono gli uni dalle altre: procedono insieme.
+    sync_task = asyncio.ensure_future(_run_sync([c for c in rest if c in SYNC_CHECKS], ctx))
+    operation_task: asyncio.Future[tuple[list[CheckResult], list[PipelineError]]] | None = None
+    if CheckName.OPERATION_DESCRIPTION in rest:
+        operation_task = asyncio.ensure_future(
+            check_operations(
+                ctx,
+                deps.session,
+                deps.settings.agent,
+                deps.system_prompt,
+                session_modes,
+                timings,
+            )
+        )
+    try:
+        results = [*results, *await sync_task]
+        if operation_task is None:
+            return results, [], False
+        described, errors = await operation_task
+        return [*results, *described], errors, False
+    except BaseException:
+        # il run è fallito: le sessioni ancora in corso non devono continuare a spendere
+        tasks = [task for task in (sync_task, operation_task) if task is not None]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+
+def _faults_line(errors: list[PipelineError]) -> str:
+    """La riga di log con quanti guasti tecnici ci sono, di che passo e in quali operazioni."""
+    stages = Counter(error.stage for error in errors)
+    where = ", ".join(dict.fromkeys(error.target for error in errors if error.target))
+    return (
+        f"   guasti tecnici: {len(errors)} ("
+        + ", ".join(f"{stage} {n}" for stage, n in stages.items())
+        + (f"; operazioni {where}" if where else "")
+        + ")"
+    )
+
+
+def _last_line(report: Report) -> str:
+    """La riga di log con cui finisce una validazione."""
+    errati = _errati(report.results)
+    warnings = _where_verdict(report.results, Verdict.WARNING)
+    return (
+        f"4/4 fine: run {report.meta.run_id}, stato {report.status.value}, "
+        f"esiti {_verdicts(report.results)}"
+        + (f"; ERRATO in {errati}" if errati else "")
+        + (f"; WARNING in {warnings}" if warnings else "")
+        + f"; sessioni del modello {report.usage.sessions}, costo {report.usage.cost_usd:.3f} $, "
+        f"{report.timings_ms['total'] / 1000:.1f} s"
+    )
 
 
 def run_validation(request: RunRequest, deps: Dependencies, run_dir: Path | None = None) -> Report:

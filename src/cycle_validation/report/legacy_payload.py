@@ -216,48 +216,57 @@ def feedback_text(
         return f"{DR_CHOICE_LEAD} {detail(result)}"
     match result.verdict:
         case Verdict.CORRETTO:
-            # MG101: l'OK con i dettagli che il manuale non nomina; MG163: dove l'ha trovato
-            parts = ["No errors found."]
-            if result.rationale.startswith(MARKING_ASKED):  # MG232
-                return f"{parts[0]} {result.rationale.partition(MARKING_CODES)[0]}"
-            if result.rationale.startswith(HEADER_OK):  # MG233: il DT di una riparazione
-                return f"{parts[0]} {result.rationale}"
-            if result.check is CheckName.TECHNICAL_SHEET:
-                # lavaggio: cosa si è controllato, e le note del DT (MG234)
-                parts.append(result.rationale.partition(HOPS)[0].strip())
-            if where := where_found(result, headings=headings):
-                parts.append(where)
-            hops = result.rationale.partition(FOLLOWED)[2]
-            if hops and result.check is CheckName.TASK_CODE:
-                parts.append(f"{FOLLOWED.strip()} {hops}")  # MG258
-            unchecked = result.rationale.partition(MANUAL_CHECK)[2].partition(MODEL_NOTE)[0]
-            if with_note and (note := manual_note(unchecked)):
-                parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
-            found = result.rationale.partition(MODEL_NOTE)[0]
-            for lead in _FOUND_ELSEWHERE if with_note else ():
-                if said := found.partition(lead)[2]:
-                    for other in _FOUND_ELSEWHERE:
-                        said = said.partition(f" {other}")[0]
-                    parts.append(f"{lead}{said}")
-            return " ".join(parts)
+            return f"No errors found. {_ok_text(result, headings, with_note)}".rstrip()
         case Verdict.ERRATO:
             return f"Error found: {message(result, steps=headings)}"
         case Verdict.WARNING:
-            # H15: «Warning:» resta all'inizio, come lo legge il frontend; il tipo subito dopo
-            # MG99: il fuori tema non accettato è un dubbio da guardare, non un manuale che manca;
-            # MG91: anche la fonte EJ200 a un carattere da un codice del catalogo
-            if shown_kind(result) is WarningKind.NON_CONTROLLABILE:
-                text = f"Warning: [non controllabile] {message(result)}"
-                return text + _where_to_look(result, text, headings=headings)
-            text = f"Warning: [da guardare] {message(result)}"
-            if result.reason is Reason.DETTAGLIO_NON_TROVATO:
-                # MG206: il resto della descrizione è stato trovato, e dove
-                where = where_found(result, headings=headings)
-                text += f" Il resto: {where[0].lower()}{where[1:]}" if where else ""
-                return text
-            return text + _where_to_look(result, text, headings=headings)
+            return _warning_text(result, headings)
         case Verdict.NON_APPLICABILE:
             return f"N/A - {message(result)}"
+
+
+def _ok_text(result: CheckResult, headings: bool, with_note: bool) -> str:
+    """Quello che un OK dice dopo «No errors found.»: dove si è trovato il dato (MG163) e i
+    dettagli che il manuale non nomina (MG101)."""
+    if result.rationale.startswith(MARKING_ASKED):  # MG232
+        return result.rationale.partition(MARKING_CODES)[0]
+    if result.rationale.startswith(HEADER_OK):  # MG233: il DT di una riparazione
+        return result.rationale
+    parts: list[str] = []
+    if result.check is CheckName.TECHNICAL_SHEET:
+        # lavaggio: cosa si è controllato, e le note del DT (MG234)
+        parts.append(result.rationale.partition(HOPS)[0].strip())
+    if where := where_found(result, headings=headings):
+        parts.append(where)
+    hops = result.rationale.partition(FOLLOWED)[2]
+    if hops and result.check is CheckName.TASK_CODE:
+        parts.append(f"{FOLLOWED.strip()} {hops}")  # MG258
+    if with_note:
+        unchecked = result.rationale.partition(MANUAL_CHECK)[2].partition(MODEL_NOTE)[0]
+        if note := manual_note(unchecked):
+            parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
+        found = result.rationale.partition(MODEL_NOTE)[0]
+        for lead in _FOUND_ELSEWHERE:
+            if said := found.partition(lead)[2]:
+                for other in _FOUND_ELSEWHERE:
+                    said = said.partition(f" {other}")[0]
+                parts.append(f"{lead}{said}")
+    return " ".join(parts)
+
+
+def _warning_text(result: CheckResult, headings: bool) -> str:
+    """H15: «Warning:» resta all'inizio, come lo legge il frontend; il tipo subito dopo. MG99: il
+    fuori tema non accettato è un dubbio da guardare, non un manuale che manca; MG91: anche la
+    fonte EJ200 a un carattere da un codice del catalogo."""
+    if shown_kind(result) is WarningKind.NON_CONTROLLABILE:
+        text = f"Warning: [non controllabile] {message(result)}"
+        return text + _where_to_look(result, text, headings=headings)
+    text = f"Warning: [da guardare] {message(result)}"
+    if result.reason is Reason.DETTAGLIO_NON_TROVATO:
+        # MG206: il resto della descrizione è stato trovato, e dove
+        where = where_found(result, headings=headings)
+        return text + (f" Il resto: {where[0].lower()}{where[1:]}" if where else "")
+    return text + _where_to_look(result, text, headings=headings)
 
 
 def _merged(first: CheckResult, second: CheckResult | None) -> str:
@@ -272,10 +281,6 @@ def _merged(first: CheckResult, second: CheckResult | None) -> str:
     ):
         text += f" | {feedback_text(second)}"
     return text
-
-
-def _index(report: Report) -> dict[tuple[CheckName, TargetKind, int | None], CheckResult]:
-    return {(item.check, item.target.kind, item.target.index): item for item in report.results}
 
 
 def _dr_source_index(sources: list[Source], dr: CheckResult) -> int | None:
@@ -369,104 +374,134 @@ def _shorten_repeats(operations: list[dict[str, Any]]) -> None:
                 first[text] = row["operationNumber"] or str(index + 1)
 
 
-def build_legacy_payload(report: Report) -> dict[str, Any]:
-    """Il JSON per il frontend, nel formato della v1: una riga per operazione."""
-    found = _index(report)
-    cycle = report.cycle
-    ej200 = "EJ200" in normalize_code(cycle.engine_model or "")
+class _Answers:
+    """Gli esiti di un report letti per controllo e per riga."""
 
-    def result(check: CheckName, kind: TargetKind, index: int | None) -> CheckResult | None:
-        return found.get((check, kind, index))
+    def __init__(self, report: Report) -> None:
+        self._found = {(r.check, r.target.kind, r.target.index): r for r in report.results}
+        self._cycle = report.cycle
+        self.ej200 = "EJ200" in normalize_code(report.cycle.engine_model or "")
 
-    def feedback(check: CheckName, kind: TargetKind, index: int | None) -> str:
-        intro = ej200 and kind is TargetKind.OPERATION and _introduces_the_cycle(cycle, index)
-        text = feedback_text(result(check, kind, index), headings=ej200, with_note=not intro)
+    def result(
+        self, check: CheckName, kind: TargetKind, index: int | None = None
+    ) -> CheckResult | None:
+        """L'esito di una cella, se c'è."""
+        return self._found.get((check, kind, index))
+
+    def text(self, check: CheckName, kind: TargetKind, index: int) -> str:
+        """Il testo di una cella, come lo legge il frontend."""
+        first = kind is TargetKind.OPERATION and _introduces_the_cycle(self._cycle, index)
+        result = self.result(check, kind, index)
+        text = feedback_text(result, headings=self.ej200, with_note=not (self.ej200 and first))
         if check is CheckName.OPERATION_DESCRIPTION and _limits_in_other_codes(
-            result(check, kind, index), result(CheckName.TASK_CODE, kind, index)
+            result, self.result(CheckName.TASK_CODE, kind, index)
         ):
             text += f" {LIMITS_IN_CODES}"
         return text
 
-    kinds = report.meta.source_kinds
-    sources: list[dict[str, Any]] = [
+
+def _source_rows(report: Report, answers: _Answers, dr: CheckResult | None) -> list[dict[str, Any]]:
+    """Le righe delle fonti. L'esito del DR va sulla fonte che lo cita, se c'è, se no su una riga
+    in più, la prima."""
+    cycle, kinds = report.cycle, report.meta.source_kinds
+    rows: list[dict[str, Any]] = [
         {
             "repairCode": source.repair_code,
             "manual": with_kind(source.manual, kinds[index] if index < len(kinds) else None),
             "task": source.task,
             "section": source.section,
-            "sourceFeedback": feedback(CheckName.SOURCE, TargetKind.SOURCE, index),
+            "sourceFeedback": answers.text(CheckName.SOURCE, TargetKind.SOURCE, index),
         }
         for index, source in enumerate(cycle.sources)
     ]
-    dr = result(CheckName.DR_RECOMMENDATION, TargetKind.CYCLE, None)
-    if dr is not None:
-        serial = report.meta.selectors.get("serial_number")
-        serial_note = _serial_note(serial, report.meta.selectors.get("serial_source"))
-        at = _dr_source_index(cycle.sources, dr)
-        if at is None:
-            # MG166: senza recommendation, il numero del DR citato dalla stampa invece di «DR»
-            reference = next((item.document_key for item in dr.evidence), None) or next(
-                iter(cycle_dr_numbers(cycle)), "DR"
-            )
-            sources.insert(
-                0,
-                {
-                    "repairCode": cycle.repair_code,
-                    "DRCase": reference,
-                    "manual": reference,
-                    "serialNumber": serial,
-                    "task": None,
-                    "section": None,
-                    "sourceFeedback": feedback_text(dr) + serial_note,
-                },
-            )
-        else:
-            row = sources[at]
-            # la riga del DR ha già «DR Case» nella colonna Type: il codice senza sigla
-            row["DRCase"] = row["manual"] = cycle.sources[at].manual
-            row["serialNumber"] = serial
-            row["sourceFeedback"] = (
-                _merged(dr, result(CheckName.SOURCE, TargetKind.SOURCE, at)) + serial_note
-            )
+    if dr is None:
+        return rows
+    serial = report.meta.selectors.get("serial_number")
+    serial_note = _serial_note(serial, report.meta.selectors.get("serial_source"))
+    at = _dr_source_index(cycle.sources, dr)
+    if at is not None:
+        row = rows[at]
+        # la riga del DR ha già «DR Case» nella colonna Type: il codice senza sigla
+        row["DRCase"] = row["manual"] = cycle.sources[at].manual
+        row["serialNumber"] = serial
+        source = answers.result(CheckName.SOURCE, TargetKind.SOURCE, at)
+        row["sourceFeedback"] = _merged(dr, source) + serial_note
+        return rows
+    # MG166: senza recommendation, il numero del DR citato dalla stampa invece di «DR»
+    reference = next((item.document_key for item in dr.evidence), None) or next(
+        iter(cycle_dr_numbers(cycle)), "DR"
+    )
+    first = {
+        "repairCode": cycle.repair_code,
+        "DRCase": reference,
+        "manual": reference,
+        "serialNumber": serial,
+        "task": None,
+        "section": None,
+        "sourceFeedback": feedback_text(dr) + serial_note,
+    }
+    return [first, *rows]
 
+
+def _codes_shown(cycle: Cycle, answers: _Answers) -> list[list[str]]:
+    """I codici di ogni operazione come si mostrano. EJ200: come li scrive il documento, per
+    ritrovarli copiandoli (MG187); quelli non trovati con i trattini dei trovati che hanno la
+    stessa forma (MG188)."""
+    if not answers.ej200:
+        return [list(operation.task_codes) for operation in cycle.operations]
+    shown: list[list[str]] = []
+    for index, operation in enumerate(cycle.operations):
+        checked = answers.result(CheckName.TASK_CODE, TargetKind.OPERATION, index)
+        evidence = checked.evidence if checked is not None else ()
+        shown.append([written_like_the_document(code, evidence) for code in operation.task_codes])
+    written = [code for codes in shown for code in codes]
+    return [[dashed_like_others(code, written) for code in codes] for codes in shown]
+
+
+def _operation_rows(report: Report, answers: _Answers) -> list[dict[str, Any]]:
+    """Le righe delle operazioni; `technicalDetail` (la colonna «Dettaglio tecnico (DT)») solo se
+    il report ha quel controllo (MG233)."""
     kind = TargetKind.OPERATION
-    by_operation: list[list[str]] = []
-    for index, operation in enumerate(cycle.operations):
-        codes = operation.task_codes
-        checked = result(CheckName.TASK_CODE, kind, index) if ej200 else None
-        if checked is not None:
-            # MG187: EJ200, i codici come li scrive il documento, per ritrovarli copiandoli
-            codes = [written_like_the_document(code, checked.evidence) for code in codes]
-        by_operation.append(list(codes))
-    if ej200:
-        # MG188: i codici non trovati con i trattini dei trovati che hanno la stessa forma
-        written = [code for codes in by_operation for code in codes]
-        by_operation = [
-            [dashed_like_others(code, written) for code in codes] for codes in by_operation
-        ]
-    operations: list[dict[str, Any]] = []
-    for index, operation in enumerate(cycle.operations):
-        codes = by_operation[index]
-        operations.append(
-            {
-                "operationNumber": operation.operation_number,
-                "repairCode": operation.repair_code,
-                "operationDescription": short_description(operation.operation_description),
-                "targaCResp": operation.machine_tag,
-                "taskCodeCited": ", ".join(codes) or None,
-                "scheda": _scheda(operation.process_sheet, ej200),
-                # MG233: il DT ha la sua colonna, la descrizione tiene il suo esito
-                "operationFeedback": feedback(CheckName.OPERATION_DESCRIPTION, kind, index),
-                "targaCRespFeedback": feedback(CheckName.MACHINE_TAG, kind, index),
-                "taskCodeFeedback": feedback(CheckName.TASK_CODE, kind, index),
-                "schedaFeedback": feedback(CheckName.PROCESS_SHEET, kind, index),
-            }
-        )
-    if any(item.check is CheckName.TECHNICAL_SHEET for item in report.results):
-        # la colonna «Dettaglio tecnico (DT)» del frontend legge `technicalDetail`
-        for index, row in enumerate(operations):
-            row["technicalDetail"] = feedback(CheckName.TECHNICAL_SHEET, kind, index)
-    _shorten_repeats(operations)
+    with_sheets = any(item.check is CheckName.TECHNICAL_SHEET for item in report.results)
+    rows: list[dict[str, Any]] = []
+    codes = _codes_shown(report.cycle, answers)
+    for index, operation in enumerate(report.cycle.operations):
+        row = {
+            "operationNumber": operation.operation_number,
+            "repairCode": operation.repair_code,
+            "operationDescription": short_description(operation.operation_description),
+            "targaCResp": operation.machine_tag,
+            "taskCodeCited": ", ".join(codes[index]) or None,
+            "scheda": _scheda(operation.process_sheet, answers.ej200),
+            "operationFeedback": answers.text(CheckName.OPERATION_DESCRIPTION, kind, index),
+            "targaCRespFeedback": answers.text(CheckName.MACHINE_TAG, kind, index),
+            "taskCodeFeedback": answers.text(CheckName.TASK_CODE, kind, index),
+            "schedaFeedback": answers.text(CheckName.PROCESS_SHEET, kind, index),
+        }
+        if with_sheets:
+            row["technicalDetail"] = answers.text(CheckName.TECHNICAL_SHEET, kind, index)
+        rows.append(row)
+    _shorten_repeats(rows)
+    return rows
+
+
+def _pipeline_box(report: Report, dr: CheckResult | None) -> list[str]:
+    """Il riquadro «Pipeline issues». MG135: come la v1, il ciclo fermato dal DR si vede anche qui
+    (MG137: con un testo neutro), se no la testata direbbe «Validation Passed». Va per prima: il
+    riquadro mostra solo le prime righe."""
+    box: list[str] = []
+    if dr is not None and dr.verdict is Verdict.ERRATO and dr.reason in _DR_STOPS:
+        box.append(f"{DR_STOP_LEAD} {detail(dr) if _dr_choice(dr) else message(dr)}")
+    return box + technical_lines(report.pipeline_errors, _BOX_LINES - len(box))
+
+
+def build_legacy_payload(report: Report) -> dict[str, Any]:
+    """Il JSON per il frontend, nel formato della v1: una riga per operazione."""
+    cycle = report.cycle
+    answers = _Answers(report)
+    dr = answers.result(CheckName.DR_RECOMMENDATION, TargetKind.CYCLE)
+    sources = _source_rows(report, answers, dr)
+    operations = _operation_rows(report, answers)
     errors = report.counts.errato - (1 if _dr_choice(dr) else 0)
     applicable = report.counts.total - report.counts.non_applicabile
     payload: dict[str, Any] = {
@@ -489,16 +524,7 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         "profile": dict(report.timings_ms),
         "cycle_status": report.status.value,
     }
-    box: list[str] = []
     if dr is not None:
         payload["drRecommendationFeedback"] = feedback_text(dr)
-        if dr.verdict is Verdict.ERRATO and dr.reason in _DR_STOPS:
-            # MG135: come la v1, il ciclo fermato dal DR si vede anche nel riquadro
-            # «Pipeline issues» in alto (un testo, come quello della v1); MG137: con un testo
-            # neutro. Il riquadro resta perché senza la testata direbbe «Validation Passed».
-            # Va per prima: il riquadro mostra solo le prime righe.
-            told = detail(dr) if _dr_choice(dr) else message(dr)
-            box.append(f"{DR_STOP_LEAD} {told}")
-    box += technical_lines(report.pipeline_errors, _BOX_LINES - len(box))
-    payload["_pipeline_errors"] = box
+    payload["_pipeline_errors"] = _pipeline_box(report, dr)
     return payload
