@@ -88,6 +88,8 @@ HEADLINES: dict[Reason, str] = {
     Reason.SCHEDA_TIPO_DA_GUARDARE: "Scheda e task di tipo diverso: controllare.",
     Reason.LINGUE_DA_GUARDARE: "Punto dell'elenco diverso tra italiano e inglese: controllare.",
     Reason.CODICE_IN_ALTRO_DOCUMENTO: "Codici in un documento non citato dal ciclo: controllare.",
+    Reason.CODICE_NON_NELLA_RN: "Codice non scritto nella RN dell'operazione.",
+    Reason.RN_PER_ALTRO_PN: "RN non indicata per questo P/N.",
     Reason.PN_ASSENTE_NELL_RN: "P/N del cartellino non presente nell'RN.",
     Reason.DATA_MODULE_ASSENTE_NELL_RN: (
         "Data module del cartellino non trovato sotto «Cleaning Procedure» dell'RN."
@@ -335,7 +337,11 @@ def proof(result: CheckResult) -> str:
         return ""
     for item in result.evidence:
         if item.quote:
-            where = f"{item.document_key}, riga {item.line}" if item.line else item.document_key
+            where = item.document_key
+            if item.page is not None:  # MG259: la pagina si apre nel PDF, la riga no
+                where += f", pag. {item.page}"
+            elif item.line:
+                where += f", riga {item.line}"
             return f"Manuale {where}: «{shorten(item.quote, QUOTE_MAX)}»"
     return ""
 
@@ -434,6 +440,8 @@ def _both_sides(result: CheckResult, *, steps: bool) -> str:
 def _one_sentence(result: CheckResult) -> str:
     """MG210: gli avvisi che dicono tutto in una frase; vuoto per gli altri."""
     if result.reason in (
+        Reason.CODICE_NON_NELLA_RN,
+        Reason.RN_PER_ALTRO_PN,
         Reason.FIGURA_DIVERSA,
         Reason.MARCATURA_NUMERO_DIVERSO,
         Reason.MARCATURA_NON_RICHIESTA,

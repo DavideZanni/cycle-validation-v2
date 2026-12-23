@@ -13,11 +13,14 @@ liquidi penetranti, pulizia) è un altro processo e non si confronta.
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
 from cycle_validation.checks.marking import codes_of, marking_of
+from cycle_validation.checks.repair_notes import RepairNotes, is_repair_note
 from cycle_validation.domain.check import (
+    FOLLOWED,
     INCOMPLETE_TASK_LEAD,
     MANUAL_NOT_LOADED_LEAD,
     CheckName,
@@ -36,6 +39,7 @@ from cycle_validation.resolve.civil import (
     cited_sibling,
     manuals_for_operation,
     missing_source_tasks,
+    names_document,
     partial_manual_note,
     resolve_operation,
     spm_code_not_in_spm,
@@ -210,10 +214,70 @@ def _written_otherwise(found: dict[str, tuple[Evidence, str] | None]) -> str:
 _ELSEWHERE_SHOWN = 3
 
 
-def _search_elsewhere(ctx: CheckContext) -> dict[str, list[CodeHit]]:
-    """MG189: i codici del ciclo che non sono nei documenti citati, cercati una volta sola in
-    tutte le altre pubblicazioni del catalogo. {} se non ce ne sono o se il catalogo non
-    risponde: la ricerca è un'aggiunta e non cambia il resto del controllo."""
+@dataclass(frozen=True)
+class _Linked:
+    """Un codice trovato in una RN a cui rimanda una RN del ciclo."""
+
+    path: tuple[str, ...]
+    evidence: Evidence
+    written: str
+
+
+def _linked(notes: RepairNotes, documents: Sequence[DocumentInfo], code: str) -> _Linked | None:
+    """MG258 (2.3): il codice nelle RN a cui rimandano quelle di `documents`, fino a 3 salti."""
+    for document in documents:
+        if not is_repair_note(document):
+            continue
+        for item in notes.chain_from(document):
+            if len(item.path) > 1 and (hit := _find_in_text(code, [item.document])) is not None:
+                return _Linked(item.path, *hit)
+    return None
+
+
+def _not_in_its_note(
+    notes: RepairNotes,
+    operation: Operation,
+    documents: Sequence[DocumentInfo],
+    found: Mapping[str, tuple[Evidence, str] | None],
+) -> str:
+    """MG258 (2.2): l'operazione nomina una RN, e solo quella, ma un suo codice è scritto in un
+    altro documento del ciclo e non nella RN (né in quelle a cui rimanda). Vuoto se va bene."""
+    named = [
+        document
+        for document in documents
+        if names_document(operation.operation_description, document.code or document.key)
+    ]
+    if not named or not all(is_repair_note(document) for document in named):
+        return ""
+    keys = {document.key for document in named}
+    outside = [
+        hit
+        for code, hit in found.items()
+        if hit is not None
+        and hit[0].document_key not in keys
+        and _find_in_text(code, named) is None
+        and _linked(notes, named, code) is None
+    ]
+    if not outside:
+        return ""
+    names = " né in ".join(document.code or document.key for document in named)
+    places = "; ".join(
+        f"{written.upper()} è in {proof.document_key}"
+        + (f", pag. {proof.page}" if proof.page is not None else "")
+        for proof, written in outside
+    )
+    one = len(outside) == 1
+    return (
+        f"L'operazione cita {names}, che non scrive {'questo codice' if one else 'questi codici'}: "
+        f"{places}."
+    )
+
+
+def _search_elsewhere(ctx: CheckContext, notes: RepairNotes) -> dict[str, list[CodeHit]]:
+    """MG189: i codici del ciclo che non sono nei documenti citati (né nelle RN a cui rimandano,
+    MG258), cercati una volta sola in tutte le altre pubblicazioni del catalogo. {} se non ce ne
+    sono o se il catalogo non risponde: la ricerca è un'aggiunta e non cambia il resto del
+    controllo."""
     try:
         documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)
         if not documents:
@@ -222,7 +286,7 @@ def _search_elsewhere(ctx: CheckContext) -> dict[str, list[CodeHit]]:
             code
             for operation in ctx.cycle.operations
             for code in operation.task_codes
-            if _find_in_text(code, documents) is None
+            if _find_in_text(code, documents) is None and _linked(notes, documents, code) is None
         )
         if not missing:
             return {}
@@ -258,6 +322,7 @@ def _by_document(
     target: Target,
     operation: Operation,
     elsewhere: Mapping[str, list[CodeHit]],
+    notes: RepairNotes,
 ) -> CheckResult:
     documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order, operation)
     if not documents:
@@ -268,6 +333,12 @@ def _by_document(
             "Nessuno dei documenti citati dal ciclo è disponibile: codici non verificati.",
         )
     found = {code: _find_in_text(code, documents) for code in operation.task_codes}
+    hops: list[str] = []
+    for code in [code for code, hit in found.items() if hit is None]:
+        if (linked := _linked(notes, documents, code)) is not None:
+            found[code] = (linked.evidence, linked.written)
+            hops.append(f"{linked.written.upper()} in {' → '.join(linked.path)}")
+    followed = f"{FOLLOWED}{'; '.join(hops)}." if hops else ""
     missing = [code for code, hit in found.items() if hit is None]
     note = _written_otherwise(found)
     if missing:
@@ -303,12 +374,15 @@ def _by_document(
             f"{text}{note}",
             evidence=proofs,
         )
+    proofs = [hit[0] for hit in found.values() if hit is not None]
+    if text := _not_in_its_note(notes, operation, documents, found):
+        return make_result(CHECK, target, Reason.CODICE_NON_NELLA_RN, text, evidence=proofs)
     return make_result(
         CHECK,
         target,
         Reason.VERIFICATO,
-        f"Tutti i codici citati compaiono nei documenti citati.{note}",
-        evidence=[hit[0] for hit in found.values() if hit is not None],
+        f"Tutti i codici citati compaiono nei documenti citati.{note}{followed}",
+        evidence=proofs,
     )
 
 
@@ -348,6 +422,7 @@ def _check_one(
     target: Target,
     operation: Operation,
     elsewhere: Mapping[str, list[CodeHit]],
+    notes: RepairNotes,
 ) -> CheckResult:
     if ctx.profile.reference_mode != "document" and (
         pair := header_task_mismatch(ctx.cycle, operation)
@@ -362,11 +437,12 @@ def _check_one(
     if not operation.task_codes:
         return make_result(CHECK, target, Reason.CAMPO_ASSENTE, "Nessun task code citato.")
     if ctx.profile.reference_mode == "document":
-        return _by_document(ctx, target, operation, elsewhere)
+        return _by_document(ctx, target, operation, elsewhere, notes)
     return _by_task(ctx, target, operation)
 
 
 def check_task_codes(ctx: CheckContext) -> list[CheckResult]:
     """Il controllo dei codici dei task: una riga per operazione."""
-    elsewhere = _search_elsewhere(ctx) if ctx.profile.reference_mode == "document" else {}
-    return per_operation(ctx, CHECK, partial(_check_one, elsewhere=elsewhere))
+    notes = RepairNotes(ctx.kb)
+    elsewhere = _search_elsewhere(ctx, notes) if ctx.profile.reference_mode == "document" else {}
+    return per_operation(ctx, CHECK, partial(_check_one, elsewhere=elsewhere, notes=notes))

@@ -97,6 +97,11 @@ class Reason(StrEnum):
     # EJ200 (MG189): un codice dell'operazione non è nei documenti citati ma è in un'altra
     # pubblicazione del catalogo. Da guardare: forse il ciclo cita il documento sbagliato
     CODICE_IN_ALTRO_DOCUMENTO = "CODICE_IN_ALTRO_DOCUMENTO"
+    # EJ200 (MG258): un codice dell'operazione non è nella RN che l'operazione nomina, ma in un altro
+    # documento del ciclo
+    CODICE_NON_NELLA_RN = "CODICE_NON_NELLA_RN"
+    # EJ200 (MG258): il P/N scritto nella stampa non è in nessuna delle RN del ciclo
+    RN_PER_ALTRO_PN = "RN_PER_ALTRO_PN"
     # EJ200 (MG215): il ciclo marca il pezzo, ma la RDR dice «Parts to be marked …: No»
     MARCATURA_NON_RICHIESTA = "MARCATURA_NON_RICHIESTA"
     # EJ200 (MG232): il numero da marcare torna, ma la risposta Yes o No della RDR non si legge
@@ -308,6 +313,8 @@ MARKING_ASKED = "La RDR chiede la marcatura: YES"
 MARKING_CODES = " Codici della marcatura: "
 # MG217: il valore della descrizione letto in un disegno del manuale
 FROM_FIGURE = "Letto nel disegno: "
+# MG258: un codice trovato in una RN a cui rimanda quella del ciclo, con il percorso
+FOLLOWED = " Rimandi seguiti: "
 MODEL_NOTE = " Nota del modello: "
 # MG212: con «il manuale non basta», i valori della descrizione da guardare
 VALUES_TO_CHECK = " Valori da controllare: "

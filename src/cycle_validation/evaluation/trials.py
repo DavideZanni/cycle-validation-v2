@@ -626,6 +626,8 @@ WARNING_MEANING = {
     "LINGUE_DA_GUARDARE": "lo stesso punto dell'elenco diverso tra le due lingue",
     "CODICE_IN_ALTRO_DOCUMENTO": "codice EJ200 non nel documento citato, ma in un'altra "
     "pubblicazione del catalogo",
+    "CODICE_NON_NELLA_RN": "un codice EJ200 non è nella RN che l'operazione nomina",
+    "RN_PER_ALTRO_PN": "nessuna RN del ciclo EJ200 ha il P/N della stampa",
     "MARCATURA_NON_RICHIESTA": "il ciclo EJ200 marca il pezzo, la RDR dice di no",
     "MARCATURA_NON_LETTA": "non si legge se la RDR chiede la marcatura",
 }

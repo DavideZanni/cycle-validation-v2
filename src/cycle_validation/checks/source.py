@@ -4,10 +4,23 @@ import re
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
+from cycle_validation.checks.repair_notes import (
+    RepairNotes,
+    is_repair_note,
+    notes_for_other_parts,
+    printed_parts,
+)
 from cycle_validation.checks.uncertainty import document_note
-from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
+from cycle_validation.domain.check import (
+    CheckName,
+    CheckResult,
+    Evidence,
+    Reason,
+    Target,
+    Verdict,
+)
 from cycle_validation.domain.cycle import Cycle, Source
-from cycle_validation.errors import CycleValidationError
+from cycle_validation.errors import CycleValidationError, SourceUnavailableError
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.civil import (
     cited_section,
@@ -20,6 +33,7 @@ from cycle_validation.resolve.civil import (
 from cycle_validation.text import normalize_code
 
 CHECK = CheckName.SOURCE
+_PARTS_SHOWN = 3  # quanti P/N si scrivono nella cella
 
 
 def _written_twice(cycle: Cycle, manual: str) -> bool:
@@ -128,7 +142,44 @@ def check_sources(ctx: CheckContext) -> list[CheckResult]:
     for index, source in enumerate(ctx.cycle.sources):
         target = Target.source(index, source)
         results.append(guarded(CHECK, target, partial(_check_one, ctx, target, source)))
+    if ctx.profile.reference_mode == "document":
+        return _for_the_part(ctx, results)
     return results
+
+
+def _for_the_part(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG258 (2.1): se la stampa scrive il P/N del pezzo e nessuna RN del ciclo lo ha, un avviso solo,
+    sulla prima RN con l'elenco dei pezzi. Se una RN manca può essere lì: non si dice niente."""
+    if not (parts := printed_parts(ctx.cycle)):
+        return results
+    notes: dict[int, DocumentInfo] = {}
+    try:
+        for index, source in enumerate(ctx.cycle.sources):
+            document = resolve_document(source.manual, ctx.kb, source.issue, hint=False).document
+            document = document or other_issue(source.manual, ctx.kb)
+            if document is not None and is_repair_note(document):
+                notes[index] = document
+            elif document is None and _KIND_BY_SHAPE[1][1].match(normalize_code(source.manual)):
+                return results
+        other = notes_for_other_parts(RepairNotes(ctx.kb), list(notes.values()), parts)
+    except SourceUnavailableError:
+        return results
+    if other is None:
+        return results
+    note, line, listed = other
+    index = next(index for index, document in notes.items() if document.key == note.key)
+    if results[index].verdict is not Verdict.CORRETTO:
+        return results
+    more = " e altri" if len(listed) > _PARTS_SHOWN else ""
+    text = (
+        f"{note.code or note.key} non è indicata per il P/N {', '.join(parts[:_PARTS_SHOWN])} della "
+        f"stampa: vale per {', '.join(listed[:_PARTS_SHOWN])}{more}."
+    )
+    evidence = [evidence_at(note, line)]
+    changed = make_result(
+        CHECK, results[index].target, Reason.RN_PER_ALTRO_PN, text, evidence=evidence
+    )
+    return [*results[:index], changed, *results[index + 1 :]]
 
 
 # MG185: la sigla del tipo scritta nella stampa davanti al codice («RDR EJ…»), per i

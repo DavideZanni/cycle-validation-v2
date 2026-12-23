@@ -21,11 +21,13 @@ from cycle_validation.checks.task_code import dashed_like_others, written_like_t
 from cycle_validation.checks.technical_sheet import WASHING_OK
 from cycle_validation.domain.check import (
     COMPUTED,
+    FOLLOWED,
     FROM_FIGURE,
     MANUAL_CHECK,
     MARKING_ASKED,
     MARKING_CODES,
     MODEL_NOTE,
+    SD_LEAD,
     CheckName,
     CheckResult,
     Reason,
@@ -149,6 +151,21 @@ def where_found(result: CheckResult, *, headings: bool = False) -> str:
     return f"Trovato in {'; '.join(places[:_WHERE_MAX])}{more}."
 
 
+def _where_to_look(result: CheckResult, text: str, *, headings: bool) -> str:
+    """MG259 (1.4): nel Warning sulla descrizione, il primo punto del manuale letto, con la pagina
+    (e nei cicli EJ200 il paragrafo e il passo), se il testo della cella non dice già una pagina."""
+    first = next((item for item in result.evidence if item.page is not None), None)
+    if (
+        first is None
+        or result.check is not CheckName.OPERATION_DESCRIPTION
+        or "pag. " in text
+        or result.rationale.startswith(SD_LEAD)
+    ):
+        return ""
+    alone = result.model_copy(update={"evidence": (first,)})
+    return f" {where_found(alone, headings=headings).replace('Trovato in', 'Da guardare in', 1)}"
+
+
 def _introduces_the_cycle(cycle: Cycle, index: int | None) -> bool:
     """MG199: la prima riga di un ciclo EJ200 («riparazione secondo …»), senza targa, codici né
     scheda: presenta il ciclo, i suoi numeri si controllano nelle operazioni dopo."""
@@ -200,6 +217,8 @@ def feedback_text(
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result, headings=headings):
                 parts.append(where)
+            if hops := result.rationale.partition(FOLLOWED)[2]:
+                parts.append(f"{FOLLOWED.strip()} {hops}")  # MG258
             unchecked = result.rationale.partition(MANUAL_CHECK)[2].partition(MODEL_NOTE)[0]
             if with_note and (note := manual_note(unchecked)):
                 parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
@@ -216,13 +235,15 @@ def feedback_text(
             # MG99: il fuori tema non accettato è un dubbio da guardare, non un manuale che manca;
             # MG91: anche la fonte EJ200 a un carattere da un codice del catalogo
             if shown_kind(result) is WarningKind.NON_CONTROLLABILE:
-                return f"Warning: [non controllabile] {message(result)}"
+                text = f"Warning: [non controllabile] {message(result)}"
+                return text + _where_to_look(result, text, headings=headings)
             text = f"Warning: [da guardare] {message(result)}"
             if result.reason is Reason.DETTAGLIO_NON_TROVATO:
                 # MG206: il resto della descrizione è stato trovato, e dove
                 where = where_found(result, headings=headings)
                 text += f" Il resto: {where[0].lower()}{where[1:]}" if where else ""
-            return text
+                return text
+            return text + _where_to_look(result, text, headings=headings)
         case Verdict.NON_APPLICABILE:
             return f"N/A - {message(result)}"
 

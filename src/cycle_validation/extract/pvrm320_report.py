@@ -135,6 +135,15 @@ _SECTION_AFTER = re.compile(rf"^[\s,;:(]*(?:(?:AL|ALLA|DEL|DELLA)\s+)?({_POINT})
 _SECTION_BEFORE = re.compile(
     rf"({_POINT})[\s,]*(?:(?:DEL|DELLA|DELLE|DELL')\s*)?(?:(?:RDR|RN|EF)\s+)?$"
 )
+# MG258 (2.4): la voce «Fonte OEM: … / Change: … / Task: …» sotto un'operazione EJ200. Un Task RN è
+# già una fonte (`_REFERENCE`); un Task data module è un codice dell'operazione
+_OPERATION_TASK = re.compile(
+    r"\bTASK\b[\s.]*:(?P<codes>(?:[\s,;&/]*(?:E\s+)?E2-?[A-Z0-9]+(?:-[A-Z0-9]+)*)+)", re.IGNORECASE
+)
+_TASK_MODULE = re.compile(r"\bE2-?[A-Z0-9]+(?:-[A-Z0-9]+)*", re.IGNORECASE)
+_OPERATION_OEM = re.compile(r"\bFONTE\s+OEM\b[\s.]*:\s*(?P<oem>(?=\S*\d)[A-Z0-9-]+)", re.IGNORECASE)
+# MG258 (2.1): il P/N nel campo «DISEGNO» della testata, quando c'è
+_DRAWING = re.compile(r"\bDISEGNO\b[\s.:]*(?P<value>[A-Z]{2}\d{4,6}[GP]\d{2})(?![A-Z0-9-])")
 _FOOTER = re.compile(r"^\s*RIP\s*:\s*(?P<repair>\S+)\s+OEM\s*:\s*(?P<oem>\S+)", re.IGNORECASE)
 # Task nella colonna NOTE della testata, accanto alla riparazione: «72-00-00 REPAIR 001»,
 # «CIR 72-00-00, REPAIR 001», «BLENDING 72-00-00-200-801» (una parola prima del codice) o la
@@ -558,6 +567,31 @@ def _second_oems(pdf: PdfDocument, sources: list[Source]) -> list[Source]:
     return found
 
 
+def _task_modules(description: str, known: list[str]) -> list[str]:
+    """MG258: i data module della voce «Task» sotto l'operazione, se non ci sono già."""
+    seen = {normalize_code(code).replace("-", "") for code in known}
+    found: list[str] = []
+    for match in _OPERATION_TASK.finditer(description):
+        for code in _TASK_MODULE.findall(match["codes"]):
+            plain = normalize_code(code).replace("-", "")
+            if re.search(r"\d", plain[2:]) and plain not in seen:
+                seen.add(plain)
+                found.append(code.upper())
+    return found
+
+
+def _operation_oems(operations: list[Operation], sources: list[Source]) -> list[Source]:
+    """MG258: la «Fonte OEM» scritta sotto un'operazione, se non è già tra le fonti."""
+    seen = {normalize_code(source.manual) for source in sources}
+    found: list[Source] = []
+    for operation in operations:
+        for match in _OPERATION_OEM.finditer(operation.operation_description):
+            if normalize_code(match["oem"]) not in seen:
+                seen.add(normalize_code(match["oem"]))
+                found.append(Source(manual=match["oem"].upper(), repair_code=operation.repair_code))
+    return found
+
+
 def _body(page_text: str) -> tuple[list[str], str | None]:
     """Righe della tabella (senza testata) e riga del piè con l'OEM, se la pagina ne ha una."""
     lines = page_text.translate(_STAR_GLYPHS).splitlines()
@@ -845,6 +879,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             # EJ200: i codici del data-module (SP.ORIG., SP.FIAT) si verificano come i task
             # code, come nel servizio precedente.
             tasks += [code for code in (op.sp_orig, op.sp_fiat) if code]
+            tasks += _task_modules(description, tasks)
         elif op.sp_orig and not op.sheet and not op.sheet_row_empty:
             # civili, come la v1: lo SP.ORIG. senza scheda è il task citato dall'operazione
             # (con la scheda è il task della scheda)
@@ -897,6 +932,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
     sources.extend(pair for pair in pairs if pair not in sources)
     if ej200:
         sources.extend(_second_oems(pdf, sources))
+        sources.extend(_operation_oems(built, sources))
     text = " ".join(op.operation_description for op in built)
     # MG201: la testata cita il documento con la issue («EF000A0000-05») e l'operazione senza:
     # vale quello della testata, se no la issue si perde
@@ -921,4 +957,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         sources=sources,
         operations=built,
         header_tasks=header_tasks,
+        part_numbers=list(
+            dict.fromkeys(m["value"] for page in pdf.pages for m in _DRAWING.finditer(page.text))
+        ),
     )
