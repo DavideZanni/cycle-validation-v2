@@ -10,6 +10,7 @@ import typer
 
 from cycle_validation.cli.common import (
     app,
+    aws_reason,
     build_dependencies,
     fail,
     latest_knowledge,
@@ -235,7 +236,7 @@ def ej200_trial(
                     blind = _ej200_copies(reports, deps, kb, copie_cieche, seme)
         cleaned = not workdir.exists()
     except Exception as error:  # il messaggio può contenere testo EJ200
-        raise fail(CycleValidationError(f"prova non partita ({type(error).__name__})")) from None
+        raise fail(CycleValidationError(f"prova non partita ({aws_reason(error)})")) from None
     finally:
         logging.disable(logging.NOTSET)
     for line in [*render(outcomes), *blind] if not diagnosi else []:
@@ -323,7 +324,7 @@ def sheet_rns(
         catalog = Ej200Catalog(_s3_store(bucket, regione), pointer_key=conoscenza_ej200)
         lines = needed_rns(read, catalog)
     except Exception as error:  # il messaggio può avere bucket e account
-        raise fail(CycleValidationError(f"conoscenza non letta ({type(error).__name__})")) from None
+        raise fail(CycleValidationError(f"conoscenza non letta ({aws_reason(error)})")) from None
     for line in lines:
         typer.echo(line)
 

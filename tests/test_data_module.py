@@ -261,3 +261,40 @@ def test_rn_dei_dt_says_which_rns_to_look_for(tmp_path: Path, monkeypatch: Any) 
     empty.mkdir()
     assert CliRunner().invoke(cli.app, ["rn-dei-dt", "--lavaggi", str(empty), *args[2:]]).exit_code
     assert CliRunner().invoke(cli.app, ["rn-dei-dt", str(empty), *args[2:]]).exit_code != 0
+
+
+@pytest.mark.parametrize(
+    ("name", "code", "said"),
+    [
+        ("UnauthorizedSSOTokenError", None, "`aws sso login`"),
+        ("ClientError", "ExpiredToken", "`aws sso login`"),
+        ("SSLError", None, "certificati"),
+        ("ClientError", "NoSuchKey", "non è dove dice il comando"),
+        ("ClientError", "AccessDenied", "(AccessDenied)"),
+    ],
+)
+def test_rn_dei_dt_says_why_the_knowledge_is_not_read(
+    tmp_path: Path, monkeypatch: Any, name: str, code: str | None, said: str
+) -> None:
+    """MG254: il 23-12 usciva solo «SourceUnavailableError», senza dire che cosa fare."""
+    from typer.testing import CliRunner
+
+    from cycle_validation import cli
+    from cycle_validation.kb.stores import S3ObjectStore
+
+    class Client:
+        def get_object(self, **_: Any) -> Any:
+            error = type(name, (Exception,), {})("s3://bucket-segreto")
+            if code:
+                error.response = {"Error": {"Code": code}}
+            raise error
+
+    store = S3ObjectStore(Client(), "bucket-segreto")
+    monkeypatch.setattr(cli.ej200, "_s3_store", lambda bucket, region: store)
+    (tmp_path / "020.pdf").write_bytes(build_pdf(["\n".join(PAGE_1), "\n".join(PAGE_2)]))
+    args = ["rn-dei-dt", str(tmp_path), "--bucket", "b", "--conoscenza-ej200", "k/current.json"]
+    result = CliRunner().invoke(cli.app, args)
+    assert result.exit_code == 1
+    assert "conoscenza non letta" in result.output
+    assert said in result.output
+    assert "bucket-segreto" not in result.output

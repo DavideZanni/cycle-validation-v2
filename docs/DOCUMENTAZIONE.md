@@ -1505,6 +1505,7 @@ uv run cycle-validation run examples/sintetico/ciclo.pdf --cycle-json examples/s
 | «meno di 100 caratteri di testo» | il PDF è una foto | `agent.transcribe_model` |
 | «Modulo sbagliato» su un file giusto | marcatori DR | `module_check.dr_markers` |
 | targhe WARNING «non raggiungibile (Redshift)» | Redshift non risponde | la riga `Macchine attive non lette` del log; `Server refuses SSL` con l'host del secret: cluster Redshift in pausa o spento |
+| `conoscenza non letta (…)`, `prova non partita (…)` | tra parentesi c'è il motivo vero e che cosa fare | di solito `aws sso login`, poi di nuovo |
 | `ATTENZIONE: prova non valida` | il modello non ha risposto | `aws sso login`, poi di nuovo |
 
 Gli errori visti sul PC: `MEMORIA.md`, «Problemi già visti».
