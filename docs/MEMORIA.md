@@ -256,10 +256,17 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   dell'operazione va bene; «SEGUITA DA» e «è consentito utilizzare»: conta la prima, la seconda si dice nell'OK; senza
   «SCHEDA» (050) valgono quelle del testo; se non ce ne sono (045, 055) non si confronta; «Da … A …»: il primo e l'ultimo
   P/N; operazione senza «D.T.» nella stampa: N/A. **Da fare:** data module caricato (codice uguale a quello del DT e
-  «METODO» presente, nessun Warning se manca). **Mancano le foto di:** RN 1001 della 030 (P/N e «Cleaning
-  Procedure»), DT di 040, 045 e 050 (prima pagina con «Modifiche»), data module della PG 115. Il DT di preservazione può
+  «METODO» presente, nessun Warning se manca). **Mancano le foto di:** fondo pagina del DT 030 (la
+  tabella «Modifiche» non si vede: se non c'è, varrebbe l'emissione del 2007 e la data darebbe Error), DT di 040, 045 e 050
+  (prima pagina con «Modifiche»), data module della PG 115. Il DT di preservazione può
   non avere data module: allora uscirebbe «cartellino non letto», da vedere. La lettura della stampa «CON TEMPI» (tempi fuori
   da titolo e descrizioni) sta solo su `dt`: serve anche in QA, si porta su `main` se l'utente dice sì.
+- **RN 1001 vera (foto del 23-12, issue 15, 30 pagine):** i P/N sono elencati a pagina 1 («PART NO.») e ci sono tutti e due
+  quelli della riga 1 del DT 030. A pagina 2 «2 Cleaning Procedure» dice «Clean to …04A…», il DT scrive **…04E…**: data
+  module diverso, oggi Warning. Anche un altro ciclo (supporto cuscinetto, 032) ha 04A per la PG 115. Da chiedere al
+  cliente se 04E è un errore del DT o una variante. L'utente ripete: la RN si prende dalla conoscenza (va ingestionata), lui
+  carica solo DT e data module. MG235 (`dt`, `e766062`): RN e P/N divisi tra le righe in ordine, anche con il testo cella
+  per cella. Chiesto all'utente: Warning o Error per il data module diverso, e se la cella dice quale scrive la RN.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga

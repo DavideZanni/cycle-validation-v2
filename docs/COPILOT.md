@@ -12,6 +12,7 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 | 5 | Aggiornare, di nuovo (il DT in italiano, 23-12) | 2.1 | **adesso** |
 | 6 | Leggere il DT | 2.5 | dopo il 5 |
 | 7 | Il DT contro la stampa | 2.6 | dopo il 6 |
+| 7b | Ingestionare le RN 1001 e 1006 del lavaggio | 2.8 | quando vuoi, prima dell'8 |
 | 8 | Frontend in locale e prova | 2.7 | dopo la risposta di Claude al 7 |
 | 9 | Salvare sul ramo e tornare su `develop` | 2.2, 2.4 | dopo l'8 |
 | | **C · Quando puoi** | | |
@@ -35,9 +36,13 @@ Serve un DT vero con la sua stampa: C3, D1 o un ciclo di lavaggio. I file stanno
 
 **7. Il DT contro la stampa** (0 $): 2.6, stesso terminale.
 - **Deve uscire:** `codice del ciclo uguale sì`, `quella dell'ultima modifica`, `RN dell'operazione nel DT 2 su 2`,
-  `scheda uguale in 2 righe su 2`, `ciclo di lavaggio …: sì`. `non nella conoscenza` è previsto: le RN non ci sono ancora.
+  `scheda uguale in 2 righe su 2`, `ciclo di lavaggio …: sì`. `non nella conoscenza` è previsto finché non hai fatto il 7b.
 - **Mandami:** da `Cartellino 1 di 1` in giù e la riga `ciclo di lavaggio`.
 - Poi rifai 6 e 7 con il DT della 020: `righe 36`, e `RN dell'operazione nel DT 0 su 1`.
+
+**7b. Ingestionare le RN della 030** (1001 e 1006, l'ultima issue): 2.8. Il DT e il data module **non** si ingestionano.
+- **Mandami:** la foto della **sola cella 6**. Poi rifai il 7 con il DT della 030: deve uscire `P/N 1 pag. 1` e, per il
+  data module della riga 1, `data module non trovato` (il DT scrive 04E, la RN 04A).
 
 **8. Prova dal frontend:** 2.7, poi Run and Debug → il frontend e **«CV v2»**, `http://localhost:3000`, **SSO**,
 parte EJ200. Carica la stampa, e il DT in «Dettaglio tecnico (DT)». Una riparazione costa come una validazione
@@ -235,6 +240,39 @@ if ($true) {
 ```
 
 - **Deve uscire:** `Frontend, ramo develop; dt_files nel codice: sì`.
+
+### 2.8 Ingestionare le RN (SageMaker)
+
+1. Console AWS, account **QA** → **S3**: il bucket → `Manufacturing AI/` → `ingestion-v2-test-qa/` → `RN/` → `raw/` →
+   `RN/` → **Upload** dei 2 PDF (il nome ha codice e issue). **Mai** in `Manufacturing AI/raw/`: lì ci sono gli originali.
+2. Apri `avvio_sagemaker.ipynb` in `ingestion_v2`. **Niente pull** e niente cella 8.
+3. Cella 1: `PROGRAM = "ej200"`, `WORKERS = 2`. Poi le celle 2, 3 e 4, una alla volta. *Deve uscire* nella 2
+   `Codice: develop @ a5e00b7` (con un altro codice **fermati** e dimmelo), nella 4 `Lucchetto: assente, si può lanciare.`
+4. Cella 5: il giro (pochi minuti; il 22-12 è costato 0,71 $). Tieni aperta la scheda. Se dopo 5 minuti gira
+   ancora, apri un Terminal di SageMaker e lancia questo (0 $, solo conteggi):
+
+```bash
+cd "$(dirname "$(ls -d ~/*/ingestion_v2 | head -1)")/ingestion_v2" && ps -eo etime,time,%cpu,%mem,args | grep "[i]ngestion.cli run" | cut -c1-80; .venv/bin/python - <<'EOF'
+import json, boto3, collections, datetime
+td = json.load(open("docs/allegati_deploy_qa/ej200/4_task-definition.json"))["containerDefinitions"][0]
+env = {e["name"]: e["value"] for e in td["environment"]}
+b, p = env["INGESTION_STORE_BUCKET"], env["INGESTION_STORE_PREFIX"]
+s3 = boto3.client("s3", region_name=env["INGESTION_MODEL_REGION"])
+oggi = datetime.datetime.now(datetime.timezone.utc).date()
+conta = collections.Counter()
+for page in s3.get_paginator("list_objects_v2").paginate(Bucket=b, Prefix=p):
+    for o in page.get("Contents", []):
+        if o["LastModified"].date() == oggi:
+            conta[o["Key"][len(p):].split("/")[0]] += 1
+for k, v in sorted(conta.items()):
+    print(f"{v:5}  {k}")
+print("Scritti oggi:", sum(conta.values()), "alle", datetime.datetime.now().strftime("%H:%M"))
+EOF
+```
+
+   Dopo 15 minuti ancora in corso: **Interrupt** sulla cella 5, mai chiudere il kernel, e dimmelo.
+5. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, circa 700 saltati.
+6. **Edit → Clear All Outputs**, salva, **Stop** dello spazio.
 
 ---
 
