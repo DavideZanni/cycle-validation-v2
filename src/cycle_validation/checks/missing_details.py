@@ -12,6 +12,7 @@ allora non è un avviso."""
 import re
 from collections.abc import Callable, Sequence
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from functools import lru_cache
 
 from cycle_validation.checks.base import CheckContext, make_result
 from cycle_validation.checks.figures import Drawings, Seen, in_parallel
@@ -255,7 +256,9 @@ def matters(part: str, description: str) -> bool:
     return bool(numbers) or named
 
 
-def _values(text: str) -> set[tuple[Decimal, str]]:
+@lru_cache(maxsize=64)  # lo stesso documento si guarda per ogni punto di ogni operazione
+def _values(text: str) -> frozenset[tuple[Decimal, str]]:
+    """I valori con l'unità di `text`: il numero e l'unità scritta sempre allo stesso modo."""
     found = set()
     text = _ROUGHNESS.sub(r"\1 ra", _RANGE.sub(r"\1 \3 \2 \3", text))
     for number, unit in _VALUE.findall(text):
@@ -267,7 +270,7 @@ def _values(text: str) -> set[tuple[Decimal, str]]:
         elif name.startswith("inch"):
             name = "in"
         found.add((Decimal(number.replace(",", ".")), name))
-    return found
+    return frozenset(found)
 
 
 def values_not_in(text: str, others: Sequence[str]) -> list[str]:

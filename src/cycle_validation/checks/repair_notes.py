@@ -76,6 +76,7 @@ class RepairNotes:
     _resolved: dict[str, tuple[DocumentInfo | None, Reason | None, str]] = field(
         default_factory=dict
     )
+    _cited: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def resolve(self, name: str) -> tuple[DocumentInfo | None, Reason | None, str]:
         """La RN con quel nome (la issue più recente se il nome non la dice), il problema e il
@@ -106,13 +107,20 @@ class RepairNotes:
             yield item
             if len(item.path) > MAX_HOPS:
                 continue
-            for code in dict.fromkeys(RN_CODE.findall("\n".join(read_lines(item.document.path)))):
+            for code in self._codes_in(item.document):
                 if len(seen) >= MAX_DOCUMENTS:
                     break
                 other, _, _ = self.resolve(code)
                 if other is not None and (other.code or other.key) not in seen:
                     seen.add(other.code or other.key)
                     queue.append(Visited((*item.path, other.code or other.key), other))
+
+    def _codes_in(self, document: DocumentInfo) -> tuple[str, ...]:
+        """Le RN scritte nel documento, una volta sola: la catena si rifà per ogni P/N."""
+        if document.key not in self._cited:
+            text = "\n".join(read_lines(document.path))
+            self._cited[document.key] = tuple(dict.fromkeys(RN_CODE.findall(text)))
+        return self._cited[document.key]
 
 
 def is_repair_note(document: DocumentInfo) -> bool:
