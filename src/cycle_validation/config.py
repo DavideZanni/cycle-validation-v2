@@ -245,6 +245,8 @@ class ProfileConfig(_Strict):
     # Ciclo di lavaggio (EJ200, 15-12): la descrizione del ciclo ha una di queste parole.
     # Allora si controllano i cartellini contro gli RN e basta (`checks/technical_sheet.py`).
     washing_words: list[str] = Field(default_factory=list)
+    # MG257: in un lavaggio senza un DT che serve, la validazione si ferma e dice quali caricare
+    stop_without_sheets: bool = False
     # MG206 (22-12): un numero, un limite, un materiale o un codice della descrizione che i
     # documenti non dicono dà un WARNING, non un OK con la nota (`checks/missing_details.py`)
     missing_details_warning: bool = False

@@ -25,18 +25,22 @@ PG200». È sempre una riga sola: conta la prima.
 MG247 (23-12, i DT di cinque lavaggi veri): se il PDF ha le linee della tabella, le righe si
 leggono dalle celle (`_grid_rows`): è la lettura più sicura e vede anche le righe senza data
 module. Il testo resta per le scansioni e per le pagine dove le celle non tornano.
+
+MG256 (23-12): anche il cartiglio si legge dalle celle (`_box_values`): in italiano il valore sta
+nella cella sotto l'etichetta, in inglese nella stessa cella. È l'unico modo per vedere le firme:
+una casella vuota nel testo non si vede. Il testo resta la riserva, un valore alla volta.
 """
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date
 from itertools import groupby, pairwise
 from pathlib import Path
 
 from cycle_validation.ingest.pdf import PdfDocument, PdfPage
-from cycle_validation.ingest.table_cells import PdfCell
+from cycle_validation.ingest.table_cells import PdfCell, PdfMark
 
 # Data module: `E2-A-xx-…`. Va a capo dentro il codice: il pezzo prima del ritorno a capo
 # finisce con il trattino e vale come inizio del codice.
@@ -50,6 +54,14 @@ PART_NUMBER = re.compile(
     r"(?<![A-Z0-9-])(?!PG)(?:[A-Z]{1,4}\d{3,7}[A-Z]{1,2}\d{1,3}|[A-Z]{1,4}\d{2,6}-\d{3,6}|[A-Z]{2}\d{6})"
     r"(?![A-Z0-9-])"
 )
+# MG256: nella cella dei P/N vale anche una sigla di un'altra forma (norme, numeri di catalogo),
+# fuori dalle parentesi, se quella di prima non trova niente
+_OTHER_PART = re.compile(
+    r"(?<![\w-])(?!PG\s?\d|RN-)(?=(?:[A-Z./-]*\d){3})[A-Z0-9][A-Z0-9./-]{3,}[A-Z0-9](?![\w-])"
+)
+_IN_BRACKETS = re.compile(r"\([^()]*(?:\)|$)")
+# Un RN scritto con uno spazio al posto di un trattino, solo nella cella dell'RN
+_LOOSE_RN = re.compile(r"(?<![A-Z0-9-])RN[\s-]+([A-Z]{2})[\s-]+(\d{3})[\s-]+(\d{3,5})(?!\d)", re.I)
 # Sotto i P/N della cella: «(1234 01 668)» e «(12340 003)», gli U.I.N. e S.I.N. (la parentesi in
 # fondo a volte manca)
 _UIN = re.compile(r"\(\s*\d{3,}(?:\s+\d{2,3}(?:/\d{2,3})?[A-Z]?)+(?![\w-])")
@@ -181,6 +193,28 @@ class TechnicalSheet:
     table_dates: tuple[date, ...] = ()
     # MG247: le pagine lette dalle celle della tabella; le altre dal testo
     cell_pages: tuple[int, ...] = ()
+    # MG256: le firme del cartiglio (l'etichetta e se c'è un nome o una figura). Vuoto = le caselle
+    # non si leggono, e allora non si dice niente
+    signatures: tuple[tuple[str, bool], ...] = ()
+    # MG257: il testo di tutte le pagine; per i disegni il file (solo in memoria), la sua impronta e
+    # le pagine con una figura
+    text: str = field(default="", repr=False)
+    data: bytes = field(default=b"", repr=False, compare=False)
+    sha256: str = ""
+    picture_pages: tuple[int, ...] = ()
+
+    @property
+    def row_rns(self) -> tuple[str, ...]:
+        """Gli RN dei pezzi. Se tutte le pagine sono lette dalle celle sono quelli delle righe: un
+        RN nominato in una nota o nella cella della scheda non è di un pezzo."""
+        if self.rows and len(self.cell_pages) == self.pages:
+            return tuple(dict.fromkeys(rn for row in self.rows for rn in row.rns))
+        return self.rns
+
+    @property
+    def unsigned(self) -> tuple[str, ...]:
+        """Le caselle delle firme vuote."""
+        return tuple(label for label, signed in self.signatures if not signed)
 
     @property
     def date(self) -> date | None:
@@ -373,6 +407,15 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
     return rows
 
 
+# L'ultima riga del cartiglio, e il titolo della tabella in fondo
+_TITLE_BOX = re.compile(
+    r"(?:Foglio|Sheet|Autore|Controllato|Compiler|Checker|Approver\s+\w)\b", re.I
+)
+_FOOT = re.compile(r"\s*(?:Revision|Modifiche)\s*", re.I)
+# Una frase di almeno tante parole è una nota, non una riga della tabella
+_NOTE_WORDS = 5
+
+
 @dataclass(frozen=True)
 class _Columns:
     """La testata della tabella dei pezzi: le celle delle tre colonne che si leggono."""
@@ -406,15 +449,41 @@ def _overlap(one: PdfCell, other: PdfCell) -> float:
     return min(one.top, other.top) - max(one.bottom, other.bottom)
 
 
-def _in_column(cells: tuple[PdfCell, ...], head: PdfCell) -> list[PdfCell]:
+def _below_head(cells: tuple[PdfCell, ...], columns: _Columns) -> list[PdfCell]:
+    """Le celle tra la testata della tabella e la tabella in fondo («Revision», «Modifiche»), se
+    in questa pagina ci sono: il cartiglio e il fondo possono avere i bordi delle colonne."""
+    top = columns.rn.bottom + _BESIDE if columns.rn in cells else float("inf")
+    if top == float("inf") and (title := [c for c in cells if _TITLE_BOX.match(c.text)]):
+        top = min(cell.bottom for cell in title) + _BESIDE
+    below = [cell for cell in cells if cell.top <= top]
+    foot = max((c.top for c in below if _FOOT.fullmatch(c.text)), default=float("-inf"))
+    return [cell for cell in below if cell.bottom >= foot - _BESIDE]
+
+
+def _in_column(cells: list[PdfCell], head: PdfCell) -> list[PdfCell]:
     """Le celle della colonna, dall'alto in basso: i bordi sono quelli della testata (a volte
     spostati di poco). Le tabelle in fondo alla pagina hanno altri bordi."""
     return [
         cell
         for cell in cells
-        if cell is not head
-        and abs(cell.left - head.left) <= _COLUMN_SHIFT
+        if abs(cell.left - head.left) <= _COLUMN_SHIFT
         and abs(cell.right - head.right) <= _COLUMN_SHIFT
+    ]
+
+
+def _notes(page: PdfPage, table: list[PdfCell], columns: _Columns) -> list[str]:
+    """Le frasi che non sono righe: fuori dalle celle (sotto la tabella) o in una cella larga come
+    la tabella. Una cella larga con RN e P/N può essere una riga letta male: non è una nota."""
+    wide = [
+        _joined(cell.text)
+        for cell in table
+        if cell.left <= columns.rn.left + _COLUMN_SHIFT and cell.right >= columns.sheet.left
+    ]
+    wide = [text for text in wide if not (RN_CODE.search(text) and PART_NUMBER.search(text))]
+    return [
+        text.upper()
+        for text in (*map(_joined, page.loose), *wide)
+        if len(text.split()) >= _NOTE_WORDS
     ]
 
 
@@ -431,8 +500,12 @@ def _grid_row(
     page: int, number: int, rn_text: str, part_text: str, sheet_text: str, before: SheetRow | None
 ) -> SheetRow | None:
     """Un pezzo dalle sue tre celle; None se non hanno codici."""
-    rns = _codes(RN_CODE, rn_text)
-    part_numbers = _codes(PART_NUMBER, part_text)
+    rns = _codes(RN_CODE, rn_text) or tuple(
+        dict.fromkeys(f"RN-{'-'.join(m.groups())}".upper() for m in _LOOSE_RN.finditer(rn_text))
+    )
+    part_numbers = _codes(PART_NUMBER, part_text) or _codes(
+        _OTHER_PART, _IN_BRACKETS.sub(" ", part_text)
+    )
     modules = _codes(DATA_MODULE, sheet_text)
     sheets = [(match.start(), f"PG{match.group(1)}") for match in SHEET_CODE.finditer(sheet_text)]
     if not (rns or part_numbers or modules or sheets):
@@ -465,8 +538,9 @@ def _grid_rows(
     """MG247: le righe della pagina dalle celle della tabella: una per cella dei P/N, con l'RN e
     la scheda che stanno alla stessa altezza (una cella può valere per più righe). None se le
     celle non hanno tutti i P/N e i data module del testo: allora si legge il testo."""
+    table = _below_head(page.cells, columns)
     rn_cells, part_cells, sheet_cells = (
-        _in_column(page.cells, head) for head in (columns.rn, columns.part, columns.sheet)
+        _in_column(table, head) for head in (columns.rn, columns.part, columns.sheet)
     )
     # una riga senza P/N: la sua cella della scheda non è accanto a nessuna cella dei P/N
     alone = [c for c in sheet_cells if not any(_overlap(c, part) > _BESIDE for part in part_cells)]
@@ -484,8 +558,11 @@ def _grid_rows(
             rows.append(row)
     text = "\n".join(lines)
     in_cells = "\n".join(_joined(cell.text) for cell in (*rn_cells, *part_cells, *sheet_cells))
-    whole = set(_codes(PART_NUMBER, text)) <= set(_codes(PART_NUMBER, in_cells))
-    count = len(DATA_MODULE.findall(text))
+    lost = set(_codes(PART_NUMBER, text)) - set(_codes(PART_NUMBER, in_cells))
+    notes = _notes(page, table, columns)
+    in_notes = [code for note in notes for code in DATA_MODULE.findall(note)]
+    count = len(DATA_MODULE.findall(text)) - len(in_notes)
+    whole = all(any(code in note for note in notes) for code in lost)
     return rows if whole and count == len(DATA_MODULE.findall(in_cells)) else None
 
 
@@ -651,6 +728,152 @@ def _engine_it(header: list[str]) -> tuple[str, str] | None:
     return None
 
 
+# MG256: le etichette del cartiglio. In italiano il valore è nella cella sotto, in inglese nella
+# stessa cella dopo l'etichetta
+_BOXES_IT = {
+    "router": r"Numero\s+Ciclo",
+    "description": r"Descrizione\s+operazione",
+    "operation": r"Operazione",
+    "issue": r"Data\s+emissione",
+    "engine": r"Motore",
+    "version": r"Versione",
+    "Autore": r"Autore",
+    "Controllato": r"Controllato",
+}
+_BOXES_EN = {
+    "router": r"Router(?!\s+Description)",
+    "description": r"Operation\s+Description",
+    "operation": r"Operation(?!\s+(?:Description|Category))",
+    "issue": r"Date",
+    "revision": r"Revision",
+    "engine": r"Engine",
+    "Compiler": r"Compiler",
+    "Checker": r"Checker",
+    "Approver": r"Approver",
+}
+_PICTURE = 70.0  # punti (2,5 cm): più piccola è una firma o un timbro
+_SIGNATURES = ("Autore", "Controllato", "Compiler", "Checker", "Approver")
+
+
+def _marked(
+    marks: tuple[PdfMark, ...], left: float, bottom: float, right: float, top: float
+) -> bool:
+    """Una figura con il centro nella casella, o che la copre per buona parte: è una firma."""
+    for mark in marks:
+        wide = min(mark.right, right) - max(mark.left, left)
+        tall = min(mark.top, top) - max(mark.bottom, bottom)
+        x, y = (mark.left + mark.right) / 2, (mark.bottom + mark.top) / 2
+        if (left <= x <= right and bottom <= y <= top) or (
+            wide > 0.3 * (right - left) and tall > 0.5 * (top - bottom)
+        ):
+            return True
+    return False
+
+
+def _value_below(
+    cells: tuple[PdfCell, ...], label: PdfCell
+) -> tuple[str, tuple[float, float, float, float]] | None:
+    """Il valore della casella sotto l'etichetta e dov'è. Una casella vuota non è tra le celle:
+    l'altezza è quella dei valori accanto. None se la riga dei valori non si trova."""
+    row = [cell for cell in cells if abs(cell.top - label.bottom) <= _BESIDE]
+    if not row:
+        return None
+    own = next((c for c in row if c.left < (label.left + label.right) / 2 < c.right), None)
+    bottom = own.bottom if own else max(cell.bottom for cell in row)
+    return own.text if own else "", (label.left, bottom, label.right, label.bottom)
+
+
+def _label(label: str) -> re.Pattern[str]:
+    return re.compile(rf"{label}(?:\s*:)?(?=\s|$)", re.IGNORECASE)
+
+
+def _label_cell(cells: tuple[PdfCell, ...], label: str, *, alone: bool) -> PdfCell | None:
+    """La cella dell'etichetta. `alone`: ha solo l'etichetta (il cartiglio in italiano)."""
+    pattern = _label(label)
+    return next(
+        (c for c in cells if (pattern.fullmatch(c.text) if alone else pattern.match(c.text))), None
+    )
+
+
+def _after_label(text: str, label: str) -> str:
+    return _label(label).sub("", text, count=1).strip()
+
+
+def _box_values(page: PdfPage, italian: bool) -> dict[str, str]:
+    """I valori del cartiglio dalle sue celle, per etichetta. Per le firme: il nome, «firma» se
+    c'è solo una figura, vuoto se non c'è niente; un'etichetta che non si legge non c'è."""
+    head = _columns(page.cells)
+    cells = tuple(
+        cell for cell in page.cells if head is None or cell.bottom >= head.rn.top - _BESIDE
+    )
+    labels = _BOXES_IT if italian else _BOXES_EN
+    found = {
+        name: cell
+        for name, label in labels.items()
+        if (cell := _label_cell(cells, label, alone=italian))
+    }
+    inside = {name: _after_label(cell.text, labels[name]) for name, cell in found.items()}
+    # in inglese il valore è nella cella dell'etichetta; se sono tutte vuote è in quella sotto
+    below = italian or not any(inside.values())
+    values: dict[str, str] = {}
+    for name, cell in found.items():
+        text, box = inside[name], (cell.left, cell.bottom, cell.right, cell.top)
+        if below:
+            if (under := _value_below(cells, cell)) is None:
+                continue
+            text, box = under
+        if name in _SIGNATURES and not re.search(r"[^\W\d_]", text):
+            text = "firma" if _marked(page.marks, *box) else ""
+        values[name] = text
+    return values
+
+
+def _from_boxes(sheet: TechnicalSheet, boxes: list[dict[str, str]]) -> TechnicalSheet:
+    """I valori letti dalle celle al posto di quelli del testo, dove si leggono."""
+
+    def best[T](name: str, read: Callable[[str], T | None]) -> T | None:
+        return _most(found for box in boxes if (found := read(box.get(name, ""))) is not None)
+
+    def code(text: str) -> str | None:
+        found = _CODE.findall(DATE.sub(" ", _joined(text).upper()))
+        return found[0] if len(found) == 1 else None
+
+    def three_digits(text: str) -> str | None:
+        return text if re.fullmatch(r"\d{3}", text) else None
+
+    def words(text: str) -> str | None:
+        return " ".join(text.split()) if re.search(r"[A-Za-z]{3}", text) else None
+
+    def engine(text: str) -> str | None:
+        found = re.fullmatch(r"([A-Z]{1,4}\d{2,4})", text.strip().upper())
+        return found[1] if found else None
+
+    def version(text: str) -> str | None:
+        found = re.fullmatch(r"(?:MK\s?)?(\d{1,4})", text.strip().upper())
+        return found[1] if found else None
+
+    def day(text: str) -> date | None:
+        return next(iter(dates_in(text)), None)
+
+    revision = best("revision", lambda text: next(iter(_revision([" ".join(text.split())])), None))
+    motor, mark = best("engine", engine), best("version", version)
+    names = [name for name in _SIGNATURES if any(name in box for box in boxes)]
+    return replace(
+        sheet,
+        operation=best("operation", three_digits) or sheet.operation,
+        router=best("router", code) or sheet.router,
+        description=best("description", words) or sheet.description,
+        issue_date=best("issue", day) or sheet.issue_date,
+        revision=revision[0] if revision else sheet.revision,
+        revision_date=revision[1] if revision else sheet.revision_date,
+        revision_unread=sheet.revision_unread and revision is None,
+        engine=motor if motor and mark else sheet.engine,
+        engine_version=mark if motor and mark else sheet.engine_version,
+        # il cartiglio è uguale su ogni pagina: basta la firma su una
+        signatures=tuple((name, any(box.get(name) for box in boxes)) for name in names),
+    )
+
+
 def _parse_italian(
     document: PdfDocument, pages: list[list[str]], headers: list[list[str]]
 ) -> TechnicalSheet:
@@ -696,17 +919,43 @@ def parse_technical_sheet(document: PdfDocument) -> TechnicalSheet:
             cell_pages.append(page.number)
         rows += _page_rows(lines, page.number, len(rows) + 1) if found is None else found
     sheet = (_parse_italian if italian else _parse_english)(document, pages, headers)
+    sheet = _from_boxes(sheet, [_box_values(page, italian) for page in document.pages])
     return replace(
         sheet,
         rows=tuple(rows),
         cell_pages=tuple(cell_pages),
-        rns=tuple(dict.fromkeys(item.value for lines in tables for item in _found(RN_CODE, lines))),
+        text=document.text,
+        sha256=document.sha256,
+        picture_pages=tuple(page.number for page in document.pages if _has_picture(page)),
+        rns=_all_rns(rows, tables),
         attention_pages=tuple(
             page.number
             for page, lines in zip(document.pages, pages, strict=True)
             if any(_ATTENTION.search(line) for line in lines)
         ),
     )
+
+
+def _has_picture(page: PdfPage) -> bool:
+    """La pagina ha una foto o un disegno, non solo le firme. Senza le celle non si sa: sì."""
+    return not page.cells or any(
+        mark.right - mark.left > _PICTURE and mark.top - mark.bottom > _PICTURE
+        for mark in page.marks
+    )
+
+
+def _all_rns(rows: list[SheetRow], tables: list[list[str]]) -> tuple[str, ...]:
+    """Tutti gli RN del DT: quelli delle righe e quelli nominati nel testo. Un codice che va a
+    capo («RN-XX-100-») nel testo è solo un pezzo: vale quello intero della riga."""
+    in_rows = [rn for row in rows for rn in row.rns]
+    in_text = [
+        match.group(0).upper()
+        for lines in tables
+        for line in lines
+        for match in RN_CODE.finditer(line)
+        if not line[match.end() :].startswith("-")
+    ]
+    return tuple(dict.fromkeys([*in_rows, *in_text]))
 
 
 def _parse_english(
@@ -781,6 +1030,10 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         if sheet.revision_date and sheet.issue_date
         else "-"
     )
+    signed = "non lette"
+    if sheet.signatures:
+        signed = f"{len(sheet.signatures) - len(sheet.unsigned)} su {len(sheet.signatures)}"
+        signed += f" (manca {', '.join(sheet.unsigned)})" if sheet.unsigned else ""
     lines = [
         f"  pagine {sheet.pages}, operazione {sheet.operation or 'non trovata'}, "
         f"righe {len(sheet.rows)}, celle lette in {len(sheet.cell_pages)} pagine su {sheet.pages}",
@@ -789,7 +1042,8 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         + ("ultima modifica sì, " if sheet.modified_date else "")
         + f"emissione {yes(sheet.issue_date)}, revisione "
         f"dopo l'emissione {after}, «ATTENZIONE» "
-        + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no"),
+        + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no")
+        + f", firme {signed}",
     ]
     told: list[tuple[SheetRow, str, str]] = []
     for row in sheet.rows:

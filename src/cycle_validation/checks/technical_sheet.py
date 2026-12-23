@@ -19,6 +19,10 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
   scheda che il testo dell'operazione nomina va bene; «PG100 seguita da PG115»: conta la prima;
 - MG251 (23-12): un RN del DT che l'operazione non cita, e una scheda nominata nel testo
   dell'operazione che nel DT non c'è: Warning;
+- una casella delle firme del DT vuota (MG256): Error; va bene un nome o una figura. Se le
+  caselle non si leggono non si dice niente;
+- un valore con l'unità sotto «Cleaning Procedure» dell'RN che né il DT né l'operazione scrivono
+  (MG257): Warning;
 - un'operazione che non cita un DT (prelievo, controllo finale) non lo deve avere;
 - il file del data module caricato (MG239, 23-12), per le righe che lo citano: deve avere il
   «METODO» del DT, se ne scrive (MG242), e lo stesso motore e versione (se no Warning); se non è
@@ -36,6 +40,7 @@ from datetime import date
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
+from cycle_validation.checks.missing_details import values_not_in
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.extract.data_module import DataModule
@@ -77,10 +82,12 @@ _PRIORITY = (
     Reason.RN_DEL_CICLO_ASSENTE_NEL_DT,
     Reason.SCHEDA_DIVERSA_DAL_DT,
     Reason.PN_ASSENTE_NELL_RN,
+    Reason.DT_SENZA_FIRMA,
     Reason.DATA_MODULE_ASSENTE_NELL_RN,
     Reason.DATA_MODULE_DA_GUARDARE,
     Reason.RN_DEL_DT_ASSENTE_NEL_CICLO,
     Reason.SCHEDA_DEL_CICLO_ASSENTE_NEL_DT,
+    Reason.VALORE_RN_ASSENTE_NEL_DT,
     Reason.DT_REVISIONE_DA_GUARDARE,
     Reason.DT_DESCRIZIONE_DA_GUARDARE,
     Reason.RIFERIMENTO_AMBIGUO,
@@ -348,6 +355,8 @@ class _ModuleSearch:
     # MG236: i data module scritti lì e l'RN che li scrive (il primo RN che ne ha)
     written: tuple[str, ...] = ()
     written_in: str = ""
+    # MG257: le righe della sezione del data module, se si vede dove finisce
+    section: tuple[int, int] | None = None
 
 
 def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch:
@@ -365,7 +374,9 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
             for first, last in sections:
                 line = _line_with(lines, pattern, first, last)
                 if line is not None:
-                    return _ModuleSearch((item, line), elsewhere, count)
+                    closed = last < min(first - 1 + _SECTION_MAX, len(lines))
+                    section = (first, last) if closed else None
+                    return _ModuleSearch((item, line), elsewhere, count, section=section)
                 if not written:
                     text = "\n".join(lines[first - 1 : last])
                     written = tuple(
@@ -382,7 +393,28 @@ def is_plain(row: SheetRow) -> bool:
     return not (row.rns or row.sheet or row.data_module)
 
 
-def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
+_VALUES_MAX = 3  # quanti valori della RN si scrivono nella cella
+
+
+def _check_rn_values(search: _ModuleSearch, row: SheetRow, told: str, outcome: _Outcome) -> None:
+    """MG257 (appunti del cliente): un valore con l'unità scritto sotto «Cleaning Procedure» della RN
+    (tempi, temperature, misure) deve essere nel DT, o nel testo dell'operazione. `told`: tutti e
+    due i testi. Un avviso solo, e solo se si vede dove finisce la sezione."""
+    if search.found is None or search.section is None:
+        return
+    document = search.found[0].document
+    lines = read_lines(document.path)[search.section[0] - 1 : search.section[1]]
+    text = "\n".join(line for line in lines if not PAGE_MARKER.match(line))
+    if missing := values_not_in(text, [told]):
+        shown = ", ".join(missing[:_VALUES_MAX]) + (" e altri" if missing[_VALUES_MAX:] else "")
+        message = (
+            f"per il lavaggio l'RN {search.found[0].path[-1]} scrive {shown}: nel DT e "
+            "nell'operazione non c'è."
+        )
+        outcome.problems.append(_Problem(Reason.VALORE_RN_ASSENTE_NEL_DT, message, row))
+
+
+def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome, told: str = "") -> None:
     if is_plain(row):
         return
     if not row.rns or not row.part_numbers:
@@ -453,6 +485,8 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
         outcome.evidence.append(evidence_at(found_module[0].document, found_module[1]))
         if via := _via(found_module[0].path):
             outcome.hops.append(f"data module{via}")
+        if told:
+            _check_rn_values(search, row, told, outcome)
 
 
 def _check_module_files(
@@ -583,6 +617,15 @@ def _check_header(
                     "del ciclo.",
                 )
             )
+    if sheet.unsigned:
+        outcome.problems.append(
+            _Problem(
+                Reason.DT_SENZA_FIRMA,
+                f"{label}: manca la firma in {', '.join(f'«{box}»' for box in sheet.unsigned)}.",
+            )
+        )
+    elif sheet.signatures:
+        outcome.notes.append(f"{label}: firme presenti.")
     if sheet.attention_pages:
         pages = ", ".join(str(page) for page in sheet.attention_pages)
         outcome.notes.append(f"{label} ha scritte «ATTENZIONE» (pag. {pages}).")
@@ -608,6 +651,8 @@ def _check_task_rns(
     (MG251: Warning)."""
     cited = task_rns(operation)
     in_sheets = {without_issue(rn) for sheet in sheets for rn in sheet.rns}
+    # MG256: in più sono solo gli RN dei pezzi, non uno nominato in una nota
+    in_rows = {without_issue(rn) for sheet in sheets for rn in sheet.row_rns}
     rows = [row for sheet in sheets for row in sheet.rows]
     if not cited or not (in_sheets or (rows and all(map(is_plain, rows)))):
         return
@@ -631,7 +676,7 @@ def _check_task_rns(
     # quelli nominati nel testo, e quelli già detti sopra per una cifra, non sono in più
     in_print = {without_issue(rn) for rn in RN_CODE.findall(operation.operation_description)}
     told = {_one_digit_off(rn, in_sheets, cited) for rn in missing}
-    if extra := sorted(in_sheets - in_print - told):
+    if extra := sorted(in_rows - in_print - told):
         outcome.different.add("RN")
         one = len(extra) == 1
         outcome.problems.append(
@@ -763,8 +808,9 @@ def _decide(
         _check_task_rns(operation, sheets, outcome)
         _check_process_sheet(operation, rows, outcome)
         _note_second_sheets(rows, outcome)
+    told = "\n".join([operation.operation_description, *(sheet.text for sheet in sheets)])
     for row in rows:
-        _check_row(rns, row, outcome)
+        _check_row(rns, row, outcome, told)
     _check_module_files(ctx.data_modules, sheets, outcome)
     evidence = list(dict.fromkeys(outcome.evidence))
     equal = outcome.equal()
@@ -820,6 +866,50 @@ def _one(
     return _decide(ctx, rns, target, operation, ctx.technical_sheets.get(index, ()))
 
 
+def missing_sheets(ctx: CheckContext) -> list[str]:
+    """MG257: le operazioni di un lavaggio che hanno bisogno di un DT e non ce l'hanno."""
+    some = any(map(cites_sheet, ctx.cycle.operations))
+    return [
+        operation.operation_number
+        for index, operation in enumerate(ctx.cycle.operations)
+        if not ctx.technical_sheets.get(index) and (cites_sheet(operation) or not some)
+    ]
+
+
+_CYCLE_FIGURE = re.compile(r"\bFigura (\d+) contro figura|\bcita la figura (\d+),", re.IGNORECASE)
+
+
+def figures_in_the_sheets(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
+    """MG257: la figura citata dal ciclo è scritta nel DT caricato dell'operazione: è quella, e non
+    c'è niente da guardare. Vale anche per le altre operazioni con la stessa figura."""
+
+    def figure(result: CheckResult) -> str | None:
+        if result.reason not in (Reason.FIGURA_DIVERSA, Reason.GIA_SEGNALATO):
+            return None
+        said = _CYCLE_FIGURE.search(result.rationale)
+        return (said[1] or said[2]) if said else None
+
+    def in_a_sheet(result: CheckResult, number: str) -> bool:
+        named = re.compile(rf"\bfig(?:ur[ae]|\.)?\s*{number}\b", re.IGNORECASE)
+        sheets = ctx.technical_sheets.get(result.target.index or 0, ())
+        return any(named.search(sheet.text) for sheet in sheets)
+
+    known = {number for r in results if (number := figure(r)) and in_a_sheet(r, number)}
+    return [
+        make_result(
+            result.check,
+            result.target,
+            Reason.VERIFICATO,
+            f"La figura {number} è nel DT caricato. (Prima: {result.rationale})",
+            evidence=result.evidence,
+            usage=result.usage,
+        )
+        if (number := figure(result)) in known
+        else result
+        for result in results
+    ]
+
+
 def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
     """Un esito per operazione nei cicli di lavaggio; negli altri solo per le operazioni con un
     DT caricato (MG233)."""
@@ -845,7 +935,7 @@ def _compare_rows(operation: Operation, sheet: TechnicalSheet) -> list[str]:
         found = sum(without_issue(rn) in in_sheet for rn in cited)
         parts.append(f"RN dell'operazione nel DT {found} su {len(cited)}")
         written = {without_issue(rn) for rn in RN_CODE.findall(operation.operation_description)}
-        if extra := len(in_sheet - written):
+        if extra := len({without_issue(rn) for rn in sheet.row_rns} - written):
             parts.append(f"RN del DT non nell'operazione {extra}")
     if "scheda" in outcome.compared:
         wrong = sum(p.reason is Reason.SCHEDA_DIVERSA_DAL_DT for p in outcome.problems)

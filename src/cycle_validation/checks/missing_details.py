@@ -4,7 +4,9 @@ Quando il manuale sostiene la lavorazione ma non scrive un dettaglio, il modello
 «coerente» e mette il dettaglio dopo `MANUAL_CHECK`. Nei profili con `missing_details_warning`
 un numero, un limite, un materiale o un codice che non si trova dà un WARNING; il resto
 (guanti, movimentazione, provini, protezioni) no. Prima dell'avviso il codice cerca il valore
-in tutto il testo dei documenti dell'operazione: il modello può averne letto solo una parte."""
+in tutto il testo dei documenti dell'operazione: il modello può averne letto solo una parte.
+MG257 (appunti del cliente): quello che i documenti non dicono può stare nel dettaglio tecnico (DT)
+caricato con il ciclo, nel testo o in un disegno: allora non è un avviso."""
 
 import re
 from collections.abc import Callable, Sequence
@@ -15,6 +17,7 @@ from cycle_validation.checks.figures import Drawings, Seen, in_parallel
 from cycle_validation.domain.check import (
     COMPUTED,
     FROM_FIGURE,
+    IN_SHEET,
     MANUAL_CHECK,
     MODEL_NOTE,
     OUT_OF_SCOPE_REFUSED,
@@ -28,7 +31,7 @@ from cycle_validation.errors import KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.documents import folded_text, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo
 from cycle_validation.resolve.civil import other_issue
-from cycle_validation.text import normalize_code, without_issue
+from cycle_validation.text import normalize_code, normalize_quote, without_issue
 
 _UNIT = (
     r"(?:mm|µm|μm|um|micron\w*|min\b|minut\w*|ore\b|h\b|°\s*[cf]?|%|volte|in\b|inch\w*|bar\b|"
@@ -263,6 +266,21 @@ def _values(text: str) -> set[tuple[Decimal, str]]:
     return found
 
 
+def values_not_in(text: str, others: Sequence[str]) -> list[str]:
+    """MG257: i valori con l'unità di `text`, com'è scritto, che nessun altro testo ha. Un valore
+    dato anche in un'altra unità («0,5 mm (0.02 in)») conta una volta: basta una delle due."""
+    there = set().union(*map(_values, others)) if others else set()
+    missing: list[str] = []
+    for line in text.splitlines():
+        found = [(match[0], _values(match[0])) for match in _VALUE.finditer(line)]
+        if len({unit for _, values in found for _, unit in values} & {"mm", "in"}) == 2:
+            if any(values <= there for _, values in found):
+                continue
+            found = [item for item in found if all(unit != "in" for _, unit in item[1])]
+        missing += [value for value, values in found if not values <= there]
+    return list(dict.fromkeys(" ".join(value.split()) for value in missing))
+
+
 def _written(part: str, texts: Sequence[str]) -> bool:
     """I valori e i codici della parte ci sono tutti nei documenti, anche lontano dal passo che
     il modello ha letto. Una parte senza valori né codici non si può cercare: False."""
@@ -281,6 +299,25 @@ def _written(part: str, texts: Sequence[str]) -> bool:
         return False
     squashed = [normalize_code(text) for text in texts] if codes else []
     return all(any(code in text for text in squashed) for code in codes)
+
+
+def _in_the_sheets(part: str, sheets: Sequence[str]) -> bool:
+    """MG257: il DT scrive i valori e i codici della parte, o il materiale che nomina."""
+    if _written(part, sheets):
+        return True
+    material = _MATERIAL.search(part)
+    if material is None or _values(part) or _CODE.search(part):
+        return False
+    name = normalize_quote(material[1])
+    return any(name in text for text in sheets)
+
+
+def _sheet_texts(ctx: CheckContext, index: int) -> list[str]:
+    """Il testo dei DT dell'operazione, riga per riga come quello dei documenti."""
+    return [
+        "\n".join(map(normalize_quote, sheet.text.splitlines()))
+        for sheet in ctx.technical_sheets.get(index, ())
+    ]
 
 
 def _computed(part: str, note: str, texts: Sequence[str], description: str) -> str | None:
@@ -442,6 +479,20 @@ def with_missing_details(
             and not result.rationale.startswith(OUT_OF_SCOPE_REFUSED)
         ):
             wanted = ctx.cycle.operations[index].operation_description
+            sheets = _sheet_texts(ctx, index)
+            own = _values(wanted)
+            if sheets and own and own <= set().union(*map(_values, sheets)):
+                said = _values_to_check(wanted, ()) or ", ".join(
+                    dict.fromkeys(match[0] for match in _VALUE.finditer(wanted))
+                )
+                return make_result(  # MG257
+                    result.check,
+                    result.target,
+                    Reason.VERIFICATO,
+                    f"{IN_SHEET}{said}.{MODEL_NOTE}{result.rationale}",
+                    evidence=result.evidence,
+                    usage=result.usage,
+                )
             values = values_to_check(wanted, documents(index))
             if values:
                 text = f"{result.rationale}{VALUES_TO_CHECK}{values}."
@@ -463,17 +514,24 @@ def with_missing_details(
             and not _only_the_lens(part, note, description)
         ]
         sums: list[str] = []
+        in_sheet: list[str] = []
         if parts and not _introduces_the_cycle(index, operation):
             texts = _read(documents(index))
             parts = [part for part in parts if not _written(part, texts)]
             counted = {part: _computed(part, note, texts, description) for part in parts}
             sums = [text for text in counted.values() if text is not None]
             parts = [part for part in parts if counted[part] is None]
+            if parts and (sheets := _sheet_texts(ctx, index)):
+                in_sheet = [part for part in parts if _in_the_sheets(part, sheets)]
+                parts = [part for part in parts if part not in in_sheet]
         else:
             parts = []
-        if sums and not parts:
+        # quello che si è trovato altrove: un conto del manuale, il DT
+        others = [f"{COMPUTED}{'; '.join(dict.fromkeys(sums))}."] if sums else []
+        others += [f"{IN_SHEET}{'; '.join(in_sheet)}."] if in_sheet else []
+        if others and not parts:
             head = result.rationale.partition(MANUAL_CHECK)[0]
-            text = f"{head}{COMPUTED}{'; '.join(dict.fromkeys(sums))}.{MODEL_NOTE}{note}"
+            text = f"{head}{' '.join(others)}{MODEL_NOTE}{note}"
             return result.model_copy(update={"rationale": text})
         if not parts:
             if empty:  # la nota resta nel report, non nella cella
@@ -487,7 +545,12 @@ def with_missing_details(
         if drawings is not None:
             readable = [part if _only_values(part) else "" for part in parts]
             seen, used = drawings.look(
-                readable, note, description, documents(index), result.evidence
+                readable,
+                note,
+                description,
+                documents(index),
+                result.evidence,
+                ctx.technical_sheets.get(index, ()),
             )
             result = result.model_copy(update={"usage": result.usage + used})
             found = [item.text for item in seen if item.found]
@@ -496,8 +559,7 @@ def with_missing_details(
             read = f"{FROM_FIGURE}{'; '.join(dict.fromkeys(found))}." if found else ""
             if not parts:
                 head = result.rationale.partition(MANUAL_CHECK)[0]
-                counted_text = f"{COMPUTED}{'; '.join(dict.fromkeys(sums))}. " if sums else ""
-                text = f"{head}{counted_text}{read}{MODEL_NOTE}{note}"
+                text = f"{head}{' '.join([*others, read])}{MODEL_NOTE}{note}"
                 return result.model_copy(update={"rationale": text})
         text = f"{'; '.join(parts)}.{_what_the_drawing_says(seen)}"
         if not read and not any(item.looked for item in seen):

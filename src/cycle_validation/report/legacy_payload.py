@@ -22,6 +22,7 @@ from cycle_validation.checks.technical_sheet import HEADER_OK, HOPS
 from cycle_validation.domain.check import (
     COMPUTED,
     FROM_FIGURE,
+    IN_SHEET,
     MANUAL_CHECK,
     MARKING_ASKED,
     MARKING_CODES,
@@ -206,11 +207,13 @@ def feedback_text(
             unchecked = result.rationale.partition(MANUAL_CHECK)[2].partition(MODEL_NOTE)[0]
             if with_note and (note := manual_note(unchecked)):
                 parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
-            if with_note and (sums := result.rationale.partition(COMPUTED)[2]):
-                sums = sums.partition(MODEL_NOTE)[0].partition(f" {FROM_FIGURE}")[0]
-                parts.append(f"{COMPUTED}{sums}")  # MG209
-            if with_note and (seen := result.rationale.partition(FROM_FIGURE)[2]):
-                parts.append(f"{FROM_FIGURE}{seen.partition(MODEL_NOTE)[0]}")  # MG217
+            found = result.rationale.partition(MODEL_NOTE)[0]
+            for lead in (COMPUTED, IN_SHEET, FROM_FIGURE) if with_note else ():
+                # MG209: un conto del manuale; MG257: scritto nel DT; MG217: letto in un disegno
+                if said := found.partition(lead)[2]:
+                    for other in (COMPUTED, IN_SHEET, FROM_FIGURE):
+                        said = said.partition(f" {other}")[0]
+                    parts.append(f"{lead}{said}")
             return " ".join(parts)
         case Verdict.ERRATO:
             return f"Error found: {message(result, steps=headings)}"

@@ -58,6 +58,10 @@ class Reason(StrEnum):
     # è nel DT; la scheda dell'operazione non è quella scritta nel DT sopra il data module. Error
     RN_DEL_CICLO_ASSENTE_NEL_DT = "RN_DEL_CICLO_ASSENTE_NEL_DT"
     SCHEDA_DIVERSA_DAL_DT = "SCHEDA_DIVERSA_DAL_DT"
+    # MG257: un valore del «Cleaning Procedure» della RN che né il DT né l'operazione scrivono
+    VALORE_RN_ASSENTE_NEL_DT = "VALORE_RN_ASSENTE_NEL_DT"
+    # MG256: una casella delle firme del DT (compilatore, controllore, approvatore) è vuota
+    DT_SENZA_FIRMA = "DT_SENZA_FIRMA"
     # EJ200 (MG215, scelta dell'utente del 22-12): il numero da marcare non è quello della RDR
     MARCATURA_NUMERO_DIVERSO = "MARCATURA_NUMERO_DIVERSO"
 
@@ -166,6 +170,7 @@ _ERRATO = (
     Reason.DT_DATA_DIVERSA,
     Reason.RN_DEL_CICLO_ASSENTE_NEL_DT,
     Reason.SCHEDA_DIVERSA_DAL_DT,
+    Reason.DT_SENZA_FIRMA,
     Reason.MARCATURA_NUMERO_DIVERSO,
 )
 _NON_APPLICABILE = (
@@ -330,6 +335,8 @@ MARKING_ASKED = "La RDR chiede la marcatura: YES"
 MARKING_CODES = " Codici della marcatura: "
 # MG217: il valore della descrizione letto in un disegno del manuale
 FROM_FIGURE = "Letto nel disegno: "
+# MG257: il valore della descrizione è nel dettaglio tecnico (DT) caricato con il ciclo
+IN_SHEET = "Scritto nel DT: "
 MODEL_NOTE = " Nota del modello: "
 # MG212: con «il manuale non basta», i valori della descrizione da guardare
 VALUES_TO_CHECK = " Valori da controllare: "

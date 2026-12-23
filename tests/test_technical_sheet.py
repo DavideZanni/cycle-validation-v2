@@ -316,7 +316,7 @@ def test_the_header_of_the_sheet_is_read() -> None:
     assert sheet.attention_pages == ()
     assert describe_sheet(sheet)[1] == (
         "  cartiglio: ciclo sì, descrizione sì, revisione sì, emissione sì, revisione dopo "
-        "l'emissione sì, «ATTENZIONE» no"
+        "l'emissione sì, «ATTENZIONE» no, firme non lette"
     )
     assert line_shape("TECHNICAL DATA SHEET Revision 3 del 30/06/2026") == (
         "[Revision N del data] [data]"

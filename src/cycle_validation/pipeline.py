@@ -20,11 +20,17 @@ from cycle_validation.checks.operation import check_operations
 from cycle_validation.checks.process_sheet import check_process_sheets
 from cycle_validation.checks.source import check_sources, source_kind
 from cycle_validation.checks.task_code import check_task_codes
-from cycle_validation.checks.technical_sheet import check_technical_sheets, is_washing
+from cycle_validation.checks.technical_sheet import (
+    check_technical_sheets,
+    figures_in_the_sheets,
+    is_washing,
+    missing_sheets,
+)
 from cycle_validation.config import FileLimits, ModuleCheckSettings, ProfileConfig, Settings
 from cycle_validation.domain.check import (
     CheckName,
     CheckResult,
+    Reason,
     TargetKind,
     Usage,
     Verdict,
@@ -308,7 +314,7 @@ def _read_sheets(
         if document is None:
             continue
         usage = usage + used
-        sheet = parse_technical_sheet(document)
+        sheet = replace(parse_technical_sheet(document), data=item.data)
         if sheet.operation is None:
             notes.append(
                 PipelineError(
@@ -484,10 +490,22 @@ async def _arun_validation(
     session_modes: dict[str, int] = {}
 
     mark = perf_counter()
-    first = [c for c in active if c in profile.blocking_checks and c in SYNC_CHECKS]
+    missing = missing_sheets(ctx) if washing and profile.stop_without_sheets else []
+    blocking = [CheckName.TECHNICAL_SHEET] if missing else profile.blocking_checks
+    first = [c for c in active if c in blocking and c in SYNC_CHECKS]
     rest = [c for c in active if c not in first]
     results.extend(await _run_sync(first, ctx))
-    cause = next((item for item in results if is_blocking_failure(item)), None)
+    cause = next(
+        (
+            item
+            for item in results
+            if (item.reason is Reason.CARTELLINO_MANCANTE if missing else is_blocking_failure(item))
+        ),
+        None,
+    )
+    if missing and cause is not None:
+        text = f"Validazione fermata: DT da caricare con il ciclo, operazioni {', '.join(missing)}."
+        pipeline_errors.append(PipelineError(stage=SHEET_STAGE, message=text))
     if cause is not None:
         blocked = True
         progress(f"3/4 bloccato dal controllo {cause.check.value} ({cause.reason.value})")
@@ -539,6 +557,8 @@ async def _arun_validation(
 
     results = apply_integrity(results, integrity.unconfirmed)
     results = apply_final_rules(cycle, results, deps.settings.agent.final_rules)
+    if sheets:
+        results = figures_in_the_sheets(ctx, results)
     timings["total"] = _ms(began)
     meta = RunMeta(
         run_id=uuid.uuid4().hex[:12],

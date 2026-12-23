@@ -2,7 +2,10 @@
 
 Il testo di un PDF non dice in quale cella sta una parola: due celle vicine finiscono mescolate.
 Le linee della tabella invece lo dicono: ogni carattere sta nel rettangolo formato dalle linee
-più vicine. Solo codice, niente modello. Si chiama con `PDFIUM_LOCK` preso."""
+più vicine. Solo codice, niente modello. Si chiama con `PDFIUM_LOCK` preso.
+
+MG256: della pagina si dicono anche le frasi fuori dalle celle (le note sotto la tabella) e dove
+sono immagini, disegni a mano e annotazioni: una firma può essere una figura, non un testo."""
 
 import ctypes
 from collections.abc import Iterable, Iterator
@@ -19,6 +22,10 @@ _THIN = 3.0  # un rettangolo più sottile di così è una linea
 _SHORT = 6.0  # una linea più corta di così non è il bordo di una cella
 _SAME = 1.5  # due linee a questa distanza sono la stessa
 _GAP = 4.0  # il buco tra due pezzi della stessa linea
+# Le annotazioni che possono essere una firma: testo, linea, poligoni, timbro, tratto a mano, campo
+_SIGNS = frozenset({3, 4, 5, 6, 7, 8, 13, 15, 20})
+# I segni con cui PDFium scrive il trattino in fondo alla riga (MG255)
+END_HYPHENS = "\ufffe\x02"
 # Oltre, la pagina è un disegno e non una tabella
 _MAX_LINES = 20_000
 
@@ -33,6 +40,27 @@ class PdfCell(BaseModel):
     right: float
     top: float
     text: str
+
+
+class PdfMark(BaseModel):
+    """Una figura della pagina: immagine, disegno a mano, timbro o campo firma."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    left: float
+    bottom: float
+    right: float
+    top: float
+
+
+class PdfGrid(BaseModel):
+    """Quello che la pagina ha oltre al testo: celle, frasi fuori dalle celle, figure."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    cells: tuple[PdfCell, ...] = ()
+    loose: tuple[str, ...] = ()
+    marks: tuple[PdfMark, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -189,19 +217,57 @@ def _text(runs: Iterable[_Run]) -> str:
     return "\n".join(lines)
 
 
-def page_cells(page: Any, textpage: Any) -> tuple[PdfCell, ...]:
+def _is_drawing(path: Any) -> bool:
+    """Un disegno con delle curve: una firma a mano, non il bordo di una tabella."""
+    return any(kind == raw.FPDF_SEGMENT_BEZIERTO for kind, _, _ in _points(path))
+
+
+def _place(item: Any) -> tuple[float, float, float, float]:
+    """Dov'è una figura nella pagina, anche se sta dentro un gruppo spostato (firma incollata)."""
+    box: tuple[float, float, float, float] = item.get_bounds()
+    holder = item.container
+    while holder is not None:
+        box = holder.get_matrix().on_rect(*box)
+        holder = holder.container
+    return box
+
+
+def _marks(page: Any) -> tuple[PdfMark, ...]:
+    """Immagini, disegni a mano e annotazioni della pagina."""
+    boxes: list[tuple[float, float, float, float]] = []
+    for item in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE, raw.FPDF_PAGEOBJ_PATH]):
+        if item.type == raw.FPDF_PAGEOBJ_IMAGE or _is_drawing(item):
+            boxes.append(_place(item))
+    for index in range(raw.FPDFPage_GetAnnotCount(page)):
+        note = raw.FPDFPage_GetAnnot(page, index)
+        rect = raw.FS_RECTF()
+        if raw.FPDFAnnot_GetSubtype(note) in _SIGNS and raw.FPDFAnnot_GetRect(note, rect):
+            boxes.append((rect.left, rect.bottom, rect.right, rect.top))
+        raw.FPDFPage_CloseAnnot(note)
+    return tuple(
+        PdfMark(left=min(a, c), bottom=min(b, d), right=max(a, c), top=max(b, d))
+        for a, b, c, d in boxes
+    )
+
+
+def page_grid(page: Any, textpage: Any) -> PdfGrid:
     """Le celle con del testo, dall'alto in basso e da sinistra a destra. Vuoto se la pagina non
     ha linee o se PDFium non le legge: chi legge torna al testo."""
     try:
         across, down = _drawn(page)
     except pdfium.PdfiumError:
-        return ()
+        return PdfGrid()
     across, down = _joined(across), _joined(down)
     if not across or not down:
-        return ()
+        return PdfGrid()
+    try:
+        marks = _marks(page)
+    except pdfium.PdfiumError:
+        marks = ()
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
     boxes: list[_Box] = []
+    outside: list[_Run] = []
     current: _Box | None = None
     spaces, fresh = "", True
     for index, char in enumerate(full[:count]):
@@ -211,22 +277,31 @@ def page_cells(page: Any, textpage: Any) -> tuple[PdfCell, ...]:
         left, bottom, right, top = textpage.get_charbox(index)
         x, y = (left + right) / 2, (bottom + top) / 2
         if current is None or not current.holds(x, y):
-            fresh = True
+            before = current
             current = next((box for box in boxes if box.holds(x, y)), None)
             if current is None and (current := _box(across, down, x, y)) is not None:
                 boxes.append(current)
-        if current is None:
-            continue
-        run = current.runs[-1] if current.runs and not fresh else None
+            fresh = fresh or before is not current
+        runs = outside if current is None else current.runs
+        run = runs[-1] if runs and not fresh else None
+        shown = "-" if char in END_HYPHENS else char
         # un salto indietro o su un'altra riga: PDFium non sempre mette il ritorno a capo
-        if run and left >= run.left and bottom < run.top and top > run.bottom:
-            run.text += spaces + char
+        near = run is not None and left - run.right <= 2 * max(top - bottom, run.top - run.bottom)
+        if (
+            run
+            and left >= run.left
+            and bottom < run.top
+            and top > run.bottom
+            and (near or current is not None)
+        ):
+            run.text += spaces + shown
             run.right, run.top = max(run.right, right), max(run.top, top)
             run.bottom = min(run.bottom, bottom)
         else:
-            current.runs.append(_Run(char, left, right, bottom, top))
-        spaces, fresh = "", False
-    return tuple(
+            runs.append(_Run(shown, left, right, bottom, top))
+        spaces, fresh = "", char in END_HYPHENS
+    cells = tuple(
         PdfCell(left=b.left, bottom=b.bottom, right=b.right, top=b.top, text=_text(b.runs))
         for b in sorted(boxes, key=lambda b: (-b.top, b.left))
     )
+    return PdfGrid(cells=cells, loose=tuple(run.text for run in outside), marks=marks)

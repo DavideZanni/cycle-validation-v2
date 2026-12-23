@@ -102,6 +102,8 @@ HEADLINES: dict[Reason, str] = {
     Reason.DT_DESCRIZIONE_DA_GUARDARE: "Descrizione del DT diversa da quella dell'operazione.",
     Reason.RN_DEL_CICLO_ASSENTE_NEL_DT: "RN del ciclo non presente nel DT.",
     Reason.SCHEDA_DIVERSA_DAL_DT: "Scheda del DT diversa da quella del ciclo.",
+    Reason.VALORE_RN_ASSENTE_NEL_DT: "Valore della RN non presente nel DT.",
+    Reason.DT_SENZA_FIRMA: "Firma mancante nel DT.",
     Reason.ESTRAZIONE_NON_CONFERMATA: "Valore non ritrovato nel PDF: controllare la stampa.",
     Reason.BUDGET_ESAURITO: "Controllo non concluso: riprovare.",
     Reason.ERRORE_TECNICO: "Controllo non riuscito per un errore tecnico: riprovare.",

@@ -174,6 +174,17 @@ class FigureReader:
         """La pagina `page` del documento; `late` dice se il tempo per le figure è finito."""
         # la cartella del documento cambia con il contenuto
         key = (document.key, document.path.parent.name, page)
+        return self.look(key, lambda: self._views(document, page), late=late)
+
+    def look(
+        self,
+        key: tuple[str, str, int],
+        views: Callable[[], Images | None],
+        *,
+        late: Callable[[], bool],
+    ) -> Reading:
+        """Come `read`, con le immagini date da `views` (MG257: la pagina di un DT caricato). `key`:
+        nome, impronta del contenuto e pagina."""
         with self._lock:
             busy = self._busy.setdefault(key, threading.Lock())
         with busy:
@@ -184,7 +195,7 @@ class FigureReader:
             if late():
                 return Reading("tempo")
             try:
-                images = self._views(document, page)
+                images = views()
             except SourceUnavailableError:
                 return Reading("s3 non risponde")
             except Exception:  # un PDF rovinato: l'aggiunta non ferma la validazione

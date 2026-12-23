@@ -41,10 +41,12 @@ def build_drawn_pdf(
     *,
     filled: bool = True,
     highlights: list[tuple[float, float, float, float]] | None = None,
+    curves: list[tuple[float, float, float, float]] | None = None,
 ) -> bytes:
     """PDF con testo (x, y, testo) in Helvetica 8 e le linee di una tabella (x, y, larghezza,
     altezza). `filled`: ogni linea è un rettangolo sottile pieno, come le scrive Word; se no è
-    un tratto. `highlights`: rettangoli gialli dell'evidenziatore, su ogni pagina."""
+    un tratto. `highlights`: rettangoli gialli dell'evidenziatore, su ogni pagina. `curves`:
+    un ghirigoro (una firma, un disegno) dentro ogni rettangolo, su ogni pagina."""
     streams: list[bytes] = []
     for pieces, borders in zip(pages, lines, strict=True):
         operators = [f"1 1 0 rg {x} {y} {w} {h} re f" for x, y, w, h in highlights or []]
@@ -54,7 +56,10 @@ def build_drawn_pdf(
                 operators.append(f"{x} {y} {max(w, 0.5)} {max(h, 0.5)} re")
             else:
                 operators.append(f"{x} {y} m {x + w} {y + h} l")
-        operators += ["f" if filled else "S", "BT", "/F1 8 Tf"]
+        operators.append("f" if filled else "S")
+        for x, y, w, h in curves or []:
+            operators.append(f"{x} {y} m {x} {y + h} {x + w} {y + h} {x + w} {y} c S")
+        operators += ["BT", "/F1 8 Tf"]
         operators += [f"1 0 0 1 {x} {y} Tm ({_escape(text)}) Tj" for x, y, text in pieces]
         operators.append("ET")
         streams.append("\n".join(operators).encode("latin-1"))

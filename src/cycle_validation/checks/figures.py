@@ -16,6 +16,8 @@ from decimal import Decimal
 
 from cycle_validation.domain.check import Evidence, Usage
 from cycle_validation.errors import SourceUnavailableError
+from cycle_validation.extract.technical_sheet import TechnicalSheet
+from cycle_validation.ingest.document import page_views
 from cycle_validation.ingest.figures import FigureLine, FigureReader
 from cycle_validation.kb.documents import PAGE_MARKER, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo
@@ -291,8 +293,10 @@ class Drawings:
         description: str,
         documents: Sequence[DocumentInfo],
         evidence: Sequence[Evidence],
+        sheets: Sequence[TechnicalSheet] = (),
     ) -> tuple[list[Seen], Usage]:
-        """Per ogni punto della nota, che cosa dicono i disegni."""
+        """Per ogni punto della nota, che cosa dicono i disegni: prima quelli del manuale, poi quelli
+        del DT dell'operazione (MG257), solo per i valori che mancano ancora."""
         wanted = [wanted_values(part, description) for part in parts]
         seen = [Seen() for _ in parts]
         usage = Usage()
@@ -322,7 +326,41 @@ class Drawings:
             if needed and looked:
                 item.looked = ", ".join(looked)
                 _compare(item, needed, cited, others)
+        for sheet in sheets:
+            for page in sheet.picture_pages[:MAX_PAGES]:
+                left = [
+                    pair for pair in zip(seen, wanted, strict=True) if pair[1] and not pair[0].found
+                ]
+                if left:
+                    usage += self._look_at_sheet(sheet, page, left)
         return seen, usage
+
+    def _look_at_sheet(
+        self, sheet: TechnicalSheet, page: int, left: Sequence[tuple[Seen, list[Wanted]]]
+    ) -> Usage:
+        """MG257: la pagina di un DT con un disegno. Un valore diverso qui non si dice: il disegno
+        del DT può essere di un'altra parte del pezzo."""
+        reading = self._reader.look(
+            ("DT", sheet.sha256, page),
+            lambda: page_views(sheet.data, "cartellino", page - 1),
+            late=self._late,
+        )
+        with self._lock:
+            self.states[f"DT {reading.state}"] += 1
+        if reading.state != "letta":
+            return reading.usage
+        where = f"DT, pag. {page}"
+        lines = [
+            (f"figura {x.figure} del {where}" if x.figure else where, x) for x in reading.lines
+        ]
+        for item, needed in left:
+            found = Seen()
+            _compare(found, needed, lines, ())
+            if found.found:
+                item.found, item.text = True, found.text
+            else:
+                item.looked = ", ".join(filter(None, (item.looked, where)))
+        return reading.usage
 
 
 def _dimension(line: FigureLine) -> str:

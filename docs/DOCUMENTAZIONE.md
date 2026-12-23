@@ -609,10 +609,10 @@ controlla per intero, come segue, e gli altri controlli del ciclo (fonti, task c
 descrizione) girano come sempre.
 
 **Negli altri cicli** (riparazioni; per ora solo sul ramo `dt`) il DT caricato si confronta solo
-nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione e
-descrizione. Le righe (RN, P/N, data module) e il resto del DT non si guardano. L'OK dice cosa ha
+nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione,
+descrizione e firme. Le righe (RN, P/N, data module) e il resto del DT non si guardano. L'OK dice cosa ha
 confrontato: «Intestazione del DT uguale al ciclo: ciclo, data, descrizione. Il contenuto del DT non si
-controlla.»; se dell'intestazione non si legge niente: WARNING `CARTELLINO_NON_LETTO`. Un'operazione
+controlla.» (il suo testo però risponde agli avvisi sulla descrizione: «Il DT e la descrizione», sotto); se dell'intestazione non si legge niente: WARNING `CARTELLINO_NON_LETTO`. Un'operazione
 senza DT caricato non ha esito, anche se lo cita: nella colonna DT «N/A». L'esito sta solo nella colonna
 DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stessa di prima.
 
@@ -627,7 +627,9 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   sopra. Un codice che va a capo dopo un trattino si rimette insieme. La prima scheda e il primo data module della cella
   sono quelli della riga; le altre schede sono «seguita da» / «e a seguire» o alternative. Una riga può non avere data
   module (scheda scritta a parole) o avere solo il pezzo (DT di preservazione). Se la pagina non ha linee (una scansione) o
-  le celle non hanno tutti i P/N e i data module del testo, si legge il testo, come segue;
+  le celle non hanno tutti i P/N e i data module del testo, si legge il testo, come segue. Una nota sotto la tabella, o
+  in una cella larga come la tabella, non è una riga: i suoi codici non contano. Un P/N di un'altra forma (norme, numeri
+  di catalogo) si legge solo nella cella dei P/N, fuori dalle parentesi;
 - dal testo, una riga della tabella è riconosciuta dal suo **data module** (`E2-…`). RN (`RN-…`) e P/N si
   dividono tra le righe nell'ordine in cui sono scritti: ogni riga ne ha almeno uno, il più vicino
   possibile al suo data module (al massimo 12 righe di testo). I P/N si dividono prima per **cella**: in una
@@ -651,6 +653,11 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   (`gg-mm-aa` o `gg/mm/aaaa`), se no l'emissione; se le modifiche ci sono ma senza una data che
   si legge, la data non si confronta (WARNING `DT_REVISIONE_DA_GUARDARE`).
 
+Se le caselle del cartiglio hanno i bordi, i valori si leggono da lì e il testo resta la riserva: etichetta e valore nella
+stessa cella (inglese) o uno sotto l'altra (italiano, anche con l'etichetta su due righe). Dalle caselle si leggono anche
+le **firme**: «Autore» e «Controllato», oppure *Compiler*, *Checker* e *Approver*. È firmata una casella con un nome o con
+una figura (immagine, tratto a mano, timbro, campo firma).
+
 **Il cartiglio** contro il ciclo, prima delle righe:
 
 - *Router* diverso dal codice del ciclo della stampa: ERRATO `DT_ALTRO_CICLO`;
@@ -664,6 +671,8 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   bene e il CORRETTO dice «la data della revisione non si legge, quella della stampa è l'emissione»;
 - descrizione del DT senza parole in comune (di almeno 4 lettere) con quella dell'operazione:
   WARNING `DT_DESCRIZIONE_DA_GUARDARE`;
+- una casella delle firme vuota: ERRATO `DT_SENZA_FIRMA`, con il nome della casella. Se le caselle non si leggono (una
+  scansione) non si dice niente; se ci sono tutte il CORRETTO dice «firme presenti»;
 - scritte «ATTENZIONE»: non sono un problema, il CORRETTO le dice con le pagine.
 
 **Il DT contro l'operazione del ciclo** (solo nel lavaggio; non serve la conoscenza):
@@ -671,7 +680,7 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 - gli **RN** della voce «Task» sotto l'operazione devono essere nella tabella del DT (la issue non
   conta): se no ERRATO `RN_DEL_CICLO_ASSENTE_NEL_DT`. Se il DT ha un RN uguale tranne una cifra, il messaggio lo dice
   («cambia una sola cifra»). Un RN del DT che l'operazione non cita, né in «Task» né nel testo: WARNING
-  `RN_DEL_DT_ASSENTE_NEL_CICLO`. Se l'operazione non cita RN in «Task», non si confronta;
+  `RN_DEL_DT_ASSENTE_NEL_CICLO` (contano gli RN dei pezzi, non quello nominato in una nota). Se l'operazione non cita RN in «Task», non si confronta;
 - la **scheda** di ogni riga deve essere quella della riga «SCHEDA» dell'operazione (lo spazio non
   conta) o una nominata nel suo testo: se no ERRATO `SCHEDA_DIVERSA_DAL_DT`. Senza la riga
   «SCHEDA» valgono quelle del testo; se non ce ne sono, non si confronta. La seconda scheda di un
@@ -701,6 +710,11 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
    per tutti i P/N. Se una riga ha più RN e una non è nella conoscenza, un P/N o un data module che non si trova nelle
    altre può essere lì: resta solo il WARNING della RN che manca (a coppie no: si sa quale RN deve avere il P/N).
 
+6. **i valori dell'RN nel DT**: un valore con l'unità (tempi, temperature, misure) scritto sotto «Cleaning Procedure»
+   dell'RN, nella sezione del data module della riga, deve essere nel DT o nel testo dell'operazione: se no WARNING
+   `VALORE_RN_ASSENTE_NEL_DT`, con al più 3 valori. Se non si vede dove finisce la sezione non si dice niente. Le parole
+   senza un valore (panno, spazzola) non si confrontano.
+
 Una riga senza data module (scheda a parole) si confronta solo per RN e P/N. Una riga **senza RN né scheda**
 (preservazione: «imbustare il particolare») non si confronta con gli RN: restano ciclo, data e descrizione, e il CORRETTO
 dice «Righe 1-2: senza RN né scheda, i P/N non si confrontano.».
@@ -714,8 +728,23 @@ avviso. Un file che nessun DT cita, che non si legge o senza codice è una riga 
 2 di 3: nessun DT caricato lo cita.»). Passi, tempi e temperature non si confrontano: la stampa dice solo «come
 indicato nel D.T.». Resta in memoria, non si ingestiona.
 
+**Il DT e la descrizione** (tutti i cicli con un DT caricato; `checks/missing_details.py`): prima di dare un WARNING sulla
+descrizione si guarda il DT dell'operazione.
+
+- Un valore, un codice o un materiale che i documenti non dicono (`DETTAGLIO_NON_TROVATO`) ma il testo del DT sì: CORRETTO
+  «Scritto nel DT: …».
+- «Il manuale non basta» con tutti i valori della descrizione scritti nel DT: CORRETTO, con gli stessi valori.
+- Un valore che non è in nessun testo si cerca nei disegni: prima quelli del manuale (6.5), poi le pagine del DT con una
+  figura, al massimo 3 per DT (una chiamata al modello per pagina, la stessa pagina una volta sola). Trovato: «Letto nel
+  disegno: figura 5 del DT, pag. 2: …». Un valore diverso letto lì non si segnala: può essere un altro punto del pezzo.
+- La figura citata dal ciclo è nominata nel DT: niente WARNING `FIGURA_DIVERSA`.
+
+**Ciclo fermo senza DT** (`stop_without_sheets` nel profilo, spento): in un lavaggio, se manca il DT di un'operazione che lo
+cita, gli altri controlli non partono (0 $) e il riquadro in alto dice «Validazione fermata: DT da caricare con il ciclo,
+operazioni 020, 030.».
+
 Un esito per operazione: CORRETTO «Lavaggio: controllati cartellino, RN e data module. N
-righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, RN, scheda, P/N, data
+righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, RN, scheda, P/N, firma, data
 module, poi i dubbi del cartiglio e la fonte) e tutti i problemi; lo stesso problema su più righe si
 dice una volta («Righe 1-28: …»). Operazione che nella stampa non cita un DT (né «D.T.» sopra il
 numero né nel testo), quando altre lo citano: N/A. Operazione senza cartellino: WARNING
@@ -725,7 +754,8 @@ legge (anche un .docx: non ferma la validazione) o la cui operazione non è nel 
 riga di `_pipeline_errors` («Cartellino 2 di 3 non letto: non è un PDF né un'immagine (JPEG,
 PNG).», «Cartellino 2 di 3: l'operazione 090 non è nel ciclo.»), mai con il nome del file. Il
 DT non va nella conoscenza e non passa dall'ingestion: resta in memoria durante la
-validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il DT non usa il modello: 0 $.
+validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il confronto non usa il modello (0 $); lo usano
+solo le scansioni e i disegni del DT.
 
 ---
 
@@ -744,6 +774,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il D
 | | `PN_ASSENTE_NELL_RN` | lavaggio: il P/N del cartellino non è nell'RN |
 | | `DT_ALTRO_CICLO`, `DT_DATA_DIVERSA` | il DT è di un altro ciclo / la data scritta nell'operazione non è quella del DT |
 | | `RN_DEL_CICLO_ASSENTE_NEL_DT`, `SCHEDA_DIVERSA_DAL_DT` | lavaggio: un RN della voce «Task» non è nel DT / la scheda del DT non è quella dell'operazione |
+| | `DT_SENZA_FIRMA` | il DT ha una casella delle firme vuota |
 | | `MARCATURA_NUMERO_DIVERSO` | EJ200: il numero da marcare non è quello della RDR |
 | **WARNING** | `FONTE_ASSENTE` | documento, task, targa o scheda non nella conoscenza |
 | | `EVIDENZA_NON_TROVATA` | il testo non basta per decidere |
@@ -764,6 +795,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il D
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `DATA_MODULE_DA_GUARDARE` | lavaggio: il file del data module caricato non ha il METODO del DT (ne scrive altri), o è di un altro motore o versione |
 | | `RN_DEL_DT_ASSENTE_NEL_CICLO`, `SCHEDA_DEL_CICLO_ASSENTE_NEL_DT` | lavaggio: un RN del DT che l'operazione non cita / una scheda nominata nel testo dell'operazione che nel DT non c'è |
+| | `VALORE_RN_ASSENTE_NEL_DT` | lavaggio: un valore del «Cleaning Procedure» dell'RN non è né nel DT né nell'operazione |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette; riparazione: intestazione non letta |
 | | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE` | cartiglio del DT: revisione non dopo l'emissione o non letta / descrizione diversa |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
@@ -977,6 +1009,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
 | punto non trovato (`missing_details_warning`) | — | — | sì: WARNING |
 | lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: anche il cartellino per intero (6.7) |
+| ciclo fermo senza DT (`stop_without_sheets`) | — | — | spento; acceso: un lavaggio senza un DT che serve si ferma (6.7) |
 | serial e condition | no | sì, facoltativi | no |
 | riferimenti | task | task | RDR, EF, RN: le pagine con i codici (o i documenti interi) |
 | schede | controllate, esclusi `SWJ`, `SSS`, `SPS` | come MOS | N/A |
