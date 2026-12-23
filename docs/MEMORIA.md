@@ -353,6 +353,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   mano in `DM`. `dm-dei-dt` in fondo dice se ogni `DM` è giusta (`MANCA`, `DI TROPPO`, `da scaricare`). Provato alle 17:54: **tutte e 5 le `DM` giuste**;
   mancano 10 data module (M03 6, M04 1, M12 3). L'utente ha solo i 5 file: si chiedono al cliente, con la domanda se la E
   (13E, 17E, 19E) ha sostituito la A dei DT.
+- **MG254 (23-12, `dt`):** `rn-dei-dt` sui 5 lavaggi (18:05): i 20 DT letti, poi `conoscenza non letta (SourceUnavailableError)`,
+  quasi di sicuro l'accesso AWS scaduto. Il messaggio ora dice il motivo vero e che cosa fare. Blocco `aws sso login`: COPILOT 2.0.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
