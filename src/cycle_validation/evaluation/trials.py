@@ -627,6 +627,7 @@ WARNING_MEANING = {
     "CODICE_IN_ALTRO_DOCUMENTO": "codice EJ200 non nel documento citato, ma in un'altra "
     "pubblicazione del catalogo",
     "MARCATURA_NON_RICHIESTA": "il ciclo EJ200 marca il pezzo, la RDR dice di no",
+    "MARCATURA_NON_LETTA": "non si legge se la RDR chiede la marcatura",
 }
 
 

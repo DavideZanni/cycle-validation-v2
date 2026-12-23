@@ -99,6 +99,8 @@ class Reason(StrEnum):
     CODICE_IN_ALTRO_DOCUMENTO = "CODICE_IN_ALTRO_DOCUMENTO"
     # EJ200 (MG215): il ciclo marca il pezzo, ma la RDR dice «Parts to be marked …: No»
     MARCATURA_NON_RICHIESTA = "MARCATURA_NON_RICHIESTA"
+    # EJ200 (MG232): il numero da marcare torna, ma la risposta Yes o No della RDR non si legge
+    MARCATURA_NON_LETTA = "MARCATURA_NON_LETTA"
     # lavaggio: l'operazione non ha il cartellino caricato, o il cartellino non ha righe lette
     CARTELLINO_MANCANTE = "CARTELLINO_MANCANTE"
     CARTELLINO_NON_LETTO = "CARTELLINO_NON_LETTO"
@@ -118,8 +120,7 @@ class Reason(StrEnum):
     GIA_SEGNALATO = "GIA_SEGNALATO"
     # EJ200 (MG211): la seconda riga OEM del piè di pagina, un documento che non abbiamo
     SECONDO_MANUALE_ASSENTE = "SECONDO_MANUALE_ASSENTE"
-    # EJ200 (MG215): i codici della marcatura non sono nella RDR, ma il numero è giusto e la RDR
-    # la chiede; stanno in un altro documento, in un punto che parla di marcatura
+    # EJ200 (MG215): solo nei report del 22 e 23-12; da MG232 quei codici sono VERIFICATO
     CODICI_DELLA_MARCATURA = "CODICI_DELLA_MARCATURA"
 
     @classmethod
@@ -301,6 +302,10 @@ class Usage(BaseModel):
 MANUAL_CHECK = "Da guardare a mano: "
 # MG209: il valore della descrizione è un conto del manuale (1,25 × 0,25 mm = 0,31 mm)
 COMPUTED = "Calcolo del manuale: "
+# MG232 (chiesto dall'utente, 23-12): nella colonna dei codici, cosa risponde la RDR a «Parts to be
+# marked with RDR No»; dopo `MARKING_CODES` i codici e dove stanno, solo nel report
+MARKING_ASKED = "La RDR chiede la marcatura: YES"
+MARKING_CODES = " Codici della marcatura: "
 # MG217: il valore della descrizione letto in un disegno del manuale
 FROM_FIGURE = "Letto nel disegno: "
 MODEL_NOTE = " Nota del modello: "

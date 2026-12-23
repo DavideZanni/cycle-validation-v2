@@ -23,6 +23,8 @@ from cycle_validation.domain.check import (
     COMPUTED,
     FROM_FIGURE,
     MANUAL_CHECK,
+    MARKING_ASKED,
+    MARKING_CODES,
     MODEL_NOTE,
     CheckName,
     CheckResult,
@@ -192,6 +194,8 @@ def feedback_text(
         case Verdict.CORRETTO:
             # MG101: l'OK con i dettagli che il manuale non nomina; MG163: dove l'ha trovato
             parts = ["No errors found."]
+            if result.rationale.startswith(MARKING_ASKED):  # MG232
+                return f"{parts[0]} {result.rationale.partition(MARKING_CODES)[0]}"
             if result.check is CheckName.TECHNICAL_SHEET:
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result, headings=headings):

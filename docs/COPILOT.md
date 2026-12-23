@@ -7,8 +7,8 @@
 
 | | Passo | Quando |
 |:-:|---|---|
-| 1 | Aggiornare, salvare, deploy in QA | quando Claude dice che la marcatura è pronta |
-| 2 | Prova QA: supporto cuscinetto | dopo l'1 |
+| 1 | Aggiornare, salvare, deploy in QA | **adesso** |
+| 2 | Prova QA: supporto cuscinetto, A3 e C3 | dopo l'1 |
 | 3 | Messaggio al cliente | in chiamata |
 | 4 | Due targhe da aggiungere ai dati TM | quando senti chi cura i dati |
 
@@ -27,6 +27,10 @@ e **2.3**.
 prova all'altra.
 - **Deve uscire:** 067 e 069 OK con la pagina della RN, tutte e due le volte. La riga della RN resta Warning.
 - **Mandami:** le righe 067 e 069 delle due prove.
+
+Poi **A3** e **C3**, una volta ciascuno.
+- **Deve uscire:** nella colonna Task Code di A3 070 e C3 080, OK «La RDR chiede la marcatura: YES (pag. …)».
+- **Mandami:** quelle due righe.
 
 **3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
 cliente» (copia anche le righe da 1 a 5, con i codici).

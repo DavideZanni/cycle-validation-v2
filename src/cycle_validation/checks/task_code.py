@@ -16,7 +16,7 @@ from collections.abc import Mapping, Sequence
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result, per_operation
-from cycle_validation.checks.marking import marking_of
+from cycle_validation.checks.marking import codes_of, marking_of
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
     MANUAL_NOT_LOADED_LEAD,
@@ -286,20 +286,22 @@ def _by_document(
             if nowhere:
                 text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."
         reason = Reason.CODICE_IN_ALTRO_DOCUMENTO if other else Reason.EVIDENZA_NON_TROVATA
-        # MG215 (scelta dell'utente, 22-12): se la marcatura torna con la RDR, i suoi codici non
-        # sono un avviso; un codice di un altro lavoro sì
+        proofs = [hit[0] for hit in found.values() if hit is not None]  # MG187
+        # MG215, MG232 (scelte dell'utente, 22 e 23-12): per i codici della marcatura conta se la
+        # RDR la chiede; un codice di un altro lavoro resta un avviso
         if (
             all(any(hit.marking for hit in elsewhere.get(code, ())) for code in missing)
             and (marking := marking_of(ctx, operation)) is not None
-            and marking.state == "ok"
+            and (said := codes_of(marking, text)) is not None
         ):
-            reason = Reason.CODICI_DELLA_MARCATURA
+            reason, text = said
+            proofs.append(marking.evidence[-1])
         return make_result(
             CHECK,
             target,
             reason,
             f"{text}{note}",
-            evidence=[hit[0] for hit in found.values() if hit is not None],  # MG187
+            evidence=proofs,
         )
     return make_result(
         CHECK,

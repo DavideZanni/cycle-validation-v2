@@ -410,6 +410,11 @@ _NUMBER_IN_QUOTE = re.compile(r"(?<![\w.,/-])\d+(?:[.,]\d+)?(?![\w/-]|[.,]\d)")
 # MG211: la marcatura EJ200. I suoi limiti (altezza, profondità) stanno nei data module dei
 # codici, che la colonna Task Code segnala già.
 _NOT_COMPARED = (Reason.EVIDENZA_NON_TROVATA, Reason.DETTAGLIO_NON_TROVATO, Reason.FUORI_TEMA)
+_CODES_WARNED = (
+    Reason.CODICE_IN_ALTRO_DOCUMENTO,
+    Reason.EVIDENZA_NON_TROVATA,
+    Reason.MARCATURA_NON_LETTA,
+)
 MARKING_NOTE = "I limiti della marcatura stanno nei codici della colonna Task Code."
 
 
@@ -419,8 +424,7 @@ def marking_in_the_codes(cycle: Cycle, results: list[CheckResult]) -> list[Check
     missing = {
         result.target.index
         for result in results
-        if result.check is CheckName.TASK_CODE
-        and result.reason in (Reason.CODICE_IN_ALTRO_DOCUMENTO, Reason.EVIDENZA_NON_TROVATA)
+        if result.check is CheckName.TASK_CODE and result.reason in _CODES_WARNED
     }
     out: list[CheckResult] = []
     for result in results:

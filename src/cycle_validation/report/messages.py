@@ -14,6 +14,7 @@ from cycle_validation.checks.missing_details import has_measure, note_parts
 from cycle_validation.domain.check import (
     INCOMPLETE_TASK_LEAD,
     MANUAL_NOT_LOADED_LEAD,
+    MARKING_CODES,
     NOTE_SOURCES_LEAD,
     OUT_OF_SCOPE_REFUSED,
     SD_LEAD,
@@ -105,6 +106,7 @@ HEADLINES: dict[Reason, str] = {
     Reason.SECONDO_MANUALE_ASSENTE: "Secondo manuale citato, non caricato: non controllato.",
     Reason.MARCATURA_NUMERO_DIVERSO: "Numero da marcare diverso da quello della RDR.",
     Reason.MARCATURA_NON_RICHIESTA: "La RDR dice di non marcare il pezzo.",
+    Reason.MARCATURA_NON_LETTA: "La voce della marcatura nella RDR non si legge.",
     Reason.CODICI_DELLA_MARCATURA: "Codici della marcatura, non scritti nella RDR.",
 }
 # Titoli che dipendono dal controllo
@@ -435,8 +437,9 @@ def _one_sentence(result: CheckResult) -> str:
         Reason.FIGURA_DIVERSA,
         Reason.MARCATURA_NUMERO_DIVERSO,
         Reason.MARCATURA_NON_RICHIESTA,
+        Reason.MARCATURA_NON_LETTA,
     ):
-        return _MODEL_SAID.sub("", result.rationale)
+        return _MODEL_SAID.sub("", result.rationale).partition(MARKING_CODES)[0]
     if result.reason is Reason.EVIDENZA_NON_TROVATA and result.rationale.startswith(SD_LEAD):
         return result.rationale
     if result.reason is Reason.FONTE_ASSENTE and result.check is CheckName.MACHINE_TAG:

@@ -14,6 +14,8 @@ from cycle_validation.checks.base import CheckContext, evidence_at, make_result
 from cycle_validation.checks.missing_details import values_to_check
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
+    MARKING_ASKED,
+    MARKING_CODES,
     CheckName,
     CheckResult,
     Evidence,
@@ -59,7 +61,7 @@ _FAILED = (Reason.ERRORE_TECNICO, Reason.BUDGET_ESAURITO, Reason.BLOCCATO_A_MONT
 class Marking:
     """Cosa dice la RDR della marcatura dell'operazione."""
 
-    state: Literal["ok", "different", "not_asked"]
+    state: Literal["ok", "different", "not_asked", "unread"]
     document: str
     written: str
     evidence: tuple[Evidence, ...] = ()
@@ -158,8 +160,8 @@ def _on_the_first_page(document: DocumentInfo, code: str) -> Evidence | None:
 
 
 def marking_of(ctx: CheckContext, operation: Operation) -> Marking | None:
-    """Il confronto con la RDR, o None se non è una marcatura, se manca la RDR o se il numero o
-    la risposta non si leggono."""
+    """Il confronto con la RDR, o None se non è una marcatura, se manca la RDR o se il numero non
+    si legge. `unread`: il numero torna, ma non si legge se la RDR chiede la marcatura."""
     if ctx.profile.reference_mode != "document" or not is_marking(operation):
         return None
     documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order, operation)
@@ -183,7 +185,7 @@ def marking_of(ctx: CheckContext, operation: Operation) -> Marking | None:
             continue
         asked = _asked(ctx, document)
         if asked is None:
-            return None
+            return Marking("unread", code, code, (first,))
         answer, line = asked
         where = evidence_at(document, line)
         if answer:
@@ -197,7 +199,27 @@ def _page(evidence: Sequence[Evidence]) -> str:
     return f" (pag. {page})" if page is not None else ""
 
 
+def codes_of(marking: Marking, codes: str) -> tuple[Reason, str] | None:
+    """MG232 (chiesto dall'utente, 23-12): l'esito della colonna Task Code per i codici della
+    marcatura che la RDR non scrive: conta la sua risposta, Yes o No. `codes`: quali sono e dove
+    stanno, per il report. None se il numero è diverso: lo dice già la descrizione."""
+    page = _page(marking.evidence[-1:])
+    detail = f"{MARKING_CODES}{codes}"
+    if marking.state == "ok":
+        text = f"{MARKING_ASKED}{page}. I codici non sono scritti nella RDR."
+        return Reason.VERIFICATO, text + detail
+    if marking.state == "not_asked":
+        text = f"La RDR dice di non marcare il pezzo: NO{page}."
+        return Reason.MARCATURA_NON_RICHIESTA, text + detail
+    if marking.state == "unread":
+        text = "La voce della marcatura nella RDR non si legge: guardala sul PDF."
+        return Reason.MARCATURA_NON_LETTA, text + detail
+    return None
+
+
 def _decided(ctx: CheckContext, result: CheckResult, marking: Marking) -> CheckResult:
+    if marking.state == "unread":
+        return result  # lo dice la colonna dei codici
     said = f" (Il modello aveva detto: {result.rationale})"
     if marking.state == "different":
         reason = Reason.MARCATURA_NUMERO_DIVERSO
