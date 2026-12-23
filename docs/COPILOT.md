@@ -42,8 +42,7 @@ file non conta. Poi rifai il passo 2. Se una RN non si trova, vai avanti con le 
 
 **4. A3 e C3.** Una cartella per ciclo, con la stampa e una sottocartella (per esempio `RDR`, `RI`) con i suoi documenti,
 solo se li hai già sul PC. Poi 2.3 Blocco 1 su quella cartella. Serve a vedere se le RDR e le RI vere si leggono bene.
-- **Deve uscire:** nessuna riga `In alto: Documenti caricati con un problema`. Se esce, lancia anche 2.3 Blocco 2 sulla
-  cartella dei documenti.
+- **Deve uscire:** nessuna riga `In alto: Documenti caricati con un problema` (se esce, sotto c'è il nome del file).
 - **Mandami:** le foto.
 
 **5. Al collega del frontend.** Copia e manda:
@@ -77,7 +76,7 @@ file della sua `DM` e tutti i PDF della sua `RN` nel pulsante nuovo.
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
-- i 10 data module dei lavaggi: ce li date? I codici li scrive 2.3 Blocco 3, righe `da scaricare` (M03 6, M04 1, M12 3);
+- i 10 data module dei lavaggi: ce li date? I codici li scrive 2.3 Blocco 2, righe `da scaricare` (M03 6, M04 1, M12 3);
 - abbiamo 13E, 17E e 19E, ma i DT scrivono 13A, 17A e 19A: la E ha sostituito la A, o sono data module diversi?
 
 Sui lavaggi, chi ha ragione tra la stampa e il DT?
@@ -197,19 +196,7 @@ if ($true) {
 
 - `NON PROVATO: … serve 1 stampa`: accanto alle cartelle c'è più di un PDF. Lascia solo la stampa.
 
-**Blocco 2: come si leggono i documenti** (una cartella di RN, RI o RDR; niente codici a schermo)
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $doc = (Read-Host "Cartella dei documenti (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not $doc -or -not (Test-Path -LiteralPath $doc)) { "FERMO: documenti non trovati, ricopia il percorso." } else {
-    uv run cycle-validation leggi-documenti $doc
-  }
-}
-```
-
-**Blocco 3: quale data module per ogni DT, e le cartelle `DM`** (la cartella di tutti i lavaggi). Si rilancia quando
+**Blocco 2: quale data module per ogni DT, e le cartelle `DM`** (la cartella di tutti i lavaggi). Si rilancia quando
 arrivano data module nuovi: ogni file va in `data module` e nella `DM` di quel lavaggio. Attento alla **lettera**: 13A non è 13E.
 
 ```powershell

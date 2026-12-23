@@ -33,7 +33,8 @@ Documenti (in `docs/`, scritti in modo semplice):
   lanciare, le domande per Copilot e per chi conosce i cicli;
 - `docs/MEMORIA.md`: in un solo file i fatti da sapere, le migliorie da fare, la v1 contro la
   v2 e le validazioni in QA (la storia è nella cronologia di git);
-- `docs/FUNZIONALITA_FUTURE.md`: le migliorie chieste dal cliente, in ordine di priorità.
+- `docs/FUNZIONALITA_FUTURE.md`: che cosa chiede il cliente, che cosa è fatto e che cosa manca;
+- `docs/REGOLE_CARTELLINI_OPERATIVI.md`: la lista corta delle regole dei cartellini (DT).
 
 In `tests/fixtures/CONFRONTO_V1_14_CICLI.md` la v1 sui 14 cicli noti e il testo delle stampe
 (un dato per i test, non si modifica).
