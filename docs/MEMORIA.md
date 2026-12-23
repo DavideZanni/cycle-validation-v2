@@ -327,20 +327,27 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
     prova se serve ancora.
 - **Seconda prova sul PC con MG247-MG249 (23-12, 17:12-17:26):** M03, M04 e M12: **celle lette in tutte le pagine** di tutti i
   16 DT, nessuna `righe 0`; le stampe M01 e M04 ora si leggono (MG241 confermata), M12 050 dice «tabella Revision in
-  fondo» (MG248 confermata). M01 da rifare: come cartella dei DT era stata data quella del ciclo.
+  fondo» (MG248 confermata). M01 rifatto alle 17:32 con la cartella giusta: 2 DT su 2, celle lette in tutte le pagine.
   - **P/N che la RN non ha:** in M03 020 sei sono scritti nella RN come intervallo («P99 TO P99») e uno (riga 32) con un «a
-    capo» in mezzo (`<BR>`); in M04 030 uno come «G99/G99». Sono forse Error falsi: proposta all'utente, si aspetta il sì.
+    capo» in mezzo (`<BR>`); in M04 030 uno come «G99/G99». Erano Error falsi: da MG252 vanno bene.
     Altri da guardare: M03 020 riga 31, M04 020 righe 2, 3 e 5, M04 030 riga 2.
-  - **M04 040:** scheda della stampa PG115, nel DT in 0 righe su 4. M04 030, 040 e 050: sotto «Cleaning» della RN non c'è
-    nessun data module (8 righe); la 030 riga 4 ha 04A nel DT e 01A nella RN. Chieste le foto (COPILOT 5).
+  - **M01 030:** 11 RN dell'operazione su 12 nel DT; le RN lette scrivono 01A, il DT 04A (al cliente). Righe 24-32: nella RN
+    un numero più lungo che inizia uguale («9) | xxx»): non si sa ancora, resta Error, chieste le foto (COPILOT 4). Riga 20
+    senza RN, 33 senza P/N. **M01 050:** tutto bene, tranne 3 P/N («G99 (xxx xxx<BR>», «(xxx xxx M99999») e una RN che manca.
+  - **M04 040:** la stampa ha PG115, il DT PG120 in tutte e 4 le righe (visto nella foto): Error giusto. M04 030, 040 e 050: sotto «Cleaning» della RN non c'è
+    nessun data module (8 righe); la 030 riga 4 ha 04A nel DT e 01A nella RN. Chiesta la foto (COPILOT 4).
   - **Righe senza P/N:** M04 020 riga 1 e M12 020 riga 6 (questa anche senza RN).
   - **Data module dell'utente:** 01A, 04A, 13E, 17E, 19E. Primo data module di qualche riga: 01A in M03 020, M04 020 e 050, M12
     020; 04A in M03 050, M04 030 e 040. Gli altri tre in nessuna di queste.
 - **MG250 (23-12, `dt`, chiesto dall'utente):** `dm-dei-dt`: per ogni lavaggio e DT il file del data module giusto, e quelli da
-  cercare. Vale il codice dentro il file. Guarda anche il **secondo** data module della cella: la validazione controlla solo il
-  primo e per l'altro scrive «nessun DT lo cita» (da correggere, si aspetta il sì). Provato solo con file inventati.
-- **Risultato riusato (`dt`, visto nel codice il 23-12):** la chiave non conta i data module caricati: stesso ciclo e DT, con i
-  data module aggiunti dopo, ridà il risultato di prima. Da correggere, si aspetta il sì.
+  cercare. Vale il codice dentro il file. Provato sul PC (23-12): 01A serve in tutti e 5 i lavaggi, 04A in quattro (
+  non in M12); 13E, 17E e 19E in nessuno, i DT vogliono 13A, 17A e 19A. Da cercare 14, ma due erano lo stesso codice senza un
+  trattino nella stampa di M01 (corretto): sono 12, di cui 2 scritti solo nella stampa.
+- **MG251 (23-12, `dt`, sì dell'utente):** due Warning nuovi: una RN del DT che l'operazione non cita; una scheda nominata nel
+  testo dell'operazione che nel DT non c'è. Non ripetono quello che dice già un Error.
+- **MG252 (23-12, `dt`, sì dell'utente):** P/N in elenco, intervallo o spezzato; il file del secondo data module della cella
+  conta; la chiave del risultato riusato ha anche i data module. **Il secondo data module non si cerca nella RN:** è della
+  scheda dopo o di quella in alternativa, che la RN di solito non scrive (darebbe Warning falsi).
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
