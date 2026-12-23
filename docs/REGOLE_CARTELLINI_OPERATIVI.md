@@ -1,0 +1,54 @@
+# Regole dei cartellini operativi (DT)
+
+Cicli EJ200. Aggiornato al 23-12-2026.
+**Error** = sbagliato. **Warning** = da guardare a mano. **N/A** = non si applica.
+
+## A. Quando si controllano
+
+1. Il ciclo è di lavaggio se la sua descrizione contiene «CLEANING».
+2. Ogni DT si collega all'operazione del ciclo con lo stesso numero.
+3. Se la stampa cita il DT ma il file non è caricato: **Warning**.
+4. Se l'operazione non cita un DT: **N/A**.
+5. Se nel DT non si legge nessuna riga di pezzi: **Warning**.
+
+## B. Il DT contro il ciclo
+
+6. **Numero del ciclo:** uguale a quello della stampa. Se no: **Error**.
+7. **Data:** la data «D.T.» della stampa è uguale alla data del DT. Se no: **Error**.
+   - La data del DT è la più recente della tabella «Modifiche», in fondo alla pagina, o quella della revisione.
+   - Se non ci sono modifiche né revisioni, vale la data di emissione.
+   - Se la data delle modifiche non si legge: **Warning**.
+   - Se la revisione non è successiva all'emissione: **Warning**.
+   - Se la stampa non scrive la data, non si confronta.
+8. **RN:** ogni RN scritta in «Task» sotto l'operazione è anche nel DT. Se no: **Error**.
+   - L'issue non conta. Le RN in più nel DT non si segnalano.
+9. **Scheda (PG):** quella di ogni riga del DT è la scheda dell'operazione, o una nominata nel suo testo. Se no: **Error**.
+   - Se la riga ha due schede («seguita da», «è consentito utilizzare»), si confronta la prima.
+   - Se l'operazione non nomina nessuna scheda, non si confronta.
+10. **Descrizione:** almeno una parola in comune con quella dell'operazione. Se no: **Warning**.
+
+## C. Ogni riga del DT contro la sua RN
+
+11. **RN:** è tra i documenti ingestionati. Se no: **Warning**. Vale l'issue più recente.
+12. **P/N:** ogni P/N della riga è scritto nella RN. Se no: **Error**.
+    - Per «Da … A …» si controllano il primo e l'ultimo.
+13. **Data module:** è scritto nella RN, sotto «Cleaning Procedure». Se no: **Warning**.
+    - La cella dice quale codice scrive il DT e quale la RN.
+14. Se la RN rimanda ad altre RN, P/N e data module si cercano anche lì (al massimo 3 passaggi).
+15. Se una riga ha due RN e due P/N, si controllano a coppie: il primo con il primo, il secondo con il secondo.
+
+## D. Come si scrive il risultato
+
+16. Un solo risultato per operazione, nella colonna «Dettaglio tecnico (DT)». Vale il problema più grave.
+17. Lo stesso problema su più righe si scrive una volta sola («Righe 1-28: …»).
+18. «ATTENZIONE» e la seconda scheda si scrivono dentro l'OK: non sono un problema.
+
+## E. Che cosa non si controlla
+
+19. Quantità, foto, numeri U.I.N. e S.I.N.
+20. Il file del data module caricato: per ora si riceve ma non si controlla.
+
+## F. Gli altri controlli
+
+21. Nel ciclo di lavaggio restano attivi gli altri controlli: fonti, task code, targhe e descrizioni.
+22. Nei cicli di riparazione si controlla solo l'intestazione dei DT caricati: numero del ciclo, data e descrizione (regole 6, 7 e 10).

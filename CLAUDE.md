@@ -48,7 +48,9 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   sapere, le migliorie da fare, la v1 contro la v2 e il registro delle validazioni in QA, con i
   documenti che mancano: Claude aggiunge un ciclo a ogni giro di foto),
   `FUNZIONALITA_FUTURE.md` (le migliorie chieste dal cliente, in ordine di priorità con le
-  scadenze, e le domande aperte). Solo questi quattro (deciso dall'utente il 15-12). Documenti
+  scadenze, e le domande aperte). Solo questi quattro (deciso dall'utente il 15-12), più
+  `REGOLE_CARTELLINI_OPERATIVI.md` (chiesto dall'utente il 23-12: la lista corta delle regole del DT; si aggiorna
+  quando cambia una regola del DT). Documenti
   corti, precisi e diretti. Niente file nuovi in `docs/`: si aggiunge a uno di questi.
   `tests/fixtures/CONFRONTO_V1_14_CICLI.md` (spostato dall'utente il 15-12, lo leggono
   `test_real_prints.py` ed `eval banco`) è un dato: non si modifica.
