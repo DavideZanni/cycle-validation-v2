@@ -64,6 +64,13 @@ ROUGH = "VERIFICARE LA RUGOSITÀ DEI TRE FORI LAVORATI VALORE RICHIESTO 1.6 RA"
 ROUGH_NOTE = "Valore rugosità 1.6 Ra non nel testo, può essere nella figura 1"
 
 
+@pytest.fixture(autouse=True)
+def _small_views(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il modello è finto: le immagini si preparano piccole, tranne nel test sulle loro misure."""
+    if "enlarged_tiles" not in request.node.name:
+        monkeypatch.setattr("cycle_validation.ingest.document._VIEW_PX", 100)
+
+
 class Model:
     """Il modello finto: risponde sempre con lo stesso disegno e conta le chiamate."""
 
@@ -195,11 +202,10 @@ def test_the_edges_are_found_as_a_radius_and_in_the_other_figure_of_the_page(
 )
 def test_two_limits_of_the_same_dimension(text: str) -> None:
     """MG222: il «max» del secondo numero non è il limite del primo."""
-    limits = {item.limit: item.values for item in _read_values(text)}
-    assert limits == {
-        "min": frozenset({(Decimal("0.75"), "mm")}),
-        "max": frozenset({(Decimal("6.5"), "mm")}),
-    }
+    assert [(item.limit, item.values) for item in _read_values(text)] == [
+        ("min", frozenset({(Decimal("0.75"), "mm")})),
+        ("max", frozenset({(Decimal("6.5"), "mm")})),
+    ]
 
 
 def test_the_page_of_c3(tmp_path: Path, repo_root: Path) -> None:

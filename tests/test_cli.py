@@ -509,7 +509,7 @@ def test_a_blind_copy_is_not_downgraded_because_the_pdf_has_the_old_value(
     assert f"{fingerprint} mai visto: trovato" in result.output
 
 
-def test_eval_without_model_runs_the_code_checks_for_free(tmp_path: Path) -> None:
+def test_eval_without_model_runs_the_code_checks_for_free(tmp_path: Path, repo_root: Path) -> None:
     """`eval senza-modello` (27-11 notte): gli stessi cicli della campagna, solo i controlli del
     codice, 0 $, in una cartella sua."""
     from pdf_factory import build_pdf
@@ -540,7 +540,12 @@ def test_eval_without_model_runs_the_code_checks_for_free(tmp_path: Path) -> Non
     assert not list((runs / "prove-grande").glob("*-senza-modello"))
     # 28-11: con una variante si prova anche lei e si stampa la differenza
     args = ["eval", "senza-modello", "--insiemi", "grande", "--knowledge", str(EXAMPLE_KB)]
-    args += ["--cartella", str(runs), "--variante", "eval/varianti/solo_italiano.yaml"]
+    args += [
+        "--cartella",
+        str(runs),
+        "--variante",
+        str(repo_root / "eval/varianti/solo_italiano.yaml"),
+    ]
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0, result.output
     assert "Senza modello con solo_italiano, grande: errori trovati dal codice" in result.output

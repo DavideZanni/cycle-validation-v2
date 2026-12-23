@@ -8,6 +8,7 @@ lingue, lo stesso DR in tutto il ciclo. Ogni ERRATO deve essere un errore noto
 stampe vere prima di una campagna. Nel file di test solo impronte e numeri di operazione."""
 
 import re
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -47,7 +48,9 @@ for _print in [key for key in EXPECTED if key.startswith(("22f5", "8951"))]:
     EXPECTED[_print].add("050")
 
 
+@cache
 def _cycles() -> dict[str, Cycle]:
+    """Le 14 stampe lette una volta sola per tutti i test."""
     text = PRINTS.read_text("utf-8")
     parts = re.split(r"^### Testo originale (\w+)\n", text, flags=re.MULTILINE)
     cycles: dict[str, Cycle] = {}

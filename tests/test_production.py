@@ -140,6 +140,11 @@ def test_redshift_cluster_needs_a_user_or_a_secret() -> None:
             {"REDSHIFT_DATABASE": "d", "REDSHIFT_WORKGROUP": "w", "MACHINES_TTL_S": "x"},
             "MACHINES_TTL_S",
         ),
+        ({"MACHINES_SOURCE": "diretta", "SECRET_NAME": "rs"}, "REDSHIFT_DATABASE"),
+        ({"MACHINES_SOURCE": "diretta", "REDSHIFT_DATABASE": "d"}, "REDSHIFT_SECRET_NAME"),
+        ({"MACHINES_SOURCE": "forse"}, "MACHINES_SOURCE: usa"),
+        ({"MACHINES_SOURCE": "file"}, "serve MACHINES_FILE"),
+        ({"MACHINES_SOURCE": "nessuna", "MACHINES_FILE": "m.json"}, "una sola"),
     ],
 )
 def test_wrong_machine_settings_are_named(environ: dict[str, str], message: str) -> None:
@@ -163,21 +168,6 @@ def test_direct_like_the_v1_uses_the_v1_secret_name() -> None:
         }
     )
     assert chosen.direct is not None and chosen.direct.secret_name == "altro"
-
-
-@pytest.mark.parametrize(
-    ("environ", "message"),
-    [
-        ({"MACHINES_SOURCE": "diretta", "SECRET_NAME": "rs"}, "REDSHIFT_DATABASE"),
-        ({"MACHINES_SOURCE": "diretta", "REDSHIFT_DATABASE": "d"}, "REDSHIFT_SECRET_NAME"),
-        ({"MACHINES_SOURCE": "forse"}, "MACHINES_SOURCE: usa"),
-        ({"MACHINES_SOURCE": "file"}, "serve MACHINES_FILE"),
-        ({"MACHINES_SOURCE": "nessuna", "MACHINES_FILE": "m.json"}, "una sola"),
-    ],
-)
-def test_wrong_machine_source_is_named(environ: dict[str, str], message: str) -> None:
-    with pytest.raises(ConfigError, match=message):
-        load_production_config(environ)
 
 
 # ------------------------------------------------------------ montaggio

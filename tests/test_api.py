@@ -615,11 +615,15 @@ def test_simultaneous_validations_are_capped_by_api_max_workers(tmp_path: Path) 
         def __init__(self) -> None:
             self.active = 0
             self.peak = 0
+            self.together = asyncio.Event()
 
         async def run(self, profile: str, request: Any) -> Any:
             self.active += 1
             self.peak = max(self.peak, self.active)
-            await asyncio.sleep(0.05)
+            if self.active == 2:
+                self.together.set()
+            await asyncio.wait_for(self.together.wait(), 5)  # le prime due stanno insieme
+            await asyncio.sleep(0.02)  # una terza di troppo avrebbe il tempo di entrare
             self.active -= 1
             raise RuntimeError("basta contare")
 

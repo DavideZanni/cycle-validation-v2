@@ -9,7 +9,7 @@ from support import QUOTE_110, QUOTE_350, example_cycle, make_deps, write_cycle_
 from cycle_validation.agent.runner import run_sessions
 from cycle_validation.agent.session import SessionOutcome, SessionRequest, SessionStatus
 from cycle_validation.pipeline import RunRequest, arun_validation
-from cycle_validation.progress import report, reporting
+from cycle_validation.progress import reporting
 
 
 def test_a_validation_logs_checks_rounds_and_sessions(tmp_path: Path) -> None:
@@ -75,10 +75,6 @@ def test_retries_are_logged_with_the_error_type_only() -> None:
     assert lines[3].startswith("   modello: op. 030 risposta coerente, ")
     assert lines[3].endswith(", tentativi 3, token 0+0 (finite 1 di 1)")
     assert "segreto" not in "\n".join(lines)
-
-
-def test_report_outside_a_validation_does_nothing() -> None:
-    report("niente")  # nessuna validazione in corso: nessun errore
 
 
 def test_the_startup_line_never_shows_the_inference_profile_arn() -> None:

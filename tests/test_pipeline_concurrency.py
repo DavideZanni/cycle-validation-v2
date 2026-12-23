@@ -88,7 +88,7 @@ def test_an_unexpected_failure_of_a_check_stops_the_run_and_its_sessions(pdf: Pa
 
     class Session:
         async def run(self, request: SessionRequest) -> SessionOutcome:
-            await asyncio.sleep(0.2)
+            await asyncio.sleep(0.1)
             completed.append(request.session_id)
             return ok(scripted_judge(request, 1))
 
@@ -98,7 +98,7 @@ def test_an_unexpected_failure_of_a_check_stops_the_run_and_its_sessions(pdf: Pa
     async def main() -> None:
         with pytest.raises(RuntimeError):
             await arun_validation(RunRequest(pdf_path=pdf), deps)
-        await asyncio.sleep(0.4)  # una sessione lasciata correre finirebbe qui
+        await asyncio.sleep(0.2)  # una sessione lasciata correre finirebbe qui
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")

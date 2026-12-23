@@ -571,14 +571,11 @@ def test_conditions_are_normalized(value: object, expected: list[int]) -> None:
     assert normalize_conditions(value) == expected
 
 
-@pytest.mark.parametrize("value", [None, "", "a", "[1", [1, "x"], True, 1.5, []])
+@pytest.mark.parametrize(
+    "value",
+    [None, "", "a", "[1", [1, "x"], True, 1.5, [], "--1", "1,--2", "²", '["³"]'],
+)
 def test_invalid_conditions_are_rejected(value: object) -> None:
-    with pytest.raises(SelectorError):
-        normalize_conditions(value)
-
-
-@pytest.mark.parametrize("value", ["--1", "1,--2", "²", '["³"]'])
-def test_malformed_numbers_are_a_selector_error_not_a_crash(value: str) -> None:
     with pytest.raises(SelectorError):
         normalize_conditions(value)
 

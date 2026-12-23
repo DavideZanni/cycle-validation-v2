@@ -101,14 +101,13 @@ def scan(text: str = "x") -> bytes:
 
 
 class Transcriber:
-    """Al posto del modello: sempre lo stesso testo; può fallire o metterci tempo."""
+    """Al posto del modello: sempre lo stesso testo."""
 
-    def __init__(self, text: str, wait: float = 0.0) -> None:
-        self.text, self.wait, self.calls = text, wait, 0
+    def __init__(self, text: str) -> None:
+        self.text, self.calls = text, 0
 
     def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
         self.calls += 1
-        time.sleep(self.wait)
         return self.text, Usage(sessions=1, input_tokens=10)
 
 
@@ -204,9 +203,18 @@ def test_without_a_model_the_scanned_pages_are_said() -> None:
 
 
 def test_a_slow_model_does_not_block_the_validation() -> None:
+    answered = threading.Event()
+
+    class Slow(Transcriber):
+        def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+            answered.wait(5)
+            return super().transcribe(image, media_type)
+
     began = time.monotonic()
-    [slow, good] = read_uploaded([scan(), pdf(RN_100)], Transcriber("tardi", wait=1.5), seconds=0.3)
-    assert time.monotonic() - began < 1.2
+    [slow, good] = read_uploaded([scan(), pdf(RN_100)], Slow("tardi"), seconds=0.2)
+    elapsed = time.monotonic() - began
+    answered.set()
+    assert elapsed < 3
     assert slow.problem and good.pages
 
 
