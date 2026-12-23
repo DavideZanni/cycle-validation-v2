@@ -10,19 +10,18 @@ Un passo alla volta, nell'ordine.
 | | **A · Sul PC: i DT del lavaggio** | | |
 | 1 | Aggiornare il codice | 2.1 | **adesso** |
 | 2 | Salvare su `feature/dt` | 2.2 | dopo l'1 |
-| 3 | Ingestionare le RN 1001 e 1006 (DT della 030) | 2.3 | dopo il 2 |
-| 4 | Tutti i DT contro la stampa | 2.4 | dopo il 3 |
-| 5 | Ingestionare le altre RN dei DT | 2.3 | dopo la risposta di Claude al 4 |
-| 6 | Prova dal frontend in locale | 2.5 | dopo il 5 |
-| 7 | Tornare su `develop` | 2.6 | dopo il 6 |
+| 3 | L'elenco delle RN da cercare | 2.4 Blocco 1 | dopo il 2 |
+| 4 | Tutti i DT contro la stampa | 2.4 Blocco 2 | dopo il 3 |
+| 5 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 4 |
+| 6 | Rifare il 4, con le RN | 2.4 Blocco 2 | dopo il 5 |
+| 7 | Prova dal frontend in locale | 2.5 | dopo il 6 |
+| 8 | Tornare su `develop` | 2.6 | dopo il 7 |
 | | **B · Da chiedere agli altri** | | |
-| 8 | Messaggio al cliente | – | quando vuoi |
-| 9 | Due targhe | – | quando vuoi |
-| | **C · Da decidere (basta un sì o un no)** | | |
-| 10 | Controllare anche il file del data module | – | quando vuoi |
-| 11 | I tempi fuori dalle descrizioni anche in QA | – | quando vuoi |
+| 9 | Messaggio al cliente | – | quando vuoi |
+| 10 | Due targhe | – | quando vuoi |
 
-La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** produzione, DT in QA, manuale OEM.
+La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** deploy in QA con i tempi tolti dalle
+descrizioni (MG238), produzione, DT in QA, manuale OEM.
 
 ### A · Sul PC
 
@@ -34,35 +33,45 @@ La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** pr
 - **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
 - **Mandami:** niente, se è uguale.
 
-**3. Ingestionare le RN della 030** (1001 e 1006, l'ultima issue). 2.3. I DT e i data module **non** si ingestionano.
-- **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
-- **Mandami:** la foto della **sola cella 6**.
+**3. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede la **cartella** dei DT, poi il **file** PDF della stampa.
+- **Deve uscire:** `Cartellino 1 di 6: operazione 020, RN 9` e gli altri 5, poi `DA CERCARE E INGESTIONARE: …` con i
+  codici e le operazioni, e `GIÀ NELLA CONOSCENZA: …`.
+- **Mandami:** la foto.
 
-**4. Tutti i DT contro la stampa** (0 $). 2.4: prima chiede la **cartella** dei DT, poi il **file** PDF della stampa.
+**4. Tutti i DT contro la stampa** (0 $). 2.4 Blocco 2: chiede anche la **cartella dei data module** (se non ce l'hai:
+Invio).
 - **Deve uscire:** da `Cartellino 1 di 6` a `6 di 6`, e in ognuno `codice del ciclo uguale sì`.
   - 020: `righe 36`; i P/N delle 9 pagine: `1 4 1 2 | 2 1 1 1 | 2 1 1 1 | 2 1 1 1 | 1 1 2 2 | 1 1 1 1 | 1 1 1 1 |
     2 1 2 1 1 | 1 2`, e nella riga 36 `1`.
-  - 030: `righe 2`, P/N `2` e `1`, `RN dell'operazione nel DT 2 su 2`. Nella riga 1 il data module `non trovato` è
-    giusto: il DT scrive 04E, la RN 04A.
-  - `RN non nella conoscenza` nelle altre operazioni è previsto: sono le RN del passo 5.
+  - 030: `righe 2`, P/N `2` e `1`, `RN dell'operazione nel DT 2 su 2`.
+  - `RN non nella conoscenza` è previsto: si ingestionano nel 5.
   - 045 e 055 (preservazione): può uscire `righe 0`. Manda la foto lo stesso.
-- **Mandami:** da `Cartellino 1 di 6` in giù e la riga `ciclo di lavaggio`: una o due foto.
+  - Data module: `codice sì`, i `metodi` e in quali DT è scritto.
+- **Mandami:** da `Cartellino 1 di 6` in giù: una o due foto.
 
-**5. Ingestionare le altre RN.** Come il 3, con le RN che ti dice Claude dopo il 4 (sono nella prima colonna dei DT).
-- **Deve uscire** e **mandami:** come nel 3.
+**5. Cercare e ingestionare le RN** dell'elenco del 3, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
+**non** si ingestionano. Se una non si trova, vai avanti con le altre e dimmelo.
+- **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
+- **Mandami:** la foto della **sola cella 6**.
 
-**6. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
-`http://localhost:3000`, **SSO**, parte EJ200. Carica la stampa del lavaggio e i 6 DT in «Dettaglio tecnico (DT)».
+**6. Rifare il 4.**
+- **Deve uscire:** `P/N … su …` e `data module sotto Cleaning … su …` al posto di `RN non nella conoscenza`. Nella 030,
+  riga 1, il data module `non trovato` è giusto: il DT scrive 04E, la RN 04A.
+- **Mandami:** come nel 4.
+
+**7. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+`http://localhost:3000`, **SSO**, parte EJ200. Carica la stampa del lavaggio, i 6 DT in «Dettaglio tecnico (DT)» e i data
+module in «Data Module (DM)».
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**7. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**8. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Da chiedere agli altri
 
-**8. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+**9. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
@@ -71,16 +80,8 @@ La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** pr
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**9. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**10. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
-
-### C · Da decidere
-
-**10. Il file del data module** che carichi oggi si riceve ma non si controlla. Vuoi che si controlli che sia quello
-scritto nel DT e che contenga il «METODO» indicato?
-
-**11. I tempi** nelle stampe «CON TEMPI» finiscono nel titolo e nelle descrizioni. È corretto solo sul ramo `dt`: vuoi
-la correzione anche su `main`, per il prossimo deploy in QA?
 
 ---
 
@@ -163,20 +164,38 @@ if ($branch -ne "feature/dt") {
 5. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, circa 700 saltati.
 6. **Edit → Clear All Outputs**, salva, **Stop** dello spazio.
 
-### 2.4 Tutti i DT contro la stampa
+### 2.4 I DT del lavaggio
+
+Il percorso si copia da Esplora file con **Ctrl+Shift+C** sulla cartella o sul file.
+
+**Blocco 1: quali RN servono**
 
 ```powershell
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
   $dt = (Read-Host "Cartella dei DT (Ctrl+V, Invio)").Trim().Trim('"')
   $ciclo = (Read-Host "File PDF della stampa (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } else {
-    uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+  if (-not $dt -or -not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not $ciclo -or -not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } else {
+    uv run cycle-validation rn-dei-dt $dt --ciclo $ciclo --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
   }
 }
 ```
 
-- Il percorso si copia da Esplora file con **Ctrl+Shift+C** sulla cartella o sul file. Va bene anche un DT solo.
+**Blocco 2: tutti i DT contro la stampa**
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $dt = (Read-Host "Cartella dei DT (Ctrl+V, Invio)").Trim().Trim('"')
+  $ciclo = (Read-Host "File PDF della stampa (Ctrl+V, Invio)").Trim().Trim('"')
+  $dm = (Read-Host "Cartella dei data module (Ctrl+V, Invio; se non ce l'hai solo Invio)").Trim().Trim('"')
+  $altro = @(); if ($dm) { $altro = @("--dm", $dm) }
+  if (-not $dt -or -not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not $ciclo -or -not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } elseif ($dm -and -not (Test-Path -LiteralPath $dm)) { "FERMO: data module non trovati, ricopia il percorso." } else {
+    uv run cycle-validation prova-ej200 $ciclo --dt $dt @altro --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+  }
+}
+```
+
 - **Deve uscire:** `data scritta nella …: quella dell'ultima modifica` (o `della revisione`, o `dell'emissione`). Con
   `un'altra` manda la foto.
 
