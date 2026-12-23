@@ -66,8 +66,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **MG210 (22-12, approvato dall'utente, da portare in QA):** D1 016 e C1 025 (mascheratura con le
   protezioni del DT) N/A; testi corti per fonte che manca, dato letto male, codici in un altro
   documento e targa senza dati; negli OK il numero del passo; se il valore può stare in una figura,
-  quale e a che pagina. Nella stampa «D.T.» con la data è la data di modifica, «DT» è il dettaglio
-  tecnico. **L'utente vuole pochi Warning** (22-12): una modifica che ne aggiunge uno si chiede prima.
+  quale e a che pagina. «DT» è il dettaglio tecnico; la data «D.T.» della
+  stampa: vedi Lavaggio, sezione 1. **L'utente vuole pochi Warning** (22-12): una modifica che ne aggiunge uno si chiede prima.
   RN controllata: va bene.
 - **MG211 (22-12, «Falle tutte», da portare in QA con MG209 e MG210):** Error «Nel ciclo: … Nel
   manuale: …» (anche civili: cambia la risposta chiesta al modello, **da misurare**); D1 020 Warning
@@ -239,6 +239,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   23-01), il DT solo nel branch, la generazione da RDR più avanti. Tabelle per argomento con ordine, difficoltà e stato, il dettaglio, le domande aperte
   (Q1-Q14) e ogni appunto con la sua voce. La versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
+- **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con D1-D8 di COPILOT):** il DT anche nelle
+  riparazioni. Dei DT caricati si controlla solo l'intestazione (ciclo, data, revisione, descrizione,
+  «ATTENZIONE»), esito solo nella colonna DT. Un DT citato e non caricato non si segnala: Q6 è aperta.
+- **La data «D.T.» della stampa** è quasi certamente quella del DT: nelle stampe vere di
+  `CONFRONTO_V1_14_CICLI.md` sta su 18 operazioni delle 22 che citano il DT e su 29 delle altre 177. Se è
+  la revisione o l'emissione lo dice D4.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
