@@ -37,6 +37,8 @@ Documenti (in `docs/`, scritti in modo semplice):
 - `docs/FUNZIONALITA_FUTURE.md`: che cosa chiede il cliente, che cosa è fatto e che cosa manca;
 - `docs/REGOLE_CARTELLINI_OPERATIVI.md`: la lista corta delle regole dei cartellini (DT).
 
+Nella radice, `MIGLIORIE_CODICE.md`: che cosa conviene migliorare nel codice, in ordine.
+
 In `tests/fixtures/CONFRONTO_V1_14_CICLI.md` la v1 sui 14 cicli noti e il testo delle stampe
 (un dato per i test, non si modifica).
 

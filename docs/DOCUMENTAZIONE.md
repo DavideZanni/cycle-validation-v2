@@ -1536,6 +1536,7 @@ src/cycle_validation/
 ## 19. Test
 
 ```bash
+uv build sdk_finto --wheel -o vendor   # solo fuori dal PC aziendale: lì in vendor/ c'è la vera
 uv sync --all-groups --extra aws
 uv run pytest -q              # la suite, offline
 uv run ruff check .
