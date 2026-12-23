@@ -8,8 +8,8 @@ Un passo alla volta, nell'ordine: ogni passo usa il blocco con lo stesso numero 
 | | Passo | Blocco | Stato |
 |:-:|---|:-:|:-:|
 | 1 | Aggiornare il codice su `feature/dt` | 2.1 | ✅ |
-| 2 | Salvarlo nel repository aziendale, su `feature/dt` | 2.2 | commit ✅, **adesso** il Blocco 2 (corretto) |
-| 3 | Leggere il DT della 030 | 2.3 | dopo l'1 |
+| 2 | Salvarlo nel repository aziendale, su `feature/dt` | 2.2 | ✅ |
+| 3 | Leggere il DT della 030 | 2.3 | **adesso** |
 | 4 | Ingestionare le RN 1001 e 1006 | 2.4 | quando vuoi, prima del 5 |
 | 5 | Il DT contro la stampa | 2.5 | dopo il 3 e il 4 |
 | 6 | Prova dal frontend in locale | 2.6 | dopo la risposta di Claude al 5 |
