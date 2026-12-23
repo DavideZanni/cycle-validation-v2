@@ -372,6 +372,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   - Ricontrollo: 18 errori messi uno alla volta su DT inventati ma fatti come quelli veri, tutti segnalati nel modo giusto; 400
     prove con documenti rovinati a caso, nessuna eccezione.
   - Messe da parte: foto (3.7), confronto tra figure (3.9), RDR-QA (4.5: mai visto un esempio), «CHANGE» sotto l'operazione.
+- **Deciso dall'utente (23-12, sera):** nelle ferie si sistema l'ingestion. Solo se il cliente le chiede: verbale CND, codici
+  SAP, timbro, attrezzature, RDR-QA, data module della marcatura e manuale OEM (`FUNZIONALITA_FUTURE.md`, sezione 7). DT di
+  riparazione, foto e disegni: quando il cliente dà i cartellini. Generazione: più avanti.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN si
   caricano con il ciclo (MG260) o sono su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
