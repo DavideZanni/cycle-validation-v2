@@ -318,7 +318,15 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
     return _ModuleSearch(None, elsewhere, count, written, written_in)
 
 
+def is_plain(row: SheetRow) -> bool:
+    """MG247: una riga con il solo pezzo, senza RN né scheda («imbustare il particolare», nei DT
+    di preservazione): con gli RN non c'è niente da confrontare."""
+    return not (row.rns or row.sheet or row.data_module)
+
+
 def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
+    if is_plain(row):
+        return
     if not row.rns or not row.part_numbers:
         missing = "l'RN" if not row.rns else "il P/N"
         outcome.problems.append(_Problem(Reason.CARTELLINO_NON_LETTO, f"{missing} non letto.", row))
@@ -355,6 +363,8 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
                 outcome.evidence.append(evidence_at(found[0].document, found[1]))
                 if via := _via(found[0].path):
                     outcome.hops.append(f"P/N {part}{via}")
+    if not row.data_module:  # MG247: la scheda è scritta a parole («eseguire sabbiatura …»)
+        return
     search = _find_data_module(rns, readable, row.data_module)
     found_module = search.found
     if found_module is None and incomplete:
@@ -459,7 +469,7 @@ def _check_header(
                 )
             )
     revision, issue = sheet.revision_date, sheet.issue_date
-    if revision and issue and sheet.revision != "0" and revision <= issue:
+    if revision and issue and sheet.revision not in ("0", "-") and revision <= issue:
         outcome.problems.append(
             _Problem(
                 Reason.DT_REVISIONE_DA_GUARDARE,
@@ -486,13 +496,16 @@ def _check_header(
         outcome.compared.append("data")
         if sheet.date not in written:
             outcome.different.add("data")
-            outcome.problems.append(
-                _Problem(
-                    Reason.DT_DATA_DIVERSA,
-                    f"Nell'operazione la data del DT è {', '.join(map(_day, written))}, "
-                    f"{label[0].lower()}{label[1:]} è del {_day(sheet.date)} ({sheet.date_kind}).",
-                )
+            text = (
+                f"Nell'operazione la data del DT è {', '.join(map(_day, written))}, "
+                f"{label[0].lower()}{label[1:]} è del {_day(sheet.date)} ({sheet.date_kind})."
             )
+            if set(written) & set(sheet.table_dates):  # MG248
+                text += (
+                    " La data della stampa è nella tabella «Revision» in fondo al DT: "
+                    "la casella in alto non è aggiornata."
+                )
+            outcome.problems.append(_Problem(Reason.DT_DATA_DIVERSA, text))
     if sheet.description and _words(operation.operation_description):
         outcome.compared.append("descrizione")
         if not _words(sheet.description) & _words(operation.operation_description):
@@ -528,7 +541,8 @@ def _check_task_rns(
     """Gli RN dell'operazione devono essere nel DT; quelli in più del DT non contano."""
     cited = task_rns(operation)
     in_sheets = {without_issue(rn) for sheet in sheets for rn in sheet.rns}
-    if not cited or not in_sheets:
+    rows = [row for sheet in sheets for row in sheet.rows]
+    if not cited or not (in_sheets or (rows and all(map(is_plain, rows)))):
         return
     outcome.compared.append("RN")
     if missing := [rn for rn in cited if without_issue(rn) not in in_sheets]:
@@ -538,9 +552,28 @@ def _check_task_rns(
             _Problem(
                 Reason.RN_DEL_CICLO_ASSENTE_NEL_DT,
                 f"{'La RN' if one else 'Le RN'} {', '.join(missing)} dell'operazione (voce «Task») "
-                f"non {'è' if one else 'sono'} nel DT.",
+                f"non {'è' if one else 'sono'} nel DT."
+                + "".join(
+                    f" Nel DT c'è {near}: cambia una sola cifra."
+                    for rn in missing
+                    if (near := _one_digit_off(rn, in_sheets, cited))
+                ),
             )
         )
+
+
+def _one_digit_off(rn: str, in_sheets: set[str], cited: list[str]) -> str:
+    """MG249: l'RN del DT uguale a questo tranne una cifra, se l'operazione non lo cita già:
+    quasi sempre è un errore di battitura."""
+    own, others = without_issue(rn), {without_issue(code) for code in cited}
+    near = [
+        code
+        for code in sorted(in_sheets - others)
+        if len(code) == len(own)
+        and sum(a != b for a, b in zip(own, code, strict=True)) == 1
+        and own.rsplit("-", 1)[-1] == code.rsplit("-", 1)[-1]
+    ]
+    return near[0] if len(near) == 1 else ""
 
 
 def _check_process_sheet(operation: Operation, rows: list[SheetRow], outcome: _Outcome) -> None:
@@ -559,7 +592,7 @@ def _check_process_sheet(operation: Operation, rows: list[SheetRow], outcome: _O
             outcome.different.add("scheda")
             text = f"la scheda nel DT è {row.sheet}, nell'operazione è {in_cycle}."
             outcome.problems.append(_Problem(Reason.SCHEDA_DIVERSA_DAL_DT, text, row))
-    unread = [row for row in rows if not row.sheet]
+    unread = [row for row in rows if not row.sheet and row.data_module]
     if unread:
         outcome.notes.append(f"{_numbers(unread)}: scheda non letta nel DT.")
 
@@ -631,14 +664,23 @@ def _decide(
     equal = outcome.equal()
     header = f" DT uguale al ciclo: {', '.join(equal)}." if equal else ""
     hops = f" {HOPS} {'; '.join(outcome.hops)}." if outcome.hops else ""
+    plain = [row for row in rows if is_plain(row)]
+    if not outcome.problems and len(plain) == len(rows) and not equal:
+        text = "Del DT non si leggono l'intestazione, gli RN e le schede: controllare a mano."
+        return make_result(CHECK, target, Reason.CARTELLINO_NON_LETTO, text)
     if not outcome.problems:
         notes = "".join(f" {note}" for note in outcome.notes)
+        checked = len(rows) - len(plain)
+        said = f" {checked} righe: P/N e data module trovati negli RN." if checked else ""
+        if plain:
+            said += f" {_numbers(plain)}: senza RN né scheda, i P/N non si confrontano."
+        if bare := [row for row in rows if not row.data_module and not is_plain(row)]:
+            said += f" {_numbers(bare)}: nel DT non c'è il data module."
         return make_result(
             CHECK,
             target,
             Reason.VERIFICATO,
-            f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{header}{notes}"
-            f"{hops}",
+            f"{WASHING_OK}{said}{header}{notes}{hops}",
             evidence=evidence,
         )
     reason, text = _worst(outcome)
@@ -725,6 +767,8 @@ def compare_with_cycle(cycle: Cycle, sheet: TechnicalSheet) -> list[str]:
             which = "quella dell'ultima modifica"
         elif sheet.issue_date in written:
             which = "quella dell'emissione"
+        elif set(written) & set(sheet.table_dates):
+            which = "quella della tabella Revision in fondo, non della casella in alto"
         else:
             which = "un'altra"
         lines.append(
@@ -756,11 +800,14 @@ def diagnose_sheet(kb: KnowledgeBase, sheet: TechnicalSheet) -> list[str]:
     rns = _Rns(kb)
     by_rns: dict[tuple[str, ...], list[SheetRow]] = {}
     for row in sheet.rows:
-        by_rns.setdefault(row.rns if row.part_numbers else (), []).append(row)
+        if not is_plain(row):
+            by_rns.setdefault(row.rns if row.part_numbers else (), []).append(row)
     told: dict[str, list[int]] = {}
     for cited, rows in by_rns.items():
         said = _diagnose_rows(rns, cited, rows) if cited else "RN o P/N non letti nel cartellino"
         told.setdefault(said, []).extend(row.number for row in rows)
+    if plain := [row.number for row in sheet.rows if is_plain(row)]:
+        told["senza RN né scheda, solo il pezzo"] = plain
     return [
         f"  {'riga' if len(numbers) == 1 else 'righe'} {_spans(sorted(numbers))}: {said}"
         for said, numbers in told.items()
@@ -863,6 +910,8 @@ def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> s
                     else _similar_part(texts, part)
                 )
                 parts_out.setdefault(why, []).append(f"riga {row.number} P/N {position}")
+        if not row.data_module:
+            continue
         search = _find_data_module(rns, readable, row.data_module)
         if search.found is not None:
             modules_in[_page(search.found)] += 1
@@ -877,5 +926,7 @@ def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> s
     lost = {why: ", ".join(found) for why, found in parts_out.items()}
     away = {why: f"righe {_spans(numbers)}" for why, numbers in modules_out.items()}
     parts.append(f"P/N {_tally(parts_in, lost, parts_in.total() + out_total)}")
-    parts.append(f"data module sotto Cleaning {_tally(modules_in, away, len(rows))}")
+    parts.append(
+        f"data module sotto Cleaning {_tally(modules_in, away, sum(bool(r.data_module) for r in rows))}"
+    )
     return "; ".join(parts)

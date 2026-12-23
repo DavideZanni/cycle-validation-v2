@@ -76,7 +76,7 @@ SYNC_CHECKS: dict[CheckName, SyncCheck] = {
     CheckName.TECHNICAL_SHEET: check_technical_sheets,
 }
 # I cartellini caricati: PDF (o foto) fino a 20 MB e 60 pagine, anche con poco testo
-SHEET_LIMITS = FileLimits(max_bytes=20 * 1024 * 1024, max_pages=60, min_chars=20)
+SHEET_LIMITS = FileLimits(max_bytes=20 * 1024 * 1024, max_pages=60, min_chars=20, read_cells=True)
 
 
 @dataclass(frozen=True)

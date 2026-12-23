@@ -618,7 +618,14 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 
 - l'operazione è il numero di tre cifre vicino alla parola `Operation` del cartiglio (non quello
   dopo un codice come «PG 100»); si collega all'operazione del ciclo con lo stesso numero;
-- una riga della tabella è riconosciuta dal suo **data module** (`E2-…`). RN (`RN-…`) e P/N si
+- **le righe si leggono dalle celle** (`ingest/table_cells.py`, limite `read_cells`): il programma cerca le linee disegnate
+  nel PDF e mette ogni carattere nella sua cella. Una riga per cella dei P/N, con la cella dell'RN e quella della scheda
+  alla stessa altezza; una cella dell'RN unita vale per tutte le sue righe, una vuota continua dalla riga (o dalla pagina)
+  sopra. Un codice che va a capo dopo un trattino si rimette insieme. La prima scheda e il primo data module della cella
+  sono quelli della riga; le altre schede sono «seguita da» / «e a seguire» o alternative. Una riga può non avere data
+  module (scheda scritta a parole) o avere solo il pezzo (DT di preservazione). Se la pagina non ha linee (una scansione) o
+  le celle non hanno tutti i P/N e i data module del testo, si legge il testo, come segue;
+- dal testo, una riga della tabella è riconosciuta dal suo **data module** (`E2-…`). RN (`RN-…`) e P/N si
   dividono tra le righe nell'ordine in cui sono scritti: ogni riga ne ha almeno uno, il più vicino
   possibile al suo data module (al massimo 12 righe di testo). I P/N si dividono prima per **cella**: in una
   cella vengono i P/N e poi gli U.I.N. tra parentesi, quindi un P/N dopo un U.I.N. è del pezzo sotto; la
@@ -635,7 +642,7 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   sulla riga sotto; vale il valore più frequente tra le pagine): il ciclo (*Router*, il primo
   codice con una cifra), la descrizione dell'operazione (*Operation Description*), la revisione
   («3 del gg/mm/aaaa», accanto a «Revision» o su un'altra riga del cartiglio; «Revision: 3 -
-  gg/mm/aaaa»), l'emissione (*Date*: l'ultima data di una delle due righe sotto l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo;
+  gg/mm/aaaa»; la prima ha un trattino al posto del numero: «- del gg/mm/aaaa»), l'emissione (*Date*: l'ultima data di una delle due righe sotto l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo;
 - il cartiglio può essere **in italiano**: «Numero Ciclo», «Descrizione operazione», «Operazione»,
   «Data emissione». Lì la data del DT è la **più recente della tabella «Modifiche»**
   (`gg-mm-aa` o `gg/mm/aaaa`), se no l'emissione; se le modifiche ci sono ma senza una data che
@@ -647,8 +654,9 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 - la data del DT (la revisione o l'ultima modifica se c'è, se no l'emissione) deve essere **uguale** a quella
   scritta nel ciclo: la riga «D.T. gg-mm-aa» sopra l'operazione nella stampa
   (`technical_sheet_date`), se no una data subito dopo «DT» nella descrizione. Diversa: ERRATO
-  `DT_DATA_DIVERSA`; se il ciclo non la scrive, non si confronta;
-- revisione (non la 0) non successiva all'emissione: WARNING `DT_REVISIONE_DA_GUARDARE`. Lo stesso se la data della
+  `DT_DATA_DIVERSA`; se il ciclo non la scrive, non si confronta. Se la data della stampa è nella tabella *Revision* in
+  fondo al DT, il messaggio lo dice: la casella in alto non è aggiornata;
+- revisione (non la 0 né «-») non successiva all'emissione: WARNING `DT_REVISIONE_DA_GUARDARE`. Lo stesso se la data della
   revisione (o delle modifiche) non si legge, tranne quando la stampa ha la data dell'emissione: allora la data va
   bene e il CORRETTO dice «la data della revisione non si legge, quella della stampa è l'emissione»;
 - descrizione del DT senza parole in comune (di almeno 4 lettere) con quella dell'operazione:
@@ -658,7 +666,8 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 **Il DT contro l'operazione del ciclo** (solo nel lavaggio; non serve la conoscenza):
 
 - gli **RN** della voce «Task» sotto l'operazione devono essere nella tabella del DT (la issue non
-  conta): se no ERRATO `RN_DEL_CICLO_ASSENTE_NEL_DT`. Gli RN in più del DT non si segnalano;
+  conta): se no ERRATO `RN_DEL_CICLO_ASSENTE_NEL_DT`. Se il DT ha un RN uguale tranne una cifra, il messaggio lo dice
+  («cambia una sola cifra»). Gli RN in più del DT non si segnalano;
 - la **scheda** di ogni riga deve essere quella della riga «SCHEDA» dell'operazione (lo spazio non
   conta) o una nominata nel suo testo: se no ERRATO `SCHEDA_DIVERSA_DAL_DT`. Senza la riga
   «SCHEDA» valgono quelle del testo; se non ce ne sono, non si confronta. La seconda scheda di un
@@ -682,6 +691,10 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
 5. due RN e due P/N nella stessa riga vanno **a coppie** (il primo con il primo); un RN solo vale
    per tutti i P/N. Se una riga ha più RN e una non è nella conoscenza, un P/N o un data module che non si trova nelle
    altre può essere lì: resta solo il WARNING della RN che manca (a coppie no: si sa quale RN deve avere il P/N).
+
+Una riga senza data module (scheda a parole) si confronta solo per RN e P/N. Una riga **senza RN né scheda**
+(preservazione: «imbustare il particolare») non si confronta con gli RN: restano ciclo, data e descrizione, e il CORRETTO
+dice «Righe 1-2: senza RN né scheda, i P/N non si confrontano.».
 
 **Il file del data module** (`dm_files`, solo nel lavaggio; `extract/data_module.py`), se l'utente lo carica: il suo
 codice è quello accanto a «DMC:» (se non si legge, quello scritto su più pagine) e si collega alle righe del DT che lo
@@ -1245,7 +1258,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 |---|---|:-:|
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
-| `leggi-dt <pdf o cartella>…` | legge i cartellini operativi (DT) come il lavaggio, di una cartella tutti i PDF: operazione, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo (le righe uguali insieme, i P/N di ogni pagina divisi da «\|»); `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
+| `leggi-dt <pdf o cartella>…` | legge i cartellini operativi (DT) come il lavaggio, di una cartella tutti i PDF: operazione, pagine lette dalle celle della tabella, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo (le righe uguali insieme, i P/N di ogni pagina divisi da «\|»); `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
 | `rn-dei-dt <pdf o cartella>…` | gli RN scritti nei DT (e con `--ciclo <pdf>` quelli della voce «Task» della stampa), **con i codici veri**: quali cercare e ingestionare, quali sono già nella conoscenza e con quale issue, e in quali operazioni stanno. Con `--lavaggi <cartella>` (al posto di DT e `--ciclo`) tutti i lavaggi in un colpo: una sottocartella per ciclo, con la stampa e una cartella `DT` dentro; ogni RN è scritto una volta sola, con i cicli che lo citano. Vuole `--bucket` e `--conoscenza-ej200`; non scrive file | no |
 | `risposte <file>…` | i testi delle risposte per colonna (Descrizione, Targa, Task, Scheda, DT, Fonti) con i codici e le citazioni tolti (`#`, `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella stessa cella, lo stesso testo in più colonne della stessa riga. Legge `payload.json`, le cartelle di `run` o i CSV scaricati dal frontend | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |

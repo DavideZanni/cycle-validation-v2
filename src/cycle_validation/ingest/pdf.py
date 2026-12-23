@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from cycle_validation.config import FileLimits
 from cycle_validation.errors import IngestError
+from cycle_validation.ingest.table_cells import PdfCell, page_cells
 from cycle_validation.text import squash
 
 _HEADER = b"%PDF-"
@@ -35,6 +36,8 @@ class PdfPage(BaseModel):
     text: str
     # True se le righe sono state rimesse nell'ordine in cui si vedono (stampa modificata)
     reordered: bool = False
+    # MG247: le celle delle tabelle, solo se il limite `read_cells` le chiede
+    cells: tuple[PdfCell, ...] = ()
 
 
 class PdfDocument(BaseModel):
@@ -199,6 +202,16 @@ def _page_text(document: Any, index: int, reorder: bool = True) -> tuple[str, bo
     return "\n".join(line.rstrip() for line in lines).strip(), reordered
 
 
+def _cells_of(document: Any, index: int) -> tuple[PdfCell, ...]:
+    page = document[index]
+    textpage = page.get_textpage()
+    try:
+        return page_cells(page, textpage)
+    finally:
+        textpage.close()
+        page.close()
+
+
 def is_pdf(data: bytes) -> bool:
     """La firma `%PDF-` è nel primo kilobyte."""
     return _HEADER in data[:_HEADER_WINDOW]
@@ -237,10 +250,11 @@ def read_pdf_bytes(
                     f"Il PDF {name} ha {n_pages} pagine: il limite è {limits.max_pages}."
                 )
             texts = [_page_text(document, index, reorder) for index in range(n_pages)]
+            cells = [_cells_of(document, i) if limits.read_cells else () for i in range(n_pages)]
         finally:
             document.close()
     pages = tuple(
-        PdfPage(number=number, text=text, reordered=reordered)
+        PdfPage(number=number, text=text, reordered=reordered, cells=cells[number - 1])
         for number, (text, reordered) in enumerate(texts, 1)
     )
     result = PdfDocument.of(data, name, pages)
