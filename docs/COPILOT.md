@@ -10,7 +10,7 @@ Un passo alla volta, nell'ordine.
 | | **A · Sul PC: i DT del lavaggio** | | |
 | 1 | Data module abbinati ai DT; prova su M01, M03, M04 e M12 | – | ✅ |
 | 2 | Aggiornare e salvare | 2.1, 2.2 | **adesso** |
-| 3 | Scaricare i data module che mancano | 2.4 Blocco 3 | dopo il 2 |
+| 3 | Controllare le cartelle `DM`, scaricare quelli che mancano | 2.4 Blocco 3 | dopo il 2 |
 | 4 | Tre foto | – | quando vuoi |
 | 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 2 |
 | 6 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 5 |
@@ -31,12 +31,14 @@ I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03,
 **2. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** `... passed`, poi `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**3. Scaricare i data module che mancano.** Lancia 2.4 Blocco 3: in fondo c'è `DATA MODULE DA CERCARE` con i codici.
+**3. Controllare le cartelle `DM`.** 2.4 Blocco 3, con la cartella che contiene **tutti** i lavaggi (lascia lì anche
+`data module`). In fondo c'è `LE CARTELLE DM DEI LAVAGGI`, una riga per lavaggio:
+- `giusta`: niente da fare. `MANCA: copia …`: copia quel file nella sua `DM`. `DI TROPPO: …`: toglilo da quella `DM`.
+- `da scaricare: …`: non ce l'hai ancora. Mettilo in `data module` e nella `DM` di quel lavaggio, poi rilancia.
 - Attento alla **lettera**: 13A non è 13E. I tuoi 13E, 17E e 19E nessun DT li scrive: servono 13A, 17A e 19A.
 - Uno ha il codice incompleto (M03 050): al DT manca il «70» dopo `E2-A-`.
 - Due sono scritti solo nella stampa (M01 020 e M12 060): per i DT non servono, lasciali per ultimi.
-- Mettili nella cartella `data module` e rilancia il Blocco 3.
-- **Deve uscire:** meno righe `MANCA`. **Mandami:** la foto dell'ultima parte, da `I TUOI DATA MODULE` in giù.
+- **Deve uscire:** `giusta` per tutti e 5, mai `DA CORREGGERE`. **Mandami:** la foto da `LE CARTELLE DM DEI LAVAGGI` in giù.
 
 **4. Tre foto.** Con lo schermo dritto e il testo grande.
 - **M01, DT 030, righe da 20 a 33** (le pagine da 6 a 10): la 20 è senza RN, la 33 senza P/N.
@@ -140,7 +142,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "DT: P/N in elenco, avvisi su RN e schede in piu"
+git commit -m "DT: P/N in elenco, avvisi su RN e schede in piu, controllo cartelle DM"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
@@ -198,8 +200,9 @@ if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
   $dt = (Read-Host "Cartella dei DT (Ctrl+V, Invio)").Trim().Trim('"')
   $ciclo = (Read-Host "File PDF della stampa (Ctrl+V, Invio)").Trim().Trim('"')
-  $dm = (Read-Host "Cartella dei data module (Ctrl+V, Invio; se non ce l'hai solo Invio)").Trim().Trim('"')
+  $dm = (Read-Host "Cartella dei data module (solo Invio = la DM del lavaggio)").Trim().Trim('"')
   if ($dt -and (Test-Path -LiteralPath "$dt\DT" -PathType Container)) { $dt = "$dt\DT" }
+  if (-not $dm -and $dt -and (Test-Path -LiteralPath $dt -PathType Container)) { $sua = Join-Path (Split-Path -Parent $dt) "DM"; if (Test-Path -LiteralPath $sua -PathType Container) { $dm = $sua } }
   $altro = @(); if ($dm) { $altro = @("--dm", $dm) }
   if (-not $dt -or -not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not $ciclo -or -not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } elseif ($dm -and -not (Test-Path -LiteralPath $dm)) { "FERMO: data module non trovati, ricopia il percorso." } else {
     uv run cycle-validation prova-ej200 $ciclo --dt $dt @altro --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
@@ -210,7 +213,7 @@ if ($true) {
 - **Deve uscire:** `data scritta nella …: quella dell'ultima modifica` (o `della revisione`, o `dell'emissione`). Con
   `un'altra` manda la foto.
 
-**Blocco 3: quale data module per ogni DT** (la stessa cartella del Blocco 1; i data module dentro, in `data module`)
+**Blocco 3: quale data module per ogni DT, e le cartelle `DM`** (la stessa cartella del Blocco 1)
 
 ```powershell
 if ($true) {
