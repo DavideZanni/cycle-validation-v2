@@ -5,6 +5,7 @@ Com'è fatto e come funziona Cycle Validation v2, oggi. La storia è nella crono
 | Altri file in `docs/` | A cosa serve |
 |---|---|
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
+| `REGOLE_CARTELLINI_OPERATIVI.md` | la lista corta delle regole dei cartellini operativi (DT), attive sul ramo `dt` |
 | `MEMORIA.md` | i fatti da sapere, le migliorie, la v1 contro la v2, le validazioni in QA |
 | `FUNZIONALITA_FUTURE.md` | le migliorie chieste dal cliente, in ordine di priorità |
 
