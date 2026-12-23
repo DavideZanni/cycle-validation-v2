@@ -241,22 +241,22 @@ class _Outcome:
         return [item for item in dict.fromkeys(self.compared) if item not in self.different]
 
 
-def _spans(numbers: Sequence[int]) -> str:
+def spans(numbers: Sequence[int]) -> str:
     """«1-28, 30»."""
-    spans: list[list[int]] = []
+    ranges: list[list[int]] = []
     for number in numbers:
-        if spans and number == spans[-1][1] + 1:
-            spans[-1][1] = number
+        if ranges and number == ranges[-1][1] + 1:
+            ranges[-1][1] = number
         else:
-            spans.append([number, number])
-    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in spans)
+            ranges.append([number, number])
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in ranges)
 
 
 def _numbers(rows: list[SheetRow]) -> str:
     """«Riga 3 (pag. 1)», «Righe 1-28, 30»."""
     if len(rows) == 1:
         return f"Riga {rows[0].number} (pag. {rows[0].page})"
-    return f"Righe {_spans(sorted({row.number for row in rows}))}"
+    return f"Righe {spans(sorted({row.number for row in rows}))}"
 
 
 def _texts(problems: list[_Problem]) -> list[str]:
@@ -415,7 +415,7 @@ def _check_module_files(
                         f"ci sono solo i metodi {', '.join(sorted(module.methods))}."
                     )
                     outcome.problems.append(_Problem(Reason.DATA_MODULE_DA_GUARDARE, text, row))
-            if rows and (different := _other_engine(module, sheet)):
+            if rows and (different := other_engine(module, sheet)):
                 fine = False
                 outcome.problems.append(_Problem(Reason.DATA_MODULE_DA_GUARDARE, different))
         if cited and fine:
@@ -424,7 +424,7 @@ def _check_module_files(
         outcome.notes.append(f"File del data module controllato: {', '.join(good)}.")
 
 
-def _other_engine(module: DataModule, sheet: TechnicalSheet) -> str:
+def other_engine(module: DataModule, sheet: TechnicalSheet) -> str:
     """Il motore o la versione del data module, se non sono quelli del DT."""
     if not (sheet.engine and sheet.engine_version and module.engine and module.versions):
         return ""
@@ -809,7 +809,7 @@ def diagnose_sheet(kb: KnowledgeBase, sheet: TechnicalSheet) -> list[str]:
     if plain := [row.number for row in sheet.rows if is_plain(row)]:
         told["senza RN né scheda, solo il pezzo"] = plain
     return [
-        f"  {'riga' if len(numbers) == 1 else 'righe'} {_spans(sorted(numbers))}: {said}"
+        f"  {'riga' if len(numbers) == 1 else 'righe'} {spans(sorted(numbers))}: {said}"
         for said, numbers in told.items()
     ]
 
@@ -924,7 +924,7 @@ def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> s
             why = f"non trovato, {_similar_module(row.data_module, search.written)}"
         modules_out.setdefault(why, []).append(row.number)
     lost = {why: ", ".join(found) for why, found in parts_out.items()}
-    away = {why: f"righe {_spans(numbers)}" for why, numbers in modules_out.items()}
+    away = {why: f"righe {spans(numbers)}" for why, numbers in modules_out.items()}
     parts.append(f"P/N {_tally(parts_in, lost, parts_in.total() + out_total)}")
     parts.append(
         f"data module sotto Cleaning {_tally(modules_in, away, sum(bool(r.data_module) for r in rows))}"

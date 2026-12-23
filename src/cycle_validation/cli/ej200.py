@@ -328,6 +328,63 @@ def sheet_rns(
         typer.echo(line)
 
 
+@app.command("dm-dei-dt")
+def sheet_modules(
+    lavaggi: Annotated[
+        Path,
+        typer.Argument(
+            help="La cartella di tutti i lavaggi: una sottocartella per ciclo, con la stampa e "
+            "una cartella «DT» dentro."
+        ),
+    ],
+    dm: Annotated[
+        Path | None,
+        typer.Option(help="La cartella dei data module. Vuoto = «data module» accanto ai lavaggi."),
+    ] = None,
+) -> None:
+    """MG250: per ogni lavaggio e ogni DT il file del data module giusto tra quelli che ci sono, e
+    quali mancano, con i codici veri. Tutto sul PC: 0 $, niente AWS, non scrive file."""
+    from cycle_validation.evaluation.ej200_local import cycles_of, washing_folders
+    from cycle_validation.evaluation.module_match import (
+        match_modules,
+        module_folder,
+        read_module_files,
+    )
+    from cycle_validation.extract.pvrm320 import parse_pvrm320
+    from cycle_validation.extract.technical_sheet import parse_technical_sheet, sheet_files
+    from cycle_validation.ingest.pdf import read_pdf
+    from cycle_validation.pipeline import SHEET_LIMITS
+
+    if not lavaggi.is_dir():
+        raise fail(CycleValidationError(f"La cartella «{lavaggi}» non esiste."))
+    groups = washing_folders(lavaggi)
+    if not any(group.sheets for group in groups):
+        text = "Nessun lavaggio con una cartella «DT»: serve la cartella che li contiene tutti."
+        raise fail(CycleValidationError(text))
+    folder = dm or module_folder(lavaggi)
+    if folder is None or not folder.exists():
+        raise fail(CycleValidationError("Cartella dei data module non trovata: indicala con --dm."))
+    files, unread = read_module_files(sheet_files([folder]))
+    read = []
+    for group in groups:
+        sheets = []
+        for path in group.sheets:
+            try:
+                sheets.append(parse_technical_sheet(read_pdf(path, SHEET_LIMITS)))
+            except CycleValidationError as error:
+                unread.append(f"  {group.name}, {path.name}: non si legge ({type(error).__name__})")
+        cycles = cycles_of(group.prints, SHEET_LIMITS, parse_pvrm320)
+        if not cycles:
+            unread.append(f"  {group.name}: la stampa non si legge, valgono solo i DT")
+        read.append((group.name, sheets, cycles))
+    for line in match_modules(read, files):
+        typer.echo(line)
+    if unread:
+        typer.echo("DA GUARDARE:")
+        for line in unread:
+            typer.echo(line)
+
+
 @app.command("ej200-manuali")
 def ej200_manuals(
     cicli: Annotated[list[Path], typer.Argument(help="PDF dei cicli EJ200 o cartelle.")],

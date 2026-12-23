@@ -136,6 +136,7 @@ class SheetRow:
     sheet: str | None = None  # la scheda, «PG100»
     followed_by: tuple[str, ...] = ()  # «PG100 seguita da PG115»
     alternatives: tuple[str, ...] = ()  # «è consentito utilizzare PG200»
+    other_modules: tuple[str, ...] = ()  # MG250: i data module dopo il primo, nella stessa cella
 
     def pairs(self) -> list[tuple[str, tuple[str, ...]]]:
         """Gli RN con i loro P/N. Due RN e due P/N vanno a coppie, nell'ordine (deciso
@@ -355,6 +356,13 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
                 sheet=sheets[index],
                 followed_by=tuple(dict.fromkeys(second[True])),
                 alternatives=tuple(dict.fromkeys(second[False])),
+                other_modules=tuple(
+                    dict.fromkeys(
+                        module.value
+                        for module, first in zip(modules, starts, strict=True)
+                        if first == index and module.value != modules[index].value
+                    )
+                ),
             )
         )
     return rows
@@ -442,6 +450,7 @@ def _grid_row(
         sheet=first,
         followed_by=tuple(dict.fromkeys(code for code in others[True] if code != first)),
         alternatives=tuple(dict.fromkeys(code for code in others[False] if code != first)),
+        other_modules=modules[1:],
     )
 
 
