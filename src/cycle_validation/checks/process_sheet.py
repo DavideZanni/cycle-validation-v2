@@ -31,6 +31,7 @@ from cycle_validation.resolve.civil import (
     missing_source_tasks,
     partial_manual_note,
     spm_code_not_in_spm,
+    task_family,
     wrong_code_siblings,
 )
 from cycle_validation.text import normalize_code, sheet_key
@@ -223,14 +224,11 @@ def same_prefix_sheets(code: str, sheets: list[ProcessSheetEntry]) -> list[str]:
     return sorted(found)
 
 
-_FULL_TASK = re.compile(r"^\d{2}-\d{2}-\d{2}-\d{3}-\d{3}$")
-
-
 def _sheet_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult | None:
     """ERRATO se il task scritto accanto alla scheda (colonna SP.ORIG) non c'è nei manuali
     collegati, che hanno però task della stessa famiglia."""
     task = normalize_code(operation.original_task or "")
-    if not _FULL_TASK.match(task) or ctx.profile.reference_mode == "document":
+    if task_family(task) is None or ctx.profile.reference_mode == "document":
         return None
     manuals = manuals_for_operation(ctx.cycle, operation)
     if locate_task(ctx.kb, manuals, task) is not None:
@@ -263,7 +261,7 @@ def _sheet_task_missing(ctx: CheckContext, operation: Operation) -> str | None:
     task = normalize_code(operation.original_task or "")
     if (
         operation.process_sheet is None
-        or not _FULL_TASK.match(task)
+        or task_family(task) is None
         or ctx.profile.reference_mode == "document"
     ):
         return None
@@ -422,7 +420,7 @@ def _sheet_kind_mismatch(
 ) -> str | None:
     """MG152: la frase dell'avviso se la scheda e il task SP.ORIG sono di tipo diverso."""
     task = normalize_code(operation.original_task or "")
-    if not _FULL_TASK.match(task):
+    if task_family(task) is None:
         return None
     location = locate_task(ctx.kb, manuals_for_operation(ctx.cycle, operation), task)
     if location is None:

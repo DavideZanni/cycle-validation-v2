@@ -37,6 +37,11 @@ def squash(value: str) -> str:
     return _WHITESPACE.sub("", _fold(value)).casefold()
 
 
+def letters_and_digits(code: str) -> str:
+    """Solo lettere e cifre: due codici diversi solo nei trattini diventano uguali."""
+    return re.sub(r"[^A-Z0-9]", "", code.upper())
+
+
 def normalize_quote(value: str) -> str:
     """Testo con spazi compressi e senza maiuscole, per confrontare citazioni."""
     return _WHITESPACE.sub(" ", _fold(value)).strip().casefold()

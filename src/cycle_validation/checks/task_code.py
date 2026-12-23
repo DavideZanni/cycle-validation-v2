@@ -37,20 +37,24 @@ from cycle_validation.resolve.civil import (
     cited_documents,
     cited_section,
     cited_sibling,
+    header_task_codes,
     manuals_for_operation,
     missing_source_tasks,
     names_document,
     partial_manual_note,
     resolve_operation,
     spm_code_not_in_spm,
+    task_family,
     wrong_code_siblings,
 )
-from cycle_validation.text import normalize_code, normalize_quote, squash
+from cycle_validation.text import letters_and_digits, normalize_code, normalize_quote, squash
 
 CHECK = CheckName.TASK_CODE
 
 
 def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
+    """MOS e DR: ogni codice è un task dei manuali citati. Se manca si dice perché, dal caso più
+    sicuro: codice quasi certamente sbagliato, codice che l'SPM non ha, manuale o task assente."""
     refs = resolve_operation(ctx.cycle, operation, ctx.kb)
     manuals = manuals_for_operation(ctx.cycle, operation)
     wrong = {
@@ -87,20 +91,8 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
     if not_in_spm:
         return make_result(CHECK, target, Reason.TASK_INESISTENTE, spm_note(not_in_spm))
     if refs.missing:
-        sections = [code for code in refs.missing if cited_section(code) is not None]
-        others = [code for code in refs.missing if code not in sections]
-        parts = []
-        if sections:
-            parts.append(
-                f"{INCOMPLETE_TASK_LEAD} c'è solo la sezione {', '.join(sections)}, manca il "
-                "numero del task."
-            )
-        if others and manuals and not any(ctx.kb.find_manuals(manual) for manual in manuals):
-            # MG165: il manuale non è ancora nella conoscenza, il task non è sbagliato
-            parts.append(f"{MANUAL_NOT_LOADED_LEAD} ({', '.join(manuals)}): task non controllati.")
-        elif others:
-            parts.append(f"Task code non trovati nei manuali citati: {', '.join(others)}.")
-        return make_result(CHECK, target, Reason.FONTE_ASSENTE, " ".join(parts))
+        text = _missing_note(ctx, manuals, refs.missing)
+        return make_result(CHECK, target, Reason.FONTE_ASSENTE, text)
     return make_result(
         CHECK,
         target,
@@ -108,6 +100,24 @@ def _by_task(ctx: CheckContext, target: Target, operation: Operation) -> CheckRe
         "Tutti i task code citati sono presenti nei manuali citati.",
         evidence=[evidence_at(item.document, item.line_start) for item in refs.found],
     )
+
+
+def _missing_note(ctx: CheckContext, manuals: Sequence[str], missing: Sequence[str]) -> str:
+    """La frase per i codici che non si trovano e di cui non si può dire che sono sbagliati."""
+    sections = [code for code in missing if cited_section(code) is not None]
+    others = [code for code in missing if code not in sections]
+    parts = []
+    if sections:
+        parts.append(
+            f"{INCOMPLETE_TASK_LEAD} c'è solo la sezione {', '.join(sections)}, manca il "
+            "numero del task."
+        )
+    if others and manuals and not any(ctx.kb.find_manuals(manual) for manual in manuals):
+        # MG165: il manuale non è ancora nella conoscenza, il task non è sbagliato
+        parts.append(f"{MANUAL_NOT_LOADED_LEAD} ({', '.join(manuals)}): task non controllati.")
+    elif others:
+        parts.append(f"Task code non trovati nei manuali citati: {', '.join(others)}.")
+    return " ".join(parts)
 
 
 def _wrong_detail(code: str, siblings: list[str], cited: str | None) -> str:
@@ -296,11 +306,6 @@ def _search_elsewhere(ctx: CheckContext, notes: RepairNotes) -> dict[str, list[C
         return {}
 
 
-def _plain(code: str) -> str:
-    """Solo lettere e cifre: due codici diversi solo nei trattini diventano uguali."""
-    return re.sub(r"[^A-Z0-9]", "", code.upper())
-
-
 def _where_else(code: str, hits: Sequence[CodeHit]) -> str:
     """MG189: «CODICE in RDR X-02 pag. 3, …» per un codice trovato fuori dai documenti citati.
     MG199: il codice una volta sola, con i trattini del documento, e la sigla del tipo solo se
@@ -313,8 +318,33 @@ def _where_else(code: str, hits: Sequence[CodeHit]) -> str:
     more = len(hits) - _ELSEWHERE_SHOWN
     tail = f" e altre {more}" if more > 0 else ""
     written = hits[0].written.upper()
-    shown = written if _plain(code) == _plain(written) else f"{code} (scritto {written})"
+    shown = (
+        written
+        if letters_and_digits(code) == letters_and_digits(written)
+        else f"{code} (scritto {written})"
+    )
     return f"{shown} in {', '.join(places)}{tail}"
+
+
+def _not_found(
+    missing: Sequence[str],
+    documents: Sequence[DocumentInfo],
+    elsewhere: Mapping[str, list[CodeHit]],
+) -> tuple[Reason, str]:
+    """Il motivo e la frase per i codici che non sono nei documenti citati: quali, dove si sono
+    cercati (MG164) e dove stanno nel resto del catalogo, se ci sono (MG189). MG197 (21-12, QA):
+    questa è la prima frase, quella che dice cosa guardare."""
+    searched = ", ".join(dict.fromkeys(item.code or item.key for item in documents))
+    other = [_where_else(code, hits) for code in missing if (hits := elsewhere.get(code))]
+    if not other:
+        text = f"Codici {', '.join(missing)} (cercati in {searched})."
+        return Reason.EVIDENZA_NON_TROVATA, text
+    text = f"Nel catalogo: {'; '.join(other)} (non in {searched})."
+    written = [hits[0].written.upper() for hits in elsewhere.values() if hits]
+    nowhere = [dashed_like_others(code, written) for code in missing if not elsewhere.get(code)]
+    if nowhere:
+        text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."
+    return Reason.CODICE_IN_ALTRO_DOCUMENTO, text
 
 
 def _by_document(
@@ -324,6 +354,8 @@ def _by_document(
     elsewhere: Mapping[str, list[CodeHit]],
     notes: RepairNotes,
 ) -> CheckResult:
+    """EJ200: ogni codice è scritto nei documenti citati, o in una RN a cui rimandano (`notes`).
+    `elsewhere`: dove stanno, nel resto del catalogo, i codici che lì non ci sono."""
     documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order, operation)
     if not documents:
         return make_result(
@@ -341,23 +373,9 @@ def _by_document(
     followed = f"{FOLLOWED}{'; '.join(hops)}." if hops else ""
     missing = [code for code, hit in found.items() if hit is None]
     note = _written_otherwise(found)
+    proofs = [hit[0] for hit in found.values() if hit is not None]  # MG187
     if missing:
-        # MG164: quali codici e in quali documenti si sono cercati
-        searched = ", ".join(dict.fromkeys(item.code or item.key for item in documents))
-        text = f"Codici {', '.join(missing)} (cercati in {searched})."
-        # MG189: dove stanno nel resto del catalogo, se ci sono. MG197 (21-12, QA): è la prima
-        # frase, quella che dice cosa guardare.
-        other = [_where_else(code, hits) for code in missing if (hits := elsewhere.get(code))]
-        if other:
-            written = [hits[0].written.upper() for hits in elsewhere.values() if hits]
-            nowhere = [
-                dashed_like_others(code, written) for code in missing if not elsewhere.get(code)
-            ]
-            text = f"Nel catalogo: {'; '.join(other)} (non in {searched})."
-            if nowhere:
-                text += f" Non in altre pubblicazioni: {', '.join(nowhere)}."
-        reason = Reason.CODICE_IN_ALTRO_DOCUMENTO if other else Reason.EVIDENZA_NON_TROVATA
-        proofs = [hit[0] for hit in found.values() if hit is not None]  # MG187
+        reason, text = _not_found(missing, documents, elsewhere)
         # MG215, MG232 (scelte dell'utente, 22 e 23-12): per i codici della marcatura conta se la
         # RDR la chiede; un codice di un altro lavoro resta un avviso
         if (
@@ -367,14 +385,7 @@ def _by_document(
         ):
             reason, text = said
             proofs.append(marking.evidence[-1])
-        return make_result(
-            CHECK,
-            target,
-            reason,
-            f"{text}{note}",
-            evidence=proofs,
-        )
-    proofs = [hit[0] for hit in found.values() if hit is not None]
+        return make_result(CHECK, target, reason, f"{text}{note}", evidence=proofs)
     if text := _not_in_its_note(notes, operation, documents, found):
         return make_result(CHECK, target, Reason.CODICE_NON_NELLA_RN, text, evidence=proofs)
     return make_result(
@@ -386,35 +397,19 @@ def _by_document(
     )
 
 
-_FULL_TASK = re.compile(r"^(?P<family>\d{2}-\d{2}-\d{2}-\d{3})-\d{3}$")
-
-
 def header_task_mismatch(cycle: Cycle, operation: Operation) -> tuple[str, str] | None:
     """(task dell'operazione, task della testata) quando sono della stessa famiglia ma diversi.
-    Conta la testata della riparazione dell'operazione, se le fonti dicono la riparazione."""
+    Conta la testata della riparazione dell'operazione, se le fonti dicono la riparazione. MG113: i
+    task della riga NOTE sono fonti, non la testata; con loro la regola darebbe falsi errori."""
     code = normalize_code(operation.original_task or "")
-    match = _FULL_TASK.match(code)
-    if match is None:
+    family = task_family(code)
+    if family is None:
         return None
-    if cycle.header_tasks is not None:
-        # la stampa dice qual è la nota in testata: solo quella (MG113: i task della riga NOTE
-        # sono fonti, non la testata; con loro la regola darebbe falsi errori)
-        written = [(repair or None, task) for repair, task in cycle.header_tasks.items()]
-    else:
-        written = [(source.repair_code, source.task) for source in cycle.sources if source.task]
-    header = [
-        normalize_code(task)
-        for repair, task in written
-        if operation.repair_code is None
-        or repair is None
-        or normalize_code(repair) == normalize_code(operation.repair_code)
-    ]
+    header = [normalize_code(task) for task in header_task_codes(cycle, operation)]
     if code in header:
         return None
-    same = [
-        task for task in header if (m := _FULL_TASK.match(task)) and m["family"] == match["family"]
-    ]
-    return (code, same[0]) if same else None
+    same = next((task for task in header if task_family(task) == family), None)
+    return (code, same) if same else None
 
 
 def _check_one(

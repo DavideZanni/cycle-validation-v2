@@ -157,6 +157,11 @@ def linked_sources(cycle: Cycle, operation: Operation) -> list[Source]:
     return list(cycle.sources)
 
 
+def _all_manuals(cycle: Cycle) -> list[str]:
+    """I manuali di tutte le fonti del ciclo."""
+    return _unique([source.manual for source in cycle.sources])
+
+
 def manuals_for_operation(cycle: Cycle, operation: Operation) -> list[str]:
     """I manuali delle fonti collegate all'operazione."""
     return _unique([source.manual for source in linked_sources(cycle, operation)])
@@ -189,6 +194,13 @@ def documents_of_kind(kb: object, kind: str) -> list[DocumentInfo]:
 _FULL_TASK = re.compile(r"^(\d{2}-\d{2}-\d{2}-\d{3})-\d{3}$")
 
 
+def task_family(code: str) -> str | None:
+    """La famiglia di un codice di task completo («70-42-00-350-002» → «70-42-00-350»); None se il
+    codice non è completo."""
+    match = _FULL_TASK.match(normalize_code(code))
+    return match[1] if match else None
+
+
 @lru_cache(maxsize=512)
 def _cached_joined(path: str, stamp: Stamp) -> str:
     return joined_clean(read_lines(Path(path)))
@@ -207,13 +219,13 @@ def wrong_code_siblings(kb: KnowledgeBase, manuals: Sequence[str], task: str) ->
     codice è quasi certamente sbagliato: si danno i fratelli trovati. Altrimenti `[]` (il
     documento può semplicemente mancare dalla conoscenza)."""
     wanted = normalize_code(task)
-    match = _FULL_TASK.match(wanted)
-    if match is None:
+    prefix = task_family(wanted)
+    if prefix is None:
         return []
     documents = [document for manual in manuals for document in kb.find_manuals(manual)]
     if _STANDARD_PRACTICES_TASK.match(wanted):
         documents += documents_of_kind(kb, STANDARD_PRACTICES_KIND)
-    family = match.group(1) + "-"
+    family = prefix + "-"
     siblings: set[str] = set()
     seen: set[str] = set()
     for document in documents:
@@ -390,11 +402,11 @@ def inspection_locations(cycle: Cycle, kb: KnowledgeBase) -> tuple[TaskLocation,
                 found.append(hit)
     cited = [source.task or "" for source in cycle.sources]
     cited += [task for operation in cycle.operations for task in operation.task_codes]
-    manuals = _unique([source.manual for source in cycle.sources])
+    manuals = _all_manuals(cycle)
     for task in _unique([normalize_code(task) for task in cited if is_inspection_task(task)]):
         if (hit := locate_task(kb, manuals, task)) is not None:
             found.append(hit)
-    return _dedupe(found)
+    return dedupe_locations(found)
 
 
 # MG122: rimando a una parte del manuale senza la parola TASK, nella descrizione:
@@ -412,13 +424,13 @@ def referenced_locations(
     """Le parti del manuale che la descrizione nomina con sezione, tipo e numero (MG122), cercate
     nei manuali delle fonti: il modello riceve, per esempio, la pulizia a cui la stampa rimanda.
     Quelle che non si trovano non contano (nessun avviso in più)."""
-    manuals = _unique([source.manual for source in cycle.sources])
+    manuals = _all_manuals(cycle)
     found: list[TaskLocation] = []
     for match in _SECTION_REFERENCE.finditer(operation.operation_description):
         task = f"{match['section']} {match['kind'].upper()} {match['number']}"
         if (hit := locate_task(kb, manuals, task)) is not None:
             found.append(hit)
-    return _dedupe(found)
+    return dedupe_locations(found)
 
 
 def sheet_task_locations(
@@ -428,7 +440,7 @@ def sheet_task_locations(
     chimico, liquidi penetranti) per il confronto della descrizione. Se non si trova, niente."""
     if operation.process_sheet is None or not operation.original_task:
         return ()
-    manuals = _unique([source.manual for source in cycle.sources])
+    manuals = _all_manuals(cycle)
     hit = locate_task(kb, manuals, operation.original_task)
     return (hit,) if hit is not None else ()
 
@@ -446,7 +458,8 @@ def is_inspection_task(task: str) -> bool:
     return "INSPECTION" in code.upper() or _INSPECTION_FULL_TASK.match(code) is not None
 
 
-def _dedupe(locations: Sequence[TaskLocation]) -> tuple[TaskLocation, ...]:
+def dedupe_locations(locations: Sequence[TaskLocation]) -> tuple[TaskLocation, ...]:
+    """Ogni parte di documento una volta sola, nell'ordine in cui compare."""
     seen: dict[tuple[str, int], TaskLocation] = {}
     for location in locations:
         seen.setdefault((location.document.key, location.line_start), location)
@@ -509,7 +522,7 @@ def context_locations(
     `families=False` i task SPM restano quelli citati (li allarga poi `fit_spm_families`)."""
     found = resolve_operation(cycle, operation, kb).found
     if found:
-        return fit_spm_families(found) if families else _dedupe(found)
+        return fit_spm_families(found) if families else dedupe_locations(found)
     sources = linked_sources(cycle, operation)
     pairs: list[tuple[str, str]] = []
     sections: list[TaskLocation] = []
@@ -535,7 +548,7 @@ def context_locations(
         locations = [whole_document(document) for document in extra_documents]
     if not locations:
         locations = list(same_repair_locations(cycle, operation, kb))
-    return fit_spm_families(locations) if families else _dedupe(locations)
+    return fit_spm_families(locations) if families else dedupe_locations(locations)
 
 
 def fit_spm_families(
@@ -545,7 +558,7 @@ def fit_spm_families(
     che restano per questi testi nel messaggio) la famiglia si allarga solo finché il totale ci
     sta: senza, un'operazione che stava nel messaggio passava agli strumenti (151 su 150). Se i
     task citati da soli non ci stanno già, si usano comunque gli strumenti e si allarga tutto."""
-    result = list(_dedupe(locations))
+    result = list(dedupe_locations(locations))
     tight = max_lines is not None and sum(item.n_lines for item in result) <= max_lines
     for index, hit in enumerate(result):
         limit = SPM_FAMILY_MAX_LINES
@@ -553,7 +566,7 @@ def fit_spm_families(
             others = sum(item.n_lines for other, item in enumerate(result) if other != index)
             limit = min(limit, max_lines - others)
         result[index] = spm_family(hit, limit)
-    return _dedupe(result)
+    return dedupe_locations(result)
 
 
 # MG115: righe al massimo del testo di una famiglia di task SPM, perché il testo dato al modello
@@ -567,10 +580,10 @@ def _family_spans(location: TaskLocation) -> list[tuple[int, int]]:
     document = location.document
     if (document.kind or "").upper() != STANDARD_PRACTICES_KIND:
         return []
-    match = _FULL_TASK.match(normalize_code(location.task))
-    if match is None:
+    prefix = task_family(location.task)
+    if prefix is None:
         return []
-    family = match.group(1) + "-"
+    family = prefix + "-"
     lines = read_lines(document.path)
     spans = {
         found
@@ -642,4 +655,4 @@ def same_repair_locations(
         if other.repair_code is None or normalize_code(other.repair_code) != wanted:
             continue
         found += resolve_operation(cycle, other, kb).found
-    return _dedupe(found)[:_SAME_REPAIR_LIMIT]
+    return dedupe_locations(found)[:_SAME_REPAIR_LIMIT]

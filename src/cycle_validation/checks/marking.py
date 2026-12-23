@@ -27,6 +27,7 @@ from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.documents import PAGE_MARKER, folded_text, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, original_rows
 from cycle_validation.resolve.civil import cited_documents
+from cycle_validation.text import letters_and_digits
 
 MARKING = re.compile(
     r"^\W*(?:\*[^*]*\*+\W*)?(?:eseguire\s+(?:la\s+)?)?(?:ri)?marca(?:re|tura)\b", re.IGNORECASE
@@ -72,10 +73,6 @@ def is_marking(operation: Operation) -> bool:
     return MARKING.match(operation.operation_description or "") is not None
 
 
-def _plain(code: str) -> str:
-    return re.sub(r"[^A-Z0-9]", "", code.upper())
-
-
 def _like(code: str) -> re.Pattern[str]:
     """I numeri scritti come il codice della RDR: stesse lettere e cifre negli stessi posti, con
     una cifra in più o in meno (un errore di battitura)."""
@@ -83,7 +80,7 @@ def _like(code: str) -> re.Pattern[str]:
         rf"[0-9]{{{max(len(run) - 1, 1)},{len(run) + 1}}}"
         if run[0].isdigit()
         else rf"[A-Z]{{{len(run)}}}"
-        for run in re.findall(r"[0-9]+|[A-Z]+", _plain(code))
+        for run in re.findall(r"[0-9]+|[A-Z]+", letters_and_digits(code))
     )
     return re.compile(rf"(?<![A-Z0-9]){body}(?![A-Z0-9])", re.IGNORECASE)
 
@@ -127,6 +124,7 @@ def _asked(ctx: CheckContext, document: DocumentInfo) -> tuple[bool, int] | None
 
 
 def _answer_in(lines: Sequence[str]) -> bool | None:
+    """La risposta alla domanda della marcatura: sulla stessa riga o in una delle righe sotto."""
     for number, line in enumerate(lines, start=1):
         match = _ASKED.search(line)
         if match is None:
@@ -148,7 +146,10 @@ def _answer_in(lines: Sequence[str]) -> bool | None:
 
 
 def _on_the_first_page(document: DocumentInfo, code: str) -> Evidence | None:
-    pattern = re.compile(rf"(?<![a-z0-9]){r'[\s-]*'.join(_plain(code).lower())}(?![a-z])")
+    """Dove la pagina 1 scrive il codice; None se non lo scrive."""
+    pattern = re.compile(
+        rf"(?<![a-z0-9]){r'[\s-]*'.join(letters_and_digits(code).lower())}(?![a-z])"
+    )
     raw = read_lines(document.path)
     for number, text in enumerate(folded_text(document.path).split("\n"), start=1):
         marker = PAGE_MARKER.match(raw[number - 1]) if number <= len(raw) else None
@@ -180,7 +181,7 @@ def marking_of(ctx: CheckContext, operation: Operation) -> Marking | None:
         first = _on_the_first_page(document, code)
         if first is None:
             continue  # la pagina 1 non dà il numero: non si confronta
-        if _plain(code) not in {_plain(number) for number in written}:
+        if letters_and_digits(code) not in {letters_and_digits(number) for number in written}:
             wrong = wrong or Marking("different", code, written[0], (first,))
             continue
         asked = _asked(ctx, document)
@@ -217,6 +218,8 @@ def codes_of(marking: Marking, codes: str) -> tuple[Reason, str] | None:
 
 
 def _decided(ctx: CheckContext, result: CheckResult, marking: Marking) -> CheckResult:
+    """L'esito della descrizione dopo il confronto con la RDR. Il codice dice OK solo se prima
+    nessuno aveva deciso (`_UNDECIDED`); un errore o un guasto restano."""
     if marking.state == "unread":
         return result  # lo dice la colonna dei codici
     said = f" (Il modello aveva detto: {result.rationale})"

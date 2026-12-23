@@ -45,6 +45,7 @@ def _written_twice(cycle: Cycle, manual: str) -> bool:
 
 
 def _check_one(ctx: CheckContext, target: Target, source: Source) -> CheckResult:
+    """Una fonte: il documento c'è? È la issue citata? Per MOS e DR, il task è nel manuale?"""
     hint = not _written_twice(ctx.cycle, source.manual)
     resolution = resolve_document(source.manual, ctx.kb, source.issue, hint=hint)
     document = resolution.document
@@ -175,7 +176,7 @@ def _for_the_part(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRe
             document = document or other_issue(source.manual, ctx.kb)
             if document is not None and is_repair_note(document):
                 notes[index] = document
-            elif document is None and _KIND_BY_SHAPE[1][1].match(normalize_code(source.manual)):
+            elif document is None and _RN_SHAPE.match(normalize_code(source.manual)):
                 return results
         other = notes_for_other_parts(RepairNotes(ctx.kb), list(notes.values()), parts)
     except SourceUnavailableError:
@@ -203,9 +204,10 @@ def _for_the_part(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRe
 _KIND_IN_PRINT = r"\b(RDR|RN|EF)[\s.:#-]*"
 # MG208 (QA, 22-12): nei cicli EJ200 il tipo si vede anche dalla forma del codice, per i
 # documenti che mancano
+_RN_SHAPE = re.compile(r"RN-?[A-Z0-9]")
 _KIND_BY_SHAPE = (
     ("EF", re.compile(r"EF\d")),
-    ("RN", re.compile(r"RN-?[A-Z0-9]")),
+    ("RN", _RN_SHAPE),
     ("OEM", re.compile(r"EJ-[A-Z]\d{3}\b")),
     ("DM", re.compile(r"E2-?[A-Z]-?\d{2}")),
 )

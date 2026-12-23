@@ -12,9 +12,10 @@ testo e confermato come gli altri ERRATO, l'operazione è ERRATO INCOERENZA_LING
 dell'esito del confronto con il manuale.
 
 Ordine dei passi (`check_operations`): piano delle sessioni (`plan_operation_checks`, con gli
-esiti che il codice decide da solo), sessioni del manuale e delle lingue insieme, giudizio
-(`decide_operation`), seconda ricerca dei «fuori tema» non accettati e seconda prova di «il
-manuale non basta», conferme degli ERRATO.
+esiti che il codice decide da solo), sessioni del manuale e delle lingue insieme (`_first_round`),
+giudizio (`decide_operation`), seconda ricerca dei «fuori tema» non accettati e seconda prova di «il
+manuale non basta» (`_second_search`), conferme degli ERRATO (`_confirm`), regole del codice sugli
+esiti (`_apply_code_rules`): rimandi, lingue, dettagli mancanti, disegni e marcatura.
 """
 
 import asyncio
@@ -99,6 +100,7 @@ from cycle_validation.resolve.civil import (
     cited_documents,
     cited_section,
     context_locations,
+    dedupe_locations,
     fit_spm_families,
     inspection_locations,
     is_inspection_task,
@@ -382,7 +384,7 @@ def _locations(
     present_lines = {(item.document.key, item.line_start) for item in cited + extras}
     extras += tuple(
         item
-        for item in _dedupe_lines(
+        for item in dedupe_locations(
             referenced_locations(ctx.cycle, operation, ctx.kb)
             # MG127: il task della scheda (SP.ORIG), con i limiti del processo speciale
             + sheet_task_locations(ctx.cycle, operation, ctx.kb)
@@ -695,8 +697,7 @@ def _sd_result(ctx: CheckContext, target: Target, operation: Operation) -> Check
 
 
 def _nothing_to_compare(cycle: Cycle, operation: Operation) -> str | None:
-    """MG177, MG178, MG180, MG192, MG204, MG210: la nota della riga senza niente da confrontare (N/A
-    prima del modello), None per le altre."""
+    """La nota della riga senza niente da confrontare (N/A prima del modello), None per le altre."""
     if is_note_with_sources(cycle, operation):
         return NOTE_SOURCES_NOTE
     if is_final_inspection(operation):
@@ -731,13 +732,6 @@ def _missing_tasks(ctx: CheckContext, operation: Operation) -> list[str]:
     return list(operation.task_codes)
 
 
-def _dedupe_lines(locations: tuple[TaskLocation, ...]) -> tuple[TaskLocation, ...]:
-    seen: dict[tuple[str, int], TaskLocation] = {}
-    for item in locations:
-        seen.setdefault((item.document.key, item.line_start), item)
-    return tuple(seen.values())
-
-
 def _source_has_text(ctx: CheckContext, operation: Operation) -> bool:
     """MG125: una fonte collegata all'operazione ha un task (o una sezione) nel manuale. Allora
     (o con la procedura della D.R., MG141) un'operazione con il task mancante si confronta con
@@ -757,122 +751,128 @@ def _source_has_text(ctx: CheckContext, operation: Operation) -> bool:
 def plan_operation_checks(
     ctx: CheckContext, settings: AgentSettings, system_prompt: str
 ) -> tuple[list[OperationJob], list[CheckResult]]:
-    """Decide per ogni operazione se serve una sessione e come costruirla."""
+    """Decide per ogni operazione se serve una sessione e come costruirla. Restituisce le sessioni
+    da fare e gli esiti che il codice decide da solo: ogni operazione è in uno dei due elenchi."""
     jobs: list[OperationJob] = []
     immediate: list[CheckResult] = []
-    schema = judgement_schema()
     other_dr = _other_dr(ctx)
     for index, operation in enumerate(ctx.cycle.operations):
-        target = Target.operation(index, operation)
-        if not operation.operation_description:
-            immediate.append(
-                make_result(CHECK, target, Reason.CAMPO_ASSENTE, "Descrizione assente.")
-            )
-            continue
-        if (CHECK, TargetKind.OPERATION, index) in ctx.unconfirmed:
-            # il giudizio verrebbe comunque declassato: non si spende una sessione
-            immediate.append(
-                make_result(
-                    CHECK,
-                    target,
-                    Reason.ESTRAZIONE_NON_CONFERMATA,
-                    "La descrizione estratta non è confermata dal testo del PDF: "
-                    "confronto con i documenti non eseguito.",
-                )
-            )
-            continue
-        if mismatches := number_mismatches(operation.operation_description):
-            # una delle due lingue è sbagliata: si vede senza manuale e senza modello
-            pairs = ", ".join(f"{a} → {b}" for a, b in mismatches)
-            also = _also_different(operation)
-            text = (
-                f"Numeri diversi (italiano → inglese: {pairs}) e {also}: una delle due lingue "
-                "è sbagliata."
-                if also
-                else f"Italiano e inglese con numeri diversi (italiano → inglese: {pairs}): una "
-                "delle due è sbagliata."
-            )
-            immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, text))
-            continue
-        if index in other_dr:
-            immediate.append(make_result(CHECK, target, Reason.DR_DIVERSO, other_dr[index]))
-            continue
-        if difference := _language_difference(operation):
-            immediate.append(make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference))
-            continue
-        if nothing := _nothing_to_compare(ctx.cycle, operation):
-            immediate.append(make_result(CHECK, target, Reason.FUORI_TEMA, nothing))
-            continue
-        try:
-            if (sd := _sd_result(ctx, target, operation)) is not None:
-                immediate.append(sd)
-                continue
-            locations = _locations(ctx, operation, settings.inline_max_lines)
-            missing_tasks = _missing_tasks(ctx, operation)
-        except SourceUnavailableError as exc:
-            immediate.append(
-                make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
-            )
-            continue
-        # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare.
-        # Calcolato solo se servono: _source_has_text può leggere tutto il manuale.
-        compare = (
-            missing_tasks
-            and settings.compare_without_task
-            and (_has_dr_procedure(locations) or _source_has_text(ctx, operation))
+        planned = _decided_by_code(ctx, index, operation, other_dr) or _plan_operation(
+            ctx, index, operation, settings, system_prompt
         )
-        if missing_tasks and (not compare or not locations):
-            immediate.append(
-                make_result(
-                    CHECK,
-                    target,
-                    Reason.FONTE_ASSENTE,
-                    f"I task citati ({', '.join(missing_tasks)}) non sono nel manuale: "
-                    "descrizione non confrontata.",
-                )
-            )
-            continue
-        if not locations:
-            immediate.append(
-                make_result(
-                    CHECK,
-                    target,
-                    Reason.FONTE_ASSENTE,
-                    "Nessun riferimento dell'operazione è disponibile nella knowledge base: "
-                    "descrizione non verificata.",
-                )
-            )
-            continue
-        inline = sum(item.n_lines for item in locations) <= settings.inline_max_lines
-        facts = _facts(ctx, operation)
-        if missing_tasks:
-            # MG125: il task citato manca, si confronta con il testo delle fonti del ciclo
-            facts.append(
-                f"I task citati ({', '.join(missing_tasks)}) non sono nel manuale: il testo "
-                "qui sotto viene dalle fonti del ciclo. Il task code si controlla a parte."
-            )
-        prompt = build_operation_prompt(
-            ctx.cycle,
-            operation,
-            facts,
-            locations,
-            inline=inline,
-            settings=settings,
-            languages=language_parts(operation.operation_description),
-            dr_procedure=_has_dr_procedure(locations),
-            inspection=_has_inspection(locations),
-        )
-        request = SessionRequest(
-            session_id=f"op-{index:03d}-{operation.operation_number}",
-            system_prompt=system_prompt,
-            prompt=prompt,
-            output_schema=schema,
-            use_tools=not inline,
-            allowed_files=tuple({item.document.path for item in locations}),
-            max_turns=settings.inline_max_turns if inline else settings.max_turns,
-        )
-        jobs.append(OperationJob(index, operation, locations, request))
+        if isinstance(planned, OperationJob):
+            jobs.append(planned)
+        else:
+            immediate.append(planned)
     return jobs, immediate
+
+
+def _decided_by_code(
+    ctx: CheckContext, index: int, operation: Operation, other_dr: dict[int, str]
+) -> CheckResult | None:
+    """L'esito che si vede dal solo ciclo, senza manuale e senza modello. None se serve altro.
+    L'ordine conta: la cella mostra una frase sola, quella del primo problema."""
+    target = Target.operation(index, operation)
+    if not operation.operation_description:
+        return make_result(CHECK, target, Reason.CAMPO_ASSENTE, "Descrizione assente.")
+    if (CHECK, TargetKind.OPERATION, index) in ctx.unconfirmed:
+        # il giudizio verrebbe comunque declassato: non si spende una sessione
+        return make_result(
+            CHECK,
+            target,
+            Reason.ESTRAZIONE_NON_CONFERMATA,
+            "La descrizione estratta non è confermata dal testo del PDF: "
+            "confronto con i documenti non eseguito.",
+        )
+    if mismatches := number_mismatches(operation.operation_description):
+        pairs = ", ".join(f"{a} → {b}" for a, b in mismatches)
+        also = _also_different(operation)
+        text = (
+            f"Numeri diversi (italiano → inglese: {pairs}) e {also}: una delle due lingue "
+            "è sbagliata."
+            if also
+            else f"Italiano e inglese con numeri diversi (italiano → inglese: {pairs}): una "
+            "delle due è sbagliata."
+        )
+        return make_result(CHECK, target, Reason.INCOERENZA_LINGUE, text)
+    if index in other_dr:
+        return make_result(CHECK, target, Reason.DR_DIVERSO, other_dr[index])
+    if difference := _language_difference(operation):
+        return make_result(CHECK, target, Reason.INCOERENZA_LINGUE, difference)
+    if nothing := _nothing_to_compare(ctx.cycle, operation):
+        return make_result(CHECK, target, Reason.FUORI_TEMA, nothing)
+    return None
+
+
+def _plan_operation(
+    ctx: CheckContext,
+    index: int,
+    operation: Operation,
+    settings: AgentSettings,
+    system_prompt: str,
+) -> OperationJob | CheckResult:
+    """La sessione che confronta l'operazione con i suoi testi di riferimento, o l'esito se i testi
+    non ci sono o non si leggono."""
+    target = Target.operation(index, operation)
+    try:
+        if (sd := _sd_result(ctx, target, operation)) is not None:
+            return sd
+        locations = _locations(ctx, operation, settings.inline_max_lines)
+        missing_tasks = _missing_tasks(ctx, operation)
+    except SourceUnavailableError as exc:
+        return make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
+    # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare.
+    # Calcolato solo se servono: _source_has_text può leggere tutto il manuale.
+    compare = (
+        missing_tasks
+        and settings.compare_without_task
+        and (_has_dr_procedure(locations) or _source_has_text(ctx, operation))
+    )
+    if missing_tasks and (not compare or not locations):
+        return make_result(
+            CHECK,
+            target,
+            Reason.FONTE_ASSENTE,
+            f"I task citati ({', '.join(missing_tasks)}) non sono nel manuale: "
+            "descrizione non confrontata.",
+        )
+    if not locations:
+        return make_result(
+            CHECK,
+            target,
+            Reason.FONTE_ASSENTE,
+            "Nessun riferimento dell'operazione è disponibile nella knowledge base: "
+            "descrizione non verificata.",
+        )
+    inline = sum(item.n_lines for item in locations) <= settings.inline_max_lines
+    facts = _facts(ctx, operation)
+    if missing_tasks:
+        # MG125: il task citato manca, si confronta con il testo delle fonti del ciclo
+        facts.append(
+            f"I task citati ({', '.join(missing_tasks)}) non sono nel manuale: il testo "
+            "qui sotto viene dalle fonti del ciclo. Il task code si controlla a parte."
+        )
+    prompt = build_operation_prompt(
+        ctx.cycle,
+        operation,
+        facts,
+        locations,
+        inline=inline,
+        settings=settings,
+        languages=language_parts(operation.operation_description),
+        dr_procedure=_has_dr_procedure(locations),
+        inspection=_has_inspection(locations),
+    )
+    request = SessionRequest(
+        session_id=f"op-{index:03d}-{operation.operation_number}",
+        system_prompt=system_prompt,
+        prompt=prompt,
+        output_schema=judgement_schema(),
+        use_tools=not inline,
+        allowed_files=tuple({item.document.path for item in locations}),
+        max_turns=settings.inline_max_turns if inline else settings.max_turns,
+    )
+    return OperationJob(index, operation, locations, request)
 
 
 def plan_language_checks(
@@ -1210,6 +1210,7 @@ _DEADLINE: contextvars.ContextVar[float | None] = contextvars.ContextVar(
 async def _run(
     session: AgentSession, requests: Sequence[SessionRequest], settings: AgentSettings
 ) -> Sequence[SessionOutcome]:
+    """Le sessioni `requests` con i limiti della configurazione: le risposte, nello stesso ordine."""
     return await run_sessions(
         session,
         requests,
@@ -1283,7 +1284,7 @@ async def _second_search(
     system_prompt: str,
     jobs: list[OperationJob],
     decided: list[tuple[CheckResult, PipelineError | None]],
-    stats: dict[str, int] | None,
+    stats: dict[str, int],
     rounds: dict[str, int] | None,
 ) -> list[PipelineError]:
     """I «fuori tema» non accettati (MG45) si rifanno cercando in tutti i documenti del ciclo. Un
@@ -1302,12 +1303,11 @@ async def _second_search(
         else []
     )
     pairs = [(i, job) for i, job in wider if job is not None]
-    again = [(i, _once_more(jobs[i])) for i in _not_enough(ctx, decided)]
-    if not settings.repeat_not_enough:
-        again = []
-    if stats is not None and unclear:
+    not_enough = _not_enough(ctx, decided) if settings.repeat_not_enough else []
+    again = [(i, _once_more(jobs[i])) for i in not_enough]
+    if unclear:
         stats["ricerca"] = len(pairs)
-    if stats is not None and again:
+    if again:
         stats["rifatte"] = len(again)
     if not pairs and not again:
         return []
@@ -1344,9 +1344,14 @@ async def check_operations(
     stats: dict[str, int] | None = None,
     rounds: dict[str, int] | None = None,
 ) -> tuple[list[CheckResult], list[PipelineError]]:
-    """`stats`, se dato, riceve il numero di sessioni "inline" e "search" pianificate e,
-    se ce ne sono, quelle di "conferma" delle contraddizioni. `rounds`, se dato, riceve i
-    millisecondi di ogni tornata di sessioni che c'è stata (`FIRST_ROUND`, ...)."""
+    """Il controllo delle descrizioni di un ciclo: gli esiti, uno per operazione, e gli errori
+    tecnici delle sessioni.
+
+    `stats`, se dato, riceve quante sessioni si sono fatte: "inline" e "search" (con il testo nel
+    messaggio o con la ricerca) e, solo se ce ne sono, "lingue", "ricerca", "rifatte" e
+    "conferma". `rounds`, se dato, riceve i millisecondi di ogni tornata che c'è stata
+    (`FIRST_ROUND`, ...)."""
+    stats = {} if stats is None else stats
     if settings.validation_timeout_s is not None:
         _DEADLINE.set(asyncio.get_running_loop().time() + settings.validation_timeout_s)
     # La pianificazione interroga la knowledge base (rete, file): fuori dal loop degli eventi,
@@ -1354,94 +1359,129 @@ async def check_operations(
     jobs, results = await asyncio.to_thread(plan_operation_checks, ctx, settings, system_prompt)
     skip = {r.target.index for r in results if r.reason in _NO_LANGUAGE_CHECK}
     language_jobs = plan_language_checks(ctx, settings, {i for i in skip if i is not None})
-    if stats is not None:
-        stats["inline"] = sum(1 for job in jobs if not job.request.use_tools)
-        stats["search"] = sum(1 for job in jobs if job.request.use_tools)
-        if language_jobs:
-            stats["lingue"] = len(language_jobs)
-    # le sessioni delle lingue girano insieme a quelle del manuale: il ciclo non dura di più
-    batches = (
-        batch_language_jobs(ctx, language_jobs, settings)
-        if settings.language_batch_size and language_jobs
-        else []
+    outcomes, language_outcomes = await _first_round(
+        ctx, session, settings, jobs, language_jobs, len(results), stats, rounds
     )
-    language_requests = (
-        [batch.request for batch in batches] if batches else [job.request for job in language_jobs]
+    decided = [
+        decide_operation(job, outcome, settings)
+        for job, outcome in zip(jobs, outcomes, strict=True)
+    ]
+    errors = [error for _, error in decided if error is not None]
+    errors += await _second_search(
+        ctx, session, settings, system_prompt, jobs, decided, stats, rounds
     )
-    if stats is not None and batches:
-        stats["lingue"] = len(batches)
+    different: list[_Different] = []
+    language_usage: dict[int, Usage] = {}
+    for job, outcome in zip(language_jobs, language_outcomes, strict=True):
+        language_usage[job.index] = outcome.usage
+        if (judgement := decide_languages(job, outcome)) is not None:
+            different.append((job, judgement))
+    if settings.confirm_contradiction:
+        different, failed = await _confirm(
+            session, settings, jobs, decided, different, language_usage, stats, rounds
+        )
+        errors += failed
+    results += [result for result, _ in decided]
+    if language_jobs:
+        results = _with_languages(results, different, language_usage)
+    return await _apply_code_rules(ctx, results, jobs), errors
+
+
+# un confronto tra le lingue che ha trovato una differenza, con il giudizio del modello
+type _Different = tuple[LanguageJob, LanguagesJudgement]
+
+
+async def _first_round(
+    ctx: CheckContext,
+    session: AgentSession,
+    settings: AgentSettings,
+    jobs: list[OperationJob],
+    language_jobs: list[LanguageJob],
+    n_decided: int,
+    stats: dict[str, int],
+    rounds: dict[str, int] | None,
+) -> tuple[list[SessionOutcome], list[SessionOutcome]]:
+    """La prima tornata: le sessioni del manuale e quelle delle lingue insieme, così il ciclo non
+    dura di più. Restituisce le risposte per `jobs` e per `language_jobs`, nello stesso ordine."""
+    inline = sum(1 for job in jobs if not job.request.use_tools)
+    stats["inline"], stats["search"] = inline, len(jobs) - inline
+    batches: list[LanguageBatch] = []
+    if settings.language_batch_size and language_jobs:
+        batches = batch_language_jobs(ctx, language_jobs, settings)
+    language_requests = [item.request for item in batches or language_jobs]
+    if language_requests:
+        stats["lingue"] = len(language_requests)
     report_progress(
         f"   modello, tornata 1: {len(jobs)} operazioni con il manuale "
-        f"(nel messaggio {sum(not job.request.use_tools for job in jobs)}, con la ricerca "
-        f"{sum(job.request.use_tools for job in jobs)}), lingue {len(language_requests)}, "
-        f"decise dal codice {len(results)}"
+        f"(nel messaggio {inline}, con la ricerca {len(jobs) - inline}), "
+        f"lingue {len(language_requests)}, decise dal codice {n_decided}"
     )
     began = perf_counter()
     every = await _run(session, [job.request for job in jobs] + language_requests, settings)
     _lap(rounds, FIRST_ROUND, began)
-    outcomes, language_outcomes = every[: len(jobs)], list(every[len(jobs) :])
+    outcomes, language_outcomes = list(every[: len(jobs)]), list(every[len(jobs) :])
     if batches:
         language_outcomes = [
             item
             for batch, outcome in zip(batches, language_outcomes, strict=True)
             for item in split_language_batch(batch, outcome)
         ]
-    decided = [
-        decide_operation(job, outcome, settings)
-        for job, outcome in zip(jobs, outcomes, strict=True)
-    ]
-    errors = [error for _, error in decided if error is not None]
+    return outcomes, language_outcomes
 
-    errors += await _second_search(
-        ctx, session, settings, system_prompt, jobs, decided, stats, rounds
-    )
 
+async def _confirm(
+    session: AgentSession,
+    settings: AgentSettings,
+    jobs: list[OperationJob],
+    decided: list[tuple[CheckResult, PipelineError | None]],
+    different: list[_Different],
+    language_usage: dict[int, Usage],
+    stats: dict[str, int],
+    rounds: dict[str, int] | None,
+) -> tuple[list[_Different], list[PipelineError]]:
+    """L'ultima tornata: ogni ERRATO del modello e ogni differenza tra le lingue si richiedono
+    `confirm_contradiction` volte. Aggiorna `decided` e il costo in `language_usage`; restituisce
+    le differenze tra le lingue confermate da tutte le prove e gli errori tecnici."""
     repeats = settings.confirm_contradiction
     doubtful = [
         i for i, (result, _) in enumerate(decided) if result.reason is Reason.CONTRADDIZIONE
     ]
-    different = [
-        (job, judgement)
-        for job, outcome in zip(language_jobs, language_outcomes, strict=True)
-        if (judgement := decide_languages(job, outcome)) is not None
-    ]
-    language_usage: dict[int, Usage] = {}
-    for job, outcome in zip(language_jobs, language_outcomes, strict=True):
-        language_usage[job.index] = language_usage.get(job.index, Usage()) + outcome.usage
-    if repeats and (doubtful or different):
-        requests = [copy for i in doubtful for copy in _repeated(jobs[i].request, repeats)]
-        language_requests = [
-            copy for job, _ in different for copy in _repeated(job.request, repeats)
+    if not doubtful and not different:
+        return different, []
+    requests = [copy for i in doubtful for copy in _repeated(jobs[i].request, repeats)]
+    language_requests = [copy for job, _ in different for copy in _repeated(job.request, repeats)]
+    stats["conferma"] = len(requests) + len(language_requests)
+    report_progress(
+        f"   modello, tornata 3: conferma di {len(doubtful)} ERRATO e {len(different)} "
+        f"lingue diverse, {len(requests) + len(language_requests)} sessioni"
+    )
+    began = perf_counter()
+    every = await _run(session, requests + language_requests, settings)
+    _lap(rounds, CONFIRM_ROUND, began)
+    confirmations, language_confirmations = every[: len(requests)], every[len(requests) :]
+    confirmed: list[_Different] = []
+    for n, (job, judgement) in enumerate(different):
+        again = language_confirmations[n * repeats : (n + 1) * repeats]
+        for outcome in again:
+            language_usage[job.index] = language_usage[job.index] + outcome.usage
+        if all(decide_languages(job, outcome) is not None for outcome in again):
+            confirmed.append((job, judgement))
+    errors: list[PipelineError] = []
+    for n, i in enumerate(doubtful):
+        checked = [
+            decide_operation(jobs[i], outcome, settings)
+            for outcome in confirmations[n * repeats : (n + 1) * repeats]
         ]
-        if stats is not None:
-            stats["conferma"] = len(requests) + len(language_requests)
-        report_progress(
-            f"   modello, tornata 3: conferma di {len(doubtful)} ERRATO e {len(different)} "
-            f"lingue diverse, {len(requests) + len(language_requests)} sessioni"
-        )
-        began = perf_counter()
-        every = await _run(session, requests + language_requests, settings)
-        _lap(rounds, CONFIRM_ROUND, began)
-        confirmations, language_confirmations = every[: len(requests)], every[len(requests) :]
-        confirmed = []
-        for n, (job, judgement) in enumerate(different):
-            again = language_confirmations[n * repeats : (n + 1) * repeats]
-            for outcome in again:
-                language_usage[job.index] = language_usage[job.index] + outcome.usage
-            if all(decide_languages(job, outcome) is not None for outcome in again):
-                confirmed.append((job, judgement))
-        different = confirmed
-        for n, i in enumerate(doubtful):
-            checked = [
-                decide_operation(jobs[i], outcome, settings)
-                for outcome in confirmations[n * repeats : (n + 1) * repeats]
-            ]
-            errors += [error for _, error in checked if error is not None]
-            decided[i] = (confirm_contradiction(decided[i][0], [r for r, _ in checked]), None)
+        errors += [error for _, error in checked if error is not None]
+        decided[i] = (confirm_contradiction(decided[i][0], [r for r, _ in checked]), None)
+    return confirmed, errors
 
-    results += [result for result, _ in decided]
-    if language_jobs:
-        results = _with_languages(results, different, language_usage)
+
+async def _apply_code_rules(
+    ctx: CheckContext, results: list[CheckResult], jobs: list[OperationJob]
+) -> list[CheckResult]:
+    """Le regole del codice sugli esiti già decisi, in quest'ordine: una regola guarda il motivo
+    lasciato da quella prima. Alla fine gli esiti sono nell'ordine delle operazioni."""
     results = _with_earlier_check(ctx, results)
     results = _with_references(ctx, results)
     results = _with_points(ctx, results)
@@ -1459,8 +1499,7 @@ async def check_operations(
         measures = ", ".join(f"{name} {n}" for name, n in sorted(drawings.measures.items()))
         report_progress(f"   disegni dei manuali, pagine: {states}; quote: {measures or 'nessuna'}")
     results = await asyncio.to_thread(with_marking, ctx, results)
-    results.sort(key=lambda item: item.target.index or 0)
-    return results, errors
+    return sorted(results, key=lambda item: item.target.index or 0)
 
 
 def _with_references(ctx: CheckContext, results: list[CheckResult]) -> list[CheckResult]:
