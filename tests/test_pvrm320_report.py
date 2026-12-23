@@ -846,3 +846,54 @@ def test_the_print_with_times_is_read_without_the_times(squeezed: bool) -> None:
     )
     assert second.process_sheet is not None and second.process_sheet.code == "PG 100"
     assert (first.machine_tag, second.machine_tag) == ("QQ/900", "QQ/901")
+
+
+BANNER = ["", " " * 30 + "*** C O N T I N U A ***"]
+
+
+def _split_print(middle: list[str], last: list[str]) -> list[str]:
+    """MG241: la 030 comincia a pagina 1 e continua dopo il tratteggio delle pagine seguenti."""
+    first = block(
+        ["QQ/903", "RSP003"],
+        "030",
+        ["LAVARE IL PEZZO DI PROVA.", "TASK.....: RN-XX-111-0001", NEXT],
+        date="05-06-30",
+        closed=False,
+    )
+    pages = [[*first, SEP, *BANNER], *([middle] if middle else []), last]
+    return [page(n, body, repair="A0", note="X") for n, body in enumerate(pages, 1)]
+
+
+@pytest.mark.parametrize("closed", [True, False])
+@pytest.mark.parametrize("three_pages", [False, True])
+def test_the_operation_goes_on_after_the_dashes_of_the_next_page(
+    three_pages: bool, closed: bool
+) -> None:
+    """MG241: due stampe vere di lavaggio («blocco senza numero di operazione»)."""
+    start = [row(text=CONT), SEP]
+    middle = [*start, row(text="TASK.....: RN-XX-111-0002"), row(text=NEXT), SEP, *BANNER]
+    last = [*start, row(text="."), row(text="TASK.....: RN-XX-111-0003"), "SCHEDA : PG 115"]
+    after = block(["QQ/904", "RSP004"], "050", ["CONTROLLARE A VISTA."], date="06-07-30")
+    pages = _split_print(middle if three_pages else [], [*last, SEP, *after] if closed else last)
+    operations = parse_pvrm320_report(as_document(pages)).operations
+    codes = ["0001", "0002", "0003"] if three_pages else ["0001", "0003"]
+    assert re.findall(r"RN-XX-111-(\d+)", operations[0].operation_description) == codes
+    assert operations[0].process_sheet is not None and operations[0].process_sheet.code == "PG 115"
+    assert [op.operation_number for op in operations] == (["030", "050"] if closed else ["030"])
+    if closed:
+        assert operations[1].operation_description == "CONTROLLARE A VISTA."
+
+
+def test_a_title_after_the_dashes_belongs_to_the_next_operation() -> None:
+    """MG241: il titolo in un blocco a sé resta dell'operazione che viene dopo."""
+    after = block(["QQ/904", "RSP004"], "050", ["CONTROLLARE A VISTA."])
+    last = [row(text=CONT), SEP, row(text="***** OPERAZIONE EVENTUALE *****"), SEP, *after]
+    first, second = parse_pvrm320_report(as_document(_split_print([], last))).operations
+    assert "EVENTUALE" not in first.operation_description
+    assert second.operation_description.startswith("***** OPERAZIONE EVENTUALE *****")
+
+
+def test_a_block_without_number_and_nothing_to_continue_is_still_an_error() -> None:
+    body = [row(text=CONT), SEP, row(text="TASK.....: RN-XX-111-0003"), SEP]
+    with pytest.raises(ExtractionError, match="blocco senza numero"):
+        parse_pvrm320_report(as_document([page(1, body, repair="A0", note="X")]))

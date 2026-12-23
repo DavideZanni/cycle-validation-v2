@@ -178,7 +178,8 @@ In più:
   la virgola («TASK 72-00-00, INSPECTION 001» → `72-00-00 INSPECTION 001`);
 - le righe modificate a mano (in fondo al PDF, a volte senza TARGA e NUM. OPER), attaccate
   all'operazione giusta;
-- un'operazione su più pagine (`CONTINUAZIONE` / `C O N T I N U A`);
+- un'operazione su più pagine (`CONTINUAZIONE` / `C O N T I N U A`), anche se la pagina dopo comincia con un
+  tratteggio prima del seguito;
 - «OPERAZIONE EVENTUALE»: il titolo passa all'operazione dopo;
 - le **fonti**, come la v1: nei civili una per ogni coppia `<manuale> TASK <codice>` (o
   `SUBTASK`) della riga NOTE, più il manuale del piè di pagina se manca; senza coppie, una per
