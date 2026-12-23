@@ -24,6 +24,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
 
 # Esperimenti: risultati grezzi e casi veri restano sulla macchina che li produce
 eval/risultati/
