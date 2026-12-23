@@ -309,8 +309,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   - **MG244** (`dt`): la diagnosi dice che cosa di simile c'è nella RN al posto di un P/N o di un data module non trovato, e
     quante RN nominate dalla RN non sono nella conoscenza. **MG245** (`dt`): `rn-dei-dt --lavaggi`, l'elenco delle RN di tutti
     i lavaggi in un colpo solo. MG241-MG246: sì dell'utente il 23-12, provate solo con file inventati.
-- **Deciso con il cliente (23-12):** adesso l'utente sistema l'ingestion. Più avanti RN, RI e RDR le carica l'utente con il
-  ciclo e la validazione usa solo quelle, senza cercare tra i documenti ingestionati: `FUNZIONALITA_FUTURE.md` 4.9.
+- **Deciso con il cliente (23-12):** in futuro RN, RI e RDR le carica l'utente con il ciclo e la validazione usa solo
+  quelle, senza cercare tra i documenti ingestionati. Il progetto è in `FUNZIONALITA_FUTURE.md` 4.9: non si scrive finché
+  l'utente non lo dice. L'ingestion la sistema l'utente. **Adesso si continua con i DT.**
 - **I DT dei cinque lavaggi, dalle foto (23-12, 15:49-15:54):**
   - Una riga letta male veniva da celle vicine mescolate nel testo del PDF: due schede nella stessa cella («PG100 … e a
     seguire PG190», «PG115 seguita da PG541 … pulire con PG100+PG120»), la RN unita su più righe o vuota perché continua
