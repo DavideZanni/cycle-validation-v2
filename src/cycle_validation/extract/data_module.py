@@ -8,7 +8,7 @@ Non scrive la scheda PG né, in quello visto, RN e P/N. Niente modello: solo il 
 
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from cycle_validation.extract.technical_sheet import (
     DATA_MODULE,
@@ -39,6 +39,7 @@ class DataModule:
     methods: frozenset[str] = frozenset()
     rns: int = 0
     part_numbers: int = 0
+    text: str = field(default="", repr=False)  # MG261: i valori che gli altri documenti non dicono
 
     def is_cited(self, code: str) -> bool:
         """Il codice scritto nel DT è di questo file (nella cella può mancare la fine)."""
@@ -76,6 +77,7 @@ def parse_data_module(document: PdfDocument) -> DataModule:
         methods=frozenset(_METHOD.findall(text)),
         rns=len({code.upper() for code in RN_CODE.findall(text)}),
         part_numbers=len(set(PART_NUMBER.findall(text))),
+        text=text,
     )
 
 

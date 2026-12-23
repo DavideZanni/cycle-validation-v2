@@ -2,6 +2,7 @@
 la marcatura EJ200 confrontata con la RDR. Codici e testi inventati."""
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.config import AgentSettings, load_profile
 from cycle_validation.domain.check import CheckName, CheckResult, Reason, Target, Verdict
 from cycle_validation.domain.cycle import Cycle, Operation, Source
+from cycle_validation.extract.data_module import DataModule
 from cycle_validation.kb.ej200 import _hits
 from cycle_validation.kb.memory import IndexedKnowledgeBase
 from cycle_validation.kb.port import CodeHit, DocumentInfo
@@ -131,6 +133,21 @@ def test_the_right_number_asked_by_the_report_is_ok(tmp_path: Path, repo_root: P
         "No errors found. La RDR chiede la marcatura: YES (pag. 2)."
     )
     assert "E2-A-1" in codes.rationale  # nel report restano i codici e dove stanno
+
+
+def test_the_limits_are_in_the_data_module(tmp_path: Path, repo_root: Path) -> None:
+    """MG261: con il data module caricato la profondità non è più «da guardare a mano»."""
+    code = "E2-A-11-22-33-00A-444A-D"
+
+    def cell(text: str) -> str:
+        ctx = _ctx(tmp_path, repo_root, MARK)
+        ctx.cycle.operations[0].task_codes = [code]
+        return feedback_text(_result(replace(ctx, data_modules=(DataModule(code, 1, text=text),))))
+
+    good = cell("Vibrating pencil: maximum depth 0.15 mm (0.006 in).")
+    assert good.endswith("Scritto nel data module: profondità max 0,15 mm."), good
+    assert "Da guardare a mano" not in good
+    assert cell("Maximum depth 0.10 mm.").endswith("Da guardare a mano: profondità max 0,15 mm.")
 
 
 def test_a_code_of_another_job_is_still_a_warning(tmp_path: Path, repo_root: Path) -> None:

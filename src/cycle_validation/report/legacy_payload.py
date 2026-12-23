@@ -23,6 +23,8 @@ from cycle_validation.domain.check import (
     COMPUTED,
     FOLLOWED,
     FROM_FIGURE,
+    IN_BOTH,
+    IN_MODULE,
     IN_SHEET,
     MANUAL_CHECK,
     MARKING_ASKED,
@@ -192,6 +194,10 @@ def _limits_in_other_codes(operation: CheckResult | None, codes: CheckResult | N
     )
 
 
+# MG209: un conto del manuale; MG257: scritto nel DT; MG261: nel data module; MG217: in un disegno
+_FOUND_ELSEWHERE = (COMPUTED, IN_SHEET, IN_MODULE, IN_BOTH, FROM_FIGURE)
+
+
 def feedback_text(
     result: CheckResult | None, *, headings: bool = False, with_note: bool = True
 ) -> str:
@@ -228,10 +234,9 @@ def feedback_text(
             if with_note and (note := manual_note(unchecked)):
                 parts.append(f"{MANUAL_CHECK}{note}")  # MG195: solo numeri e limiti
             found = result.rationale.partition(MODEL_NOTE)[0]
-            for lead in (COMPUTED, IN_SHEET, FROM_FIGURE) if with_note else ():
-                # MG209: un conto del manuale; MG257: scritto nel DT; MG217: letto in un disegno
+            for lead in _FOUND_ELSEWHERE if with_note else ():
                 if said := found.partition(lead)[2]:
-                    for other in (COMPUTED, IN_SHEET, FROM_FIGURE):
+                    for other in _FOUND_ELSEWHERE:
                         said = said.partition(f" {other}")[0]
                     parts.append(f"{lead}{said}")
             return " ".join(parts)

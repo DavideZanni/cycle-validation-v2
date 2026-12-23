@@ -342,6 +342,9 @@ MARKING_CODES = " Codici della marcatura: "
 FROM_FIGURE = "Letto nel disegno: "
 # MG257: il valore della descrizione è nel dettaglio tecnico (DT) caricato con il ciclo
 IN_SHEET = "Scritto nel DT: "
+# MG261: è nel data module citato dall'operazione, caricato con il ciclo
+IN_MODULE = "Scritto nel data module: "
+IN_BOTH = "Scritto nel DT e nel data module: "
 # MG258: un codice trovato in una RN a cui rimanda quella del ciclo, con il percorso
 FOLLOWED = " Rimandi seguiti: "
 MODEL_NOTE = " Nota del modello: "

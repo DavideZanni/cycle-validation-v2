@@ -118,7 +118,8 @@ class RunRequest:
     # I cartellini operativi (DT) caricati con il ciclo: nel lavaggio si controllano le righe,
     # nelle riparazioni solo l'intestazione (MG233)
     technical_sheets: tuple[UploadedSheet, ...] = ()
-    # I data module (DM) caricati con un ciclo di lavaggio: metodo e motore del DT (MG239)
+    # I data module (DM) caricati con il ciclo: metodo e motore del DT nel lavaggio (MG239), i valori che
+    # gli altri documenti non scrivono in tutti i cicli (MG261)
     data_modules: tuple[UploadedSheet, ...] = ()
     # MG260: RN, RI, RDR e altri documenti caricati con il ciclo EJ200. Se ce n'è almeno uno, la
     # validazione usa solo quelli e non la conoscenza ingestionata
@@ -285,15 +286,17 @@ def _read_upload(
 
 def _read_modules(
     items: tuple[UploadedSheet, ...],
+    cycle: Cycle,
     sheets: dict[int, tuple[TechnicalSheet, ...]],
     transcriber: PageTranscriber | None,
 ) -> tuple[tuple[DataModule, ...], list[PipelineError], Usage]:
-    """MG239: i data module letti. Uno che nessun DT cita diventa una nota."""
+    """MG239: i data module letti. Uno che né il ciclo né un DT citano diventa una nota."""
     modules: list[DataModule] = []
     notes: list[PipelineError] = []
     usage = Usage()
     rows = [row for found in sheets.values() for sheet in found for row in sheet.rows]
     cited = [code for row in rows for code in row.modules]  # anche il secondo della cella (MG252)
+    cited += [code for operation in cycle.operations for code in operation.task_codes]
     for position, item in enumerate(items, 1):
         label = f"Data module {position} di {len(items)}"
         document, used = _read_upload(item, label, transcriber, notes)
@@ -305,7 +308,7 @@ def _read_modules(
         if module.code is None:
             why = "il codice (DMC) non si legge"
         elif not any(map(module.is_cited, cited)):
-            why = "nessun DT caricato lo cita"
+            why = "non lo citano né il ciclo né un DT caricato"
         if why:
             notes.append(PipelineError(stage=SHEET_STAGE, message=f"{label}: {why}."))
         modules.append(module)
@@ -359,6 +362,7 @@ async def _with_documents(
     deps: Dependencies,
     cycle: Cycle,
     sheets: dict[int, tuple[TechnicalSheet, ...]],
+    modules: tuple[DataModule, ...],
     progress: Progress,
     after: list[Callable[[], None]],
 ) -> tuple[Dependencies, list[PipelineError], Usage]:
@@ -378,9 +382,8 @@ async def _with_documents(
         name for found in sheets.values() for s in found for row in s.rows for name in row.rns
     ]
     cited = cited_documents_of(cycle, sheet_notes)
-    known = await asyncio.to_thread(
-        uploaded_knowledge, deps.kb, read, cited, marking_codes_of(cycle)
-    )
+    marking = [c for c in marking_codes_of(cycle) if not any(m.is_cited(c) for m in modules)]
+    known = await asyncio.to_thread(uploaded_knowledge, deps.kb, read, cited, marking)
     after.append(known.kb.discard)
     for line in known.log:
         progress(f"   documento {line}")
@@ -515,24 +518,16 @@ async def _arun_validation(
             f"{sum(len(s.rows) for found in sheets.values() for s in found)}"
         )
     modules: tuple[DataModule, ...] = ()
-    if request.data_modules and washing:
+    if request.data_modules:
         modules, module_notes, module_usage = await asyncio.to_thread(
-            _read_modules, request.data_modules, sheets, deps.transcriber
+            _read_modules, request.data_modules, cycle, sheets, deps.transcriber
         )
         sheet_notes += module_notes
         sheet_usage = sheet_usage + module_usage
         progress(f"   data module {len(request.data_modules)}, letti {len(modules)}")
-    elif request.data_modules:
-        sheet_notes.append(
-            PipelineError(
-                stage=SHEET_STAGE,
-                message=f"Data module caricati ({len(request.data_modules)}): si controllano "
-                "solo nei cicli di lavaggio.",
-            )
-        )
     if request.documents:
         deps, document_notes, document_usage = await _with_documents(
-            request, deps, cycle, sheets, progress, after
+            request, deps, cycle, sheets, modules, progress, after
         )
         sheet_notes = [*document_notes, *sheet_notes]
         sheet_usage = sheet_usage + document_usage

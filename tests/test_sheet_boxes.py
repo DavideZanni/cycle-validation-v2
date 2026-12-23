@@ -36,6 +36,7 @@ from cycle_validation.domain.check import (
     Verdict,
 )
 from cycle_validation.domain.cycle import Cycle, Operation
+from cycle_validation.extract.data_module import DataModule
 from cycle_validation.extract.technical_sheet import (
     SheetRow,
     TechnicalSheet,
@@ -187,6 +188,7 @@ def test_a_part_number_of_another_shape_is_read_only_in_its_cell() -> None:
 
 # --- MG257: quello che i documenti non dicono, ma il DT sì ---------------------------------------
 
+MODULE_CODE = "E2-A-11-22-33-01A-300B-D"
 DT_TEXT = "Raccordare con raggio 6 mm.\nUsare tela Scotchfinta.\nFig. 5 zona di lavoro"
 
 
@@ -209,12 +211,16 @@ def details(
     description: str = "RACCORDARE IL DIFETTO, RAGGIO MINIMO 6 MM",
     reason: Reason = Reason.VERIFICATO,
     drawings: Drawings | None = None,
+    modules: tuple[DataModule, ...] = (),
 ) -> CheckResult:
     path = tmp_path / "RN-1.md"
     path.write_text("Raccordare il difetto.\n", "utf-8")
     document = DocumentInfo(key="RN-1", kind="RN", path=path, version="1")
     operation = Operation(
-        operation_number="020", operation_description=description, machine_tag="AB1"
+        operation_number="020",
+        operation_description=description,
+        machine_tag="AB1",
+        task_codes=[MODULE_CODE],
     )
     ctx = CheckContext(
         Cycle(engine_model="EJ200", operations=[operation]),
@@ -222,6 +228,7 @@ def details(
         StaticMachineRegistry([]),
         EJ,
         technical_sheets={0: (sheet,)} if sheet else {},
+        data_modules=modules,
     )
     said = f"Il documento descrive la raccordatura. {MANUAL_CHECK}{note}."
     result = make_result(
@@ -260,6 +267,32 @@ def test_when_the_manual_is_not_enough_the_sheet_can_be(tmp_path: Path) -> None:
     found = details(tmp_path, "", dt(), reason=weak)
     assert found.verdict is Verdict.CORRETTO
     assert "Scritto nel DT: raggio min 6 mm." in feedback_text(found)
+
+
+def test_the_data_module_of_the_operation_has_the_value(tmp_path: Path) -> None:
+    """MG261: il data module caricato che l'operazione cita; quello di un altro lavoro non vale."""
+    note, weak = "raggio minimo 6 mm", Reason.EVIDENZA_NON_TROVATA
+    good = DataModule(MODULE_CODE, 1, text="Blend the area.\nMinimum radius 6 mm.")
+    found = details(tmp_path, note, None, modules=(good,))
+    assert found.verdict is Verdict.CORRETTO
+    assert f"Scritto nel data module: {note}." in feedback_text(found)
+    found = details(tmp_path, "", None, reason=weak, modules=(good,))
+    assert "Scritto nel data module: raggio min 6 mm." in feedback_text(found)
+    other = replace(good, code="E2-A-99-22-33-01A-300B-D")
+    different = replace(good, text="Minimum radius 8 mm.")
+    for module in (other, different):
+        assert details(tmp_path, note, None, modules=(module,)).verdict is Verdict.WARNING
+        assert details(tmp_path, "", None, reason=weak, modules=(module,)).reason is weak
+    # metà nel DT e metà nel data module
+    both = details(
+        tmp_path,
+        "",
+        dt("Profondità 2 mm"),
+        description="RACCORDARE, RAGGIO MINIMO 6 MM, PROFONDITÀ MASSIMA 2 MM",
+        reason=weak,
+        modules=(good,),
+    )
+    assert "Scritto nel DT e nel data module: " in feedback_text(both)
 
 
 def test_a_value_read_in_a_drawing_of_the_sheet(tmp_path: Path) -> None:

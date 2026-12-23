@@ -137,7 +137,10 @@ def test_the_second_module_of_the_cell_counts_for_the_file(tmp_path: Path) -> No
     assert wrong.reason is Reason.DATA_MODULE_DA_GUARDARE
     assert "scritto nei DT: 020" in describe_data_module(second, [sheet])
     _, notes, _ = _read_modules(
-        (UploadedSheet("dm.pdf", build_pdf([f"DMC: {DM_EXAM}"])),), {1: (sheet,)}, None
+        (UploadedSheet("dm.pdf", build_pdf([f"DMC: {DM_EXAM}"])),),
+        washing_cycle(),
+        {1: (sheet,)},
+        None,
     )
     assert notes == []
 
@@ -160,19 +163,19 @@ def test_the_loaded_modules_from_the_pdf_to_the_answer(tmp_path: Path) -> None:
     assert cell.startswith("No errors found."), cell
     assert f"File del data module controllato: {DM}." in cell
     assert payload["_pipeline_errors"] == [
-        "Data module 2 di 3: nessun DT caricato lo cita.",
+        "Data module 2 di 3: non lo citano né il ciclo né un DT caricato.",
         "Data module 3 di 3 non letto: non è un PDF né un'immagine (JPEG, PNG).",
     ]
 
 
-def test_in_a_repair_the_modules_are_only_noted(tmp_path: Path) -> None:
+def test_in_a_repair_a_module_nobody_cites_is_noted(tmp_path: Path) -> None:
     cycle = washing_cycle().model_copy(update={"cycle_description": "RIPARAZIONE PROVA"})
     deps, _ = washing_deps(tmp_path, cycle)
     pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
     module = UploadedSheet("dm.pdf", build_pdf(["\n".join(MODULE[0])]))
     report = run_validation(RunRequest(pdf_path=pdf, data_modules=(module,)), deps)
     assert build_legacy_payload(report)["_pipeline_errors"] == [
-        "Data module caricati (1): si controllano solo nei cicli di lavaggio."
+        "Data module 1 di 1: non lo citano né il ciclo né un DT caricato."
     ]
 
 
@@ -298,3 +301,27 @@ def test_rn_dei_dt_says_why_the_knowledge_is_not_read(
     assert "conoscenza non letta" in result.output
     assert said in result.output
     assert "bucket-segreto" not in result.output
+
+
+def test_a_marking_module_loaded_in_its_field_is_not_asked_again(tmp_path: Path) -> None:
+    """MG260, MG261: il data module della marcatura vale da tutti e due i campi del frontend."""
+    code = "E2-A-11-22-33-00A-444A-D"
+    base = washing_cycle()
+    marking = base.operations[1].model_copy(
+        update={"operation_description": "MARCARE IL SEGUENTE NUMERO", "task_codes": [code]}
+    )
+    cycle = base.model_copy(
+        update={"cycle_description": "RIPARAZIONE", "operations": [base.operations[0], marking]}
+    )
+    deps, _ = washing_deps(tmp_path, cycle)
+    pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
+    note = UploadedSheet("a.pdf", build_pdf(["REPAIR NOTE RN-XX-100-0001-08\nMark the part."]))
+    module = UploadedSheet("b.pdf", build_pdf([f"DMC: {code}\nMaximum depth 0.15 mm."]))
+
+    def notes(**files: Any) -> list[str]:
+        report = run_validation(RunRequest(pdf_path=pdf, **files), deps)
+        return [error.message for error in report.pipeline_errors]
+
+    assert notes(documents=(note,)) == [f"Documenti da caricare con il ciclo: {code}."]
+    assert notes(documents=(note,), data_modules=(module,)) == []
+    assert notes(documents=(note, module)) == []

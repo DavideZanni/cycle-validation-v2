@@ -342,7 +342,7 @@ async def ej200_upload(
     """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
     risposta ha anche `job_id` e `finished_at`. `dt_files` (facoltativo, più file): i
     cartellini operativi (DT) del ciclo, restano solo in memoria; `dm_files` (facoltativo,
-    più file): i data module, controllati contro i DT nei cicli di lavaggio.
+    più file): i data module, contro i DT nel lavaggio e per i valori della descrizione.
     `doc_files` (facoltativo, più file): RN, RI e RDR; se ce n'è almeno uno la validazione usa solo
     quelli, non i documenti ingestionati (MG260)."""
     if not backend.services.config.ej200_enabled:

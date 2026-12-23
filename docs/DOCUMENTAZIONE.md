@@ -734,14 +734,14 @@ Una riga senza data module (scheda a parole) si confronta solo per RN e P/N. Una
 (preservazione: «imbustare il particolare») non si confronta con gli RN: restano ciclo, data e descrizione, e il CORRETTO
 dice «Righe 1-2: senza RN né scheda, i P/N non si confrontano.».
 
-**Il file del data module** (`dm_files`, solo nel lavaggio; `extract/data_module.py`), se l'utente lo carica: il suo
+**Il file del data module** (`dm_files`; il metodo e il motore solo nel lavaggio, i valori in tutti i cicli, vedi sotto; `extract/data_module.py`), se l'utente lo carica: il suo
 codice è quello accanto a «DMC:» (se non si legge, quello scritto su più pagine) e si collega alle righe del DT che lo
 citano (un codice spezzato vale come inizio), anche come secondo data module della cella. Per quelle righe deve avere il `METODO` scritto nel DT (se il file non
 scrive nessun metodo non si confronta, e nemmeno per il secondo data module della cella) e lo stesso motore e versione («Effectivity: motore, versione» contro «Motore / Versione» del cartiglio): se no WARNING
 `DATA_MODULE_DA_GUARDARE`. Se torna, il CORRETTO dice «File del data module controllato: …». Non caricato: nessun
-avviso. Un file che nessun DT cita, che non si legge o senza codice è una riga di `_pipeline_errors` («Data module
-2 di 3: nessun DT caricato lo cita.»). Passi, tempi e temperature non si confrontano: la stampa dice solo «come
-indicato nel D.T.». Resta in memoria, non si ingestiona.
+avviso. Un file che né il ciclo né un DT citano, che non si legge o senza codice è una riga di `_pipeline_errors` («Data module
+2 di 3: non lo citano né il ciclo né un DT caricato.»). Nel lavaggio passi, tempi e temperature non si confrontano: la
+stampa dice solo «come indicato nel D.T.». Resta in memoria, non si ingestiona.
 
 **Il DT e la descrizione** (tutti i cicli con un DT caricato; `checks/missing_details.py`): prima di dare un WARNING sulla
 descrizione si guarda il DT dell'operazione.
@@ -749,6 +749,9 @@ descrizione si guarda il DT dell'operazione.
 - Un valore, un codice o un materiale che i documenti non dicono (`DETTAGLIO_NON_TROVATO`) ma il testo del DT sì: CORRETTO
   «Scritto nel DT: …».
 - «Il manuale non basta» con tutti i valori della descrizione scritti nel DT: CORRETTO, con gli stessi valori.
+- **Il data module** (`dm_files`, o un data module caricato in `doc_files`) che l'operazione o il suo DT citano vale come il
+  DT: «Scritto nel data module: …». Vale anche per i limiti della marcatura, che la RDR non scrive («profondità max 0,15
+  mm»): con il file caricato non sono più «Da guardare a mano». Se il file non ha il valore, l'avviso resta.
 - Un valore che non è in nessun testo si cerca nei disegni: prima quelli del manuale (6.5), poi le pagine del DT con una
   figura, al massimo 3 per DT (una chiamata al modello per pagina, la stessa pagina una volta sola). Trovato: «Letto nel
   disegno: figura 5 del DT, pag. 2: …». Un valore diverso letto lì non si segnala: può essere un altro punto del pezzo.
@@ -1130,7 +1133,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 | EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
-| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module, controllati contro i DT nel lavaggio, 6.7; negli altri cicli solo una nota). Facoltativo `doc_files` (RN, RI, RDR, 10.5). Ogni campo al massimo 80 file e 300 MB in tutto, 50 MB per file (413) |
+| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module: contro i DT nel lavaggio, e per i valori della descrizione in tutti i cicli, 6.7). Facoltativo `doc_files` (RN, RI, RDR, 10.5). Ogni campo al massimo 80 file e 300 MB in tutto, 50 MB per file (413) |
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username`. Il frontend chiede l'elenco con `GET /sessions/{username}`: se al posto dell'id c'è l'utente (il suo SSO, o solo cifre) risponde l'elenco. Vale anche `GET /sessions/{username}/{session_id}` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 

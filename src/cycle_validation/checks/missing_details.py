@@ -6,7 +6,8 @@ un numero, un limite, un materiale o un codice che non si trova dà un WARNING; 
 (guanti, movimentazione, provini, protezioni) no. Prima dell'avviso il codice cerca il valore
 in tutto il testo dei documenti dell'operazione: il modello può averne letto solo una parte.
 MG257 (appunti del cliente): quello che i documenti non dicono può stare nel dettaglio tecnico (DT)
-caricato con il ciclo, nel testo o in un disegno: allora non è un avviso."""
+caricato con il ciclo, nel testo o in un disegno, o nel data module che l'operazione cita (MG261):
+allora non è un avviso."""
 
 import re
 from collections.abc import Callable, Sequence
@@ -17,6 +18,8 @@ from cycle_validation.checks.figures import Drawings, Seen, in_parallel
 from cycle_validation.domain.check import (
     COMPUTED,
     FROM_FIGURE,
+    IN_BOTH,
+    IN_MODULE,
     IN_SHEET,
     MANUAL_CHECK,
     MODEL_NOTE,
@@ -28,6 +31,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Operation
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
+from cycle_validation.extract.technical_sheet import DATA_MODULE
 from cycle_validation.kb.documents import folded_text, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo
 from cycle_validation.resolve.civil import other_issue
@@ -320,6 +324,48 @@ def _sheet_texts(ctx: CheckContext, index: int) -> list[str]:
     ]
 
 
+def module_texts(ctx: CheckContext, index: int) -> list[str]:
+    """MG261: il testo dei data module che l'operazione o il suo DT citano, se sono stati caricati o
+    sono nella conoscenza. Un data module che non c'è non cambia niente."""
+    rows = [row for sheet in ctx.technical_sheets.get(index, ()) for row in sheet.rows]
+    cited = [
+        *ctx.cycle.operations[index].task_codes,
+        *(code for row in rows for code in row.modules),
+    ]
+    codes = list(dict.fromkeys(code for code in cited if DATA_MODULE.fullmatch(code.rstrip("-"))))
+    texts = [
+        "\n".join(map(normalize_quote, module.text.splitlines()))
+        for module in ctx.data_modules
+        if any(map(module.is_cited, codes))
+    ]
+    for code in codes:
+        try:
+            texts += read_texts(ctx.kb.find_manuals(code))
+        except SourceUnavailableError:
+            continue
+    return texts
+
+
+def values_elsewhere(ctx: CheckContext, index: int, texts: Sequence[str] = ()) -> str:
+    """La frase «Scritto nel DT: …» se tutti i valori della descrizione sono nei DT o nei data module
+    dell'operazione (o in `texts`, i documenti già letti); vuota se ne manca anche uno solo."""
+    wanted = ctx.cycle.operations[index].operation_description
+    left = _values(wanted)
+    leads = []
+    for lead, more in ((IN_SHEET, _sheet_texts(ctx, index)), (IN_MODULE, module_texts(ctx, index))):
+        there = set().union(*map(_values, more))
+        if left & there:
+            leads.append(lead)
+            left -= there
+    if not leads or left - set().union(*map(_values, texts)):
+        return ""
+    said = _values_to_check(wanted, texts) or ", ".join(
+        dict.fromkeys(match[0] for match in _VALUE.finditer(wanted))
+    )
+    lead = leads[0] if len(leads) == 1 else IN_BOTH
+    return f"{lead}{said}."
+
+
 def _computed(part: str, note: str, texts: Sequence[str], description: str) -> str | None:
     """MG193: il valore è un conto del manuale. «1,25 volte la profondità» e un difetto di 0,25
     mm fanno 0,31 mm. Il fattore è nei documenti («1.25 times»), nella nota o vicino a una
@@ -440,10 +486,11 @@ def _values_to_check(description: str, texts: Sequence[str]) -> str:
 
 def values_to_check(description: str, documents: Sequence[DocumentInfo]) -> str:
     """I valori della descrizione da guardare a mano, letti i documenti (`_values_to_check`)."""
-    return _values_to_check(description, _read(documents))
+    return _values_to_check(description, read_texts(documents))
 
 
-def _read(documents: Sequence[DocumentInfo]) -> list[str]:
+def read_texts(documents: Sequence[DocumentInfo]) -> list[str]:
+    """Il testo dei documenti che si leggono."""
     texts = []
     for document in documents:
         try:
@@ -479,17 +526,12 @@ def with_missing_details(
             and not result.rationale.startswith(OUT_OF_SCOPE_REFUSED)
         ):
             wanted = ctx.cycle.operations[index].operation_description
-            sheets = _sheet_texts(ctx, index)
-            own = _values(wanted)
-            if sheets and own and own <= set().union(*map(_values, sheets)):
-                said = _values_to_check(wanted, ()) or ", ".join(
-                    dict.fromkeys(match[0] for match in _VALUE.finditer(wanted))
-                )
-                return make_result(  # MG257
+            if elsewhere := values_elsewhere(ctx, index):  # MG257, MG261
+                return make_result(
                     result.check,
                     result.target,
                     Reason.VERIFICATO,
-                    f"{IN_SHEET}{said}.{MODEL_NOTE}{result.rationale}",
+                    f"{elsewhere}{MODEL_NOTE}{result.rationale}",
                     evidence=result.evidence,
                     usage=result.usage,
                 )
@@ -515,8 +557,9 @@ def with_missing_details(
         ]
         sums: list[str] = []
         in_sheet: list[str] = []
+        in_module: list[str] = []
         if parts and not _introduces_the_cycle(index, operation):
-            texts = _read(documents(index))
+            texts = read_texts(documents(index))
             parts = [part for part in parts if not _written(part, texts)]
             counted = {part: _computed(part, note, texts, description) for part in parts}
             sums = [text for text in counted.values() if text is not None]
@@ -524,11 +567,15 @@ def with_missing_details(
             if parts and (sheets := _sheet_texts(ctx, index)):
                 in_sheet = [part for part in parts if _in_the_sheets(part, sheets)]
                 parts = [part for part in parts if part not in in_sheet]
+            if parts and (modules := module_texts(ctx, index)):
+                in_module = [part for part in parts if _in_the_sheets(part, modules)]
+                parts = [part for part in parts if part not in in_module]
         else:
             parts = []
-        # quello che si è trovato altrove: un conto del manuale, il DT
+        # quello che si è trovato altrove: un conto del manuale, il DT, il data module
         others = [f"{COMPUTED}{'; '.join(dict.fromkeys(sums))}."] if sums else []
         others += [f"{IN_SHEET}{'; '.join(in_sheet)}."] if in_sheet else []
+        others += [f"{IN_MODULE}{'; '.join(in_module)}."] if in_module else []
         if others and not parts:
             head = result.rationale.partition(MANUAL_CHECK)[0]
             text = f"{head}{' '.join(others)}{MODEL_NOTE}{note}"

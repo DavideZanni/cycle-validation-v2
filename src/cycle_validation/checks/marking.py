@@ -11,7 +11,7 @@ from itertools import takewhile
 from typing import Literal
 
 from cycle_validation.checks.base import CheckContext, evidence_at, make_result
-from cycle_validation.checks.missing_details import values_to_check
+from cycle_validation.checks.missing_details import read_texts, values_elsewhere, values_to_check
 from cycle_validation.domain.check import (
     MANUAL_CHECK,
     MARKING_ASKED,
@@ -237,10 +237,15 @@ def _decided(ctx: CheckContext, result: CheckResult, marking: Marking) -> CheckR
     elif result.reason in _UNDECIDED:
         reason = Reason.VERIFICATO
         text = "Il numero da marcare è quello della RDR, che chiede la marcatura."
-        operation = ctx.cycle.operations[result.target.index or 0]
+        index = result.target.index or 0
+        operation = ctx.cycle.operations[index]
         documents = cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order, operation)
-        if values := values_to_check(operation.operation_description, documents):
-            text += f" {MANUAL_CHECK}{values}."  # i limiti stanno nei data module
+        # MG261: i limiti stanno nel data module, se è stato caricato
+        if elsewhere := values_elsewhere(ctx, index, read_texts(documents)):
+            text += f" {elsewhere}"
+            said = ""
+        elif values := values_to_check(operation.operation_description, documents):
+            text += f" {MANUAL_CHECK}{values}."
             said = ""
     else:
         return result
