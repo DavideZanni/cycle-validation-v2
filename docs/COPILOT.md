@@ -11,7 +11,7 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 | 4 | Andare su `feature/dt` | 2.4 | ✅ |
 | 5 | Aggiornare | 2.1 | ✅ |
 | 6 | Leggere il DT | 2.5 | **adesso** |
-| 7 | Il DT contro la stampa | 2.6 | dopo il 6 |
+| 7 | Il DT contro la stampa | 2.6 | dopo la correzione di Claude |
 | 8 | Frontend in locale e prova | 2.7 | dopo la risposta di Claude al 7 |
 | 9 | Salvare sul ramo e tornare su `develop` | 2.2, 2.4 | dopo l'8 |
 | | **C · Quando puoi** | | |
@@ -26,7 +26,9 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 
 Serve un DT vero con la sua stampa: C3, D1 o un ciclo di lavaggio. I file stanno in `C:\stampe-ej200`.
 
-**6. Leggere il DT** (0 $): 2.5. **Mandami:** tutta l'uscita, e se l'operazione è quella giusta.
+**6. Leggere il DT** (0 $): 2.5, con il DT della 020 del lavaggio. Per ora **deve uscire** `operazione non trovata` e
+`cartiglio:` con tutti `no`: è previsto, il DT è in italiano e il programma non lo conosce ancora. **Mandami:** tutta
+l'uscita (serve la parte `--struttura`), poi fermati: il 7 si fa dopo la correzione.
 
 **7. Il DT contro la stampa** (0 $): 2.6, stesso terminale. **Mandami:** da `Cartellino 1 di 1` in giù e la
 riga `ciclo di lavaggio`. Poi aspetta la risposta.
