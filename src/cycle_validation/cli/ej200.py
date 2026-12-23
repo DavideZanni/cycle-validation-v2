@@ -413,6 +413,43 @@ def sheet_modules(
             typer.echo(line)
 
 
+@app.command("prova-cartelle")
+def try_folders(
+    cartella: Annotated[
+        Path,
+        typer.Argument(
+            help="La cartella di un ciclo (la stampa, e dentro «DT», «DM», «RN»…) o quella che "
+            "contiene tutti i cicli."
+        ),
+    ],
+) -> None:
+    """MG262: ogni ciclo EJ200 con i documenti della sua cartella, come se li caricassi dal frontend:
+    fonti, task code e cartellini, **con i codici veri**. Senza modello e senza AWS: 0 $; non scrive
+    file. Le descrizioni no: per quelle serve il modello."""
+    import logging
+
+    from cycle_validation.evaluation.ej200_local import remove_leftovers, temporary_workdir
+    from cycle_validation.evaluation.folder_trial import cycle_folders, try_folder
+
+    if not cartella.is_dir():
+        raise fail(CycleValidationError(f"La cartella «{cartella}» non esiste."))
+    folders = cycle_folders(cartella)
+    if not folders:
+        text = "Nessun ciclo: ogni cartella vuole la stampa (un PDF) accanto a «DT», «DM», «RN»."
+        raise fail(CycleValidationError(text))
+    remove_leftovers()
+    settings = load_settings(None)
+    profile = load_profile("ej200", settings.paths.profiles_dir)
+    logging.disable(logging.CRITICAL)
+    try:
+        for folder in folders:
+            with temporary_workdir() as workdir:
+                for line in try_folder(folder, settings, profile, workdir):
+                    typer.echo(line)
+    finally:
+        logging.disable(logging.NOTSET)
+
+
 @app.command("leggi-documenti")
 def read_documents(
     documenti: Annotated[list[Path], typer.Argument(help="PDF di RN, RI, RDR o cartelle.")],
