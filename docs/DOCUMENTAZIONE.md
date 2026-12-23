@@ -548,10 +548,14 @@ ha sempre i documenti interi.
 
   | La RDR | Colonna Op. | Colonna Task Code |
   |---|---|---|
-  | numero uguale, Yes | CORRETTO con le pagine; altezza e profondità restano in «Da guardare a mano» | N/A `CODICI_DELLA_MARCATURA`, solo se ogni codice sta in un altro documento in un punto che parla di marcatura; se no il Warning resta |
+  | numero uguale, Yes | CORRETTO con le pagine; altezza e profondità restano in «Da guardare a mano» | CORRETTO «La RDR chiede la marcatura: YES (pag. N). I codici non sono scritti nella RDR.» |
   | numero diverso | ERRATO `MARCATURA_NUMERO_DIVERSO` | come prima |
-  | numero uguale, No | WARNING `MARCATURA_NON_RICHIESTA` | come prima |
-  | RDR, numero o risposta che non si leggono | come prima (N/A «Già segnalato») | come prima |
+  | numero uguale, No | WARNING `MARCATURA_NON_RICHIESTA` | WARNING `MARCATURA_NON_RICHIESTA` «La RDR dice di non marcare il pezzo: NO (pag. N).» |
+  | numero uguale, risposta che non si legge | come prima (N/A «Già segnalato») | WARNING `MARCATURA_NON_LETTA` «… non si legge: guardala sul PDF.» |
+  | RDR o numero che non si leggono | come prima (N/A «Già segnalato») | come prima |
+
+  La colonna Task Code segue la RDR solo se ogni codice che manca sta in un altro documento, in un punto
+  che parla di marcatura; se no resta il Warning sui codici. Il report dice sempre quali codici sono.
 
   Il numero diverso si riconosce dalla forma del codice della RDR (stesse lettere e cifre, con una
   cifra in più o in meno); un numero dopo «P/N» o «S/N» non conta. Un ERRATO del modello resta.
@@ -685,6 +689,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `FIGURA_DIVERSA` | EJ200: ciclo e documento citano figure con numeri diversi, e nient'altro |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
 | | `MARCATURA_NON_RICHIESTA` | EJ200: il ciclo marca il pezzo, la RDR dice di no |
+| | `MARCATURA_NON_LETTA` | EJ200: non si legge se la RDR chiede la marcatura |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette |
@@ -693,7 +698,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |
 | | `SECONDO_MANUALE_ASSENTE` | EJ200: seconda riga `OEM:` del piè di pagina, documento non caricato |
-| | `CODICI_DELLA_MARCATURA` | EJ200: codici della marcatura non scritti nella RDR, ma la marcatura torna |
+| | `CODICI_DELLA_MARCATURA` | EJ200: solo nei report del 22 e 23-12 (oggi è `VERIFICATO`) |
 
 **Due tipi di WARNING** (`warning_kind`): **`[non controllabile]`** (`FONTE_ASSENTE`,
 `EVIDENZA_NON_TROVATA`, `PUBBLICAZIONE_PARZIALE`, `DR_NON_VERIFICATA`, `BUDGET_ESAURITO`,

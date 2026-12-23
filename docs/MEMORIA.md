@@ -155,9 +155,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   quella differenza la dice già la fonte. Da qui MG231.
 - **MG231 (23-12, sì dell'utente; da portare in QA):** se l'operazione cita un documento caricato con un'altra issue, il
   modello lo trova tra i fatti già verificati e giudica sulla issue caricata. La riga della fonte resta Warning.
-- **Marcatura, chiesto dall'utente il 23-12 (aspetta la sua conferma):** nella cella Task Code di A3 070 e C3 080 si deve
-  vedere che cosa dice la RDR alla voce «Parts to be marked with RDR No.» (YES o NO). Il codice la legge già
-  (MG215, MG220), ma la cella dice solo «Codici della marcatura, non scritti nella RDR».
+- **MG232 (23-12, sì dell'utente; da portare in QA):** la colonna Task Code della marcatura (A3 070, C3 080) dice cosa
+  risponde la RDR a «Parts to be marked with RDR No.»: YES = OK con la pagina, NO = Warning, non si legge = Warning.
+  Prima era Info «Codici della marcatura, non scritti nella RDR». Le altre celle non cambiano.
 - **C2 010 Op. (23-12):** Warning, in C1 è N/A: la 010 di C2 scrive «che non siano A4» e quel «non» sembra un
   divieto. Non si cambia: il Warning vero è la RI che manca e passerebbe alla 032.
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)

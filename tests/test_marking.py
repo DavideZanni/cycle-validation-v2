@@ -124,9 +124,14 @@ def test_the_right_number_asked_by_the_report_is_ok(tmp_path: Path, repo_root: P
         f"No errors found. Trovato in {NUMBER}-01, pag. 1; {NUMBER}-01, pag. 2. "
         "Da guardare a mano: profondità max 0,15 mm."
     )
-    # scelta A: i suoi codici sono un'Info, se stanno dove si parla di marcatura
+    # MG232 (chiesto dall'utente, 23-12): la cella dei codici dice cosa risponde la RDR
     (codes,) = check_task_codes(ctx)
-    assert feedback_text(codes) == "N/A - Codici della marcatura, non scritti nella RDR."
+    assert codes.verdict is Verdict.CORRETTO
+    assert feedback_text(codes, headings=True) == (
+        "No errors found. La RDR chiede la marcatura: YES (pag. 2). "
+        "I codici non sono scritti nella RDR."
+    )
+    assert "E2-A-1" in codes.rationale  # nel report restano i codici e dove stanno
 
 
 def test_a_code_of_another_job_is_still_a_warning(tmp_path: Path, repo_root: Path) -> None:
@@ -196,6 +201,10 @@ def test_a_report_that_says_no_is_a_warning(tmp_path: Path, repo_root: Path) -> 
         f"Warning: [da guardare] La RDR {NUMBER} dice di non marcare il pezzo (pag. 2): "
         "controlla se l'operazione serve."
     )
+    (codes,) = check_task_codes(ctx)
+    assert feedback_text(codes) == (
+        "Warning: [da guardare] La RDR dice di non marcare il pezzo: NO (pag. 2)."
+    )
 
 
 @pytest.mark.parametrize(
@@ -218,7 +227,14 @@ def test_what_is_not_clear_changes_nothing(
     result = _result(ctx)
     assert result.reason is Reason.GIA_SEGNALATO  # come prima: il Warning resta sui codici
     (codes,) = check_task_codes(ctx)
-    assert codes.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO
+    if description == MARK and kind == "RDR":  # MG232: il numero torna, la risposta non si legge
+        assert codes.reason is Reason.MARCATURA_NON_LETTA
+        assert feedback_text(codes) == (
+            "Warning: [da guardare] La voce della marcatura nella RDR non si legge: "
+            "guardala sul PDF."
+        )
+    else:
+        assert codes.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO
 
 
 def test_the_visual_check_after_the_marking_and_an_error_stay(
