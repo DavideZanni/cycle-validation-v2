@@ -83,6 +83,9 @@ def test_the_push_check_allows_everything_the_save_block_commits() -> None:
         assert re.search(allowed.group(1), in_repo) or re.search(
             allowed.group(1), f"{in_repo}/file.py"
         ), f"Salvare mette in git {path}, ma il push lo ferma"
+    # il 23-12 lo stesso con un documento nuovo ammesso dal `.gitignore`
+    for name in re.findall(r"^!(docs/\S+\.md)$", (ROOT / ".gitignore").read_text("utf-8"), re.M):
+        assert re.search(allowed.group(1), f"app_cycle_validation_v2/{name}"), name
 
 
 def test_no_block_starts_a_line_with_else() -> None:

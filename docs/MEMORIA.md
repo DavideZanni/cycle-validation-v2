@@ -234,7 +234,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   sotto il codice `task` e «Class …»; `task` null = «–», `""` = niente (dal 21-12 la v2 manda
   `""`).
 - **Documenti nel repository aziendale:** oltre a `DOCUMENTAZIONE.md` anche
-  `NUOVE_FUNZIONALITA.md` e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
+  `NUOVE_FUNZIONALITA.md`, `REGOLE_CARTELLINI_OPERATIVI.md` (dal 23-12) e la cartella degli appunti del cliente (`docs/Appunti…`, con l'Excel
   della lista dei task): sono dell'utente, Aggiornare non li tocca, Salvare li tiene in git.
 - **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, riscritto il 22-12 con l'ordine deciso
   dall'utente: prima l'agente su `main` (PVRM340 e comportamento, poi i controlli nuovi entro il
