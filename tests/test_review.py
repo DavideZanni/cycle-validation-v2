@@ -90,3 +90,16 @@ def test_a_folder_with_several_runs_reads_every_payload(tmp_path: Path) -> None:
     text = "\n".join(review_lines(load_cells([tmp_path])))
     assert "Risposte: 18 celle" in text
     assert "ciclo 2 · 020" in text
+
+
+def test_a_csv_column_with_only_good_answers_is_read(tmp_path: Path) -> None:
+    path = tmp_path / "tabella.csv"
+    path.write_text(
+        "Operation number;Task code;Note\n010;No errors found.;uno\n020;No errors found.;due\n",
+        "utf-8",
+    )
+    cells = load_cells([path])
+    assert [(cell.column, cell.where) for cell in cells] == [
+        ("Task code", "010"),
+        ("Task code", "020"),
+    ]

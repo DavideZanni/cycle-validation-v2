@@ -30,7 +30,7 @@ _CODE = re.compile(r"[\w./-]*\d(?:[\w./-]*\w)?")
 _QUOTE = re.compile(r"«[^»]*»")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 # L'inizio dell'esito («Warning: [da guardare] », «Error found: »): non conta nel confronto delle frasi.
-_VERDICT = re.compile(r"^(?:Warning|Error found|Info|N/A)\s*[:-]?\s*(?:\[[^\]]*\]\s*)?")
+_VERDICT_LEAD = re.compile(r"^(?:Warning|Error found|Info|N/A)\s*[:-]?\s*(?:\[[^\]]*\]\s*)?")
 _OPERATION_HEADER = re.compile(r"oper|num", re.IGNORECASE)
 _SHOWN_OPERATIONS = 8
 
@@ -136,7 +136,7 @@ def repeated_sentences(text: str) -> list[str]:
     seen: set[str] = set()
     twice: list[str] = []
     for sentence in _SENTENCE.split(text):
-        shape = template(_VERDICT.sub("", sentence))
+        shape = template(_VERDICT_LEAD.sub("", sentence))
         if len(shape) < 12:
             continue
         if shape in seen and shape not in twice:
