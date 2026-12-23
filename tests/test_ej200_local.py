@@ -100,7 +100,7 @@ def test_a_missing_pointer_stops_without_showing_the_key(tmp_path: Path, temp_ro
     pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
     result = invoke(tmp_path, pdf, pointer="k/assente/current.json")
     assert result.exit_code == 1
-    assert "prova non partita (KnowledgeError)" in result.output
+    assert "prova non partita (ObjectNotFoundError: il file non è dove dice" in result.output
     assert "assente" not in result.output
     assert list(temp_root.iterdir()) == []
 

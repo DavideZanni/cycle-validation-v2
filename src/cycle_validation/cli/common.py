@@ -58,7 +58,7 @@ def aws_reason(error: Exception) -> str:
     name = aws_error(first) if isinstance(first, Exception) else type(first).__name__
     if any(word in name for word in ("SSO", "Token", "Credential")):
         return f"{name}: accesso AWS scaduto, lancia `aws sso login` e poi rilancia"
-    if name in ("NoSuchKey", "404"):
+    if name in ("NoSuchKey", "404", "ObjectNotFoundError"):
         return f"{name}: il file non è dove dice il comando, foto a Claude"
     if any(word in name for word in ("SSL", "Connect", "Timeout")):
         return f"{name}: rete o certificati, chiudi e riapri VS Code e poi rilancia"
