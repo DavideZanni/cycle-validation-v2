@@ -34,6 +34,8 @@ Cicli EJ200. Aggiornato al 23-12-2026.
    - Se nel DT c'è una RN uguale tranne una cifra, la cella la scrive: di solito è un errore di battitura.
 9. **Scheda (PG):** quella di ogni riga del DT è la scheda dell'operazione, o una nominata nel suo testo. Se no: **Error**.
    - Se la riga ha due schede («seguita da», «e a seguire», «è consentito utilizzare»), si confronta la prima.
+   - Una riga che ripete lo stesso P/N con «LAVAGGIO ALTERNATIVO» non si confronta per scheda e data module, solo per il P/N.
+     L'OK lo dice.
    - Al contrario, una scheda nominata nel testo dell'operazione che non è in nessuna riga del DT: **Warning**.
    - Se l'operazione non nomina nessuna scheda, non si confronta.
 10. **Descrizione:** almeno una parola in comune con quella dell'operazione. Se no: **Warning**.

@@ -368,6 +368,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   - **MG261** (`dt`): valori e limiti della marcatura cercati nel data module caricato.
   - **MG262** (`dt`): `prova-cartelle`, la validazione vera senza modello e senza AWS con i file delle cartelle dei lavaggi.
     Per le prove le RN non si ingestionano più (il blocco per ingestionarle è in COPILOT nella versione `4007fcc`).
+  - **MG263** (`dt`): la riga «LAVAGGIO ALTERNATIVO» dello stesso pezzo (vista in M03 050) dava un Error falso sulla scheda.
+  - Ricontrollo: 18 errori messi uno alla volta su DT inventati ma fatti come quelli veri, tutti segnalati nel modo giusto; 400
+    prove con documenti rovinati a caso, nessuna eccezione.
   - Messe da parte: foto (3.7), confronto tra figure (3.9), RDR-QA (4.5: mai visto un esempio), «CHANGE» sotto l'operazione.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN si
