@@ -7,47 +7,40 @@ Un passo alla volta, nell'ordine: ogni passo usa il blocco con lo stesso numero 
 
 | | Passo | Blocco | Stato |
 |:-:|---|:-:|:-:|
-| 1 | Aggiornare il codice su `feature/dt` | 2.1 | ✅ |
-| 2 | Salvarlo nel repository aziendale, su `feature/dt` | 2.2 | ✅ |
-| 3 | Leggere il DT della 030 | 2.3 | **adesso** |
-| 4 | Ingestionare le RN 1001 e 1006 | 2.4 | quando vuoi, prima del 5 |
-| 5 | Il DT contro la stampa | 2.5 | dopo il 3 e il 4 |
-| 6 | Prova dal frontend in locale | 2.6 | dopo la risposta di Claude al 5 |
-| 7 | Tornare su `develop` | 2.7 | dopo il 6 |
+| 1 | Aggiornare, di nuovo (P/N nella riga giusta, 23-12) | 2.1 | **adesso** |
+| 2 | Salvare su `feature/dt` | 2.2 | dopo l'1 |
+| 3 | Ingestionare le RN 1001 e 1006 | 2.3 | quando vuoi, prima del 4 |
+| 4 | Tutti i DT contro la stampa, in un colpo solo | 2.4 | dopo l'1 e il 3 |
+| 5 | Prova dal frontend in locale | 2.5 | dopo la risposta di Claude al 4 |
+| 6 | Tornare su `develop` | 2.6 | dopo il 5 |
 
 Tutto resta sul ramo `feature/dt`: **niente va in QA**. **Non adesso:** produzione, DT in QA, manuale OEM.
 
-**1. Aggiornare.** Apri il terminale, blocco «Entrare nella v2», poi 2.1.
+**1. Aggiornare.** Blocco «Entrare nella v2» (se il terminale è nuovo), poi 2.1.
 - **Deve uscire:** `versione: …`, poi `... passed` e nessun `failed`.
 - **Mandami:** l'ultima riga. Con `failed` **non salvare**: manda l'elenco `FAILED`.
 
 **2. Salvare.** 2.2 Blocco 1, poi Blocco 2.
 - **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
-- **Mandami:** l'ultima riga.
 
-**3. Leggere il DT** (0 $). 2.3, con il DT della 030 del lavaggio.
-- **Deve uscire:** `operazione 030, righe 2`; nella riga `cartiglio:` ciclo, descrizione, ultima modifica ed
-  emissione `sì` (la revisione `no` va bene); nelle righe `scheda sì`, e nella seconda `(alternative 1)`.
-- **Mandami:** tutta l'uscita, anche la parte `--struttura`.
-
-**4. Ingestionare le RN della 030** (1001 e 1006, l'ultima issue). 2.4. Il DT e il data module **non** si ingestionano.
+**3. Ingestionare le RN della 030** (1001 e 1006, l'ultima issue). 2.3. I DT e i data module **non** si ingestionano.
 - **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
 - **Mandami:** la foto della **sola cella 6**.
 
-**5. Il DT contro la stampa** (0 $). 2.5, nello stesso terminale del 3.
-- **Deve uscire:** `codice del ciclo uguale sì`, `quella dell'ultima modifica`, `RN dell'operazione nel DT 2 su 2`,
-  `scheda uguale in 2 righe su 2`, `ciclo di lavaggio …: sì`. Nella riga 1 `data module non trovato` è giusto: il DT
-  scrive 04E, la RN 04A.
-- **Mandami:** da `Cartellino 1 di 1` in giù e la riga `ciclo di lavaggio`.
-- Poi rifai 3 e 5 con il DT della 020: `righe 36`, e `RN dell'operazione nel DT 0 su 1`.
+**4. Tutti i DT contro la stampa** (0 $). 2.4: prima chiede la **cartella** dei DT, poi il **file** PDF della stampa.
+- **Deve uscire:** `Cartellino 1 di 6`, fino a `6 di 6`. Nella 020 `righe 36`, e i P/N di ogni pagina così:
+  `1 4 1 2 | 2 1 1 1 | 2 1 1 1 | 2 1 1 1 | 1 1 2 2 | 1 1 1 1 | 1 1 1 1 | 2 1 2 1 1 | 1 2`, poi la riga 36 con `1`.
+  Nella 030 `righe 2`, P/N `2` e `1`, `RN dell'operazione nel DT 2 su 2`; per il data module della riga 1
+  `non trovato` è giusto (il DT scrive 04E, la RN 04A). In ogni DT `codice del ciclo uguale sì`.
+- **Mandami:** da `Cartellino 1 di 6` in giù e la riga `ciclo di lavaggio`: una o due foto.
 
-**6. Prova dal frontend** (costa come una validazione normale). 2.6, poi Run and Debug → il frontend e **«CV v2»**,
+**5. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
 `http://localhost:3000`, **SSO**, parte EJ200. Carica la stampa del lavaggio e i DT in «Dettaglio tecnico (DT)».
 - **Deve uscire:** nella colonna DT l'esito del cartellino, o `Manca il cartellino` se non l'hai caricato; `N/A` nella
   010 e nella 060. Le altre colonne hanno i loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**7. Tornare su `develop`.** Ferma «CV v2», poi 2.7 Blocco 1.
+**6. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 **Quando puoi**
@@ -67,7 +60,7 @@ $c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_cycle_vali
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo feature/dt`. Con `ramo develop`: 2.7 Blocco 2.
+- **Deve uscire:** `Sei nella v2, ramo feature/dt`. Con `ramo develop`: 2.6 Blocco 2.
 
 ### 2.1 Aggiornare il codice sul PC
 
@@ -125,23 +118,7 @@ if ($branch -ne "feature/dt") {
 
 - **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`. `Everything up-to-date` va bene.
 
-### 2.3 Leggere il DT
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $dt = (Read-Host "Percorso del DT (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $dt -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
-    uv run cycle-validation leggi-dt $dt
-    uv run cycle-validation leggi-dt $dt --struttura 1
-  }
-}
-```
-
-- **Deve uscire:** l'operazione giusta e, nella riga `cartiglio:`, ciclo, descrizione, emissione e revisione (o
-  ultima modifica) `sì`.
-
-### 2.4 Ingestionare le RN (SageMaker)
+### 2.3 Ingestionare le RN (SageMaker)
 
 1. Console AWS, account **QA** → **S3**: il bucket → `Manufacturing AI/` → `ingestion-v2-test-qa/` → `RN/` → `raw/` →
    `RN/` → **Upload** dei 2 PDF (il nome ha codice e issue). **Mai** in `Manufacturing AI/raw/`: lì ci sono gli originali.
@@ -174,22 +151,24 @@ EOF
 5. Cella 6. *Deve uscire:* `Indice: published`, `Versione nuova: sì`, circa 700 saltati.
 6. **Edit → Clear All Outputs**, salva, **Stop** dello spazio.
 
-### 2.5 Il DT contro la stampa (dopo 2.3, stesso terminale)
+### 2.4 Tutti i DT contro la stampa
 
 ```powershell
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $ciclo = (Read-Host "Percorso della stampa di quel DT (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il blocco 2.5." } else {
+  $dt = (Read-Host "Cartella dei DT (Ctrl+V, Invio)").Trim().Trim('"')
+  $ciclo = (Read-Host "File PDF della stampa (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } else {
     uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
   }
 }
 ```
 
-- **Deve uscire:** `contro il ciclo: codice del ciclo uguale sì; data scritta nella …: quella dell'ultima modifica`.
-  Con `un'altra` fermati e manda la foto.
+- Il percorso si copia da Esplora file con **Ctrl+Shift+C** sulla cartella o sul file. Va bene anche un DT solo.
+- **Deve uscire:** `data scritta nella …: quella dell'ultima modifica` (o `della revisione`, o `dell'emissione`). Con
+  `un'altra` manda la foto.
 
-### 2.6 Il frontend in locale su `develop`
+### 2.5 Il frontend in locale su `develop`
 
 ```powershell
 if ($true) {
@@ -210,7 +189,7 @@ if ($true) {
 
 - **Deve uscire:** `Frontend, ramo develop; dt_files nel codice: sì`.
 
-### 2.7 Cambiare ramo
+### 2.6 Cambiare ramo
 
 **Blocco 1: tornare su `develop`** (i file non salvati li mette da parte con `git stash`, non si perdono)
 
@@ -238,6 +217,20 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 ```
 
 - **Deve uscire:** `Sei nella v2, ramo …` con il ramo giusto.
+
+### 2.7 La struttura di un DT (**solo se lo chiede Claude**)
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $dt = (Read-Host "Percorso del DT (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $dt -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
+    uv run cycle-validation leggi-dt $dt --struttura 1
+  }
+}
+```
+
+- **Deve uscire:** l'elenco delle righe della pagina 1, con `[PN]`, `[UIN]`, `[DM]`, `[RN]`.
 
 ### 2.8 Portare in QA (**non adesso**: solo quando lo dice Claude)
 
