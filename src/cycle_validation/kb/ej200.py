@@ -20,7 +20,7 @@ import shutil
 import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Literal, Protocol
@@ -29,7 +29,7 @@ from chatbot_ai_sdk.logging import get_logger
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
-from cycle_validation.kb.documents import PAGE_MARKER, digest, file_name, page_text
+from cycle_validation.kb.documents import digest, file_name, fold_lines, page_of, page_text
 from cycle_validation.kb.pointer import read_pointer
 from cycle_validation.kb.port import (
     CodeHit,
@@ -41,7 +41,7 @@ from cycle_validation.kb.port import (
 )
 from cycle_validation.kb.stores import InMemoryObjectStore, ObjectNotFoundError, ObjectStore
 from cycle_validation.kb.structured import StructuredData, StructuredLayout, load_structured
-from cycle_validation.text import normalize_code, normalize_quote, squash
+from cycle_validation.text import normalize_code, squash
 
 log = get_logger(__name__)
 
@@ -467,13 +467,7 @@ class Ej200KnowledgeBase:
 
     def find_manuals(self, manual: str) -> list[DocumentInfo]:
         entries = self._catalog.find(manual) or self._by_code_and_issue(manual)
-        latest: dict[str, CatalogEntry] = {}
-        for entry in entries:
-            if entry.published and (
-                entry.code not in latest
-                or _issue_key(entry.issue) > _issue_key(latest[entry.code].issue)
-            ):
-                latest[entry.code] = entry
+        latest = _latest_published(entries)
         return [self._materialize(entry, full=latest.get(entry.code) is entry) for entry in entries]
 
     def page_views(self, document: DocumentInfo, page: int) -> list[tuple[bytes, str]] | None:
@@ -541,14 +535,9 @@ class Ej200KnowledgeBase:
     def _search_catalog(
         self, version: str, patterns: dict[str, re.Pattern[str]]
     ) -> dict[str, list[CodeHit]]:
-        latest: dict[str, CatalogEntry] = {}
-        for entry in self._catalog.entries():
-            if entry.published and (
-                entry.code not in latest
-                or _issue_key(entry.issue) > _issue_key(latest[entry.code].issue)
-            ):
-                latest[entry.code] = entry
-        chosen = list(latest.values())
+        """La ricerca vera di `codes_elsewhere`: legge tutte le pubblicazioni e, se ci sono tutte,
+        ricorda dove sta ogni codice."""
+        chosen = list(_latest_published(self._catalog.entries()).values())
         started = time.monotonic()
         found: dict[str, list[CodeHit]] = {code: [] for code in patterns}
         unread = 0
@@ -640,7 +629,7 @@ def _hits(
     volta che ogni codice compare nel testo, normalizzato come i documenti citati (`folded_text`).
     La marcatura si cerca vicino a ogni punto in cui c'è il codice."""
     lines = text.splitlines()
-    folded = "\n".join("" if PAGE_MARKER.match(line) else normalize_quote(line) for line in lines)
+    folded = fold_lines(lines)
     rows = folded.split("\n")
 
     def near_marking(at: int) -> bool:
@@ -654,14 +643,7 @@ def _hits(
         if match is None:
             continue
         line = folded.count("\n", 0, match.start())
-        page = next(
-            (
-                int(marker.group(1))
-                for index in range(line, -1, -1)
-                if (marker := PAGE_MARKER.match(lines[index])) is not None
-            ),
-            None,
-        )
+        page = page_of(lines, line)
         marking = any(near_marking(other.start()) for other in pattern.finditer(folded))
         out.append((code, page, squash(match.group(0)), marking))
     return out
@@ -695,4 +677,17 @@ def _same_issue(left: str, right: str) -> bool:
 
 
 def _issue_key(issue: str | None) -> tuple[int, ...]:
+    """Per ordinare le issue: i loro numeri. Una issue di sole lettere vale come nessun numero."""
     return tuple(int(n) for n in re.findall(r"\d+", issue or ""))
+
+
+def _latest_published(entries: Iterable[CatalogEntry]) -> dict[str, CatalogEntry]:
+    """Per ogni codice, la voce pubblicata con la issue più alta (a parità, la prima)."""
+    latest: dict[str, CatalogEntry] = {}
+    for entry in entries:
+        if not entry.published:
+            continue
+        best = latest.get(entry.code)
+        if best is None or _issue_key(entry.issue) > _issue_key(best.issue):
+            latest[entry.code] = entry
+    return latest

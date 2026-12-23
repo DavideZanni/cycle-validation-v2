@@ -7,6 +7,8 @@ Le righe si contano da 1, come fanno Read e Grep.
 import bisect
 import hashlib
 import re
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,6 +44,15 @@ def stamp_of(path: Path) -> Stamp:
     return stat.st_mtime_ns, stat.st_size
 
 
+@contextmanager
+def _reading(path: Path) -> Iterator[None]:
+    """Un documento che non si apre o non è UTF-8 diventa un errore di fonte, detto con il nome."""
+    try:
+        yield
+    except (OSError, UnicodeDecodeError) as exc:
+        raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
+
+
 @lru_cache(maxsize=256)
 def _cached_lines(path: str, stamp: Stamp) -> tuple[str, ...]:
     return tuple(Path(path).read_text(encoding="utf-8").splitlines())
@@ -59,33 +70,31 @@ def _cached_codes(path: str, stamp: Stamp) -> frozenset[str]:
 def full_task_codes(path: Path) -> frozenset[str]:
     """I codici di task completi scritti nel documento, in cache finché il file non cambia:
     con 2900 documenti la ricerca dei codici sbagliati non rilegge gli SPM a ogni codice."""
-    try:
+    with _reading(path):
         return _cached_codes(str(path), stamp_of(path))
-    except (OSError, UnicodeDecodeError) as exc:
-        raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
 
 
 def read_lines(path: Path) -> tuple[str, ...]:
     """Righe del documento, in cache finché il file non cambia."""
-    try:
+    with _reading(path):
         return _cached_lines(str(path), stamp_of(path))
-    except (OSError, UnicodeDecodeError) as exc:
-        raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
+
+
+def fold_lines(lines: Sequence[str]) -> str:
+    """Le righe normalizzate per le ricerche esatte, con i marcatori di pagina svuotati."""
+    return "\n".join("" if PAGE_MARKER.match(line) else normalize_quote(line) for line in lines)
 
 
 @lru_cache(maxsize=64)
 def _cached_folded(path: str, stamp: Stamp) -> str:
-    lines = _cached_lines(path, stamp)
-    return "\n".join("" if PAGE_MARKER.match(line) else normalize_quote(line) for line in lines)
+    return fold_lines(_cached_lines(path, stamp))
 
 
 def folded_text(path: Path) -> str:
     """Testo normalizzato per le ricerche esatte (minuscole, trattini e spazi unificati), con
     le stesse righe del file e i marcatori di pagina svuotati. In cache finché il file non cambia."""
-    try:
+    with _reading(path):
         return _cached_folded(str(path), stamp_of(path))
-    except (OSError, UnicodeDecodeError) as exc:
-        raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
 
 
 # MG191: il titolo del paragrafo, per dire il punto del documento oltre alla pagina. Un titolo
@@ -116,10 +125,8 @@ def _cached_headings(path: str, stamp: Stamp) -> tuple[tuple[int, ...], tuple[st
 def heading_at(path: Path, line: int) -> str:
     """MG191: il titolo del paragrafo che contiene la riga (l'ultimo prima di lei, o lei
     stessa), accorciato; vuoto se il documento non ha titoli prima."""
-    try:
+    with _reading(path):
         numbers, titles = _cached_headings(str(path), stamp_of(path))
-    except (OSError, UnicodeDecodeError) as exc:
-        raise SourceUnavailableError(f"Documento non leggibile: {path.name} ({exc})") from exc
     at = bisect.bisect_right(numbers, line) - 1
     if at < 0:
         return ""
@@ -150,14 +157,17 @@ def step_at(path: Path, line: int) -> str:
     return ""
 
 
-def page_at(path: Path, line: int) -> int | None:
-    """Pagina a cui appartiene la riga, secondo l'ultimo marcatore che la precede."""
-    lines = read_lines(path)
-    for index in range(min(line, len(lines)) - 1, -1, -1):
-        match = PAGE_MARKER.match(lines[index])
-        if match:
+def page_of(lines: Sequence[str], index: int) -> int | None:
+    """La pagina della riga in posizione `index` (da 0): l'ultimo marcatore fino a lei."""
+    for text in reversed(lines[: index + 1]):
+        if match := PAGE_MARKER.match(text):
             return int(match.group(1))
     return None
+
+
+def page_at(path: Path, line: int) -> int | None:
+    """La pagina della riga `line` (da 1) di un documento."""
+    return page_of(read_lines(path), line - 1)
 
 
 def page_text(path: Path, page: int) -> str:
