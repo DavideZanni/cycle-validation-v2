@@ -348,6 +348,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **MG252 (23-12, `dt`, sì dell'utente):** P/N in elenco, intervallo o spezzato; il file del secondo data module della cella
   conta; la chiave del risultato riusato ha anche i data module. **Il secondo data module non si cerca nella RN:** è della
   scheda dopo o di quella in alternativa, che la RN di solito non scrive (darebbe Warning falsi).
+- **MG253 (23-12, `dt`, chiesto dall'utente):** ora ogni lavaggio ha `DT`, `RN`, `DM` e la stampa; i data module copiati a
+  mano in `DM`. `dm-dei-dt` in fondo dice se ogni `DM` è giusta (`MANCA`, `DI TROPPO`, `da scaricare`). Da provare sul PC.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
