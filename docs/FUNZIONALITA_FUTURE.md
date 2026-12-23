@@ -99,7 +99,7 @@ Le regole una per una: `REGOLE_CARTELLINI_OPERATIVI.md`.
 | – | Lettura delle tabelle del DT | ✅ | dalle linee del PDF, in tutte le pagine dei DT provati | niente | alta | 1.0 |
 | – | Intestazione: ciclo, data, descrizione | ✅ | vista sui DT veri; data diversa: Error | niente | media | 1.1 |
 | – | DT contro ciclo: RN e scheda | ✅ | Error se una RN o la scheda non torna; Warning se nel DT c'è una RN in più o manca una scheda del testo | rivedere sul PC i due Warning | media | 1.0 |
-| – | Righe contro la RN: P/N e data module | ✅ | scritto, con coppie, elenchi, intervalli e rimandi | niente nel codice: la prova è la 3.1 | alta | 1.0 |
+| – | Righe contro la RN: P/N e data module | ✅ | scritto, con coppie, elenchi, intervalli, rimandi e lavaggi alternativi | niente nel codice: la prova è la 3.1 | alta | 1.0 |
 | – | Caricamento a mano e colonna DT | ✅ | backend, e pulsanti e colonna su `develop` del frontend | la prova insieme: è nella 3.1 | media | 1.1 |
 | – | «ATTENZIONE» detta nell'OK | ✅ | scritto | niente | bassa | 1.3 |
 
