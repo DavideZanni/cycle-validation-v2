@@ -17,7 +17,7 @@ from test_repair_notes import make_kb
 from cycle_validation.api.runner import PipelineRunner
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.task_code import check_task_codes
-from cycle_validation.config import load_profile
+from cycle_validation.config import Settings, load_profile
 from cycle_validation.domain.check import Usage
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.ingest import uploaded as reading
@@ -31,7 +31,13 @@ from cycle_validation.kb.uploaded import (
     uploaded_knowledge,
     version_of,
 )
-from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, run_validation
+from cycle_validation.pipeline import (
+    Dependencies,
+    RunRequest,
+    UploadedSheet,
+    _with_less_time,
+    run_validation,
+)
 from cycle_validation.report.legacy_payload import build_legacy_payload, feedback_text
 from cycle_validation.services.machines import StaticMachineRegistry
 
@@ -440,3 +446,13 @@ def test_leggi_documenti_never_prints_the_codes(tmp_path: Path) -> None:
     assert "NON RICONOSCIUTO" in result.output and "NON LETTO" in result.output
     assert "Riconosciuti 1 su 3." in result.output
     assert "XX-100" not in result.output.upper()
+
+
+def test_the_reading_time_is_taken_from_the_validation() -> None:
+    settings = Settings()
+    assert settings.agent.validation_timeout_s == 480
+
+    def left(spent: float) -> float | None:
+        return _with_less_time(settings, spent).agent.validation_timeout_s
+
+    assert [left(0), left(240), left(1000)] == [480, 240, 120]

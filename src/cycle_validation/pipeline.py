@@ -357,6 +357,20 @@ def _read_sheets(
     return {index: tuple(found) for index, found in by_index.items()}, notes, usage
 
 
+_MIN_SECONDS = 120.0  # quanto resta comunque alle sessioni del modello
+
+
+def _with_less_time(settings: Settings, spent: float) -> Settings:
+    """Il tempo speso a leggere i documenti caricati si toglie da quello della validazione: tutta
+    insieme deve finire prima che chi ha chiamato smetta di aspettare."""
+    limit = settings.agent.validation_timeout_s
+    if limit is None:
+        return settings
+    left = max(limit - spent, min(limit, _MIN_SECONDS))
+    agent = settings.agent.model_copy(update={"validation_timeout_s": left})
+    return settings.model_copy(update={"agent": agent})
+
+
 async def _with_documents(
     request: RunRequest,
     deps: Dependencies,
@@ -395,7 +409,8 @@ async def _with_documents(
     figures = deps.figures.with_views(known.kb.page_views) if deps.figures else None
     notes = [PipelineError(stage=DOCUMENT_STAGE, message=text) for text in said]
     usage = sum((document.usage for document in read), Usage())
-    return replace(deps, kb=known.kb, figures=figures), notes, usage
+    settings = _with_less_time(deps.settings, perf_counter() - mark)
+    return replace(deps, kb=known.kb, figures=figures, settings=settings), notes, usage
 
 
 async def arun_validation(
