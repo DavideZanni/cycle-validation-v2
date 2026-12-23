@@ -2,7 +2,7 @@
 
 Un file per gruppo di comandi, tutti registrati sulla stessa applicazione (`common.app`):
 
-- `validate.py`: `run`, `kb-check`;
+- `validate.py`: `run`, `risposte`, `kb-check`;
 - `prints.py`: `leggi`, `leggi-dt`, `confronta`, `manuali`;
 - `trials.py`: le prove, `eval ...`;
 - `company.py`: `qa`, `macchine`;

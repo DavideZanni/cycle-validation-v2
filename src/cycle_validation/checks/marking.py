@@ -219,7 +219,8 @@ def codes_of(marking: Marking, codes: str) -> tuple[Reason, str] | None:
 
 def _decided(ctx: CheckContext, result: CheckResult, marking: Marking) -> CheckResult:
     """L'esito della descrizione dopo il confronto con la RDR. Il codice dice OK solo se prima
-    nessuno aveva deciso (`_UNDECIDED`); un errore o un guasto restano."""
+    nessuno aveva deciso (`_UNDECIDED`); un errore o un guasto restano, tranne quando il numero è
+    diverso."""
     if marking.state == "unread":
         return result  # lo dice la colonna dei codici
     said = f" (Il modello aveva detto: {result.rationale})"

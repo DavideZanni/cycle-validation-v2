@@ -279,6 +279,19 @@ def test_a_note_cited_by_another_note_is_not_useless(tmp_path: Path) -> None:
     ]
 
 
+def test_two_issues_of_a_note_keep_their_own_references(tmp_path: Path) -> None:
+    """La issue 02 cita una RN; chiesta senza issue vale la 03 e la 02 è «testo non caricato»: i suoi
+    rimandi, letti dopo, si devono trovare lo stesso."""
+    documents = [
+        build_pdf(note("RN-XX-100-0001", "02", "Vedi RN-XX-300-0003.")),
+        build_pdf(note("RN-XX-100-0001", "03")),
+        build_pdf(note("RN-XX-200-0002", "01", "Vedi RN-XX-100-0001-02.")),
+        build_pdf(note("RN-XX-300-0003", "01")),
+    ]
+    for cited in (["RN-XX-100-0001", "RN-XX-200-0002"], ["RN-XX-200-0002", "RN-XX-100-0001"]):
+        assert knowledge(tmp_path, [*map(Cited, cited)], *documents).unused() == []
+
+
 def test_the_documents_a_cycle_cites() -> None:
     cycle = Cycle(
         engine_model="EJ200",

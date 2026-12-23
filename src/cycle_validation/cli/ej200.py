@@ -199,6 +199,7 @@ def ej200_trial(
                     "della cartella con le stampe EJ200 (per esempio C:\\stampe-ej200)."
                 )
             )
+        must_exist([path])
     pdfs = existing_pdfs(cicli)
     must_exist([*(dt or []), *(dm or [])], "file")
     dt, dm = sheet_files(dt or []), sheet_files(dm or [])

@@ -216,7 +216,7 @@ def feedback_text(
         return f"{DR_CHOICE_LEAD} {detail(result)}"
     match result.verdict:
         case Verdict.CORRETTO:
-            return f"No errors found. {_ok_text(result, headings, with_note)}".rstrip()
+            return " ".join(["No errors found.", *_ok_parts(result, headings, with_note)])
         case Verdict.ERRATO:
             return f"Error found: {message(result, steps=headings)}"
         case Verdict.WARNING:
@@ -225,13 +225,13 @@ def feedback_text(
             return f"N/A - {message(result)}"
 
 
-def _ok_text(result: CheckResult, headings: bool, with_note: bool) -> str:
+def _ok_parts(result: CheckResult, headings: bool, with_note: bool) -> list[str]:
     """Quello che un OK dice dopo «No errors found.»: dove si è trovato il dato (MG163) e i
     dettagli che il manuale non nomina (MG101)."""
     if result.rationale.startswith(MARKING_ASKED):  # MG232
-        return result.rationale.partition(MARKING_CODES)[0]
+        return [result.rationale.partition(MARKING_CODES)[0]]
     if result.rationale.startswith(HEADER_OK):  # MG233: il DT di una riparazione
-        return result.rationale
+        return [result.rationale]
     parts: list[str] = []
     if result.check is CheckName.TECHNICAL_SHEET:
         # lavaggio: cosa si è controllato, e le note del DT (MG234)
@@ -251,7 +251,7 @@ def _ok_text(result: CheckResult, headings: bool, with_note: bool) -> str:
                 for other in _FOUND_ELSEWHERE:
                     said = said.partition(f" {other}")[0]
                 parts.append(f"{lead}{said}")
-    return " ".join(parts)
+    return parts
 
 
 def _warning_text(result: CheckResult, headings: bool) -> str:

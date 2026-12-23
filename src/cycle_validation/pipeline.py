@@ -96,7 +96,9 @@ SHEET_LIMITS = FileLimits(max_bytes=20 * 1024 * 1024, max_pages=60, min_chars=20
 
 @dataclass(frozen=True)
 class UploadedSheet:
-    """Un file caricato insieme al ciclo (DT, data module o documento): resta solo in memoria."""
+    """Un file caricato insieme al ciclo (DT, data module o documento). DT e data module restano
+    in memoria; il testo dei documenti sta su disco durante la validazione, poi si cancella
+    (`kb/uploaded.py`)."""
 
     name: str
     data: bytes
@@ -615,8 +617,8 @@ async def _read_attachments(
     progress: Progress,
     after: list[Callable[[], None]],
 ) -> _Attachments:
-    """Legge i file in ordine: i DT, i data module (contano quelli che i DT citano), i documenti
-    (contano quelli che ciclo e DT citano)."""
+    """Legge i file in ordine: i DT, i data module (contano quelli citati dal ciclo o dai DT), i
+    documenti (contano quelli che ciclo e DT citano)."""
     sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
     modules: tuple[DataModule, ...] = ()
     notes: list[PipelineError] = []
