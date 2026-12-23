@@ -141,14 +141,18 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   raccordature il modello non li trova nel manuale, li controlla una persona. Non si cambia.
 - **MG228 (22-12, sì dell'utente; 067 OK in QA il 23-12):** supporto 067 «Limite residui non quantificato»: un limite
   senza numero non fa Warning se neanche la descrizione scrive un valore o rimanda a una tabella o a una figura.
-- **MG229 (22-12, sì dell'utente; da portare in QA con MG228):** «Ra 1,6» nel ciclo vale come «rugosità»: con la nota
+- **MG229 (22-12, sì dell'utente):** «Ra 1,6» nel ciclo vale come «rugosità»: con la nota
   «limite di rugosità non trovato» il Warning resta (prima, senza la parola «rugosità», spariva).
 - **QA del 23-12, ore 9:50-9:55, sei cicli EJ200:** 0 Error, 26 Warning: 14 per documenti che mancano (OEM e RI, anche
   sulle operazioni), 7 targhe fuori dai dati TM (sono solo due: quella della 010 e quella di D1 035, C1 e C2 060),
   2 issue diverse (A3, RN), RI di D1 con un numero incerto, C2 005 «METODO 1» contro 2, D1 022.
-- **MG230 (23-12, sì dell'utente; da portare in QA):** D1 022 Warning falso. Il ciclo dice «figura 5 del DT», ma il modello
+- **MG230 (23-12, sì dell'utente; D1 022 OK in QA alle 10:14):** D1 022 Warning falso. Il ciclo dice «figura 5 del DT», ma il modello
   ha scritto due figure della RI («figura 4; figura 5 è vista flangia») e la regola di MG212 ne voleva una sola. Ora, se
   la figura del ciclo è del DT, le figure della RI non contano. Un'altra differenza (valore, divieto, materiale) resta.
+- **QA del 23-12, ore 10:11-10:15, gli stessi sei cicli dopo il riavvio delle 10:09:** 0 Error, 27 Warning. Cambiano tre
+  celle: D1 022 ora OK, supporto 067 e 069 da OK a «il manuale non basta». La 067 è stata OK una volta su cinque
+  dalle 18:00 del 22-12; tre Warning su quattro parlano della issue (09 citata, 15 caricata). Il modello non sa che
+  quella differenza la dice già la fonte. **Proposta, aspetta il sì dell'utente:** dirglielo tra i fatti già verificati.
 - **C2 010 Op. (23-12):** Warning, in C1 è N/A: la 010 di C2 scrive «che non siano A4» e quel «non» sembra un
   divieto. Non si cambia: il Warning vero è la RI che manca e passerebbe alla 032.
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
@@ -540,6 +544,12 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 23-12 | EJ200 D1, ore 9:53 | D1 | 0 | — | 0 | 022 figura del DT (MG230, fatta dopo) | alle 18:48 del 22-12 la 022 era OK |
 | 23-12 | EJ200 C1, ore 9:54 | C1 | 0 | — | 0 | — | mancano OEM e RI; 010 e 060 Targa fuori dai dati TM |
 | 23-12 | EJ200 C2, ore 9:54 | C2 | 0 | 005 METODO 1 contro 2: Warning | 0 | — | mancano OEM e RI (la stessa di C1); 010 e 060 Targa |
+| 23-12 | EJ200 A3, ore 10:11 (MG230) | A3 | 0 | — | 0 | — | uguale alle 9:50 |
+| 23-12 | EJ200 C3, ore 10:12 (MG230) | C3 | 0 | — | 0 | — | uguale alle 9:51 |
+| 23-12 | EJ200 supporto cuscinetto, ore 10:13 (MG230) | C1 | 0 | — | 0 | 067 e 069 «non basta» (alle 9:52 OK) | la 067 si ferma sulla issue 09 contro 15 |
+| 23-12 | EJ200 D1, ore 10:14 (MG230) | D1 | 0 | — | 0 | — | 022 e 035 OK |
+| 23-12 | EJ200 C1, ore 10:15 (MG230) | C1 | 0 | — | 0 | — | uguale alle 9:54 |
+| 23-12 | EJ200 C2, ore 10:15 (MG230) | C2 | 0 | 005 METODO 1 contro 2: Warning | 0 | — | uguale alle 9:54 |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
