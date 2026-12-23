@@ -53,10 +53,17 @@ def module_folder(root: Path) -> Path | None:
     )
 
 
+def _dashed(code: str) -> str:
+    """Il codice con tutti i suoi trattini: la stampa a volte ne dimentica uno
+    (`E2-A-11-22-33-01A300B-D`). Un codice incompleto resta com'è."""
+    whole = _ATTACHED.fullmatch(code.replace("-", ""))
+    return "-".join(whole.groups()).upper() if whole else code.upper().rstrip("-")
+
+
 def codes_in(text: str) -> list[str]:
     """I codici dei data module di un testo, con i trattini anche se sono scritti attaccati."""
-    attached = ["-".join(match.groups()).upper() for match in _ATTACHED.finditer(text)]
-    return list(dict.fromkeys([*(c.upper() for c in DATA_MODULE.findall(text)), *attached]))
+    attached = (match.group(0) for match in _ATTACHED.finditer(text))
+    return list(dict.fromkeys(map(_dashed, [*DATA_MODULE.findall(text), *attached])))
 
 
 def read_module_files(paths: Sequence[Path]) -> tuple[list[ModuleFile], list[str]]:
@@ -90,8 +97,9 @@ def read_module_files(paths: Sequence[Path]) -> tuple[list[ModuleFile], list[str
 def _needs(sheet: TechnicalSheet) -> list[_Need]:
     found: dict[str, _Need] = {}
     for row in sheet.rows:
-        for code in filter(None, (row.data_module, *row.other_modules)):
-            need = found.setdefault(code.rstrip("-"), _Need(code.rstrip("-"), sheet=sheet))
+        for code in row.modules:
+            code = _dashed(code)
+            need = found.setdefault(code, _Need(code, sheet=sheet))
             need.rows.append(row.number)
     return list(found.values())
 
@@ -150,7 +158,7 @@ def match_modules(
                 text = " ".join((op.operation_description, *op.task_codes, op.original_task or ""))
                 only = [
                     _Need(code)
-                    for code in dict.fromkeys(code.rstrip("-") for code in codes_in(text))
+                    for code in codes_in(text)
                     if (op.operation_number, code) not in in_sheets
                 ]
                 if only:

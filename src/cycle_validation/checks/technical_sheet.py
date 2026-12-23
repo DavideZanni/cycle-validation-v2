@@ -14,9 +14,11 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
   scritta nell'operazione, quando l'operazione ne scrive una (D4: se no Error); revisione non
   successiva all'emissione e descrizione senza parole in comune: Warning da guardare; le scritte
   «ATTENZIONE» si dicono nell'OK;
-- il DT contro l'operazione (MG234, 23-12): gli RN della voce «Task» devono essere nel DT, non il
-  contrario (se no Error); la scheda del DT deve essere quella dell'operazione (se no Error). Una
+- il DT contro l'operazione (MG234, 23-12): gli RN della voce «Task» devono essere nel DT (se no
+  Error); la scheda del DT deve essere quella dell'operazione (se no Error). Una
   scheda che il testo dell'operazione nomina va bene; «PG100 seguita da PG115»: conta la prima;
+- MG251 (23-12): un RN del DT che l'operazione non cita, e una scheda nominata nel testo
+  dell'operazione che nel DT non c'è: Warning;
 - un'operazione che non cita un DT (prelievo, controllo finale) non lo deve avere;
 - il file del data module caricato (MG239, 23-12), per le righe che lo citano: deve avere il
   «METODO» del DT, se ne scrive (MG242), e lo stesso motore e versione (se no Warning); se non è
@@ -77,6 +79,8 @@ _PRIORITY = (
     Reason.PN_ASSENTE_NELL_RN,
     Reason.DATA_MODULE_ASSENTE_NELL_RN,
     Reason.DATA_MODULE_DA_GUARDARE,
+    Reason.RN_DEL_DT_ASSENTE_NEL_CICLO,
+    Reason.SCHEDA_DEL_CICLO_ASSENTE_NEL_DT,
     Reason.DT_REVISIONE_DA_GUARDARE,
     Reason.DT_DESCRIZIONE_DA_GUARDARE,
     Reason.RIFERIMENTO_AMBIGUO,
@@ -95,6 +99,12 @@ _CITES_SHEET = re.compile(r"\bD\.\s?T\b|\bDT\b|\bCARTELLINO\b|\bDETTAGLIO TECNIC
 _TASK_RNS = re.compile(
     rf"\bTASK\b[\s.]*:((?:[\s,;&/]*(?:E\s+)?(?:{RN_CODE.pattern}))+)", re.IGNORECASE
 )
+# MG252: un P/N con il finale («AB12345» + «G» + «01») e come l'RN ne scrive più di uno
+_PART_ENDING = re.compile(r"([A-Z]{1,4}\d{3,7})([A-Z]{1,2})(\d{1,3})")
+_SPACE = r"(?:\s|<BR\s*/?>)*"
+_NOTE = re.compile(r"\([^()|]*\)")
+_ENDING = re.compile(rf"{_SPACE}(?P<letters>[A-Z]{{0,2}})(?P<digits>\d{{1,3}})(?![A-Z0-9])")
+_JOIN = re.compile(rf"{_SPACE}(?P<sign>TO\b|THRU\b|THROUGH\b|AND\b|OR\b|[-/,;&+]){_SPACE}")
 _NEAR_SHEET = re.compile(r"\b(?:D\.?T\b\.?|CARTELLINO|DETTAGLIO TECNICO).{0,40}", re.IGNORECASE)
 
 
@@ -271,12 +281,60 @@ def _via(path: tuple[str, ...]) -> str:
     return f" (trovato in {' → '.join(path)})" if len(path) > 1 else ""
 
 
+def _listed(text: str, start: str, letters: str, number: str) -> bool:
+    """MG252: il finale del P/N è tra quelli scritti dopo `start`: un elenco («G01/G02»,
+    «G01, G02», «G01/02») o un intervallo («P01 TO P05»), anche con una nota tra parentesi o un
+    a capo della tabella (`<BR>`) in mezzo."""
+    rest = _NOTE.sub(" ", text)
+    before: int | None = None  # il numero prima di un «TO», con le stesse lettere
+    joined = ""  # il segno prima di questo finale
+    while match := _ENDING.match(rest):
+        own, digits = match["letters"], match["digits"]
+        # senza lettere vale solo dopo «/», con lo stesso numero di cifre
+        if not own and (joined != "/" or len(digits) != len(number)):
+            return False
+        if own in ("", letters) and len(digits) == len(number):
+            if int(digits) == int(number):
+                return True
+            if before is not None and before < int(number) < int(digits):
+                return True
+        rest = rest[match.end() :]
+        sign = _JOIN.match(rest)
+        joined = sign["sign"] if sign else ""
+        is_range = joined in ("TO", "THRU", "THROUGH", "-")
+        before = int(digits) if is_range and own == letters else None
+        if sign:
+            rest = rest[sign.end() :]
+            # «AB12345P01 TO AB12345P05»: il codice ripetuto per intero
+            rest = rest.removeprefix(start)
+    return False
+
+
+def _line_listing(lines: tuple[str, ...], part: str) -> int | None:
+    """MG252: la riga (da 1) dove l'RN scrive il P/N in un elenco o in un intervallo."""
+    split = _PART_ENDING.fullmatch(part.upper())
+    if split is None:
+        return None
+    start, letters, number = split.groups()
+    pattern = re.compile(rf"(?<![A-Z0-9-]){re.escape(start)}(?![0-9])")
+    for index, line in enumerate(lines):
+        text = line.upper()
+        if start not in text or PAGE_MARKER.match(line):
+            continue
+        after = lines[index + 1].upper() if index + 1 < len(lines) else ""
+        after = "" if PAGE_MARKER.match(after) else after
+        for match in pattern.finditer(text):
+            if _listed(f"{text[match.end() :]} {after}", start, letters, number):
+                return index + 1
+    return None
+
+
 def _find_part_number(rns: _Rns, names: list[str], part: str) -> tuple[_Visited, int] | None:
     pattern = _code_pattern(part)
     for name in names:
         for item in rns.chain(name):
             lines = read_lines(item.document.path)
-            line = _line_with(lines, pattern, 1, len(lines))
+            line = _line_with(lines, pattern, 1, len(lines)) or _line_listing(lines, part)
             if line is not None:
                 return item, line
     return None
@@ -365,6 +423,8 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
                     outcome.hops.append(f"P/N {part}{via}")
     if not row.data_module:  # MG247: la scheda è scritta a parole («eseguire sabbiatura …»)
         return
+    # solo il primo della cella: gli altri sono della scheda dopo o di quella in alternativa, che
+    # l'RN di solito non scrive
     search = _find_data_module(rns, readable, row.data_module)
     found_module = search.found
     if found_module is None and incomplete:
@@ -404,11 +464,17 @@ def _check_module_files(
         fine = True
         cited = False
         for sheet in sheets:
-            rows = [row for row in sheet.rows if module.is_cited(row.data_module)]
+            rows = [row for row in sheet.rows if any(map(module.is_cited, row.modules))]
             cited = cited or bool(rows)
             for row in rows:
-                # MG242: i data module veri non scrivono metodi: allora non si confronta
-                if row.method and module.methods and row.method.upper() not in module.methods:
+                # MG242: i data module veri non scrivono metodi: allora non si confronta. Il
+                # metodo della cella è quello del primo data module
+                if (
+                    row.method
+                    and module.is_cited(row.data_module)
+                    and module.methods
+                    and row.method.upper() not in module.methods
+                ):
                     fine = False
                     text = (
                         f"il DT scrive METODO {row.method}, nel file del data module {module.code} "
@@ -538,14 +604,16 @@ def task_rns(operation: Operation) -> list[str]:
 def _check_task_rns(
     operation: Operation, sheets: tuple[TechnicalSheet, ...], outcome: _Outcome
 ) -> None:
-    """Gli RN dell'operazione devono essere nel DT; quelli in più del DT non contano."""
+    """Gli RN dell'operazione devono essere nel DT (Error); quelli in più del DT si guardano
+    (MG251: Warning)."""
     cited = task_rns(operation)
     in_sheets = {without_issue(rn) for sheet in sheets for rn in sheet.rns}
     rows = [row for sheet in sheets for row in sheet.rows]
     if not cited or not (in_sheets or (rows and all(map(is_plain, rows)))):
         return
     outcome.compared.append("RN")
-    if missing := [rn for rn in cited if without_issue(rn) not in in_sheets]:
+    missing = [rn for rn in cited if without_issue(rn) not in in_sheets]
+    if missing:
         outcome.different.add("RN")
         one = len(missing) == 1
         outcome.problems.append(
@@ -558,6 +626,19 @@ def _check_task_rns(
                     for rn in missing
                     if (near := _one_digit_off(rn, in_sheets, cited))
                 ),
+            )
+        )
+    # quelli nominati nel testo, e quelli già detti sopra per una cifra, non sono in più
+    in_print = {without_issue(rn) for rn in RN_CODE.findall(operation.operation_description)}
+    told = {_one_digit_off(rn, in_sheets, cited) for rn in missing}
+    if extra := sorted(in_sheets - in_print - told):
+        outcome.different.add("RN")
+        one = len(extra) == 1
+        outcome.problems.append(
+            _Problem(
+                Reason.RN_DEL_DT_ASSENTE_NEL_CICLO,
+                f"{'La RN' if one else 'Le RN'} {', '.join(extra)} del DT non "
+                f"{'è' if one else 'sono'} nell'operazione.",
             )
         )
 
@@ -592,9 +673,34 @@ def _check_process_sheet(operation: Operation, rows: list[SheetRow], outcome: _O
             outcome.different.add("scheda")
             text = f"la scheda nel DT è {row.sheet}, nell'operazione è {in_cycle}."
             outcome.problems.append(_Problem(Reason.SCHEDA_DIVERSA_DAL_DT, text, row))
+    _check_named_sheets(own, named, with_sheet, outcome)
     unread = [row for row in rows if not row.sheet and row.data_module]
     if unread:
         outcome.notes.append(f"{_numbers(unread)}: scheda non letta nel DT.")
+
+
+def _check_named_sheets(
+    own: str | None, named: list[str], rows: list[SheetRow], outcome: _Outcome
+) -> None:
+    """MG251: le schede nominate nel testo dell'operazione devono essere nel DT, in una riga
+    qualsiasi, anche come seconda o in alternativa (se no Warning)."""
+    in_sheet = {
+        sheet_key(code)
+        for row in rows
+        for code in (row.sheet, *row.followed_by, *row.alternatives)
+        if code
+    }
+    if "scheda" in outcome.different:  # l'Error della riga ha già detto la scheda del ciclo
+        in_sheet |= {sheet_key(own)} if own else set(map(sheet_key, named))
+    if missing := [code for code in dict.fromkeys(named) if sheet_key(code) not in in_sheet]:
+        outcome.different.add("scheda")
+        one = len(missing) == 1
+        text = (
+            f"{'La scheda' if one else 'Le schede'} {', '.join(missing)} "
+            f"{'nominata' if one else 'nominate'} nel testo dell'operazione non "
+            f"{'è' if one else 'sono'} nel DT."
+        )
+        outcome.problems.append(_Problem(Reason.SCHEDA_DEL_CICLO_ASSENTE_NEL_DT, text))
 
 
 def _note_second_sheets(rows: list[SheetRow], outcome: _Outcome) -> None:
@@ -738,10 +844,15 @@ def _compare_rows(operation: Operation, sheet: TechnicalSheet) -> list[str]:
         cited = task_rns(operation)
         found = sum(without_issue(rn) in in_sheet for rn in cited)
         parts.append(f"RN dell'operazione nel DT {found} su {len(cited)}")
+        written = {without_issue(rn) for rn in RN_CODE.findall(operation.operation_description)}
+        if extra := len(in_sheet - written):
+            parts.append(f"RN del DT non nell'operazione {extra}")
     if "scheda" in outcome.compared:
         wrong = sum(p.reason is Reason.SCHEDA_DIVERSA_DAL_DT for p in outcome.problems)
         read = sum(row.sheet is not None for row in sheet.rows)
         parts.append(f"scheda uguale in {read - wrong} righe su {len(sheet.rows)}")
+    if any(p.reason is Reason.SCHEDA_DEL_CICLO_ASSENTE_NEL_DT for p in outcome.problems):
+        parts.append("una scheda del testo non è nel DT")
     return [f"  contro l'operazione: {'; '.join(parts)}"] if parts else []
 
 
@@ -827,7 +938,8 @@ def _similar_part(texts: list[str], part: str) -> str:
     base = re.match(r"(.*\d)[A-Z]{1,2}\d{1,3}$|(.*)-\d+$", part)
     start = next((group for group in base.groups() if group), "") if base else ""
     if start and (match := re.search(rf"(?<![A-Z0-9]){re.escape(start)}([^\n]{{0,16}})", text)):
-        return f"c'è con un altro finale «{_shape(match[1])}»"
+        ending = _shape(part[len(start) :])
+        return f"c'è con un altro finale «{_shape(match[1])}» (nel DT «{ending}»)"
     for other in set(PART_NUMBER.findall(text)):
         if len(other) == len(part) and sum(a != b for a, b in zip(other, part, strict=True)) == 1:
             return "ce n'è uno con un carattere diverso"

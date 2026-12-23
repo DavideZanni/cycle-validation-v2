@@ -26,11 +26,20 @@ from test_technical_sheet import (
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.technical_sheet import check_technical_sheets
 from cycle_validation.domain.check import CheckResult, Reason, Verdict
-from cycle_validation.extract.data_module import DataModule, parse_data_module
+from cycle_validation.extract.data_module import (
+    DataModule,
+    describe_data_module,
+    parse_data_module,
+)
 from cycle_validation.extract.technical_sheet import TechnicalSheet, parse_technical_sheet
 from cycle_validation.kb.ej200 import DEFAULT_CATALOG_KEY, Ej200Catalog
 from cycle_validation.kb.stores import InMemoryObjectStore
-from cycle_validation.pipeline import RunRequest, UploadedSheet, run_validation
+from cycle_validation.pipeline import (
+    RunRequest,
+    UploadedSheet,
+    _read_modules,
+    run_validation,
+)
 from cycle_validation.report.legacy_payload import build_legacy_payload
 from cycle_validation.services.machines import StaticMachineRegistry
 
@@ -113,6 +122,24 @@ def test_the_loaded_file_must_have_the_method_and_the_engine_of_the_sheet(tmp_pa
     # senza motore nel DT o nel data module non si confronta
     unread = checked(tmp_path, replace(sheet, engine=None), replace(module, engine="YY300"))
     assert unread.verdict is Verdict.CORRETTO
+
+
+def test_the_second_module_of_the_cell_counts_for_the_file(tmp_path: Path) -> None:
+    """MG252: «PG100 … e a seguire PG190»: il file del secondo data module è di quella riga."""
+    row = replace(ROW_1, method="B", other_modules=(DM_EXAM,))
+    sheet = replace(rows_sheet(row), engine="XX200", engine_version="101")
+    # il metodo della cella è quello del primo data module: sul secondo non si confronta
+    second = DataModule(DM_EXAM, 4, "XX200", frozenset({"101"}), frozenset({"A"}))
+    good = checked(tmp_path, sheet, second)
+    assert good.verdict is Verdict.CORRETTO, good.rationale
+    assert f"File del data module controllato: {DM_EXAM}." in good.rationale
+    wrong = checked(tmp_path, sheet, replace(second, engine="YY300"))
+    assert wrong.reason is Reason.DATA_MODULE_DA_GUARDARE
+    assert "scritto nei DT: 020" in describe_data_module(second, [sheet])
+    _, notes, _ = _read_modules(
+        (UploadedSheet("dm.pdf", build_pdf([f"DMC: {DM_EXAM}"])),), {1: (sheet,)}, None
+    )
+    assert notes == []
 
 
 def test_the_loaded_modules_from_the_pdf_to_the_answer(tmp_path: Path) -> None:

@@ -92,6 +92,8 @@ HEADLINES: dict[Reason, str] = {
         "Data module del cartellino non trovato sotto «Cleaning Procedure» dell'RN."
     ),
     Reason.DATA_MODULE_DA_GUARDARE: "Data module caricato diverso da quello che scrive il DT.",
+    Reason.RN_DEL_DT_ASSENTE_NEL_CICLO: "RN del DT non presente nel ciclo.",
+    Reason.SCHEDA_DEL_CICLO_ASSENTE_NEL_DT: "Scheda nominata nel ciclo non presente nel DT.",
     Reason.CARTELLINO_MANCANTE: "Manca il cartellino operativo (DT): caricalo con il ciclo.",
     Reason.CARTELLINO_NON_LETTO: "Cartellino non letto per intero: controllare a mano.",
     Reason.DT_ALTRO_CICLO: "Il DT è di un altro ciclo.",

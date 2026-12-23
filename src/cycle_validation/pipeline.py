@@ -272,7 +272,8 @@ def _read_modules(
     modules: list[DataModule] = []
     notes: list[PipelineError] = []
     usage = Usage()
-    cited = [row.data_module for found in sheets.values() for sheet in found for row in sheet.rows]
+    rows = [row for found in sheets.values() for sheet in found for row in sheet.rows]
+    cited = [code for row in rows for code in row.modules]  # anche il secondo della cella (MG252)
     for position, item in enumerate(items, 1):
         label = f"Data module {position} di {len(items)}"
         document, used = _read_upload(item, label, transcriber, notes)

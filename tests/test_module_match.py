@@ -84,9 +84,30 @@ def test_another_engine_and_a_print_that_is_not_read(tmp_path: Path) -> None:
     assert lines[-2:] == ["DA GUARDARE:", "  L1: la stampa non si legge, valgono solo i DT"]
 
 
-@pytest.mark.parametrize("text", [DM_A, DM_A.replace("-", ""), f"DMC-{DM_A.replace('-', '')}"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        DM_A,
+        DM_A.replace("-", ""),
+        f"DMC-{DM_A.replace('-', '')}",
+        DM_A.replace("01A-300B", "01A300B"),
+    ],
+)
 def test_attached_codes_get_their_dashes(text: str) -> None:
     assert codes_in(f"vedi {text}.") == [DM_A]
+
+
+def test_the_same_code_in_the_print_is_not_said_twice(tmp_path: Path) -> None:
+    # la stampa scrive lo stesso codice del DT, ma dimentica un trattino
+    text = TIMED_PRINT.replace("RN-XX-100-0001", DM_A.replace("01A-300B", "01A300B"))
+    assert text != TIMED_PRINT
+    washing(tmp_path, "L1", [BOLT], text)
+    folder = tmp_path / "data module"
+    folder.mkdir()
+    (folder / name_of(DM_A)).write_bytes(module_pdf(DM_A))
+    lines = run(tmp_path)
+    assert [line for line in lines if DM_A in line] == [f"  020  {DM_A} (riga 1): {name_of(DM_A)}"]
+    assert not any("01A300B-" in line for line in lines)
 
 
 def test_a_folder_without_washings_stops(tmp_path: Path) -> None:

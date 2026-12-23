@@ -85,7 +85,7 @@ def describe_data_module(module: DataModule, sheets: list[TechnicalSheet]) -> st
     cited = [
         sheet.operation or "?"
         for sheet in sheets
-        if any(module.is_cited(row.data_module) for row in sheet.rows)
+        if any(module.is_cited(code) for row in sheet.rows for code in row.modules)
     ]
     return (
         f"  pagine {module.pages}, codice {'sì' if module.code else 'non letto'}, motore "

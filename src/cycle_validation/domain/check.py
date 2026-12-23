@@ -104,6 +104,10 @@ class Reason(StrEnum):
     DATA_MODULE_ASSENTE_NELL_RN = "DATA_MODULE_ASSENTE_NELL_RN"
     # MG239: il file del data module caricato non ha il metodo del DT, o è di un altro motore
     DATA_MODULE_DA_GUARDARE = "DATA_MODULE_DA_GUARDARE"
+    # MG251 (23-12, deciso dall'utente): il DT ha un RN che l'operazione non cita; il testo
+    # dell'operazione nomina una scheda che nel DT non c'è
+    RN_DEL_DT_ASSENTE_NEL_CICLO = "RN_DEL_DT_ASSENTE_NEL_CICLO"
+    SCHEDA_DEL_CICLO_ASSENTE_NEL_DT = "SCHEDA_DEL_CICLO_ASSENTE_NEL_DT"
     # EJ200 (MG189): un codice dell'operazione non è nei documenti citati ma è in un'altra
     # pubblicazione del catalogo. Da guardare: forse il ciclo cita il documento sbagliato
     CODICE_IN_ALTRO_DOCUMENTO = "CODICE_IN_ALTRO_DOCUMENTO"

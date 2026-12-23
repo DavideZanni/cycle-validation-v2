@@ -667,11 +667,14 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 
 - gli **RN** della voce «Task» sotto l'operazione devono essere nella tabella del DT (la issue non
   conta): se no ERRATO `RN_DEL_CICLO_ASSENTE_NEL_DT`. Se il DT ha un RN uguale tranne una cifra, il messaggio lo dice
-  («cambia una sola cifra»). Gli RN in più del DT non si segnalano;
+  («cambia una sola cifra»). Un RN del DT che l'operazione non cita, né in «Task» né nel testo: WARNING
+  `RN_DEL_DT_ASSENTE_NEL_CICLO`. Se l'operazione non cita RN in «Task», non si confronta;
 - la **scheda** di ogni riga deve essere quella della riga «SCHEDA» dell'operazione (lo spazio non
   conta) o una nominata nel suo testo: se no ERRATO `SCHEDA_DIVERSA_DAL_DT`. Senza la riga
   «SCHEDA» valgono quelle del testo; se non ce ne sono, non si confronta. La seconda scheda di un
-  pezzo non si confronta: il CORRETTO la dice («Riga 3 (pag. 2): PG100 seguita da PG115.»).
+  pezzo non si confronta: il CORRETTO la dice («Riga 3 (pag. 2): PG100 seguita da PG115.»). Al contrario, una
+  scheda nominata nel testo dell'operazione che non è in nessuna riga del DT (nemmeno come seconda o in alternativa)
+  è un WARNING `SCHEDA_DEL_CICLO_ASSENTE_NEL_DT`.
 
 L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizione, RN, scheda.».
 
@@ -679,10 +682,13 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
 
 1. l'RN deve essere nella conoscenza EJ200 (vale l'issue più recente); se no WARNING
    `FONTE_ASSENTE` o `RIFERIMENTO_AMBIGUO`;
-2. il **P/N** deve essere nell'RN: se no ERRATO `PN_ASSENTE_NELL_RN`;
+2. il **P/N** deve essere nell'RN: se no ERRATO `PN_ASSENTE_NELL_RN`. Va bene anche in un elenco («G01/G02»,
+   «G01, G02», «G01/02»), in un intervallo («P01 TO P05» ha anche il P03), con una nota tra parentesi in mezzo o spezzato
+   da uno spazio o da un a capo della tabella (`<BR>`);
 3. il **data module** deve essere sotto **«Cleaning Procedure»** dell'RN: se no WARNING
    `DATA_MODULE_ASSENTE_NELL_RN`. Il messaggio dice i due codici («il DT scrive …, l'RN …
-   scrive …»), se è altrove nell'RN o se nell'RN non si trova il titolo. La sezione va dal titolo («Cleaning», «1 Cleaning
+   scrive …»), se è altrove nell'RN o se nell'RN non si trova il titolo. Se la cella ne ha più di uno conta il primo: gli
+   altri sono della scheda dopo o di quella in alternativa. La sezione va dal titolo («Cleaning», «1 Cleaning
    Procedure», anche con il testo sulla stessa riga o in una cella di tabella) al titolo dopo:
    un'altra «… Procedure» (fino a tre parole con la maiuscola) o un numero più alto; al massimo
    80 righe;
@@ -698,8 +704,8 @@ dice «Righe 1-2: senza RN né scheda, i P/N non si confrontano.».
 
 **Il file del data module** (`dm_files`, solo nel lavaggio; `extract/data_module.py`), se l'utente lo carica: il suo
 codice è quello accanto a «DMC:» (se non si legge, quello scritto su più pagine) e si collega alle righe del DT che lo
-citano (un codice spezzato vale come inizio). Per quelle righe deve avere il `METODO` scritto nel DT (se il file non
-scrive nessun metodo non si confronta) e lo stesso motore e versione («Effectivity: motore, versione» contro «Motore / Versione» del cartiglio): se no WARNING
+citano (un codice spezzato vale come inizio), anche come secondo data module della cella. Per quelle righe deve avere il `METODO` scritto nel DT (se il file non
+scrive nessun metodo non si confronta, e nemmeno per il secondo data module della cella) e lo stesso motore e versione («Effectivity: motore, versione» contro «Motore / Versione» del cartiglio): se no WARNING
 `DATA_MODULE_DA_GUARDARE`. Se torna, il CORRETTO dice «File del data module controllato: …». Non caricato: nessun
 avviso. Un file che nessun DT cita, che non si legge o senza codice è una riga di `_pipeline_errors` («Data module
 2 di 3: nessun DT caricato lo cita.»). Passi, tempi e temperature non si confrontano: la stampa dice solo «come
@@ -754,6 +760,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il D
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `DATA_MODULE_DA_GUARDARE` | lavaggio: il file del data module caricato non ha il METODO del DT (ne scrive altri), o è di un altro motore o versione |
+| | `RN_DEL_DT_ASSENTE_NEL_CICLO`, `SCHEDA_DEL_CICLO_ASSENTE_NEL_DT` | lavaggio: un RN del DT che l'operazione non cita / una scheda nominata nel testo dell'operazione che nel DT non c'è |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette; riparazione: intestazione non letta |
 | | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE` | cartiglio del DT: revisione non dopo l'emissione o non letta / descrizione diversa |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |

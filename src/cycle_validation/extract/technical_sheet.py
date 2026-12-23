@@ -138,6 +138,11 @@ class SheetRow:
     alternatives: tuple[str, ...] = ()  # «è consentito utilizzare PG200»
     other_modules: tuple[str, ...] = ()  # MG250: i data module dopo il primo, nella stessa cella
 
+    @property
+    def modules(self) -> tuple[str, ...]:
+        """Tutti i data module della cella, nell'ordine (nessuno se è scritta a parole)."""
+        return tuple(code for code in (self.data_module, *self.other_modules) if code)
+
     def pairs(self) -> list[tuple[str, tuple[str, ...]]]:
         """Gli RN con i loro P/N. Due RN e due P/N vanno a coppie, nell'ordine (deciso
         dall'utente il 15-12: come la tabella *Revision*); un RN solo vale per tutti i P/N;

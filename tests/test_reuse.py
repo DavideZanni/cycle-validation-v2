@@ -10,7 +10,7 @@ from support import example_cycle, make_deps
 
 from cycle_validation.agent.session import SessionRequest
 from cycle_validation.api.runner import PipelineRunner, ResultCache
-from cycle_validation.pipeline import RunRequest
+from cycle_validation.pipeline import RunRequest, UploadedSheet
 
 
 def _request(pdf: bytes, name: str = "ciclo.pdf") -> RunRequest:
@@ -34,6 +34,23 @@ def test_the_same_pdf_is_answered_from_the_saved_result() -> None:
     # un altro PDF (anche solo un byte diverso): si valida di nuovo
     asyncio.run(runner.run("mos", _request(pdf + b"\n%altro\n")))
     assert len(session.requests) > calls
+
+
+def test_other_sheets_or_data_modules_are_another_request() -> None:
+    """MG252: con un data module aggiunto dopo non vale il risultato di prima."""
+    deps, session = make_deps()
+    runner = PipelineRunner(lambda _: deps)
+    pdf = synthetic_cycle_pdf(example_cycle())
+    sheet, module = UploadedSheet("dt.pdf", b"dt"), UploadedSheet("dm.pdf", b"dm")
+    done: list[int] = []
+    for request in (
+        _request(pdf),
+        dataclasses.replace(_request(pdf), technical_sheets=(sheet,)),
+        dataclasses.replace(_request(pdf), data_modules=(module,)),
+    ):
+        asyncio.run(runner.run("mos", request))
+        done.append(len(session.requests))
+    assert done[0] < done[1] < done[2]
 
 
 def test_new_knowledge_or_a_technical_error_is_not_reused() -> None:

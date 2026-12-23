@@ -984,12 +984,92 @@ def test_the_rns_of_the_operation_must_be_in_the_sheet(tmp_path: Path) -> None:
     assert checked.reason is Reason.RN_DEL_CICLO_ASSENTE_NEL_DT
     assert "La RN RN-XX-300-0001 dell'operazione (voce «Task») non è nel DT." in checked.rationale
     assert "0001-08" not in checked.rationale  # la issue non conta
-    # l'RN in più del DT non si segnala
+    assert "del DT non" not in checked.rationale
+
+
+def test_an_rn_only_in_the_sheet_is_a_warning(tmp_path: Path) -> None:
+    """MG251: l'RN del DT che l'operazione non cita."""
     other = SheetRow(1, 2, ("RN-XX-100-0002",), ("AB12346G01",), DM, sheet="PG100")
-    cycle = washing_operation("Task : RN-XX-100-0001")
-    _, good = results_for(tmp_path, rows_sheet(ROW_1, other), cycle)
+    both = rows_sheet(ROW_1, other)
+    _, extra = results_for(tmp_path, both, washing_operation("Task : RN-XX-100-0001"))
+    assert (extra.verdict, extra.reason) == (Verdict.WARNING, Reason.RN_DEL_DT_ASSENTE_NEL_CICLO)
+    assert "La RN RN-XX-100-0002 del DT non è nell'operazione." in feedback_text(extra)
+    assert "DT uguale al ciclo: scheda." in extra.rationale
+    # basta che il testo dell'operazione la nomini, anche con un'altra issue
+    named = washing_operation("COME DA RN-XX-100-0002-09 Task : RN-XX-100-0001")
+    _, good = results_for(tmp_path, both, named)
     assert good.verdict is Verdict.CORRETTO, good.rationale
     assert "DT uguale al ciclo: RN, scheda." in good.rationale
+    # l'operazione non cita nessuna RN: non si confronta
+    _, none = results_for(tmp_path, both, washing_operation(""))
+    assert none.verdict is Verdict.CORRETTO, none.rationale
+    # una cifra diversa: lo dice già l'Error, una volta sola
+    _, typo = results_for(tmp_path, rows_sheet(ROW_1), washing_operation("Task : RN-XX-300-0001"))
+    assert typo.reason is Reason.RN_DEL_CICLO_ASSENTE_NEL_DT
+    assert "cambia una sola cifra" in typo.rationale and "del DT non" not in typo.rationale
+
+
+@pytest.mark.parametrize(
+    ("text", "own", "row", "said"),
+    [
+        ("PG 100 POI PG 115", "PG 100", {}, "La scheda PG115 nominata"),
+        ("PG 100 POI PG 115 E PG 232", "PG 100", {}, "Le schede PG115, PG232 nominate"),
+        ("PG 100 POI PG 115", "PG 100", {"followed_by": ("PG115",)}, ""),
+        ("PG 100 O PG 115", "PG 100", {"alternatives": ("PG115",)}, ""),
+        # la riga ha già l'Error con la scheda del ciclo: non si ripete
+        ("CON PG 115", "PG 115", {}, "la scheda nel DT è PG100, nell'operazione è PG 115."),
+        ("CON PG 115", None, {}, "la scheda nel DT è PG100, nell'operazione è PG115."),
+        ("CON PG 115", "PG 100", {"sheet": None}, ""),  # nel DT non si legge nessuna scheda
+    ],
+)
+def test_the_sheets_named_in_the_text_must_be_in_the_sheet(
+    tmp_path: Path, text: str, own: str | None, row: dict[str, Any], said: str
+) -> None:
+    """MG251: «con la tenuta montata: PG100, poi PG115», e nel DT la PG115 non c'è."""
+    sheet = rows_sheet(replace(ROW_1, **row))
+    _, checked = results_for(tmp_path, sheet, washing_operation(text, own))
+    if not said:
+        assert checked.verdict is Verdict.CORRETTO, checked.rationale
+    elif said.startswith("La") or said.startswith("Le"):
+        assert checked.reason is Reason.SCHEDA_DEL_CICLO_ASSENTE_NEL_DT
+        assert checked.verdict is Verdict.WARNING
+        assert said in feedback_text(checked)
+        assert "uguale al ciclo" not in checked.rationale
+    else:
+        assert checked.reason is Reason.SCHEDA_DIVERSA_DAL_DT
+        assert said in checked.rationale and "nominat" not in checked.rationale
+
+
+@pytest.mark.parametrize(
+    ("written", "found"),
+    [
+        # come li scrivono gli RN visti il 23-12: elenco, intervallo, a capo della tabella
+        ("| 1 | AB12345G01 TO G05 |", True),
+        ("| 1 | AB12345G02 TO AB12345G04 |", True),
+        ("AB12345G01/G03", True),
+        ("AB12345G01/03", True),
+        ("AB12345G01, G02 AND G03", True),
+        ("| AB12345<BR>G03 |", True),
+        ("| AB12345G01 (PRE MOD<BR>M12345)<BR>G03 (POST MOD M12345) |", True),
+        ("AB12345 G03", True),
+        # non è tra quelli scritti
+        ("AB12345G04 TO G08", False),
+        ("AB12345G01 TO G02", False),
+        ("AB12345P01 TO P05", False),
+        ("AB12345G01/G02", False),
+        ("AB12345G01 | G03", False),  # un'altra cella
+        (f"AB12345{9}G03", False),  # un numero più lungo
+        ("AB12345G01 QTY 03", False),
+        ("AB12345G01 03", False),
+    ],
+)
+def test_the_part_number_in_a_list_or_a_range(tmp_path: Path, written: str, found: bool) -> None:
+    """MG252: «P01 TO P05» ha anche il P03."""
+    texts = {("RN-XX-100-0001-07", "07"): [written, "1 Cleaning Procedure", f"Clean to {DM}"]}
+    sheet = rows_sheet(replace(ROW_1, part_numbers=("AB12345G03",)))
+    _, checked = results_for(tmp_path, sheet, washing_operation(""), texts=texts)
+    expected = Reason.VERIFICATO if found else Reason.PN_ASSENTE_NELL_RN
+    assert checked.reason is expected, checked.rationale
 
 
 @pytest.mark.parametrize(
@@ -998,7 +1078,7 @@ def test_the_rns_of_the_operation_must_be_in_the_sheet(tmp_path: Path) -> None:
         ("", "PG 100", Reason.VERIFICATO),
         ("", "PG 115", Reason.SCHEDA_DIVERSA_DAL_DT),
         ("LAVAGGIO ALTERNATIVO CON PG 100", "PG 115", Reason.VERIFICATO),  # la nomina il testo
-        ("SECONDO PG 100 E PG 232", None, Reason.VERIFICATO),  # senza la riga SCHEDA
+        ("SECONDO PG 100", None, Reason.VERIFICATO),  # senza la riga SCHEDA
         ("SECONDO PG 232", None, Reason.SCHEDA_DIVERSA_DAL_DT),
         ("", None, Reason.VERIFICATO),  # nessuna scheda nel ciclo: non si confronta
     ],
@@ -1284,8 +1364,8 @@ def test_a_missing_rn_of_the_row_is_the_only_problem(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("written", "said"),
     [
-        ("PART NO. AB12345 G01", "c'è, scritto con altri segni"),
-        ("PART NO. AB12345G02/03 E ALTRI", "c'è con un altro finale «G99/99 E xxx»"),
+        ("PART NO. AB12345.G01", "c'è, scritto con altri segni"),
+        ("PART NO. AB12345G02/03 E ALTRI", "c'è con un altro finale «G99/99 E xxx» (nel DT «G99»)"),
         ("PART NO. AB12346G01", "ce n'è uno con un carattere diverso"),
         ("NESSUN PEZZO", "niente di simile"),
     ],

@@ -185,8 +185,9 @@ class PipelineRunner:
             deps.settings.agent.model,
             deps.prompt_version,
             __version__,
-            # i cartellini caricati (lavaggio): altri cartellini, altro risultato
+            # i cartellini e i data module caricati: altri file, altro risultato (MG252)
             ",".join(hashlib.sha256(sheet.data).hexdigest() for sheet in request.technical_sheets),
+            ",".join(hashlib.sha256(module.data).hexdigest() for module in request.data_modules),
         )
 
     async def run(self, profile: str, request: RunRequest) -> Report:
