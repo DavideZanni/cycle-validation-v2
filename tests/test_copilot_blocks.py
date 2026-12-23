@@ -83,3 +83,14 @@ def test_the_push_check_allows_everything_the_save_block_commits() -> None:
         assert re.search(allowed.group(1), in_repo) or re.search(
             allowed.group(1), f"{in_repo}/file.py"
         ), f"Salvare mette in git {path}, ma il push lo ferma"
+
+
+def test_no_block_starts_a_line_with_else() -> None:
+    """Il 23-12 il push si è fermato su `elseif` scritto a capo: incollato nel terminale, un
+    `if` già chiuso parte da solo e la riga dopo diventa un comando che non esiste."""
+    if not COPILOT.is_file():
+        pytest.skip("docs/COPILOT.md non c'è")
+    blocks = re.findall(r"```powershell\n(.*?)```", COPILOT.read_text("utf-8"), re.S)
+    assert blocks
+    for block in blocks:
+        assert not re.search(r"^(else|elseif|catch|finally)\b", block, re.M | re.I), block
