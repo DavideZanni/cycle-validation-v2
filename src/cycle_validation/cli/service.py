@@ -23,8 +23,8 @@ from typing import Annotated, Any
 
 import typer
 
-from cycle_validation.cli.common import app, aws_error, fail, fingerprint_of
-from cycle_validation.config import load_profile
+from cycle_validation.cli.common import PC_SETTINGS, app, aws_error, fail, fingerprint_of
+from cycle_validation.config import load_profile, load_settings
 from cycle_validation.deploy import SECRET_FILE
 from cycle_validation.errors import CycleValidationError
 from cycle_validation.ingest.pdf import read_pdf_bytes
@@ -170,37 +170,12 @@ def check_qa(
     region = env.get("REGION_NAME") or regione
 
     # 3. secret di Redshift: solo i nomi dei campi
-    redshift_name = env.get("REDSHIFT_SECRET_NAME") or env.get("SECRET_NAME")
-    if redshift_name:
-        try:
-            fields = _read_secret(secrets, redshift_name, "Secret di Redshift")
-            missing = [key for key in ("host", "username", "password") if not fields.get(key)]
-            typer.echo(
-                f"3. Secret di Redshift: campi {', '.join(sorted(fields))}; "
-                + ("OK" if not missing else f"mancano {', '.join(missing)}")
-            )
-            if missing:
-                problems.append(f"Secret di Redshift senza {', '.join(missing)}.")
-        except CycleValidationError as error:
-            typer.echo(f"3. {error}")
-            problems.append(str(error))
+    if redshift_name := env.get("REDSHIFT_SECRET_NAME") or env.get("SECRET_NAME"):
+        _check_redshift_secret(secrets, redshift_name, problems)
 
     s3 = boto3.client("s3", region_name=region)
     # 4. permissions.json: quanti utenti per chiave
-    bucket, key = env.get("AUTH_PERMISSIONS_BUCKET"), env.get("AUTH_PERMISSIONS_KEY")
-    if bucket and key:
-        try:
-            permissions = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
-            counts = {k: len(permissions.get(k) or []) for k in ("cv", "cv_ej200", "all")}
-            typer.echo(
-                "4. permissions.json: "
-                + ", ".join(f"{k} {n} utenti" for k, n in counts.items())
-                + "."
-            )
-            if not counts["cv"] and not counts["all"]:
-                problems.append("permissions.json: nessun utente con cv.")
-        except Exception as error:
-            typer.echo(f"4. permissions.json non letto dal PC ({aws_error(error)}).")
+    _check_permissions(s3, env, problems)
 
     # 5. conoscenza: quella che il servizio scarica all'avvio
     _check_knowledge(s3, env, problems)
@@ -219,7 +194,44 @@ def check_qa(
     typer.echo("Esito: PRONTO per develop.")
 
 
+def _check_redshift_secret(secrets: Any, name: str, problems: list[str]) -> None:
+    try:
+        fields = _read_secret(secrets, name, "Secret di Redshift")
+    except CycleValidationError as error:
+        typer.echo(f"3. {error}")
+        problems.append(str(error))
+        return
+    missing = [key for key in ("host", "username", "password") if not fields.get(key)]
+    typer.echo(
+        f"3. Secret di Redshift: campi {', '.join(sorted(fields))}; "
+        + ("OK" if not missing else f"mancano {', '.join(missing)}")
+    )
+    if missing:
+        problems.append(f"Secret di Redshift senza {', '.join(missing)}.")
+
+
+def _check_permissions(s3: Any, env: Mapping[str, str], problems: list[str]) -> None:
+    """Quanti utenti ci sono per chiave. Un file che dal PC non si legge non è un problema del
+    servizio: si dice e basta."""
+    bucket, key = env.get("AUTH_PERMISSIONS_BUCKET"), env.get("AUTH_PERMISSIONS_KEY")
+    if not bucket or not key:
+        return
+    try:
+        permissions = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
+        counts = {k: len(permissions.get(k) or []) for k in ("cv", "cv_ej200", "all")}
+    except Exception as error:
+        typer.echo(f"4. permissions.json non letto dal PC ({aws_error(error)}).")
+        return
+    typer.echo(
+        "4. permissions.json: " + ", ".join(f"{k} {n} utenti" for k, n in counts.items()) + "."
+    )
+    if not counts["cv"] and not counts["all"]:
+        problems.append("permissions.json: nessun utente con cv.")
+
+
 def _check_knowledge(s3: Any, env: Mapping[str, str], problems: list[str]) -> None:
+    """Scarica la conoscenza civile come fa il servizio all'avvio, con il tempo che serve, e legge
+    il catalogo EJ200 (mai i testi)."""
     from cycle_validation.kb.ej200 import Ej200Catalog
     from cycle_validation.kb.published import PublishedKnowledgeBase
     from cycle_validation.kb.stores import S3ObjectStore
@@ -258,13 +270,11 @@ def _check_knowledge(s3: Any, env: Mapping[str, str], problems: list[str]) -> No
 
 
 def _compare_model(env: Mapping[str, str]) -> None:
-    from cycle_validation.config import load_settings
-
-    local = Path("data/settings.yaml")
-    if not local.is_file():
+    """Dice se modello e regione del secret sono quelli provati sul PC, senza mostrarli."""
+    if not PC_SETTINGS.is_file():
         return
     try:
-        agent = load_settings(local).agent
+        agent = load_settings(PC_SETTINGS).agent
     except CycleValidationError:
         return
     same_model = env.get("CV_BEDROCK_MODEL_ID") == agent.model
@@ -314,6 +324,7 @@ class _CostRecorder:
 
 
 def _pdfs(paths: list[Path], lista: Path | None) -> list[Path]:
+    """I PDF dei percorsi dati e di quelli scritti nel file `--lista` (uno per riga, `#` = nota)."""
     found: list[Path] = []
     if lista is not None:
         for line in lista.read_text(encoding="utf-8-sig").splitlines():
@@ -442,7 +453,6 @@ def load_test(
 
     from cycle_validation.api.secret_loader import bootstrap_environment
     from cycle_validation.api.settings import load_app_config
-    from cycle_validation.config import load_settings
 
     try:
         files = _pdfs(list(pdf or []), lista)
@@ -518,6 +528,8 @@ def _report(
     startup: float,
     max_workers: int,
 ) -> None:
+    """Una riga per ciclo, i tempi e il costo; codice 1 se qualcosa non è riuscito o è oltre il
+    limite di Gunicorn."""
     failures = 0
     for (_, _, kind, fingerprint), (response, seconds) in zip(jobs, results, strict=True):
         state, errors, warnings, reason = _summary(response)

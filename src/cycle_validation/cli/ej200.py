@@ -19,11 +19,32 @@ from cycle_validation.cli.common import (
     pc_config,
     pdfs_of,
 )
-from cycle_validation.config import load_profile, load_settings
+from cycle_validation.config import ProfileConfig, load_profile, load_settings
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import CycleValidationError
+from cycle_validation.evaluation.ej200_local import (
+    WashingFiles,
+    catalog_lines,
+    cycles_of,
+    diagnose_pdf,
+    diagnose_sheets,
+    fingerprint,
+    needed_rns,
+    read_cycle,
+    remove_leftovers,
+    render,
+    run_cycles,
+    search_manuals,
+    temporary_workdir,
+    washing_folders,
+    write_summary,
+)
 from cycle_validation.evaluation.trials import load_known_errors
+from cycle_validation.extract import pvrm320
 from cycle_validation.extract.from_file import FileCycleExtractor
+from cycle_validation.extract.technical_sheet import parse_technical_sheet, sheet_files
+from cycle_validation.ingest.pdf import read_pdf
+from cycle_validation.kb import ej200 as ej200_kb
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.kb.port import KnowledgeBase
 from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, run_validation
@@ -54,7 +75,6 @@ def _ej200_copies(
         render_copies,
         run_copies,
     )
-    from cycle_validation.evaluation.ej200_local import fingerprint
     from cycle_validation.extract.from_file import MemoryCycleExtractor
 
     pdf_of = {fingerprint(pdf): pdf for pdf in reports}
@@ -71,6 +91,25 @@ def _ej200_copies(
 
     eligible = sum(len(ok) for _, _, ok in cycles)
     return render_copies(run_copies(copies, validate, seed=seed, asked=count, eligible=eligible))
+
+
+def _diagnosis(
+    pdfs: list[Path],
+    sheets: list[Path],
+    modules: list[Path],
+    catalog: ej200_kb.Ej200Catalog,
+    kb: KnowledgeBase,
+    profile: ProfileConfig,
+) -> list[str]:
+    """`prova-ej200 --diagnosi`: come si leggono stampe e cartellini e che cosa c'è nel catalogo,
+    senza modello; solo forme e conteggi."""
+
+    limits = profile.file_limits
+    lines = catalog_lines(catalog.entries())
+    for pdf in pdfs:
+        lines += diagnose_pdf(pdf, catalog, limits, pvrm320.parse_pvrm320, profile.washing_words)
+    cycles = cycles_of(pdfs if sheets else [], limits, pvrm320.parse_pvrm320)
+    return lines + diagnose_sheets(sheets, kb, cycles, modules)
 
 
 @app.command("prova-ej200")
@@ -143,21 +182,6 @@ def ej200_trial(
     dal programma trova (MG92)."""
     import logging
 
-    from cycle_validation.evaluation.ej200_local import (
-        catalog_lines,
-        cycles_of,
-        diagnose_pdf,
-        diagnose_sheets,
-        remove_leftovers,
-        render,
-        run_cycles,
-        temporary_workdir,
-        write_summary,
-    )
-    from cycle_validation.extract.pvrm320 import parse_pvrm320
-    from cycle_validation.extract.technical_sheet import sheet_files
-    from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
-
     for path in cicli:
         # 28-11: lanciato con «<cartella EJ200>» copiato dall'esempio, usciva solo «prova non
         # partita (OSError)». Il percorso l'ha scritto l'utente: si può mostrare.
@@ -190,28 +214,23 @@ def ej200_trial(
         civil = load_local_knowledge(targhe or latest_knowledge())
         store = _s3_store(bucket, regione)
         with temporary_workdir() as workdir:
-            catalog = Ej200Catalog(store, pointer_key=conoscenza_ej200)
-            kb = Ej200KnowledgeBase("ej200", catalog, workdir, store, tags=civil.machine_tags)
+            catalog = ej200_kb.Ej200Catalog(store, pointer_key=conoscenza_ej200)
+            kb = ej200_kb.Ej200KnowledgeBase(
+                "ej200", catalog, workdir, store, tags=civil.machine_tags
+            )
             kb.preload()
             printed = [
                 f"Conoscenza EJ200 {kb.version}: "
                 + ", ".join(f"{name} {count}" for name, count in kb.stats().items())
             ]
             typer.echo(printed[0])
+            outcomes = []
             if diagnosi:
                 profile = load_profile("ej200", settings.paths.profiles_dir)
-                lines = catalog_lines(catalog.entries())
-                for pdf in pdfs:
-                    lines += diagnose_pdf(
-                        pdf, catalog, profile.file_limits, parse_pvrm320, profile.washing_words
-                    )
-                lines += diagnose_sheets(
-                    dt, kb, cycles_of(pdfs if dt else [], profile.file_limits, parse_pvrm320), dm
-                )
+                lines = _diagnosis(pdfs, dt, dm, catalog, kb, profile)
                 for line in lines:
                     typer.echo(line)
                 printed += lines
-                outcomes = []
             else:
                 deps = build_dependencies(
                     settings,
@@ -277,16 +296,6 @@ def sheet_rns(
 ) -> None:
     """MG240: gli RN che servono ai DT, con i codici veri: quali cercare e ingestionare e quali
     sono già nella conoscenza. 0 $, non scrive file."""
-    from cycle_validation.evaluation.ej200_local import (
-        WashingFiles,
-        cycles_of,
-        needed_rns,
-        washing_folders,
-    )
-    from cycle_validation.extract.pvrm320 import parse_pvrm320
-    from cycle_validation.extract.technical_sheet import parse_technical_sheet, sheet_files
-    from cycle_validation.ingest.pdf import read_pdf
-    from cycle_validation.kb.ej200 import Ej200Catalog
     from cycle_validation.pipeline import SHEET_LIMITS
 
     given = [*(cartellini or []), *([ciclo] if ciclo else [])]
@@ -317,12 +326,12 @@ def sheet_rns(
             typer.echo(
                 f"{label}: operazione {sheet.operation or 'non trovata'}, RN {len(sheet.rns)}"
             )
-        cycles = cycles_of(group.prints, SHEET_LIMITS, parse_pvrm320)
+        cycles = cycles_of(group.prints, SHEET_LIMITS, pvrm320.parse_pvrm320)
         if (group.prints or group.name) and not cycles:
             typer.echo("La stampa non si legge: mancano gli RN della voce «Task».")
         read.append((group.name, sheets, cycles))
     try:
-        catalog = Ej200Catalog(_s3_store(bucket, regione), pointer_key=conoscenza_ej200)
+        catalog = ej200_kb.Ej200Catalog(_s3_store(bucket, regione), pointer_key=conoscenza_ej200)
         lines = needed_rns(read, catalog)
     except Exception as error:  # il messaggio può avere bucket e account
         raise fail(CycleValidationError(f"conoscenza non letta ({aws_reason(error)})")) from None
@@ -347,16 +356,12 @@ def sheet_modules(
     """MG250: per ogni lavaggio e ogni DT il file del data module giusto tra quelli che ci sono, e
     quali mancano, con i codici veri. Se i lavaggi hanno una cartella «DM», dice anche se dentro ci
     sono i file giusti (MG253). Tutto sul PC: 0 $, niente AWS, non scrive file."""
-    from cycle_validation.evaluation.ej200_local import cycles_of, washing_folders
     from cycle_validation.evaluation.module_match import (
         check_folders,
         match_modules,
         module_folder,
         read_module_files,
     )
-    from cycle_validation.extract.pvrm320 import parse_pvrm320
-    from cycle_validation.extract.technical_sheet import parse_technical_sheet, sheet_files
-    from cycle_validation.ingest.pdf import read_pdf
     from cycle_validation.pipeline import SHEET_LIMITS
 
     if not lavaggi.is_dir():
@@ -385,7 +390,7 @@ def sheet_modules(
                 sheets.append(parse_technical_sheet(read_pdf(path, SHEET_LIMITS)))
             except CycleValidationError as error:
                 unread.append(f"  {group.name}, {path.name}: non si legge ({type(error).__name__})")
-        cycles = cycles_of(group.prints, SHEET_LIMITS, parse_pvrm320)
+        cycles = cycles_of(group.prints, SHEET_LIMITS, pvrm320.parse_pvrm320)
         if not cycles:
             unread.append(f"  {group.name}: la stampa non si legge, valgono solo i DT")
         read.append((group.name, sheets, cycles))
@@ -415,7 +420,6 @@ def try_folders(
     file. Le descrizioni no: per quelle serve il modello."""
     import logging
 
-    from cycle_validation.evaluation.ej200_local import remove_leftovers, temporary_workdir
     from cycle_validation.evaluation.folder_trial import cycle_folders, try_folder
 
     if not cartella.is_dir():
@@ -444,7 +448,6 @@ def read_documents(
     """MG260: come si leggono i documenti da caricare con il ciclo, 0 $ e senza rete: tipo, codice,
     issue, pagine, scansioni e tempo. Niente codici a schermo: solo se sono quelli del nome del file."""
     from cycle_validation.ingest.uploaded import read_uploaded
-    from cycle_validation.kb.ej200 import compact_code
     from cycle_validation.kb.uploaded import identify
 
     pdfs = existing_pdfs(documenti)
@@ -455,7 +458,9 @@ def read_documents(
         if document.problem:
             typer.echo(f"{number}. {document.sha256[:8]}: NON LETTO ({document.problem})")
             continue
-        same = found is not None and compact_code(found.code) in compact_code(path.stem)
+        same = found is not None and ej200_kb.compact_code(found.code) in ej200_kb.compact_code(
+            path.stem
+        )
         good += found is not None
         tables = sum(line.startswith("| ") for page in document.pages for line in page.split("\n"))
         typer.echo(
@@ -498,9 +503,6 @@ def ej200_manuals(
     """I manuali citati dalle stampe EJ200, cercati su S3 per nome (0 $, niente modello).
     Senza `--copia-in` cerca soltanto; con `--copia-in` copia i file trovati nella cartella
     dell'ingestion militare. A schermo solo forme e conteggi, mai i nomi dei file."""
-    from cycle_validation.evaluation.ej200_local import fingerprint, read_cycle, search_manuals
-    from cycle_validation.extract.pvrm320 import parse_pvrm320
-    from cycle_validation.kb.ej200 import Ej200Catalog
 
     if copia_in is not None and ("SCRIVI-QUI" in copia_in.upper() or "<" in copia_in):
         raise fail(
@@ -526,14 +528,16 @@ def ej200_manuals(
         settings = load_settings(pc_config(config))
         limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
         store = _s3_store(bucket, regione)
-        catalog = Ej200Catalog(store, pointer_key=conoscenza_ej200) if conoscenza_ej200 else None
+        catalog = (
+            ej200_kb.Ej200Catalog(store, pointer_key=conoscenza_ej200) if conoscenza_ej200 else None
+        )
         cycles = []
         for pdf in pdfs:
             try:
                 name = fingerprint(pdf)
             except OSError:
                 name = "????????"
-            cycles.append((name, read_cycle(pdf, limits, parse_pvrm320)))
+            cycles.append((name, read_cycle(pdf, limits, pvrm320.parse_pvrm320)))
         lines = search_manuals(cycles, store, cerca, copia_in, catalog)
     except Exception as error:  # il messaggio può contenere un nome di file EJ200
         raise fail(CycleValidationError(f"ricerca non riuscita ({type(error).__name__})")) from None
@@ -619,13 +623,11 @@ def _choose_and_copy(
 ) -> None:
     """Il lavoro di `ej200-scegli` e `ej200-aggiungi`: sceglie i file, stampa i conteggi e, con
     `copia`, li mette nel campione. Gli originali si leggono soltanto."""
-    from cycle_validation.evaluation.ej200_local import read_cycle
     from cycle_validation.evaluation.ej200_selection import (
         choose,
         copy_selection,
         selection_lines,
     )
-    from cycle_validation.extract.pvrm320 import parse_pvrm320
 
     if "SCRIVI-QUI" in campione.upper() or "<" in campione:
         raise fail(CycleValidationError("In --campione c'è ancora l'esempio: scrivi la radice."))
@@ -645,7 +647,7 @@ def _choose_and_copy(
         if pdfs:
             settings = load_settings(pc_config(config))
             limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
-            cycles = [read_cycle(pdf, limits, parse_pvrm320) for pdf in pdfs]
+            cycles = [read_cycle(pdf, limits, pvrm320.parse_pvrm320) for pdf in pdfs]
         store = _s3_store(bucket, regione)
         entries = [entry for prefix in originali for entry in store.list_entries(prefix)]
         present = set(store.list_keys(root))
