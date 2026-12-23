@@ -270,6 +270,10 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   (prima erano N/A), il DT sta nella sua colonna; data module diverso resta **Warning** e la cella dice i due codici.
   La tabella «Modifiche» del DT 030 è in fondo alla pagina, con il titolo in verticale: l'ultima data è 09/03/2022, come
   nel ciclo. L'ultima modifica cita la RN 1001 issue **10**, la RN trovata è la **15**: il 04E del DT può essere dell'issue vecchia.
+- **MG237 (23-12, ramo `dt`, `e4da7fc`):** prima lettura vera della 020 sul PC: 36 righe giuste, cartiglio giusto, ma in 4
+  pagine su 9 qualche P/N finiva nella riga vicina (visto confrontando con le foto del DT). Ora i P/N si dividono per
+  cella: dopo un U.I.N. comincia il pezzo sotto. Chiesto dall'utente: la **cartella** dei DT in un colpo solo e l'uscita corta
+  (meno foto): righe uguali insieme, una riga per RN.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
