@@ -8,17 +8,19 @@ Un passo alla volta, nell'ordine.
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
 | | **A · Sul PC: i DT del lavaggio** | | |
-| 1 | Foto dei DT | – | ✅ |
+| 1 | Foto dei DT, aggiornamento, prova su M03, M04 e M12 | – | ✅ |
 | 2 | Aggiornare e salvare | 2.1, 2.2 | **adesso** |
-| 3 | Rifare la prova su M01, M03, M04 e M12 | 2.4 Blocco 2 | dopo il 2 |
-| 4 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 2 |
-| 5 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 4 |
-| 6 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo il 5 |
-| 7 | Prova dal frontend in locale | 2.5 | dopo il 6 |
-| 8 | Tornare su `develop` | 2.6 | dopo il 7 |
+| 3 | Abbinare i data module ai DT | 2.4 Blocco 3 | dopo il 2 |
+| 4 | Rifare la prova su M01 | 2.4 Blocco 2 | dopo il 2 |
+| 5 | Due foto | – | quando vuoi |
+| 6 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 2 |
+| 7 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 6 |
+| 8 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo il 7 |
+| 9 | Prova dal frontend in locale | 2.5 | dopo l'8 |
+| 10 | Tornare su `develop` | 2.6 | dopo il 9 |
 | | **B · Da chiedere agli altri** | | |
-| 9 | Messaggio al cliente | – | quando vuoi |
-| 10 | Due targhe | – | quando vuoi |
+| 11 | Messaggio al cliente | – | quando vuoi |
+| 12 | Due targhe | – | quando vuoi |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** deploy in QA con i tempi tolti dalle
 descrizioni (MG238) e la lettura delle stampe che si fermavano a pagina 3 (MG241), produzione, DT in QA, manuale OEM.
@@ -30,38 +32,48 @@ I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03,
 **2. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** `... passed`, poi `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**3. Rifare la prova su M01, M03, M04 e M12** (0 $). 2.4 Blocco 2, una volta per ognuno.
-- **Deve uscire:** `letta dal parser`. Per ogni cartellino `celle lette in N pagine su N`, con i due numeri uguali.
-  Mai `righe 0`.
-- **Mandami:** da `letta dal parser` in giù, per ognuno.
+**3. Abbinare i data module ai DT** (0 $, niente AWS). 2.4 Blocco 3: chiede solo la **cartella che contiene tutti i
+lavaggi** (quella con dentro anche `data module`).
+- **Deve uscire:** per ogni lavaggio e operazione il data module del DT con il suo file, o `MANCA`. Poi
+  `DA CARICARE CON QUESTO CICLO`, `I TUOI DATA MODULE` e `DATA MODULE DA CERCARE`.
+- **Mandami:** la foto di tutto. I data module `DA CERCARE` scaricali e mettili nella stessa cartella, poi rilancia.
 
-**4. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
+**4. Rifare la prova su M01** (0 $). 2.4 Blocco 2. L'altra volta la cartella dei DT era quella del ciclo e il programma ha
+letto la stampa al posto dei DT: ora il blocco entra da solo in `DT`.
+- **Deve uscire:** `Cartellino 1 di …` con i DT, `celle lette in N pagine su N`, mai `operazione non trovata`.
+- **Mandami:** da `Cartellino 1` in giù.
+
+**5. Due foto.** Con lo schermo dritto e il testo grande.
+- Il DT della **040 di M04**: la stampa ha la scheda PG115, in nessuna delle 4 righe del DT c'è quella.
+- Di **una RN** della 040 di M04, la pagina con **«Cleaning Procedure»**: il programma lì non trova nessun data module.
+
+**6. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
 - **Deve uscire:** per ogni lavaggio i suoi DT, poi `DA CERCARE E INGESTIONARE: …` con i codici, e
   `GIÀ NELLA CONOSCENZA: …`. Mai `La stampa non si legge`.
 - **Mandami:** la foto dell'elenco.
 
-**5. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
+**7. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
 **non** si ingestionano. Se una non si trova, vai avanti con le altre e dimmelo.
 - **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
 - **Mandami:** la foto della **sola cella 6**.
 
-**6. Rifare la prova su tutti e 5** (0 $). 2.4 Blocco 2, un lavaggio alla volta.
+**8. Rifare la prova su tutti e 5** (0 $). 2.4 Blocco 2, un lavaggio alla volta.
 - **Deve uscire:** `P/N … su …` al posto di `RN non nella conoscenza`.
 - **Mandami:** da `Cartellino 1` in giù.
 
-**7. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+**9. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
 `http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT in «Dettaglio tecnico (DT)» e i data
 module in «Data Module (DM)».
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**8. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**10. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Da chiedere agli altri
 
-**9. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+**11. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
@@ -81,7 +93,7 @@ Sui lavaggi, chi ha ragione tra la stampa e il DT?
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**10. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**12. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
@@ -130,7 +142,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "DT: lettura delle celle dei cartellini"
+git commit -m "DT: data module abbinati ai cartellini"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
@@ -189,6 +201,7 @@ if ($true) {
   $dt = (Read-Host "Cartella dei DT (Ctrl+V, Invio)").Trim().Trim('"')
   $ciclo = (Read-Host "File PDF della stampa (Ctrl+V, Invio)").Trim().Trim('"')
   $dm = (Read-Host "Cartella dei data module (Ctrl+V, Invio; se non ce l'hai solo Invio)").Trim().Trim('"')
+  if ($dt -and (Test-Path -LiteralPath "$dt\DT" -PathType Container)) { $dt = "$dt\DT" }
   $altro = @(); if ($dm) { $altro = @("--dm", $dm) }
   if (-not $dt -or -not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not $ciclo -or -not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } elseif ($dm -and -not (Test-Path -LiteralPath $dm)) { "FERMO: data module non trovati, ricopia il percorso." } else {
     uv run cycle-validation prova-ej200 $ciclo --dt $dt @altro --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
@@ -198,6 +211,18 @@ if ($true) {
 
 - **Deve uscire:** `data scritta nella …: quella dell'ultima modifica` (o `della revisione`, o `dell'emissione`). Con
   `un'altra` manda la foto.
+
+**Blocco 3: quale data module per ogni DT** (la stessa cartella del Blocco 1; i data module dentro, in `data module`)
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $lavaggi = (Read-Host "Cartella di tutti i lavaggi (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not $lavaggi -or -not (Test-Path -LiteralPath $lavaggi -PathType Container)) { "FERMO: cartella non trovata, ricopia il percorso." } else {
+    uv run cycle-validation dm-dei-dt $lavaggi
+  }
+}
+```
 
 ### 2.5 Il frontend in locale su `develop`
 

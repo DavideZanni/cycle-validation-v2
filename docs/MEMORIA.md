@@ -320,11 +320,27 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   - Prima revisione: «- DEL data» o «- data», senza numero: **MG248** (`dt`), si legge. Lo stesso MG dice nell'Error se la
     data della stampa è solo nella tabella «Revision» in fondo. **MG249** (`dt`): RN della stampa uguale a quella del DT
     tranne una cifra, la cella lo dice. MG247-MG249 provate solo con PDF inventati, da rivedere sul PC.
-  - **Errori veri tra stampa e DT** (tabella in COPILOT, passo 9). Il programma vede: M12 030 (2 RN), 050 (RN e data), 060
+  - **Errori veri tra stampa e DT** (tabella in COPILOT, messaggio al cliente). Il programma vede: M12 030 (2 RN), 050 (RN e data), 060
     (gruppo 176 al posto di 156), M03 020. **Non li vede:** M01 030 (PG116 nel testo; RN 3010 solo nel DT), M03 050
     (PG115 contro PG120; codice del secondo data module incompleto). Proposte due regole nuove, si aspetta il sì.
   - Le stampe M01 e M04 hanno a pagina 3 la forma prevista da MG241. Di M01 030 è arrivata pagina 1 e non 6: si vede dalla
     prova se serve ancora.
+- **Seconda prova sul PC con MG247-MG249 (23-12, 17:12-17:26):** M03, M04 e M12: **celle lette in tutte le pagine** di tutti i
+  16 DT, nessuna `righe 0`; le stampe M01 e M04 ora si leggono (MG241 confermata), M12 050 dice «tabella Revision in
+  fondo» (MG248 confermata). M01 da rifare: come cartella dei DT era stata data quella del ciclo.
+  - **P/N che la RN non ha:** in M03 020 sei sono scritti nella RN come intervallo («P99 TO P99») e uno (riga 32) con un «a
+    capo» in mezzo (`<BR>`); in M04 030 uno come «G99/G99». Sono forse Error falsi: proposta all'utente, si aspetta il sì.
+    Altri da guardare: M03 020 riga 31, M04 020 righe 2, 3 e 5, M04 030 riga 2.
+  - **M04 040:** scheda della stampa PG115, nel DT in 0 righe su 4. M04 030, 040 e 050: sotto «Cleaning» della RN non c'è
+    nessun data module (8 righe); la 030 riga 4 ha 04A nel DT e 01A nella RN. Chieste le foto (COPILOT 5).
+  - **Righe senza P/N:** M04 020 riga 1 e M12 020 riga 6 (questa anche senza RN).
+  - **Data module dell'utente:** 01A, 04A, 13E, 17E, 19E. Primo data module di qualche riga: 01A in M03 020, M04 020 e 050, M12
+    020; 04A in M03 050, M04 030 e 040. Gli altri tre in nessuna di queste.
+- **MG250 (23-12, `dt`, chiesto dall'utente):** `dm-dei-dt`: per ogni lavaggio e DT il file del data module giusto, e quelli da
+  cercare. Vale il codice dentro il file. Guarda anche il **secondo** data module della cella: la validazione controlla solo il
+  primo e per l'altro scrive «nessun DT lo cita» (da correggere, si aspetta il sì). Provato solo con file inventati.
+- **Risultato riusato (`dt`, visto nel codice il 23-12):** la chiave non conta i data module caricati: stesso ciclo e DT, con i
+  data module aggiunti dopo, ridà il risultato di prima. Da correggere, si aspetta il sì.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
