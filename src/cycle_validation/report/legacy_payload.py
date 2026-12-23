@@ -38,7 +38,7 @@ from cycle_validation.domain.check import (
     shown_kind,
 )
 from cycle_validation.domain.cycle import Cycle, Source
-from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report
+from cycle_validation.domain.report import NOTE_STAGES, PipelineError, Report
 from cycle_validation.report.messages import (
     MACHINE_WITHOUT_DATA,
     detail,
@@ -82,9 +82,9 @@ def _technical_cause(error: PipelineError) -> str:
 def technical_lines(errors: list[PipelineError], room: int = _BOX_LINES) -> list[str]:
     """I guasti tecnici per il riquadro «Pipeline issues»: una frase per operazione, o una
     sola frase con tutte le operazioni se sono più delle righe libere nel riquadro (`room`).
-    Le note sui cartellini (lavaggio) vanno prima, com'è."""
-    notes = [error.message for error in errors if error.stage == SHEET_STAGE][:room]
-    errors = [error for error in errors if error.stage != SHEET_STAGE]
+    Le note sui documenti (MG260) e sui cartellini caricati vanno prima, come sono."""
+    notes = [e.message for stage in NOTE_STAGES for e in errors if e.stage == stage][:room]
+    errors = [error for error in errors if error.stage not in NOTE_STAGES]
     room -= len(notes)
     if not errors:
         return notes

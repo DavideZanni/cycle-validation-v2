@@ -18,7 +18,7 @@ from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.extract.factory import make_pdf_extractor
 from cycle_validation.extract.pvrm320 import parse_pvrm320
 from cycle_validation.ingest.pdf import read_pdf_bytes
-from cycle_validation.ingest.transcribe import make_transcriber
+from cycle_validation.ingest.transcribe import MANUAL_PROMPT, make_transcriber
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.kb.port import KnowledgeBase
 from cycle_validation.module_kind import DR, EJ200, detect_module_kind
@@ -106,6 +106,7 @@ def build_dependencies(
         system_prompt=system_prompt,
         prompt_version=prompt_version(system_prompt, extraction_prompt),
         transcriber=make_transcriber(settings.agent),
+        manual_transcriber=make_transcriber(settings.agent, MANUAL_PROMPT),
     )
 
 

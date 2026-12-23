@@ -170,6 +170,13 @@ class FigureReader:
         self._busy: dict[tuple[str, str, int], threading.Lock] = {}
         self._lock = threading.Lock()
 
+    def with_views(self, views: PageViews) -> "FigureReader":
+        """MG260: lo stesso lettore con le pagine prese da un'altra parte (i PDF caricati con il ciclo).
+        Le pagine già lette valgono per tutti: la chiave ha l'impronta del contenuto."""
+        other = FigureReader(views, self._ask)
+        other._read, other._busy, other._lock = self._read, self._busy, self._lock
+        return other
+
     def read(self, document: DocumentInfo, page: int, *, late: Callable[[], bool]) -> Reading:
         """La pagina `page` del documento; `late` dice se il tempo per le figure è finito."""
         # la cartella del documento cambia con il contenuto

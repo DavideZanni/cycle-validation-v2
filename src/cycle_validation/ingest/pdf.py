@@ -13,7 +13,15 @@ from pydantic import BaseModel, ConfigDict
 
 from cycle_validation.config import FileLimits
 from cycle_validation.errors import IngestError
-from cycle_validation.ingest.table_cells import END_HYPHENS, PdfCell, PdfGrid, PdfMark, page_grid
+from cycle_validation.ingest.table_cells import (
+    END_HYPHENS,
+    PdfCell,
+    PdfGrid,
+    PdfMark,
+    image_area,
+    page_grid,
+    table_rows,
+)
 from cycle_validation.text import squash
 
 _HEADER = b"%PDF-"
@@ -223,6 +231,38 @@ def _grid_of(document: Any, index: int) -> PdfGrid:
     finally:
         textpage.close()
         page.close()
+
+
+@dataclass(frozen=True)
+class PageLayout:
+    """Una pagina di un documento caricato con il ciclo (MG260)."""
+
+    text: str
+    # quanta parte della pagina è coperta da immagini, da 0 a 1 (una scansione: quasi tutta)
+    images: float
+
+
+def page_layout(document: Any, index: int) -> PageLayout:
+    """MG260: il testo della pagina come si vede e, dopo le righe da cui viene, ogni riga di tabella
+    con le celle separate («| RN-XX-100 | AB1 |»): nel testo semplice le colonne si mescolano. Da
+    chiamare con `PDFIUM_LOCK` preso."""
+    page = document[index]
+    textpage = page.get_textpage()
+    try:
+        segments = _segments(textpage)
+        in_order = _in_reading_order(segments)
+        rows = [[s] for s in segments] if in_order else _rows(segments)
+        lines = [(row[0].bottom, _merged_row(row)) for row in rows]
+        for top, bottom, text in reversed(table_rows(page_grid(page, textpage).cells)):
+            inside = [n for n, (at, _) in enumerate(lines) if bottom - 1 <= at <= top + 1]
+            if inside:
+                lines.insert(inside[-1] + 1, (bottom, text))
+        width, height = page.get_size()
+        covered = image_area(page) / max(width * height, 1.0)
+    finally:
+        textpage.close()
+        page.close()
+    return PageLayout("\n".join(text for _, text in lines).strip(), min(covered, 1.0))
 
 
 def is_pdf(data: bytes) -> bool:

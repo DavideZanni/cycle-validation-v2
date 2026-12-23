@@ -24,6 +24,18 @@ TRANSCRIBE_PROMPT = (
     "leggibile scrivi [?]. Rispondi solo con la trascrizione."
 )
 
+# MG260: una pagina di RN, RI, RDR o data module caricata con il ciclo
+MANUAL_PROMPT = (
+    "Trascrivi fedelmente tutto il testo di questa pagina di un manuale tecnico (riparazione, "
+    "pulizia o ispezione di un motore), riga per riga, nell'ordine in cui si legge, testata e piè "
+    "di pagina compresi. Una tabella va scritta una riga per riga, con le celle separate da «|»: "
+    "| cella | cella |. Di una casella da barrare scrivi [X] se è segnata e [ ] se è vuota, "
+    "accanto alla sua parola. Se c'è un disegno, dopo il testo scrivi una riga per ogni quota o "
+    "nota che contiene, senza misurare né dedurre. Non tradurre, non correggere, non riassumere e "
+    "non aggiungere commenti. Riporta numeri, unità, tolleranze e codici esattamente come sono "
+    "scritti. Dove un carattere non è leggibile scrivi [?]. Rispondi solo con la trascrizione."
+)
+
 _BEDROCK_FORMATS = {"image/png": "png", "image/jpeg": "jpeg"}
 # Errori passeggeri del servizio: si ritenta. Gli altri (richiesta non valida, accesso negato)
 # si ripeterebbero identici.
@@ -133,7 +145,9 @@ class BedrockPageTranscriber:
                 ) from exc
 
 
-def make_transcriber(settings: "AgentSettings") -> PageTranscriber | None:
+def make_transcriber(
+    settings: "AgentSettings", prompt: str = TRANSCRIBE_PROMPT
+) -> PageTranscriber | None:
     """Trascrittore Bedrock se `transcribe_model` è impostato, altrimenti None.
 
     boto3 si importa qui, solo se serve: non è una dipendenza obbligatoria. Le credenziali
@@ -148,4 +162,4 @@ def make_transcriber(settings: "AgentSettings") -> PageTranscriber | None:
             "La trascrizione richiede boto3, che non è installato.", http_status=500
         ) from exc
     client = boto3.client("bedrock-runtime", region_name=settings.aws_region)
-    return BedrockPageTranscriber(client, settings.transcribe_model)
+    return BedrockPageTranscriber(client, settings.transcribe_model, prompt)

@@ -305,3 +305,37 @@ def page_grid(page: Any, textpage: Any) -> PdfGrid:
         for b in sorted(boxes, key=lambda b: (-b.top, b.left))
     )
     return PdfGrid(cells=cells, loose=tuple(run.text for run in outside), marks=marks)
+
+
+def table_rows(cells: Iterable[PdfCell]) -> list[tuple[float, float, str]]:
+    """MG260: le righe della tabella, dall'alto in basso: bordo sopra, bordo sotto e le celle
+    separate da «|». Una cella sola non è una riga di tabella; un codice che va a capo nella cella
+    («RN-XX-» e sotto «100») torna intero."""
+    rows: list[list[PdfCell]] = []
+    for cell in sorted(cells, key=lambda c: (-c.top, c.left)):
+        if rows and abs(rows[-1][0].top - cell.top) <= _SAME:
+            rows[-1].append(cell)
+        else:
+            rows.append([cell])
+    return [
+        (
+            row[0].top,
+            max(cell.bottom for cell in row),
+            f"| {' | '.join(_one_line(c.text) for c in sorted(row, key=lambda c: c.left))} |",
+        )
+        for row in rows
+        if len(row) > 1
+    ]
+
+
+def _one_line(text: str) -> str:
+    return text.replace("-\n", "-").replace("\n", " ").replace("|", "/")
+
+
+def image_area(page: Any) -> float:
+    """MG260: i punti quadrati coperti da immagini."""
+    return sum(
+        abs((box[2] - box[0]) * (box[3] - box[1]))
+        for item in page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE])
+        if (box := _place(item))
+    )

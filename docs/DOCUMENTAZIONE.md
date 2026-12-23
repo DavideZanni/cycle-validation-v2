@@ -963,6 +963,31 @@ usano solo `version` e `path`.
 
 ---
 
+### 10.5 I documenti caricati con il ciclo (`ingest/uploaded.py`, `kb/uploaded.py`)
+
+Solo EJ200. Chi carica RN, RI, RDR (o data module) nel campo `doc_files` fa una validazione che usa
+**solo quei file**: niente documenti ingestionati, nemmeno come riserva. Senza file tutto è come
+prima. Targhe e macchine non cambiano.
+
+- **Lettura**, pagina per pagina: il testo con PDFium (0 $); le pagine scansionate con
+  `agent.transcribe_model` e un prompt per i manuali (al massimo 150 in tutto). Una pagina è una scansione
+  se non ha testo, o se un'immagine la copre e il testo è poco. Le righe delle tabelle si scrivono anche
+  come `| cella | cella |`, dalle linee del PDF. In tutto al massimo 240 secondi: le pagine che
+  non fanno in tempo restano fuori e si dice quali.
+- **Riconoscimento:** tipo, codice e issue dalla testata, mai dal nome del file. Il codice del
+  documento è quello in testata, ripetuto sulle pagine; quelli nel testo sono citazioni. Due codici alla
+  pari: non riconosciuto.
+- **Regole:** come 10.3. Stesso file due volte: una volta sola. Stesso codice e issue con testo diverso:
+  `DATO_INCERTO`. Un'altra issue: lo dice la riga della fonte.
+- **Note** nel riquadro in alto, al massimo due: «Documenti da caricare con il ciclo: …» (fonti, RN scritte
+  nelle operazioni o nei DT, data module della marcatura; con i file caricati ma non citati) e
+  «Documenti caricati con un problema: 2 di 5 non letto (…)». Una RN citata solo da un'altra RN non si chiede.
+- **Dove stanno:** PDF in memoria; i testi in una cartella di quella validazione dentro
+  `KNOWLEDGE_WORKDIR/ej200/caricati`, tolta alla fine anche dopo un errore. Il testo dei documenti letti
+  resta in memoria un'ora (40 documenti), così rilanciare non li rilegge. Disegni e caselle
+  si guardano nel PDF caricato. Nei log tipo, pagine, tempi e impronta.
+- La versione della conoscenza nel report è `caricati-<impronta>`: altri file, altra validazione.
+
 ## 11. Le macchine attive
 
 Da **Redshift**, come la v1: la tabella della v1 (prima colonna la targa, filtro
@@ -1105,7 +1130,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 | EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
-| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module, controllati contro i DT nel lavaggio, 6.7; negli altri cicli solo una nota) |
+| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module, controllati contro i DT nel lavaggio, 6.7; negli altri cicli solo una nota). Facoltativo `doc_files` (RN, RI, RDR, 10.5). Ogni campo al massimo 80 file e 300 MB in tutto, 50 MB per file (413) |
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username`. Il frontend chiede l'elenco con `GET /sessions/{username}`: se al posto dell'id c'è l'utente (il suo SSO, o solo cifre) risponde l'elenco. Vale anche `GET /sessions/{username}/{session_id}` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 
@@ -1323,6 +1348,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 | `leggi-dt <pdf o cartella>…` | legge i cartellini operativi (DT) come il lavaggio, di una cartella tutti i PDF: operazione, pagine lette dalle celle della tabella, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo (le righe uguali insieme, i P/N di ogni pagina divisi da «\|»); `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
 | `rn-dei-dt <pdf o cartella>…` | gli RN scritti nei DT (e con `--ciclo <pdf>` quelli della voce «Task» della stampa), **con i codici veri**: quali cercare e ingestionare, quali sono già nella conoscenza e con quale issue, e in quali operazioni stanno. Con `--lavaggi <cartella>` (al posto di DT e `--ciclo`) tutti i lavaggi in un colpo: una sottocartella per ciclo, con la stampa e una cartella `DT` dentro; ogni RN è scritto una volta sola, con i cicli che lo citano. Vuole `--bucket` e `--conoscenza-ej200`; non scrive file | no |
 | `dm-dei-dt <cartella dei lavaggi>` | per ogni lavaggio e ogni DT il file del data module giusto, **con i codici veri**: quali caricare con il ciclo, quali mancano, dove serve ogni file. Vale il codice scritto **dentro** il file (accanto a «DMC:»), non il nome; di due issue vale la più recente. Guarda tutti i data module della cella, anche il secondo («e a seguire»), e quelli scritti nella stampa. Dice se cambia solo la lettera (04A e 04E), se al codice del DT manca un pezzo, se motore o versione sono diversi. Se la RN scrive lo stesso data module lo dice la validazione, non questo comando. I file sono in `data module` accanto ai lavaggi, o in `--dm <cartella>`. Se un lavaggio ha la sua cartella `DM`, in fondo dice se dentro ci sono i file giusti: `MANCA` (con il file da copiare), `DI TROPPO`, `da scaricare`. Niente AWS; non scrive file | no |
+| `leggi-documenti <pdf o cartelle>…` | come si leggono RN, RI e RDR da caricare con il ciclo (10.5): tipo, issue, pagine, pagine da trascrivere, righe di tabella, tempo e se il codice è quello del nome del file; mai codici né nomi di file | no |
 | `risposte <file>…` | i testi delle risposte per colonna (Descrizione, Targa, Task, Scheda, DT, Fonti) con i codici e le citazioni tolti (`#`, `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella stessa cella, lo stesso testo in più colonne della stessa riga. Legge `payload.json`, le cartelle di `run` o i CSV scaricati dal frontend | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
@@ -1372,6 +1398,8 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   data module solo i pezzi che cambiano («04E nel DT, 04A nella RN»); e quante RN nominate dalla RN non sono nella conoscenza;
 - `--dm <data module o cartella>` (ripetibile): i file dei data module (6.7); con `--diagnosi` una riga per file: codice,
   motore, versioni, metodi, quanti RN e P/N ci sono scritti e in quali operazioni un DT lo cita (senza codici);
+- `--doc <pdf o cartella>` (ripetibile): RN, RI e RDR caricate a mano (10.5): la validazione usa solo
+  quelle;
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
   ogni stampa e come si trova ogni fonte;
 - `--copie-cieche N --seme S`: copie con **un** errore (`numero_manuale`, `negazione`,

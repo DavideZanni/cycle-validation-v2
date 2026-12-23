@@ -1379,3 +1379,46 @@ def test_the_diagnosis_says_what_is_similar(tmp_path: Path, written: str, said: 
     assert f"non trovato, {said}: riga 1 P/N 1" in text
     assert "non trovato, 01E nel DT, 01A nella RN: righe 1" in text
     assert "AB12345" not in text and DM not in text
+
+
+def test_a_washing_cycle_uses_the_uploaded_notes(tmp_path: Path) -> None:
+    """MG260 nel lavaggio: gli RN del DT dai file caricati; quello che manca si dice in alto."""
+    from support import write_cycle_pdf
+
+    cycle = washing_cycle()
+    deps, _ = washing_deps(tmp_path, cycle)
+    pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
+    sheet = UploadedSheet("cartellino.pdf", build_pdf(["\n".join(PAGE_1)]))
+
+    def note(code: str, issue: str) -> UploadedSheet:
+        lines = [
+            line for line in RN_TEXTS[(code, issue)] if not line.startswith(("<!--", "REPAIR NOTE"))
+        ]
+        first = f"REPAIR NOTE {code}-{issue}"
+        return UploadedSheet("x.pdf", build_pdf(["\n".join([first, *lines])]))
+
+    def report(*documents: UploadedSheet) -> Any:
+        request = RunRequest(pdf_path=pdf, technical_sheets=(sheet,), documents=documents)
+        return run_validation(request, deps)
+
+    def cell(found: Any) -> Any:
+        [result] = [
+            r
+            for r in found.results
+            if r.check is CheckName.TECHNICAL_SHEET and r.target.label == "020"
+        ]
+        return result
+
+    three = [
+        note("RN-XX-100-0001", "08"),
+        note("RN-XX-100-0002", "01"),
+        note("RN-XX-100-0003", "01"),
+    ]
+    complete = report(*three)
+    assert cell(complete).verdict is Verdict.CORRETTO
+    assert complete.pipeline_errors == []
+    partial = report(three[0])
+    assert cell(partial).reason is Reason.FONTE_ASSENTE
+    assert [e.message for e in partial.pipeline_errors] == [
+        "Documenti da caricare con il ciclo: RN-XX-100-0002."
+    ]

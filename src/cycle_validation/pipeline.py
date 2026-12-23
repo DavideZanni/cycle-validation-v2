@@ -36,7 +36,13 @@ from cycle_validation.domain.check import (
     Verdict,
 )
 from cycle_validation.domain.cycle import Cycle
-from cycle_validation.domain.report import SHEET_STAGE, PipelineError, Report, RunMeta
+from cycle_validation.domain.report import (
+    DOCUMENT_STAGE,
+    SHEET_STAGE,
+    PipelineError,
+    Report,
+    RunMeta,
+)
 from cycle_validation.errors import CycleValidationError, ExtractionError, ProfileUnavailableError
 from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.extract.data_module import DataModule, parse_data_module
@@ -46,7 +52,10 @@ from cycle_validation.ingest.document import read_document, read_document_bytes
 from cycle_validation.ingest.figures import FigureReader
 from cycle_validation.ingest.pdf import PdfDocument, check_required_text
 from cycle_validation.ingest.transcribe import PageTranscriber
+from cycle_validation.ingest.uploaded import read_uploaded
+from cycle_validation.kb.ej200 import Ej200KnowledgeBase
 from cycle_validation.kb.port import KnowledgeBase, dr_recommendations
+from cycle_validation.kb.uploaded import cited_documents_of, marking_codes_of, uploaded_knowledge
 from cycle_validation.module_kind import check_module_kind
 from cycle_validation.progress import report as report_progress
 from cycle_validation.progress import reporting
@@ -111,6 +120,9 @@ class RunRequest:
     technical_sheets: tuple[UploadedSheet, ...] = ()
     # I data module (DM) caricati con un ciclo di lavaggio: metodo e motore del DT (MG239)
     data_modules: tuple[UploadedSheet, ...] = ()
+    # MG260: RN, RI, RDR e altri documenti caricati con il ciclo EJ200. Se ce n'è almeno uno, la
+    # validazione usa solo quelli e non la conoscenza ingestionata
+    documents: tuple[UploadedSheet, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -129,6 +141,8 @@ class Dependencies:
     transcriber: PageTranscriber | None = None
     # Per i disegni dei manuali EJ200 (MG217). None = si legge solo il testo.
     figures: FigureReader | None = None
+    # MG260: per le pagine scansionate dei documenti caricati. None = solo le pagine con il testo
+    manual_transcriber: PageTranscriber | None = None
 
 
 def _ms(start: float) -> int:
@@ -340,6 +354,47 @@ def _read_sheets(
     return {index: tuple(found) for index, found in by_index.items()}, notes, usage
 
 
+async def _with_documents(
+    request: RunRequest,
+    deps: Dependencies,
+    cycle: Cycle,
+    sheets: dict[int, tuple[TechnicalSheet, ...]],
+    progress: Progress,
+    after: list[Callable[[], None]],
+) -> tuple[Dependencies, list[PipelineError], Usage]:
+    """MG260: le dipendenze con la conoscenza fatta dai soli documenti caricati, le note per l'utente
+    e il consumo. In `after` la pulizia della cartella temporanea."""
+    if not isinstance(deps.kb, Ej200KnowledgeBase):
+        note = f"Documenti caricati ({len(request.documents)}) non usati: servono solo per EJ200."
+        return deps, [PipelineError(stage=DOCUMENT_STAGE, message=note)], Usage()
+    mark = perf_counter()
+    read = await asyncio.to_thread(
+        read_uploaded,
+        [item.data for item in request.documents],
+        deps.manual_transcriber,
+        concurrency=min(2 * deps.settings.agent.transcribe_concurrency, 16),
+    )
+    sheet_notes = [
+        name for found in sheets.values() for s in found for row in s.rows for name in row.rns
+    ]
+    cited = cited_documents_of(cycle, sheet_notes)
+    known = await asyncio.to_thread(
+        uploaded_knowledge, deps.kb, read, cited, marking_codes_of(cycle)
+    )
+    after.append(known.kb.discard)
+    for line in known.log:
+        progress(f"   documento {line}")
+    said = await asyncio.to_thread(known.notes)
+    progress(
+        f"   documenti caricati {len(read)}, usati {len(known.kb.catalog_entries())}, mancanti "
+        f"{len(known.missing())}, {perf_counter() - mark:.1f} s: la validazione usa solo questi"
+    )
+    figures = deps.figures.with_views(known.kb.page_views) if deps.figures else None
+    notes = [PipelineError(stage=DOCUMENT_STAGE, message=text) for text in said]
+    usage = sum((document.usage for document in read), Usage())
+    return replace(deps, kb=known.kb, figures=figures), notes, usage
+
+
 async def arun_validation(
     request: RunRequest,
     deps: Dependencies,
@@ -349,12 +404,21 @@ async def arun_validation(
     """Una validazione completa: lettura, controlli, regole finali, report. `progress` riceve
     una riga per ogni passo (log del caricamento), anche dalle sessioni del modello e dai
     controlli (`progress.report`)."""
+    after: list[Callable[[], None]] = []
     with reporting(progress):
-        return await _arun_validation(request, deps, run_dir, progress)
+        try:
+            return await _arun_validation(request, deps, run_dir, progress, after)
+        finally:
+            for clean in after:
+                clean()
 
 
 async def _arun_validation(
-    request: RunRequest, deps: Dependencies, run_dir: Path | None, progress: Progress
+    request: RunRequest,
+    deps: Dependencies,
+    run_dir: Path | None,
+    progress: Progress,
+    after: list[Callable[[], None]],
 ) -> Report:
     started = datetime.now(UTC)
     began = perf_counter()
@@ -466,6 +530,12 @@ async def _arun_validation(
                 "solo nei cicli di lavaggio.",
             )
         )
+    if request.documents:
+        deps, document_notes, document_usage = await _with_documents(
+            request, deps, cycle, sheets, progress, after
+        )
+        sheet_notes = [*document_notes, *sheet_notes]
+        sheet_usage = sheet_usage + document_usage
     ctx = CheckContext(
         cycle,
         deps.kb,
