@@ -501,11 +501,14 @@ def _truncated(operations: dict[str, _Op], page: int, continuing: _Op | None) ->
     ]
 
 
+def _has_content(op: _Op) -> bool:
+    return bool(op.text or op.sheet or op.sp_orig or op.sp_fiat)
+
+
 def _settle(pending: _Op, after_banner: bool, candidates: list[_Op]) -> None:
     """Blocco senza numero: dopo il banner va all'unica operazione rimasta a metà; altrimenti
     è un errore (nessuna supposizione se i candidati sono zero o più di uno)."""
-    has_content = bool(pending.text or pending.sheet or pending.sp_orig or pending.sp_fiat)
-    if after_banner and has_content and len(candidates) == 1:
+    if after_banner and _has_content(pending) and len(candidates) == 1:
         candidates[0].absorb(pending)
         return
     _no_orphan(pending)
@@ -728,6 +731,10 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         # resta aperta anche se dopo c'è il tratteggio di fine pagina
         continuing: _Op | None = None
         after_banner = False
+        # MG241: «continuazione dalla pagina precedente» e subito il tratteggio: il blocco senza
+        # numero che viene dopo è il seguito dell'operazione della pagina prima
+        just_continued = False
+        resumed: _Op | None = None
         times = any(_TIMES_LAYOUT.search(line) for line in _table_titles(page.text))
         page_repair = (
             m["repair"]
@@ -739,7 +746,14 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             if not line.strip() or _EQUALS.match(line):
                 continue
             if _DASHES.match(line):
-                if not held(pending):
+                if just_continued:
+                    resumed, just_continued = current, False
+                if held(pending):
+                    pass
+                elif resumed is not None and _has_content(pending):
+                    resumed.absorb(pending)
+                    resumed = None
+                else:
                     _settle(pending, after_banner, _truncated(operations, page.number, continuing))
                 current, pending = None, _Op("", page.number)
                 continue
@@ -767,11 +781,13 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
             left = match["left"].strip()
             text = _right(match["right"], times)
             if _CONTINUED_FROM.search(text):
+                just_continued = True
                 continue
-            if _CONTINUES_ON.search(text) and current is not None:
-                continuing = current
+            just_continued = just_continued and not (left or text.strip() or match["num"])
+            if _CONTINUES_ON.search(text):
+                continuing = current or resumed or continuing
             if match["num"]:
-                number = match["num"]
+                number, resumed = match["num"], None
                 current = operations.setdefault(
                     number, _Op(number, page.number, repair=page_repair)
                 )
@@ -795,7 +811,12 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                 ):
                     target.other_tags.append(left)
             _add_text(target, text)
-        if not held(pending):
+        if held(pending):
+            pass
+        elif resumed is not None and _has_content(pending):
+            resumed.absorb(pending)
+            current = current or resumed  # nessun tratteggio: può continuare ancora
+        else:
             _settle(pending, after_banner, _truncated(operations, page.number, continuing))
         carry = current if current is not None else continuing
     if not operations:
