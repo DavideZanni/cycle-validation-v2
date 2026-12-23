@@ -533,6 +533,8 @@ ha sempre i documenti interi.
   documenti non scrivono o, se ci sono tutti, tutti. Con due limiti: «altezza min 0,75 max 6,5 mm».
 - **Un'altra issue (EJ200):** un punto della nota che dice solo che la issue citata non è quella
   caricata («Revisione -09 non presente») non fa Warning: lo dice già la riga della fonte.
+  Il modello lo sa prima di giudicare: confronta la descrizione con la issue caricata e cerca il passo
+  della stessa lavorazione, anche se il paragrafo ha un altro numero. Se il passo non c'è, il Warning resta.
 - **I due lati di un Error:** con `contraddetto` il modello scrive anche `cycle_says` e `manual_says`
   (15 parole l'uno). La cella dice «Nel ciclo: … Nel manuale: … (documento, pag. N, passo N).» (il
   passo solo negli EJ200); spiegazione e frase del manuale restano nel report. Se manca un lato la
