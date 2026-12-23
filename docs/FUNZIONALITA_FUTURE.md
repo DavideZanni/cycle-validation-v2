@@ -22,7 +22,7 @@ aperta; poi le domande; in fondo ogni riga degli appunti con la voce in cui è f
 | 1. PVRM340 e agente | 22-12-2026 | quasi chiuso |
 | 2. Controlli nuovi | 23-01-2027 | quasi tutto da scrivere |
 | 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | lavaggio scritto, manca la prova vera |
-| 4. Dati e ingestion | senza data | aspetta soprattutto le schede dal NAS |
+| 4. Dati e ingestion | senza data | **adesso**: sistemare l'ingestion; poi i documenti caricati a mano (4.9) |
 | 5. Produzione | la decide l'utente | rimandata |
 | 6. Generazione dei cicli | 26-02-2027 | non iniziata |
 
@@ -104,6 +104,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 4.6 | Documenti su S3 | Controllare il contenuto di RDR, RN e RI dal 2023 | media | — | ❌ Q11 |
 | 4.7 | Errore sul logo | Un errore visto nell'ingestion | ? | — | ⏸ Q12 |
 | 4.8 | Figure dei manuali | Leggere quote e rugosità scritte nei disegni, non solo nel testo | alta | — | 🔶 durante la validazione: ✅ in QA il 22-12; nell'ingestion: da fare |
+| 4.9 | RN, RI e RDR caricate a mano | L'utente le carica con il ciclo e la validazione usa solo quelle, senza la cartella dei documenti ingestionati | media | — | ❌ dopo la sistemazione dell'ingestion (cliente, 23-12); Q15-Q17 |
 | – | Targhe aggiornate | Le macchine attive si leggono da Redshift | media | — | ✅ |
 
 ### 5. Produzione
@@ -227,6 +228,20 @@ Non servono: RN doppia, numero di revisione, riga senza foto.
   la pagina con la figura, quando un valore non è nel testo. Poi: l'ingestion trascrive le quote una
   volta per tutte. Dove il disegno non si legge bene resta il Warning. Esempio: C3, 020 e 035.
 
+- **4.9 Documenti caricati a mano.** Deciso con il cliente il 23-12: i file da ingestionare sono molti e non sono
+  allineati con i loro. Fattibile: i controlli chiedono i documenti a una «conoscenza», e quella EJ200 funziona già
+  anche con documenti tenuti in memoria (così girano i test). Da scrivere:
+  1. il campo per i file in `/upload`, come `dt_files`, e il pulsante nel frontend (collega);
+  2. la lettura di ogni PDF: tipo, codice e issue dalla prima pagina, mai dal nome del file; testo e tabelle; se è una
+     scansione, trascrizione con il modello (tempo e costo da misurare su una RN vera);
+  3. l'elenco di quello che manca: il ciclo dice quali documenti cita, la risposta quali caricare. Vale anche per le RN a
+     cui rimanda una RN;
+  4. l'impronta dei documenti nella risposta tenuta in memoria: stesso ciclo con documenti diversi = validazione nuova.
+
+  I disegni si leggono dal PDF caricato. Le targhe restano su Redshift. I file restano in memoria e poi si cancellano.
+  Solo EJ200: i manuali civili sono troppo grandi. Non si cerca più in un documento che il ciclo non cita e che nessuno ha
+  caricato.
+
 ### 5. Produzione
 
 - **5.3 Grande ingestion civile.** Si fa per ultima, appena prima di andare in produzione.
@@ -287,6 +302,9 @@ rilascia.
 | Q12 | «Errore su logo»: che errore si vede, e su quale tipo di documento? | utente | 4.7 |
 | Q13 | Generazione: «potrà inserire solo cleaning, fpi e …»: quali altre schede? | cliente | 6.6 |
 | Q14 | Marcatura: altezza massima 6,5 mm in C3 080, 4,00 mm in A3 070 e nel supporto 075, con gli stessi data module. È giusto? | cliente | cicli in QA |
+| Q15 | RN, RI e RDR che caricherete: sono PDF con il testo o scansioni? Quante pagine ha la più lunga? | cliente | 4.9 |
+| Q16 | Se un documento citato non viene caricato: la validazione parte con un Warning o si ferma? (proposta: parte) | utente, poi cliente | 4.9 |
+| Q17 | Nel lavaggio un ciclo cita anche decine di RN: si caricano tutte a mano? | cliente | 4.9 |
 
 ---
 
