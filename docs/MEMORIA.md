@@ -239,12 +239,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   23-01), il DT solo nel branch, la generazione da RDR più avanti. Tabelle per argomento con ordine, difficoltà e stato, il dettaglio, le domande aperte
   (Q1-Q14) e ogni appunto con la sua voce. La versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
-- **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con D1-D8 di COPILOT):** il DT anche nelle
+- **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con COPILOT, parte B):** il DT anche nelle
   riparazioni. Dei DT caricati si controlla solo l'intestazione (ciclo, data, revisione, descrizione,
   «ATTENZIONE»), esito solo nella colonna DT. Un DT citato e non caricato non si segnala: Q6 è aperta.
 - **La data «D.T.» della stampa** è quasi certamente quella del DT: nelle stampe vere di
   `CONFRONTO_V1_14_CICLI.md` sta su 18 operazioni delle 22 che citano il DT e su 29 delle altre 177. Se è
-  la revisione o l'emissione lo dice D4.
+  la revisione o l'emissione lo dice il blocco 2.6 di COPILOT.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga

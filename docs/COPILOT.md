@@ -1,141 +1,86 @@
 # Lavorare sul PC aziendale
 
-**Tu** lanci i blocchi e mandi la foto; **Claude** dice il passo dopo; **Copilot** sempre su
-**Ask**. Un passo alla volta.
+**Tu** lanci i blocchi e mandi la foto; **Claude** dice il passo dopo; **Copilot** sempre su **Ask**.
+Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_MANCANTI.txt`, in fondo («CICLI»).
 
-## 1. Da fare, in fila
+## 1. Da fare, in ordine
 
-| | Passo | Quando |
-|:-:|---|---|
-| 1 | Deploy in QA: frase tolta dalla marcatura | **adesso** |
-| 2 | Prova QA: A3 e supporto cuscinetto | dopo il deploy |
-| 3 | Messaggio al cliente | in chiamata |
-| 4 | Due targhe da aggiungere ai dati TM | quando senti chi cura i dati |
-| 5 | Il DT in locale (D1-D8) | dopo 1 e 2, con un DT vero |
+| | Passo | Blocco | Stato |
+|:-:|---|:-:|:-:|
+| | **A · QA** | | |
+| 1 | Aggiornare e salvare su `develop` | 2.1, 2.2 | ✅ |
+| 2 | Deploy in QA | 2.3 | **adesso** |
+| 3 | Prove in QA: A3 e supporto cuscinetto | – | dopo il 2 |
+| | **B · Il DT in locale** | | |
+| 4 | Andare su `feature/dt` | 2.4 | ✅ |
+| 5 | Aggiornare | 2.1 | **test in corso** |
+| 6 | Leggere il DT | 2.5 | dopo il 5 |
+| 7 | Il DT contro la stampa | 2.6 | dopo il 6 |
+| 8 | Frontend in locale e prova | 2.7 | dopo la risposta di Claude al 7 |
+| 9 | Salvare sul ramo e tornare su `develop` | 2.2, 2.4 | dopo l'8 |
+| | **C · Quando puoi** | | |
+| 10 | Messaggio al cliente | – | |
+| 11 | Due targhe | – | |
 
-✅ 23-12: deploy con la marcatura e prove dei sei cicli EJ200, tutte come attese (10:42-10:48), deploy e riavvio del servizio (10:09), prova di D1 con 022 e 035 OK (10:14), prove di A3, C3, supporto
-cuscinetto, C1 e C2 (9:50-9:55 e 10:11-10:15).
+**Non adesso:** produzione, DT in QA, data module, manuale OEM.
 
-✅ 22-12: righe del log (18:55), prove di supporto cuscinetto, D1, stadio 5 e stadio 7 (18:47-18:52), prova di «A3 errori» (18:36), deploy delle quattro correzioni e prove di C3, A3, D1, supporto cuscinetto, stadio 5, 6 e 7 (18:26-18:32), domanda a Copilot sulle figure (18:14), deploy con i disegni e prove di C3, A3, D1, supporto cuscinetto, «A3 errori», stadio 5, 6 e 7 (17:59-18:09), foto della RDR di C3, chat EJ200 di nuovo nella barra (17:36), deploy delle 17:35, PDF originali trovati (693 su 693), chat contate su S3 e domanda a Copilot sul frontend (si salvano), giro di ingestion della RN, deploy delle 15:48, prove di D1, C3 e A3, «Completed with
-Warnings» online. **Non adesso:** produzione, DT in QA, data module, manuale OEM.
+### A · QA
 
-I numeri delle stampe sono in `docs\DOCUMENTI_MANCANTI.txt`, in fondo, paragrafo «CICLI».
+**2. Deploy:** 2.3. La pipeline è già partita con il push.
+- **Mandami:** la riga `Configurazione` con l'ora.
 
-**1. Deploy in QA:** 2.1 (Aggiornare), 2.2 (Salvare), 2.3 (Deploy in QA), in quest'ordine.
-- **Deve uscire:** quello scritto in ogni blocco.
-- **Mandami:** l'ultima riga dei test e la riga `Configurazione` con l'ora.
+**3. Due prove**, una validazione nuova per ognuna.
+- **A3. Deve uscire:** nella 070, colonna Task Code, OK «La RDR chiede la marcatura: YES (pag. 3).» e basta.
+- **Supporto cuscinetto. Deve uscire:** 067 e 069 OK con la pagina della RN.
+- **Mandami:** quelle tre righe.
 
-**2. Due prove** (EJ200), una validazione nuova per ognuna:
-- **A3.** **Deve uscire:** nella colonna Task Code della 070, OK «La RDR chiede la marcatura: YES (pag. 3).» e
-  basta. **Mandami:** quella riga.
-- **Supporto cuscinetto** (alle 10:46 era giusto, ma prima la risposta cambiava da una prova all'altra).
-  **Deve uscire:** 067 e 069 OK con la pagina della RN. **Mandami:** quelle due righe.
+### B · Il DT in locale
 
-**3. Messaggio al cliente:** i documenti di `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al
-cliente» (copia anche le righe da 1 a 5, con i codici).
-- **Mandami:** che cosa hai avuto e con che issue.
+Serve un DT vero con la sua stampa: C3, D1 o un ciclo di lavaggio. I file stanno in `C:\stampe-ej200`.
 
-**4. Due targhe.** Chiedi a chi cura i dati delle macchine di controllare e aggiungere la targa della 010 di
-D1 e quella della 035 di D1 (le stesse di C1, C2 e supporto cuscinetto).
-- **Deve uscire:** sono giuste per quelle operazioni e sono nei dati TM.
-- **Mandami:** sì o no per ognuna, senza scrivere la sigla.
+**5. Aggiornare.** **Deve uscire:** `versione: …` e `... passed`, nessun `failed`. **Mandami:** l'ultima riga.
 
-**5. Il DT in locale** (ramo `feature/dt`, non va in QA). Serve almeno un DT vero con la sua stampa: un
-ciclo di lavaggio, o una riparazione che dice «vedi DT». Tieni i DT con le stampe in `C:\stampe-ej200`,
-fuori dalle cartelle git.
+**6. Leggere il DT** (0 $): 2.5. **Mandami:** tutta l'uscita, e se l'operazione è quella giusta.
 
-**D1. Andare su `feature/dt`:** 2.2 Blocco 1 se hai file da salvare, poi 2.4 Blocco 1.
-- **Deve uscire:** `Sei nella v2, ramo feature/dt`. Niente foto.
+**7. Il DT contro la stampa** (0 $): 2.6, stesso terminale. **Mandami:** da `Cartellino 1 di 1` in giù e la
+riga `ciclo di lavaggio`. Poi aspetta la risposta.
 
-**D2. Aggiornare:** 2.1 (su questo ramo scarica da solo la versione `dt`).
-- **Deve uscire:** `versione: …`, poi `... passed`.
-- **Mandami:** le due righe.
-
-**D3. Come la v2 legge il DT** (0 $).
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $dt = (Read-Host "Percorso del DT (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $dt -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
-    uv run cycle-validation leggi-dt $dt
-    uv run cycle-validation leggi-dt $dt --struttura 1
-  }
-}
-```
-
-- **Deve uscire:** il numero dell'operazione giusto e, nella riga `cartiglio:`, ciclo, descrizione, revisione
-  ed emissione `sì`. In un DT di riparazione `righe 0` va bene.
-- **Mandami:** tutta l'uscita (non ha codici) e dimmi se l'operazione è quella giusta.
-
-**D4. Il DT contro la stampa e gli RN** (0 $, stesso terminale, dopo D3).
-
-```powershell
-if ($true) {
-  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $ciclo = (Read-Host "Percorso della stampa di quel DT (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il passo D3." } else {
-    uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
-  }
-}
-```
-
-- **Deve uscire:** `contro il ciclo: codice del ciclo uguale sì; data scritta nella …: quella della revisione`
-  (o `quella dell'emissione`). Con `un'altra` fermati: la data «D.T.» della stampa va capita prima.
-- **Mandami:** l'uscita dalla riga `Cartellino 1 di 1` in giù e la riga `ciclo di lavaggio`.
-
-**D5. Il frontend in locale su `develop`** (lì c'è il pulsante per il DT).
-
-```powershell
-if ($true) {
-  $fe = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_frontend_react)
-  if ($fe.Count -ne 1) { "FERMO: cartelle app_frontend_react trovate: " + $fe.Count } else {
-    Push-Location $fe[0].FullName
-    $sporchi = git status --short --untracked-files=no
-    if ($sporchi) { "FERMO: nel frontend ci sono file cambiati. Niente cambiato:"; $sporchi } else {
-      git fetch --quiet origin develop; $prima = git rev-parse HEAD
-      git checkout --quiet develop; git merge --quiet --ff-only origin/develop
-      if (git diff --name-only $prima HEAD -- package.json package-lock.json) { npm install }
-      "Frontend, ramo " + (git branch --show-current) + "; dt_files nel codice: " + $(if (git grep -q dt_files) { "sì" } else { "no" })
-    }
-    Pop-Location
-  }
-}
-```
-
-- **Deve uscire:** `Frontend, ramo develop; dt_files nel codice: sì`.
-- **Mandami:** la riga.
-
-**D6. La prova dal frontend.** Run and Debug → il frontend, poi **«CV v2»**, `http://localhost:3000`, pulsante
-**SSO**, parte EJ200: carica la stampa e il DT in «Dettaglio tecnico (DT)». Una riparazione costa come una
-validazione normale, un lavaggio 0 $.
-- **Deve uscire, riparazione:** nella colonna DT di quell'operazione `No errors found. Intestazione del DT
-  uguale al ciclo: …`; `N/A` nelle altre righe; le altre colonne come sempre.
-- **Deve uscire, lavaggio:** nella colonna DT l'esito del cartellino; dove manca, `Warning: … Manca il
-  cartellino`.
+**8. Prova dal frontend:** 2.7, poi Run and Debug → il frontend e **«CV v2»**, `http://localhost:3000`, **SSO**,
+parte EJ200. Carica la stampa, e il DT in «Dettaglio tecnico (DT)». Una riparazione costa come una validazione
+normale, un lavaggio 0 $.
+- **Deve uscire, riparazione:** nella colonna DT `No errors found. Intestazione del DT uguale al ciclo: …`;
+  `N/A` dove non hai caricato un DT; le altre colonne come sempre.
+- **Deve uscire, lavaggio:** nella colonna DT l'esito del cartellino, o `Manca il cartellino`.
 - **Mandami:** la tabella.
 
-**D7. Salvare sul ramo.** Ferma «CV v2», 2.2 Blocco 1, poi 2.4 Blocco 3.
-- **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
-- **Mandami:** la fine.
+**9. Salvare e tornare:** ferma «CV v2», 2.2 Blocco 1, 2.4 Blocco 3, 2.4 Blocco 2, poi 2.1.
+- **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`, poi `Sei nella v2, ramo develop`.
+- **Mandami:** queste due righe.
 
-**D8. Tornare su `develop`:** 2.4 Blocco 2, poi 2.1.
-- **Deve uscire:** `Sei nella v2, ramo develop`, poi `... passed`. Niente foto.
+### C · Quando puoi
+
+**10. Messaggio al cliente:** `docs\DOCUMENTI_MANCANTI.txt`, paragrafo «Da chiedere al cliente» e le righe da 1 a 5.
+**Mandami:** che cosa hai avuto e con che issue.
+
+**11. Due targhe:** chiedi a chi cura i dati delle macchine di controllare e aggiungere quella della 010 e quella
+della 035 di D1. **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
 
 ## 2. I blocchi (terminale di VS Code)
 
-**Entrare nella v2:**
+**Entrare nella v2** (se il terminale è nuovo):
 
 ```powershell
 $c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_cycle_validation_v2)
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo develop`. Con un altro ramo: fermati e dimmelo.
+- **Deve uscire:** `Sei nella v2, ramo develop` per la parte A, `ramo feature/dt` per la parte B.
 
 ### 2.1 Aggiornare il codice sul PC
+
+Su `feature/dt` scarica da solo la versione `dt`.
 
 ```powershell
 $ramo = git branch --show-current; if ($ramo -eq "feature/dt" -and -not $versione) { $versione = "dt" }
@@ -158,8 +103,6 @@ if ($ok) { uv run pytest }
 
 ### 2.2 Salvare nel repository aziendale
 
-**Il push su `develop` fa partire la pipeline di QA.**
-
 **Blocco 1: commit**
 
 ```powershell
@@ -173,9 +116,9 @@ git commit -m "v2: aggiornamento dal repository personale"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
-  `nothing to commit` va bene: vai al Blocco 2.
+  `nothing to commit` va bene: vai avanti.
 
-**Blocco 2: push**
+**Blocco 2: push** su `develop` (fa partire la pipeline di QA)
 
 ```powershell
 git fetch --quiet origin develop
@@ -205,14 +148,10 @@ if ($branch -ne "develop") {
 3. **ECS** (account **QA**): servizio della cycle validation → **Update** → **Force new
    deployment**; aspetta il task nuovo *Running* e il vecchio fermo.
 - **Deve uscire:** `Configurazione: modello …, EJ200 acceso` nel log, con l'ora di adesso.
-- **Mandami:** la riga `Configurazione` con l'ora.
 
-### 2.4 Il ramo del cartellino (`feature/dt`)
+### 2.4 Il ramo del DT (`feature/dt`, non va in QA)
 
-Lì il lavaggio è acceso; il push non va in QA. Prima di andare su `feature/dt` si salva (2.2
-Blocco 1).
-
-**Blocco 1: andare su `feature/dt`** (la prima volta lo crea):
+**Blocco 1: andare su `feature/dt`** (prima salva: 2.2 Blocco 1)
 
 ```powershell
 $sporchi = git status --short --untracked-files=no
@@ -224,9 +163,7 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 }
 ```
 
-**Blocco 2: tornare su `develop`** (da qualunque ramo; poi 2.1). I file cambiati e non
-salvati (per esempio copiati da Aggiornare) li mette da parte con `git stash`: non si perdono,
-e 2.1 li ricopia.
+**Blocco 2: tornare su `develop`** (i file non salvati li mette da parte con `git stash`, non si perdono)
 
 ```powershell
 if ($true) {
@@ -239,7 +176,7 @@ if ($true) {
 }
 ```
 
-**Blocco 3: push su `feature/dt`:**
+**Blocco 3: push su `feature/dt`**
 
 ```powershell
 git fetch --quiet origin develop
@@ -250,8 +187,59 @@ elseif ($fuori) { "FERMO: nei tuoi commit ci sono file fuori dalle cartelle prev
 else { git push -u origin feature/dt; git log --oneline -1; git status -sb | Select-Object -First 1 }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo …`; dopo il push `## feature/dt...origin/feature/dt`
-  senza `[ahead ...]`.
+- **Deve uscire:** `Sei nella v2, ramo …`; dopo il push `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
+
+### 2.5 Leggere il DT
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $dt = (Read-Host "Percorso del DT (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $dt -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
+    uv run cycle-validation leggi-dt $dt
+    uv run cycle-validation leggi-dt $dt --struttura 1
+  }
+}
+```
+
+- **Deve uscire:** l'operazione giusta e, nella riga `cartiglio:`, ciclo, descrizione, revisione ed emissione
+  `sì`. In un DT di riparazione `righe 0` va bene.
+
+### 2.6 Il DT contro la stampa (dopo 2.5, stesso terminale)
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $ciclo = (Read-Host "Percorso della stampa di quel DT (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } elseif (-not $dt) { "FERMO: manca il DT: prima il blocco 2.5." } else {
+    uv run cycle-validation prova-ej200 $ciclo --dt $dt --diagnosi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+  }
+}
+```
+
+- **Deve uscire:** `contro il ciclo: codice del ciclo uguale sì; data scritta nella …: quella della revisione` (o
+  `quella dell'emissione`). Con `un'altra` fermati e manda la foto.
+
+### 2.7 Il frontend in locale su `develop`
+
+```powershell
+if ($true) {
+  $fe = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_frontend_react)
+  if ($fe.Count -ne 1) { "FERMO: cartelle app_frontend_react trovate: " + $fe.Count } else {
+    Push-Location $fe[0].FullName
+    $sporchi = git status --short --untracked-files=no
+    if ($sporchi) { "FERMO: nel frontend ci sono file cambiati. Niente cambiato:"; $sporchi } else {
+      git fetch --quiet origin develop; $prima = git rev-parse HEAD
+      git checkout --quiet develop; git merge --quiet --ff-only origin/develop
+      if (git diff --name-only $prima HEAD -- package.json package-lock.json) { npm install }
+      "Frontend, ramo " + (git branch --show-current) + "; dt_files nel codice: " + $(if (git grep -q dt_files) { "sì" } else { "no" })
+    }
+    Pop-Location
+  }
+}
+```
+
+- **Deve uscire:** `Frontend, ramo develop; dt_files nel codice: sì`.
 
 ---
 
