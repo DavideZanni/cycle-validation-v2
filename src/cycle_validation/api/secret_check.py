@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from cycle_validation.api.production import load_production_config
-from cycle_validation.api.settings import load_app_config
+from cycle_validation.api.settings import FALSE_VALUES, load_app_config
 from cycle_validation.errors import ConfigError
 
 # Le chiavi senza le quali il servizio in QA non parte o non lavora come deve.
@@ -120,7 +120,7 @@ def review_secret(
         pointer = env.get(name, "").strip()
         if pointer and not pointer.endswith("current.json"):
             problems.append(f"{name}: deve finire con current.json.")
-    if env.get("EJ200_VALIDATION_ENABLED", "").strip().casefold() in {"0", "false", "no", "off"}:
+    if env.get("EJ200_VALIDATION_ENABLED", "true").strip().casefold() in FALSE_VALUES:
         notes.append(
             "EJ200_VALIDATION_ENABLED spenta: i cicli EJ200 in QA rispondono «disabilitata»."
         )

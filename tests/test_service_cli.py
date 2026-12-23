@@ -92,6 +92,12 @@ def test_wrong_source_local_frontend_and_pointer_are_problems() -> None:
     assert any("EJ200_VALIDATION_ENABLED" in note for note in review.notes)
 
 
+def test_an_empty_ej200_switch_is_off_like_in_the_service() -> None:
+    """Il servizio legge una variabile vuota come «spento»: il controllo lo deve dire."""
+    review = review_secret({**QA_SECRET, "EJ200_VALIDATION_ENABLED": ""})
+    assert any("EJ200_VALIDATION_ENABLED" in note for note in review.notes)
+
+
 def test_the_keys_written_by_qa_must_be_in_the_secret() -> None:
     qa_file = {"CV_BEDROCK_MODEL_ID": "altro-modello", "CV_TRANSCRIBE_MODEL_ID": "t"}
     review = review_secret(QA_SECRET, qa_file)

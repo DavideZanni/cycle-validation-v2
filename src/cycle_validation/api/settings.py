@@ -13,7 +13,8 @@ from cycle_validation.kb.ej200 import DEFAULT_CATALOG_KEY as DEFAULT_EJ200_CATAL
 from cycle_validation.kb.pointer import DEFAULT_CIVIL_POINTER, DEFAULT_EJ200_POINTER
 
 _TRUE = {"1", "true", "yes", "on", "si", "sì"}
-_FALSE = {"0", "false", "no", "off", ""}
+# «spento» in una variabile di ambiente; anche vuota
+FALSE_VALUES = {"0", "false", "no", "off", ""}
 _REQUIRED = ("BUCKETNAME", "REGION_NAME", "FRONTEND_URL")
 
 
@@ -45,7 +46,7 @@ def _flag(environ: Mapping[str, str], name: str, default: bool, problems: list[s
     value = raw.strip().casefold()
     if value in _TRUE:
         return True
-    if value in _FALSE:
+    if value in FALSE_VALUES:
         return False
     problems.append(f"{name}: valore booleano non valido ({raw!r}); usa true o false.")
     return default
