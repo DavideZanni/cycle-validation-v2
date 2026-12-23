@@ -12,8 +12,12 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
 - dal cartiglio del DT (17-12, 2.4, 2.5, 2.8): il ciclo (*Router*) deve essere quello della
   stampa (se no Error); la data del DT (revisione, se no emissione) deve essere uguale a quella
   scritta nell'operazione, quando l'operazione ne scrive una (D4: se no Error); revisione non
-  successiva all'emissione, descrizione senza parole in comune e scritte «ATTENZIONE»:
-  Warning da guardare;
+  successiva all'emissione e descrizione senza parole in comune: Warning da guardare; le scritte
+  «ATTENZIONE» si dicono nell'OK;
+- il DT contro l'operazione (MG234, 23-12): gli RN della voce «Task» devono essere nel DT, non il
+  contrario (se no Error); la scheda del DT deve essere quella dell'operazione (se no Error). Una
+  scheda che il testo dell'operazione nomina va bene; «PG100 seguita da PG115»: conta la prima;
+- un'operazione che non cita un DT (prelievo, controllo finale) non lo deve avere;
 - nei cicli di riparazione (MG233, 23-12) solo l'intestazione, e solo dei DT caricati: le righe
   non si guardano e un DT che manca non si segnala;
 - tutto dal codice, senza modello.
@@ -28,11 +32,17 @@ from functools import partial
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Cycle, Operation
-from cycle_validation.extract.technical_sheet import RN_CODE, SheetRow, TechnicalSheet, dates_in
+from cycle_validation.extract.technical_sheet import (
+    RN_CODE,
+    SHEET_CODE,
+    SheetRow,
+    TechnicalSheet,
+    dates_in,
+)
 from cycle_validation.kb.documents import PAGE_MARKER, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
 from cycle_validation.resolve.civil import resolve_document
-from cycle_validation.text import normalize_code
+from cycle_validation.text import normalize_code, sheet_key, without_issue
 
 CHECK = CheckName.TECHNICAL_SHEET
 # Salti da un RN all'altro (detto dall'utente: «al massimo 2-3»)
@@ -55,21 +65,28 @@ _SECTION_MAX = 80
 _PRIORITY = (
     Reason.DT_ALTRO_CICLO,
     Reason.DT_DATA_DIVERSA,
+    Reason.RN_DEL_CICLO_ASSENTE_NEL_DT,
+    Reason.SCHEDA_DIVERSA_DAL_DT,
     Reason.PN_ASSENTE_NELL_RN,
     Reason.DATA_MODULE_ASSENTE_NELL_RN,
     Reason.DT_REVISIONE_DA_GUARDARE,
     Reason.DT_DESCRIZIONE_DA_GUARDARE,
-    Reason.DT_ATTENZIONE,
     Reason.RIFERIMENTO_AMBIGUO,
     Reason.FONTE_ASSENTE,
     Reason.CARTELLINO_NON_LETTO,
 )
 WASHING_OK = "Lavaggio: controllati solo cartellino, RN e data module."
+HOPS = "Rimandi seguiti:"
 # MG233: l'OK del DT in un ciclo di riparazione, con che cosa si è confrontato
 HEADER_OK = "Intestazione del DT uguale al ciclo:"
 # Le parole che contano per confrontare due descrizioni: almeno 4 lettere
 _WORD = re.compile(r"[A-Z]{4,}")
 # Una data nella descrizione è quella del DT solo se viene poco dopo la parola DT
+_CITES_SHEET = re.compile(r"\bD\.\s?T\b|\bDT\b|\bCARTELLINO\b|\bDETTAGLIO TECNICO\b", re.IGNORECASE)
+# MG234: «Task.....: RN-…» sotto l'operazione, anche con più RN di seguito
+_TASK_RNS = re.compile(
+    rf"\bTASK\b[\s.]*:((?:[\s,;&/]*(?:E\s+)?(?:{RN_CODE.pattern}))+)", re.IGNORECASE
+)
 _NEAR_SHEET = re.compile(r"\b(?:D\.?T\b\.?|CARTELLINO|DETTAGLIO TECNICO).{0,40}", re.IGNORECASE)
 
 
@@ -198,6 +215,7 @@ class _Rns:
 class _Problem:
     reason: Reason
     text: str
+    row: SheetRow | None = None  # la riga del cartellino, se il problema è di una riga
 
 
 @dataclass
@@ -205,6 +223,35 @@ class _Outcome:
     problems: list[_Problem] = field(default_factory=list)
     evidence: list[Evidence] = field(default_factory=list)
     hops: list[str] = field(default_factory=list)
+    # cosa si è confrontato con il ciclo, e cosa di questo non torna
+    compared: list[str] = field(default_factory=list)
+    different: set[str] = field(default_factory=set)
+    notes: list[str] = field(default_factory=list)  # si dicono nell'OK
+
+    def equal(self) -> list[str]:
+        """Le cose confrontate che tornano, una volta sola."""
+        return [item for item in dict.fromkeys(self.compared) if item not in self.different]
+
+
+def _numbers(rows: list[SheetRow]) -> str:
+    """«Riga 3 (pag. 1)», «Righe 1-28, 30»."""
+    if len(rows) == 1:
+        return f"Riga {rows[0].number} (pag. {rows[0].page})"
+    spans: list[list[int]] = []
+    for number in sorted({row.number for row in rows}):
+        if spans and number == spans[-1][1] + 1:
+            spans[-1][1] = number
+        else:
+            spans.append([number, number])
+    return "Righe " + ", ".join(f"{a}-{b}" if b > a else str(a) for a, b in spans)
+
+
+def _texts(problems: list[_Problem]) -> list[str]:
+    """I testi, una volta sola: le righe con lo stesso problema insieme."""
+    rows: dict[str, list[SheetRow]] = {}
+    for problem in problems:
+        rows.setdefault(problem.text, []).extend([problem.row] if problem.row else [])
+    return [f"{_numbers(found)}: {text}" if found else text for text, found in rows.items()]
 
 
 def _via(path: tuple[str, ...]) -> str:
@@ -248,19 +295,16 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
 
 
 def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
-    where = f"Riga {row.number} (pag. {row.page})"
     if not row.rns or not row.part_numbers:
         missing = "l'RN" if not row.rns else "il P/N"
-        outcome.problems.append(
-            _Problem(Reason.CARTELLINO_NON_LETTO, f"{where}: {missing} non letto.")
-        )
+        outcome.problems.append(_Problem(Reason.CARTELLINO_NON_LETTO, f"{missing} non letto.", row))
         return
     readable: list[str] = []
     for rn in row.rns:
         document, problem, message = rns.resolve(rn)
         if document is None:
             reason = problem if problem is Reason.RIFERIMENTO_AMBIGUO else Reason.FONTE_ASSENTE
-            outcome.problems.append(_Problem(reason, f"{where}: {message}"))
+            outcome.problems.append(_Problem(reason, message, row))
         else:
             readable.append(rn)
     if not readable:
@@ -275,7 +319,8 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
                 outcome.problems.append(
                     _Problem(
                         Reason.PN_ASSENTE_NELL_RN,
-                        f"{where}: il P/N {part} non è nell'RN {' / '.join(names)}.",
+                        f"il P/N {part} non è nell'RN {' / '.join(names)}.",
+                        row,
                     )
                 )
             else:
@@ -297,9 +342,7 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
             )
         else:
             message = f"il data module {module} non è nell'RN {rn_names}"
-        outcome.problems.append(
-            _Problem(Reason.DATA_MODULE_ASSENTE_NELL_RN, f"{where}: {message}.")
-        )
+        outcome.problems.append(_Problem(Reason.DATA_MODULE_ASSENTE_NELL_RN, f"{message}.", row))
     else:
         outcome.evidence.append(evidence_at(found_module[0].document, found_module[1]))
         if via := _via(found_module[0].path):
@@ -325,13 +368,13 @@ def _day(when: date) -> str:
 
 def _check_header(
     ctx: CheckContext, operation: Operation, sheet: TechnicalSheet, label: str, outcome: _Outcome
-) -> list[str]:
-    """Il cartiglio del DT contro il ciclo; dice che cosa ha potuto confrontare."""
-    compared: list[str] = []
+) -> None:
+    """Il cartiglio del DT contro il ciclo; segna che cosa ha potuto confrontare."""
     cycle_code = ctx.cycle.cycle_code
     if sheet.router and cycle_code:
-        compared.append("ciclo")
+        outcome.compared.append("ciclo")
         if normalize_code(sheet.router) != normalize_code(cycle_code):
+            outcome.different.add("ciclo")
             outcome.problems.append(
                 _Problem(
                     Reason.DT_ALTRO_CICLO,
@@ -357,19 +400,20 @@ def _check_header(
             )
         )
     if sheet.date and written:
-        compared.append("data")
+        outcome.compared.append("data")
         if sheet.date not in written:
-            kind = "revisione" if sheet.revision_date else "emissione"
+            outcome.different.add("data")
             outcome.problems.append(
                 _Problem(
                     Reason.DT_DATA_DIVERSA,
                     f"Nell'operazione la data del DT è {', '.join(map(_day, written))}, "
-                    f"{label[0].lower()}{label[1:]} è del {_day(sheet.date)} ({kind}).",
+                    f"{label[0].lower()}{label[1:]} è del {_day(sheet.date)} ({sheet.date_kind}).",
                 )
             )
     if sheet.description and _words(operation.operation_description):
-        compared.append("descrizione")
+        outcome.compared.append("descrizione")
         if not _words(sheet.description) & _words(operation.operation_description):
+            outcome.different.add("descrizione")
             outcome.problems.append(
                 _Problem(
                     Reason.DT_DESCRIZIONE_DA_GUARDARE,
@@ -379,13 +423,85 @@ def _check_header(
             )
     if sheet.attention_pages:
         pages = ", ".join(str(page) for page in sheet.attention_pages)
+        outcome.notes.append(f"{label} ha scritte «ATTENZIONE» (pag. {pages}).")
+
+
+def cites_sheet(operation: Operation) -> bool:
+    """L'operazione ha un DT: la data «D.T.» sopra il numero o il DT nominato nel testo."""
+    return operation.technical_sheet_date is not None or bool(
+        _CITES_SHEET.search(operation.operation_description)
+    )
+
+
+def _task_rns(operation: Operation) -> list[str]:
+    """MG234: gli RN della voce «Task» sotto l'operazione."""
+    lists = _TASK_RNS.findall(operation.operation_description)
+    return list(dict.fromkeys(code.upper() for text in lists for code in RN_CODE.findall(text)))
+
+
+def _check_task_rns(
+    operation: Operation, sheets: tuple[TechnicalSheet, ...], outcome: _Outcome
+) -> None:
+    """Gli RN dell'operazione devono essere nel DT; quelli in più del DT non contano."""
+    cited = _task_rns(operation)
+    in_sheets = {without_issue(rn) for sheet in sheets for rn in sheet.rns}
+    if not cited or not in_sheets:
+        return
+    outcome.compared.append("RN")
+    if missing := [rn for rn in cited if without_issue(rn) not in in_sheets]:
+        outcome.different.add("RN")
+        one = len(missing) == 1
         outcome.problems.append(
             _Problem(
-                Reason.DT_ATTENZIONE,
-                f"{label} ha scritte «ATTENZIONE» (pag. {pages}): da guardare.",
+                Reason.RN_DEL_CICLO_ASSENTE_NEL_DT,
+                f"{'La RN' if one else 'Le RN'} {', '.join(missing)} dell'operazione (voce «Task») "
+                f"non {'è' if one else 'sono'} nel DT.",
             )
         )
-    return compared
+
+
+def _check_process_sheet(operation: Operation, rows: list[SheetRow], outcome: _Outcome) -> None:
+    """La scheda di ogni riga del DT contro quella dell'operazione. Senza la riga SCHEDA valgono
+    le schede nominate nel testo; se non ce n'è nessuna non si confronta."""
+    own = operation.process_sheet.code if operation.process_sheet else None
+    named = [f"PG{code}" for code in SHEET_CODE.findall(operation.operation_description)]
+    allowed = {sheet_key(code) for code in [own, *named] if code}
+    with_sheet = [row for row in rows if row.sheet]
+    if not allowed or not with_sheet:
+        return
+    outcome.compared.append("scheda")
+    in_cycle = own or ", ".join(dict.fromkeys(named))
+    for row in with_sheet:
+        if sheet_key(row.sheet or "") not in allowed:
+            outcome.different.add("scheda")
+            text = f"la scheda nel DT è {row.sheet}, nell'operazione è {in_cycle}."
+            outcome.problems.append(_Problem(Reason.SCHEDA_DIVERSA_DAL_DT, text, row))
+    unread = [row for row in rows if not row.sheet]
+    if unread:
+        outcome.notes.append(f"{_numbers(unread)}: scheda non letta nel DT.")
+
+
+def _note_second_sheets(rows: list[SheetRow], outcome: _Outcome) -> None:
+    """La seconda scheda di un pezzo si dice nell'OK."""
+    found = [
+        _Problem(
+            Reason.VERIFICATO,
+            f"{row.sheet or 'scheda'} seguita da {', '.join(row.followed_by)}.",
+            row,
+        )
+        for row in rows
+        if row.followed_by
+    ]
+    found += [
+        _Problem(
+            Reason.VERIFICATO,
+            f"{row.sheet or 'scheda'}, in alternativa {', '.join(row.alternatives)}.",
+            row,
+        )
+        for row in rows
+        if row.alternatives
+    ]
+    outcome.notes += _texts(found)
 
 
 def _decide(
@@ -396,6 +512,10 @@ def _decide(
     sheets: tuple[TechnicalSheet, ...],
 ) -> CheckResult:
     if not sheets:
+        # MG234: se la stampa dice quali operazioni hanno un DT, alle altre non serve
+        if not cites_sheet(operation) and any(map(cites_sheet, ctx.cycle.operations)):
+            text = "Nella stampa questa operazione non ha un DT."
+            return make_result(CHECK, target, Reason.CAMPO_ASSENTE, text)
         return make_result(
             CHECK,
             target,
@@ -403,12 +523,11 @@ def _decide(
             "Manca il cartellino operativo (DT) di questa operazione: caricalo insieme al ciclo.",
         )
     outcome = _Outcome()
-    compared: list[str] = []
     for number, sheet in enumerate(sheets, 1):
         label = f"Il DT {number} di {len(sheets)}" if len(sheets) > 1 else "Il DT"
-        compared += _check_header(ctx, operation, sheet, label, outcome)
+        _check_header(ctx, operation, sheet, label, outcome)
     if not ctx.washing:
-        return _header_only(target, outcome, list(dict.fromkeys(compared)))
+        return _header_only(target, outcome)
     rows = [row for sheet in sheets for row in sheet.rows]
     if not rows:
         outcome.problems.append(
@@ -418,41 +537,48 @@ def _decide(
                 "a mano.",
             )
         )
+    else:
+        _check_task_rns(operation, sheets, outcome)
+        _check_process_sheet(operation, rows, outcome)
+        _note_second_sheets(rows, outcome)
     for row in rows:
         _check_row(rns, row, outcome)
     evidence = list(dict.fromkeys(outcome.evidence))
-    hops = f" Rimandi seguiti: {'; '.join(outcome.hops)}." if outcome.hops else ""
+    equal = outcome.equal()
+    header = f" DT uguale al ciclo: {', '.join(equal)}." if equal else ""
+    hops = f" {HOPS} {'; '.join(outcome.hops)}." if outcome.hops else ""
     if not outcome.problems:
-        header = (
-            f" Cartiglio uguale al ciclo: {', '.join(dict.fromkeys(compared))}." if compared else ""
-        )
+        notes = "".join(f" {note}" for note in outcome.notes)
         return make_result(
             CHECK,
             target,
             Reason.VERIFICATO,
-            f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{header}{hops}",
+            f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{header}{notes}"
+            f"{hops}",
             evidence=evidence,
         )
     reason, text = _worst(outcome)
-    return make_result(CHECK, target, reason, text + hops, evidence=evidence)
+    return make_result(CHECK, target, reason, text + header + hops, evidence=evidence)
 
 
 def _worst(outcome: _Outcome) -> tuple[Reason, str]:
     """Il motivo più grave e tutti i problemi, prima i suoi."""
     reason = next(r for r in _PRIORITY if any(p.reason is r for p in outcome.problems))
-    first = [p.text for p in outcome.problems if p.reason is reason]
-    rest = [p.text for p in outcome.problems if p.reason is not reason]
+    first = _texts([p for p in outcome.problems if p.reason is reason])
+    rest = _texts([p for p in outcome.problems if p.reason is not reason])
     return reason, " ".join([*first, *rest])
 
 
-def _header_only(target: Target, outcome: _Outcome, compared: list[str]) -> CheckResult:
+def _header_only(target: Target, outcome: _Outcome) -> CheckResult:
     """MG233: il DT di un ciclo di riparazione, solo l'intestazione."""
     if outcome.problems:
         return make_result(CHECK, target, *_worst(outcome))
-    if not compared:
+    equal = outcome.equal()
+    if not equal:
         text = "Del DT caricato non si legge l'intestazione: controllare a mano."
         return make_result(CHECK, target, Reason.CARTELLINO_NON_LETTO, text)
-    text = f"{HEADER_OK} {', '.join(compared)}. Il contenuto del DT non si controlla."
+    notes = "".join(f" {note}" for note in outcome.notes)
+    text = f"{HEADER_OK} {', '.join(equal)}. Il contenuto del DT non si controlla.{notes}"
     return make_result(CHECK, target, Reason.VERIFICATO, text)
 
 
@@ -475,6 +601,24 @@ def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
     return results
 
 
+def _compare_rows(operation: Operation, sheet: TechnicalSheet) -> list[str]:
+    """MG234: quanti RN dell'operazione sono nel DT e in quante righe la scheda torna."""
+    outcome = _Outcome()
+    _check_task_rns(operation, (sheet,), outcome)
+    _check_process_sheet(operation, list(sheet.rows), outcome)
+    parts: list[str] = []
+    if "RN" in outcome.compared:
+        in_sheet = {without_issue(rn) for rn in sheet.rns}
+        cited = _task_rns(operation)
+        found = sum(without_issue(rn) in in_sheet for rn in cited)
+        parts.append(f"RN dell'operazione nel DT {found} su {len(cited)}")
+    if "scheda" in outcome.compared:
+        wrong = sum(p.reason is Reason.SCHEDA_DIVERSA_DAL_DT for p in outcome.problems)
+        read = sum(row.sheet is not None for row in sheet.rows)
+        parts.append(f"scheda uguale in {read - wrong} righe su {len(sheet.rows)}")
+    return [f"  contro l'operazione: {'; '.join(parts)}"] if parts else []
+
+
 def compare_with_cycle(cycle: Cycle, sheet: TechnicalSheet) -> list[str]:
     """Il DT contro la stampa, senza codici né date (per `prova-ej200 --diagnosi --dt`): se il
     ciclo è lo stesso e quale data del DT scrive la stampa."""
@@ -493,6 +637,8 @@ def compare_with_cycle(cycle: Cycle, sheet: TechnicalSheet) -> list[str]:
             which = "nessuna"
         elif sheet.revision_date in written:
             which = "quella della revisione"
+        elif sheet.modified_date in written:
+            which = "quella dell'ultima modifica"
         elif sheet.issue_date in written:
             which = "quella dell'emissione"
         else:
@@ -501,6 +647,7 @@ def compare_with_cycle(cycle: Cycle, sheet: TechnicalSheet) -> list[str]:
             f"  contro il ciclo: codice del ciclo uguale {same}; data scritta nella "
             f"{operation.operation_number}: {which}"
         )
+        lines += _compare_rows(operation, sheet)
     return lines
 
 

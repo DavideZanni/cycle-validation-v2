@@ -69,6 +69,15 @@ _DT = re.compile(r"^(?:D\.T\.\s+)?\d{2}-\d{2}-\d{2}$")
 # MG198: con «D.T.» è la data del DT dell'operazione scritta sotto (gg-mm-aa),
 # anche in fondo alla riga di un titolo («* FASE VITALE *   D.T. 01-02-30», MG201)
 _DT_DATE = re.compile(r"(?:^|\*)\s*D\.T\.\s*(\d{2})-(\d{2})-(\d{2})$")
+# MG234: la stampa «CON TEMPI» ha altre colonne dopo la descrizione: tempi di preparazione e
+# lavoro («5,000  10,000*»), «P C D O» («0 1») e il resto. Non sono testo dell'operazione.
+_TIMES_LAYOUT = re.compile(r"\bT\s?E\s?M\s?P\s?I\b")
+_TIMES = re.compile(r"\s*\*?\s*(?:\d{1,4}[.,]\d{1,3}\s*){1,2}\*\s*\d\s+\d(?:\s*\*.*|\s*)$")
+_TIMES_COLUMNS = re.compile(
+    r"(?P<text>(?:^|\*)\s*D\.T\.\s*\d{2}-\d{2}-\d{2}|^\*+\s*[^*\s][^*]*\*+)(?:\s*\*)+$"
+)
+# la testata di quella stampa ha due campi in più in fondo alle righe
+_LAST_FIELDS = re.compile(r"\s+(?:DATA\s+EMISS|EDIZIONE)\s*(?:\.{2,}|:).*$")
 # MG201: la data in fondo alla riga di un titolo («* FASE VITALE *   D.T. 01-02-30»)
 _HEADING_DT = re.compile(r"(?<=\*)\s*D\.T\.\s*\d{2}-\d{2}-\d{2}$")
 # Riga con i codici del data-module dell'operazione: "SP.ORIG. <codice>   SP.FIAT [<codice>]".
@@ -400,7 +409,10 @@ def is_pvrm320_report(pdf: PdfDocument) -> bool:
     )
 
 
-def _right(raw: str) -> str:
+def _right(raw: str, times: bool = False) -> str:
+    if times and not _STAR_RULE.match(raw.strip()):
+        raw = _TIMES_COLUMNS.sub(lambda m: m["text"], _TIMES.sub("", raw).strip())
+        return raw if _HEADING.match(raw) else _TRAILING_STAR.sub("", raw, count=1).strip()
     return _TRAILING_STAR.sub("", raw, count=1).strip()
 
 
@@ -582,6 +594,12 @@ def _body(page_text: str) -> tuple[list[str], str | None]:
     return body, footer
 
 
+def _table_titles(page_text: str) -> list[str]:
+    """Le righe dei titoli della tabella («TARGA * NUM. * …»)."""
+    lines = page_text.translate(_STAR_GLYPHS).splitlines()
+    return [line for line in lines if _TABLE_HEAD.search(line) or _TABLE_HEAD_2.search(line)]
+
+
 def page_structure(page_text: str) -> list[str]:
     """Come il parser vede ogni riga della tabella di una pagina, senza il testo: tipo di riga,
     numero di operazione, se c'è una targa o una scheda, prima parola e numero di parole del
@@ -650,6 +668,7 @@ def _header_fields(pdf: PdfDocument) -> dict[str, str]:
                     value = m[1].lstrip(": ")
                     if (after := _LOOSE_FIELD.search(value)) is not None:
                         value = value[: after.start()].strip()
+                    value = _LAST_FIELDS.sub("", value)
                     if value:
                         fields[key] = value
             if "repair_code" not in fields and (m := repair.search(line)) is not None:
@@ -727,6 +746,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
         after_banner = False
         # la data del DT sta sopra il numero dell'operazione: aspetta la prossima
         next_date: date | None = None
+        times = any(_TIMES_LAYOUT.search(line) for line in _table_titles(page.text))
         page_repair = (
             m["repair"]
             if (m := _PAGE_REPAIR.search(page.text))
@@ -763,7 +783,7 @@ def parse_pvrm320_report(pdf: PdfDocument) -> Cycle:
                     _add_text(current, _FRAME.sub("", line))
                 continue
             left = match["left"].strip()
-            text = _right(match["right"])
+            text = _right(match["right"], times)
             if _CONTINUED_FROM.search(text):
                 continue
             if _CONTINUES_ON.search(text) and current is not None:

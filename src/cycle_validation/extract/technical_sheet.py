@@ -15,12 +15,18 @@ Il testo viene da PDFium con le righe rimesse nell'ordine della pagina: le celle
 della tabella finiscono su righe di testo vicine, non sempre nello stesso ordine. Per questo
 ogni riga della tabella si riconosce dal suo data module (uno per riga) e RN, P/N e metodo
 vanno al data module più vicino. Niente modello: solo il codice.
+
+MG234 (23-12, primo DT vero di un ciclo di lavaggio): il cartiglio può essere in italiano («Numero
+Ciclo», «Descrizione operazione», «Operazione», «Data emissione») e in fondo alla pagina c'è la
+tabella «Modifiche»: la data più recente scritta lì è quella del DT, e gli RN che cita non sono
+righe. Un pezzo può avere due schede: «PG100 seguita da PG115», oppure «è consentito utilizzare
+PG200». È sempre una riga sola: conta la prima.
 """
 
 import re
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from cycle_validation.ingest.pdf import PdfDocument
@@ -32,7 +38,17 @@ _DATA_MODULE = re.compile(r"(?<![A-Z0-9])E2(?:-[A-Z0-9]+){3,}-?", re.IGNORECASE)
 RN_CODE = re.compile(r"(?<![A-Z0-9-])RN(?:-[A-Z0-9]+){2,5}(?![A-Z0-9])", re.IGNORECASE)
 # P/N: lettere, cifre, una o due lettere, cifre (le cifre tra parentesi della stessa cella
 # sono altri numeri del pezzo, non il P/N)
-_PART_NUMBER = re.compile(r"(?<![A-Z0-9-])[A-Z]{1,4}\d{3,7}[A-Z]{1,2}\d{1,3}(?![A-Z0-9-])")
+# MG234: viti, dadi e cuscinetti hanno altre forme: `AB1234-567`, `AB` e sei cifre
+_PART_NUMBER = re.compile(
+    r"(?<![A-Z0-9-])(?!PG)(?:[A-Z]{1,4}\d{3,7}[A-Z]{1,2}\d{1,3}|[A-Z]{1,4}\d{2,6}-\d{3,6}|[A-Z]{2}\d{6})"
+    r"(?![A-Z0-9-])"
+)
+# La scheda sopra il data module: «PG100», «PG 100»
+SHEET_CODE = re.compile(r"(?<![A-Z0-9-])PG\s?(\d{2,4})(?![A-Z0-9])", re.IGNORECASE)
+# Tra due schede dello stesso pezzo: una dopo l'altra, oppure una al posto dell'altra
+_SECOND_SHEET = re.compile(
+    r"\b(?:(?P<then>SEGUIT[OA])|CONSENTIT[OA]|IN\s+ALTERNATIVA|OPPURE)\b", re.IGNORECASE
+)
 _METHOD = re.compile(r"\bMETODO\s+([A-Z0-9])\b", re.IGNORECASE)
 # La tabella *Revision* in fondo alla pagina: da qui le righe non sono pezzi
 _REVISION_TABLE = re.compile(
@@ -66,7 +82,23 @@ _CODE = re.compile(r"(?<![\w-])(?=[A-Z0-9./-]*\d)[A-Z0-9][A-Z0-9./-]{3,}(?![\w-]
 # «ATTENZIONE» scritto in maiuscolo (anche in inglese): un avviso del DT da guardare
 _ATTENTION = re.compile(r"\b(?:ATTENZIONE|ATTENTION)\b")
 # Dove finisce il cartiglio: la testata della tabella dei pezzi
-_TABLE_HEAD = re.compile(r"\bParticolare\b", re.IGNORECASE)
+_TABLE_HEAD = re.compile(
+    r"\bParticolare\b.*\bP/N\b|^\s*Particolare\s*(?:\(RN\)\s*)?$", re.IGNORECASE
+)
+# Il cartiglio in italiano (MG234)
+_CYCLE_NUMBER_IT = re.compile(r"\bNumero\s+Ciclo\b", re.IGNORECASE)
+_DESCRIPTION_IT = re.compile(r"\bDescrizione\s+operazione\b", re.IGNORECASE)
+_ISSUE_IT = re.compile(r"\bData\s+emissione\b", re.IGNORECASE)
+# «Descrizione operazione Operazione»: vale la seconda, l'altra è della descrizione
+_OPERATION_IT = re.compile(
+    r"\bOperazione\b(?!\s+Operazione\b)(?<!Descrizione Operazione)", re.IGNORECASE
+)
+_AFTER_SHEET = re.compile(r"\bPG\s*$", re.IGNORECASE)
+# La tabella «Modifiche»: il titolo, o una riga che dice cosa è cambiato
+_CHANGES_TITLE = re.compile(r"^\s*Modifiche\b", re.IGNORECASE)
+_CHANGES_LINE = re.compile(
+    r"\bAGG(?:\.\s?TO|TO|IORNAT[OA]|IORNAMENTO)\b|\bNUOVA\s+EDIZIONE\b", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -79,6 +111,9 @@ class SheetRow:
     part_numbers: tuple[str, ...]
     data_module: str  # finisce con «-» se nella cella va a capo dentro il codice
     method: str | None = None
+    sheet: str | None = None  # la scheda, «PG100»
+    followed_by: tuple[str, ...] = ()  # «PG100 seguita da PG115»
+    alternatives: tuple[str, ...] = ()  # «è consentito utilizzare PG200»
 
     def pairs(self) -> list[tuple[str, tuple[str, ...]]]:
         """Gli RN con i loro P/N. Due RN e due P/N vanno a coppie, nell'ordine (deciso
@@ -108,12 +143,24 @@ class TechnicalSheet:
     # il cartiglio ha la casella *Revision* (non 0) ma la data non si legge: la data che vale
     # per il ciclo non si sa (MG198)
     revision_unread: bool = False
+    # MG234: la data più recente della tabella «Modifiche» (DT in italiano)
+    modified_date: date | None = None
+    # tutti gli RN della tabella dei pezzi, anche quelli lontani da un data module
+    rns: tuple[str, ...] = ()
 
     @property
     def date(self) -> date | None:
-        """La data che vale per il ciclo: la revisione se c'è, se no l'emissione (2.4). None
-        se la revisione c'è ma non si legge."""
-        return self.revision_date or (None if self.revision_unread else self.issue_date)
+        """La data che vale per il ciclo: la revisione o l'ultima modifica se c'è, se no
+        l'emissione (2.4). None se la revisione c'è ma non si legge."""
+        changed = self.revision_date or self.modified_date
+        return changed or (None if self.revision_unread else self.issue_date)
+
+    @property
+    def date_kind(self) -> str:
+        """Che data è `date`."""
+        if self.revision_date:
+            return "revisione"
+        return "ultima modifica" if self.modified_date else "emissione"
 
 
 @dataclass(frozen=True)
@@ -131,51 +178,108 @@ def _found(pattern: re.Pattern[str], lines: list[str], group: int = 0) -> list[_
     ]
 
 
-def _table_lines(lines: list[str], first_module: int) -> list[str]:
-    """Le righe della pagina fino alla tabella *Revision* (esclusa)."""
-    for number in range(first_module + 1, len(lines)):
+def _changes_start(lines: list[str]) -> int | None:
+    """Dove comincia la tabella «Modifiche»: il titolo, o la prima riga con una data o con
+    «aggiornato» dopo l'ultimo data module (una nota in mezzo alla tabella non la taglia)."""
+    title = next((n for n, line in enumerate(lines) if _CHANGES_TITLE.search(line)), None)
+    first = len(_header(lines))
+    modules = [n for n, line in enumerate(lines[:title]) if _DATA_MODULE.search(line)]
+    if modules:
+        first = max(first, modules[-1] + 1)
+    for number in range(first, len(lines) if title is None else title):
+        if _CHANGES_LINE.search(lines[number]) or DATE.search(lines[number]):
+            return number
+    return title
+
+
+def _table_lines(lines: list[str], italian: bool) -> list[str]:
+    """Le righe della pagina fino alla tabella *Revision* o «Modifiche» (esclusa)."""
+    if italian:
+        return lines[: _changes_start(lines)]
+    first = next((n for n, line in enumerate(lines) if _DATA_MODULE.search(line)), len(lines))
+    for number in range(first + 1, len(lines)):
         if _REVISION_TABLE.search(lines[number]):
             return lines[:number]
     return lines
 
 
+def _between(items: list[_Found], after: _Found | None, before: _Found) -> list[_Found]:
+    """Quello che nel testo sta tra due codici (dall'inizio, se manca il primo)."""
+    start = (after.line, after.column) if after else (-1, -1)
+    return [i for i in items if start < (i.line, i.column) < (before.line, before.column)]
+
+
+def _second_sheet(
+    modules: list[_Found], index: int, first: int, found: dict[str, list[_Found]]
+) -> _Found | None:
+    """MG234: la parola che lega il data module `index` alla riga cominciata da `first`
+    («seguita da», «è consentito»); None se è un altro pezzo: la riga prima ha già RN e P/N e
+    dopo la parola c'è un altro P/N."""
+    words = _between(found["second"], modules[index - 1], modules[index])
+    if not words:
+        return None
+    word = words[-1]
+    before = modules[first - 1] if first else None
+    complete = all(_between(found[kind], before, word) for kind in ("rn", "pn"))
+    return None if complete and _between(found["pn"], word, modules[index]) else word
+
+
 def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]:
+    """Le righe della pagina, dalle sue linee senza la tabella *Revision* o «Modifiche»."""
     modules = _found(_DATA_MODULE, lines)
     if not modules:
         return []
-    lines = _table_lines(lines, modules[0].line)
-    modules = [item for item in modules if item.line < len(lines)]
-    parts: dict[int, dict[str, list[_Found]]] = {
-        index: {"rn": [], "pn": [], "method": []} for index in range(len(modules))
-    }
     found = {
         "rn": _found(RN_CODE, lines),
         "pn": _found(_PART_NUMBER, lines),
         "method": _found(_METHOD, lines, 1),
+        "sheet": _found(SHEET_CODE, lines, 1),
+        "second": _found(_SECOND_SHEET, lines),
     }
-    for kind, items in found.items():
-        for item in items:
+    sheets: list[str | None] = []
+    for index, module in enumerate(modules):
+        above = _between(found["sheet"], modules[index - 1] if index else None, module)
+        near = above and module.line - above[-1].line <= _MAX_DISTANCE
+        sheets.append(f"PG{above[-1].value}" if near else None)
+    # il data module con cui comincia la riga di ognuno: due schede sono una riga sola
+    starts: list[int] = []
+    others: dict[int, dict[bool, list[str]]] = {}
+    for index in range(len(modules)):
+        word = _second_sheet(modules, index, starts[-1], found) if index else None
+        starts.append(starts[-1] if word else index)
+        if word and (code := sheets[index]):
+            then = word.value.startswith("SEGUIT")
+            others.setdefault(starts[-1], {True: [], False: []})[then].append(code)
+    parts: dict[int, dict[str, list[_Found]]] = {
+        index: {"rn": [], "pn": [], "method": []} for index in starts
+    }
+    for kind in ("rn", "pn", "method"):
+        for item in found[kind]:
             # al data module più vicino; a pari distanza, a quello sopra
             index = min(
                 range(len(modules)),
                 key=lambda i: (abs(modules[i].line - item.line), modules[i].line > item.line),
             )
             if abs(modules[index].line - item.line) <= _MAX_DISTANCE:
-                parts[index][kind].append(item)
+                parts[starts[index]][kind].append(item)
     rows: list[SheetRow] = []
-    for index, module in enumerate(modules):
+    for index, items in parts.items():
         ordered = {
-            kind: [i.value for i in sorted(items, key=lambda i: (i.line, i.column))]
-            for kind, items in parts[index].items()
+            kind: [i.value for i in sorted(values, key=lambda i: (i.line, i.column))]
+            for kind, values in items.items()
         }
+        second = others.get(index, {True: [], False: []})
         rows.append(
             SheetRow(
                 page=page,
-                number=first_number + index,
+                number=first_number + len(rows),
                 rns=tuple(dict.fromkeys(ordered["rn"])),
                 part_numbers=tuple(dict.fromkeys(ordered["pn"])),
-                data_module=module.value,
+                data_module=modules[index].value,
                 method=ordered["method"][0] if ordered["method"] else None,
+                sheet=sheets[index],
+                followed_by=tuple(dict.fromkeys(second[True])),
+                alternatives=tuple(dict.fromkeys(second[False])),
             )
         )
     return rows
@@ -193,6 +297,25 @@ def _operation(pages: list[list[str]]) -> str | None:
                 for match in _THREE_DIGITS.finditer(near):
                     if not _AFTER_CODE.search(near[: match.start()]):
                         votes[match.group(1)] += 1
+    return votes.most_common(1)[0][0] if votes else None
+
+
+def _operation_it(headers: list[list[str]]) -> str | None:
+    """MG234: l'operazione del cartiglio in italiano: l'ultima cella della riga dei valori."""
+    votes: Counter[str] = Counter()
+    for header in headers:
+        for number, line in enumerate(header):
+            if not _OPERATION_IT.search(line):
+                continue
+            for near in header[number : number + 4]:
+                found = [
+                    match.group(1)
+                    for match in _THREE_DIGITS.finditer(near)
+                    if not _AFTER_SHEET.search(near[: match.start()])
+                ]
+                if found:
+                    votes[found[-1]] += 1
+                    break
     return votes.most_common(1)[0][0] if votes else None
 
 
@@ -281,18 +404,94 @@ def _issue(header: list[str]) -> Iterable[date]:
                 break
 
 
+def _values_it(header: list[str], label: re.Pattern[str]) -> Iterable[str]:
+    """MG234: il resto della riga dell'etichetta e le tre righe sotto, una alla volta."""
+    for number, line in enumerate(header):
+        if (match := label.search(line)) is not None:
+            yield line[match.end() :]
+            yield from header[number + 1 : number + 4]
+            return
+
+
+def _router_it(header: list[str]) -> str | None:
+    """Il numero del ciclo: il codice con più trattini, sulla prima riga che ne ha uno. Accanto
+    ci sono il motore e la versione, che non hanno trattini."""
+    for value in _values_it(header, _CYCLE_NUMBER_IT):
+        codes: list[str] = [c for c in _CODE.findall(DATE.sub(" ", value.upper())) if "-" in c]
+        if codes:
+            return max(codes, key=lambda code: code.count("-"))
+    return None
+
+
+def _description_it(header: list[str]) -> str | None:
+    for value in _values_it(header, _DESCRIPTION_IT):
+        text = re.sub(r"\s\d{3}\s*$", "", DATE.sub(" ", _OPERATION_IT.sub(" ", value)))
+        if re.search(r"[A-Za-z]{3}", text):
+            return " ".join(text.split())
+    return None
+
+
+def _issue_it(header: list[str]) -> date | None:
+    return next((day for v in _values_it(header, _ISSUE_IT) for day in dates_in(v)), None)
+
+
+def _parse_italian(
+    document: PdfDocument, pages: list[list[str]], headers: list[list[str]]
+) -> TechnicalSheet:
+    """MG234: cartiglio in italiano e tabella «Modifiche»."""
+    changes = [lines[start:] for lines in pages if (start := _changes_start(lines)) is not None]
+    dates = [day for lines in changes for line in lines for day in dates_in(line)]
+    return TechnicalSheet(
+        name=document.name,
+        operation=_operation_it(headers),
+        rows=(),
+        pages=len(pages),
+        router=_most(filter(None, map(_router_it, headers))),
+        description=_most(filter(None, map(_description_it, headers))),
+        issue_date=_most(filter(None, map(_issue_it, headers))),
+        modified_date=max(dates, default=None),
+        # le modifiche ci sono ma senza una data che si legge: non vale l'emissione
+        revision_unread=not dates
+        and any(re.search(r"\bAGG", line, re.IGNORECASE) for lines in changes for line in lines),
+    )
+
+
 def parse_technical_sheet(document: PdfDocument) -> TechnicalSheet:
     """Il cartellino letto dal testo del PDF: cartiglio e righe, pagina per pagina."""
     pages = [page.text.splitlines() for page in document.pages]
     headers = [_header(lines) for lines in pages]
+    italian = any(
+        label.search(line)
+        for header in headers
+        for line in header
+        for label in (_CYCLE_NUMBER_IT, _DESCRIPTION_IT, _ISSUE_IT)
+    )
+    tables = [_table_lines(lines, italian) for lines in pages]
     rows: list[SheetRow] = []
-    for page, lines in zip(document.pages, pages, strict=True):
+    for page, lines in zip(document.pages, tables, strict=True):
         rows += _page_rows(lines, page.number, len(rows) + 1)
+    sheet = (_parse_italian if italian else _parse_english)(document, pages, headers)
+    return replace(
+        sheet,
+        rows=tuple(rows),
+        rns=tuple(dict.fromkeys(item.value for lines in tables for item in _found(RN_CODE, lines))),
+        attention_pages=tuple(
+            page.number
+            for page, lines in zip(document.pages, pages, strict=True)
+            if any(_ATTENTION.search(line) for line in lines)
+        ),
+    )
+
+
+def _parse_english(
+    document: PdfDocument, pages: list[list[str]], headers: list[list[str]]
+) -> TechnicalSheet:
+    """Il cartiglio in inglese, con la revisione."""
     revision = _most(item for header in headers for item in _revision(header))
     return TechnicalSheet(
         name=document.name,
         operation=_operation(pages),
-        rows=tuple(rows),
+        rows=(),
         pages=len(pages),
         router=_most(item for header in headers for item in _router(header)),
         description=_most(item for header in headers for item in _description(header)),
@@ -300,11 +499,6 @@ def parse_technical_sheet(document: PdfDocument) -> TechnicalSheet:
         revision_date=revision[1] if revision else None,
         issue_date=_most(item for header in headers for item in _issue(header)),
         revision_unread=revision is None and any(_revision_unread(header) for header in headers),
-        attention_pages=tuple(
-            page.number
-            for page, lines in zip(document.pages, pages, strict=True)
-            if any(_ATTENTION.search(line) for line in lines)
-        ),
     )
 
 
@@ -325,6 +519,14 @@ def line_shape(line: str) -> str:
             (_DATE_LABEL, "[Date]"),
             (DATE, "[data]"),
             (_ATTENTION, "[ATTENZIONE]"),
+            (SHEET_CODE, "[PG]"),
+            (_SECOND_SHEET, "[seconda scheda]"),
+            (_CYCLE_NUMBER_IT, "[Numero Ciclo]"),
+            (_DESCRIPTION_IT, "[Descrizione operazione]"),
+            (_ISSUE_IT, "[Data emissione]"),
+            (_OPERATION_IT, "[Operazione]"),
+            (_CHANGES_TITLE, "[Modifiche]"),
+            (_CHANGES_LINE, "[aggiornato]"),
         )
         for match in pattern.finditer(line)
     ]
@@ -347,7 +549,9 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         f"  pagine {sheet.pages}, operazione {sheet.operation or 'non trovata'}, "
         f"righe {len(sheet.rows)}",
         f"  cartiglio: ciclo {yes(sheet.router)}, descrizione {yes(sheet.description)}, "
-        f"revisione {'non letta' if sheet.revision_unread else yes(sheet.revision_date)}, emissione {yes(sheet.issue_date)}, revisione "
+        f"revisione {'non letta' if sheet.revision_unread else yes(sheet.revision_date)}, "
+        + ("ultima modifica sì, " if sheet.modified_date else "")
+        + f"emissione {yes(sheet.issue_date)}, revisione "
         f"dopo l'emissione {after}, «ATTENZIONE» "
         + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no"),
     ]
@@ -360,7 +564,10 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
             pairs = "RN e P/N non si accoppiano"
         lines.append(
             f"  riga {row.number} (pag. {row.page}): RN {len(row.rns)}, "
-            f"P/N {len(row.part_numbers)}, data module {module}, metodo {row.method or '-'}"
+            f"P/N {len(row.part_numbers)}, data module {module}, metodo {row.method or '-'}, "
+            f"scheda {'sì' if row.sheet else 'no'}"
+            + (f" (poi {len(row.followed_by)})" if row.followed_by else "")
+            + (f" (alternative {len(row.alternatives)})" if row.alternatives else "")
             + (f", {pairs}" if pairs else "")
         )
     return lines

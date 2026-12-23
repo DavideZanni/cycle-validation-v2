@@ -3,6 +3,7 @@ inventato: codici, P/N, nomi e date non sono veri."""
 
 import hashlib
 import re
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -22,7 +23,7 @@ from cycle_validation.checks.technical_sheet import (
 )
 from cycle_validation.config import load_profile
 from cycle_validation.domain.check import CheckName, Reason, Verdict
-from cycle_validation.domain.cycle import Cycle, Operation, Source
+from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
 from cycle_validation.extract.technical_sheet import (
     SheetRow,
     TechnicalSheet,
@@ -326,7 +327,7 @@ def test_a_matching_header_says_what_it_compared(tmp_path: Path) -> None:
     cycle = operation_020("LAVAGGIO ITEM SECONDO DT DEL 30/06/2026")
     _, checked = results_for(tmp_path, sheet, cycle)
     assert checked.verdict is Verdict.CORRETTO, checked.rationale
-    assert "Cartiglio uguale al ciclo: ciclo, data, descrizione." in checked.rationale
+    assert "DT uguale al ciclo: ciclo, data, descrizione." in checked.rationale
 
 
 def test_a_sheet_of_another_cycle_is_an_error(tmp_path: Path) -> None:
@@ -374,7 +375,7 @@ def test_header_doubts_are_warnings_to_look_at(tmp_path: Path) -> None:
         checked.rationale
     )
     assert "non ha parole in comune" in checked.rationale
-    assert "Il DT ha scritte «ATTENZIONE» (pag. 1): da guardare." in checked.rationale
+    assert "ATTENZIONE" not in checked.rationale  # MG234: solo nell'OK
 
 
 @pytest.mark.parametrize(
@@ -410,7 +411,7 @@ def test_a_date_that_is_not_of_the_sheet_is_not_compared(tmp_path: Path) -> None
     sheet = parse_technical_sheet(sheet_document([PAGE_1]))
     _, checked = results_for(tmp_path, sheet, operation_020("LAVAGGIO ITEM, NOTA DEL 01/02/2020"))
     assert checked.verdict is Verdict.CORRETTO, checked.rationale
-    assert "Cartiglio uguale al ciclo: ciclo, descrizione." in checked.rationale
+    assert "DT uguale al ciclo: ciclo, descrizione." in checked.rationale
 
 
 # --- dalla stampa vera (PVRM320 e PVRM340) alla risposta -------------------------------------
@@ -547,7 +548,7 @@ def test_in_a_repair_only_the_header_of_the_loaded_sheets_is_checked(tmp_path: P
         (
             {"Corpo Scatola AB12345G01 1 PG100": "ATTENZIONE: Corpo Scatola"},
             "LAVAGGIO ITEM",
-            Reason.DT_ATTENZIONE,
+            Reason.VERIFICATO,  # MG234: si dice nell'OK
         ),
     ],
 )
@@ -617,7 +618,7 @@ def test_leggi_dt_prints_counts_and_shapes_without_codes(tmp_path: Path) -> None
     assert result.exit_code == 0, result.output
     assert "pagine 2, operazione 020, righe 3" in result.output
     assert "riga 1 (pag. 1): RN 1, P/N 1, data module sì, metodo A" in result.output
-    assert "riga 3 (pag. 2): RN 2, P/N 2, data module spezzato, metodo B, a coppie" in (
+    assert "riga 3 (pag. 2): RN 2, P/N 2, data module spezzato, metodo B, scheda sì, a coppie" in (
         result.output
     )
     shapes = CliRunner().invoke(cli.app, ["leggi-dt", str(path), "--struttura", "1"])
@@ -843,3 +844,273 @@ def test_the_sheet_date_beside_a_heading_is_read() -> None:
     [operation] = parse_pvrm320_report(as_document([page(1, body)])).operations
     assert str(operation.technical_sheet_date) == "2030-02-01"
     assert operation.operation_description == "* FASE VITALE * LAVAGGIO"
+
+
+# --- il DT in italiano e il DT contro l'operazione (MG234, 23-12) ------------------------------
+
+DM_2 = "E2-A-11-22-33-04E-300B-D"
+NUT = "AB" + "12" * 3  # due lettere e sei cifre
+HEADER_IT = [
+    "Motore Versione Tipo Numero Ciclo",
+    "XX200 MK1 CLEANING 11AA-B02-CC1-01",
+    "Parte motore Riparazione",
+    "CORPO PROVA A0",
+    "Data emissione Descrizione operazione Operazione",
+    "20/04/2007 LAVAGGIO PARTICOLARI 020",
+    "Origine Autore Controllato Foglio",
+    "Tecnologie A. BIANCHI C. VERDI {sheet} di 2",
+    "Particolare P/N Q.tà Scheda Immagine",
+    "(RN) (U.I.N.) (S.I.N) applicabile",
+]
+CHANGES_IT = [
+    "Cartellino di nuova edizione.",
+    "D.T. AGGIORNATO PER RN-XX-900-0009 A. BIANCHI 10-06-22",
+    "AGG.TO PER RN-XX-900-0008 A. BIANCHI 09/03/2022",
+]
+PAGE_IT_1 = [
+    *[line.format(sheet=1) for line in HEADER_IT],
+    "Corpo Scatola AB12345G01 1 PG100",
+    f"(RN-XX-100-0001) (1234 04 167) ({DM})",
+    "(1234 01 100) METODO B",
+    "Vite Da AB1234-500 4 PG100",
+    f"(RN-XX-100-0002) (1234 10 200) ({DM})",
+    "A AB1234-900 METODO B",
+    *CHANGES_IT,
+]
+PAGE_IT_2 = [
+    *[line.format(sheet=2) for line in HEADER_IT],
+    f"Dado {NUT} 1 PG100",
+    f"(RN-XX-200-0001) (1234 01 100) ({DM})",
+    "METODO B",
+    "SEGUITA DA",
+    "PG115",
+    f"({DM_2})",
+    *CHANGES_IT,
+]
+
+
+def test_the_italian_sheet_is_read() -> None:
+    sheet = parse_technical_sheet(sheet_document([PAGE_IT_1, PAGE_IT_2]))
+    assert (sheet.operation, sheet.router) == ("020", "11AA-B02-CC1-01")
+    assert sheet.description == "LAVAGGIO PARTICOLARI"
+    assert sheet.issue_date == date(2007, 4, 20)
+    assert sheet.date == date(2022, 6, 10)  # la modifica più recente, non l'emissione
+    assert sheet.date_kind == "ultima modifica"
+    assert [(row.page, row.number, row.rns, row.part_numbers) for row in sheet.rows] == [
+        (1, 1, ("RN-XX-100-0001",), ("AB12345G01",)),
+        (1, 2, ("RN-XX-100-0002",), ("AB1234-500", "AB1234-900")),  # Da … A …
+        (2, 3, ("RN-XX-200-0001",), (NUT,)),
+    ]
+    assert {row.sheet for row in sheet.rows} == {"PG100"}
+    assert sheet.rows[2].followed_by == ("PG115",)  # una riga sola, conta la prima scheda
+    assert sheet.rows[2].data_module == DM
+    # gli RN della tabella «Modifiche» non sono nel DT
+    assert sheet.rns == ("RN-XX-100-0001", "RN-XX-100-0002", "RN-XX-200-0001")
+    text = "\n".join(describe_sheet(sheet))
+    assert "operazione 020, righe 3" in text and "ultima modifica sì" in text
+    assert "scheda sì (poi 1)" in text
+
+
+@pytest.mark.parametrize("title", [[], ["Modifiche"]])
+def test_changes_without_a_date_never_use_the_issue(title: list[str]) -> None:
+    page = [*PAGE_IT_1[: -len(CHANGES_IT)], *title, "D.T. AGGIORNATO PER METODO"]
+    sheet = parse_technical_sheet(sheet_document([page]))
+    assert sheet.revision_unread and sheet.date is None
+    first = parse_technical_sheet(sheet_document([PAGE_IT_1[: -len(CHANGES_IT)]]))
+    assert first.date == date(2007, 4, 20) and first.date_kind == "emissione"
+
+
+def test_an_alternative_sheet_is_the_same_row_and_a_new_part_is_not() -> None:
+    head = [line.format(sheet=1) for line in HEADER_IT]
+    alternative = [
+        "Supporto AB12345G01 1 PG115",
+        f"(RN-XX-100-0001) ({DM_2})",
+        "se presente corrosione è consentito",
+        "utilizzare PG200",
+        f"({DM})",
+        "ATTENZIONE: la procedura potrebbe rimuovere i rivestimenti",
+    ]
+    sheet = parse_technical_sheet(sheet_document([[*head, *alternative]]))
+    (row,) = sheet.rows
+    assert (row.sheet, row.alternatives, row.followed_by) == ("PG115", ("PG200",), ())
+    # «oppure» in una nota della riga prima: il pezzo dopo ha i suoi RN e P/N, è un'altra riga
+    note = [
+        "Supporto AB12345G01 1 PG115",
+        f"(RN-XX-100-0001) ({DM_2})",
+        "SPAZZOLARE OPPURE USARE UN PANNO",
+        "Corpo AB12346G01 1 PG100",
+        f"(RN-XX-100-0002) ({DM})",
+    ]
+    rows = parse_technical_sheet(sheet_document([[*head, *note]])).rows
+    assert [(row.sheet, row.rns) for row in rows] == [
+        ("PG115", ("RN-XX-100-0001",)),
+        ("PG100", ("RN-XX-100-0002",)),
+    ]
+
+
+def washing_operation(text: str, sheet: str | None = "PG 100") -> Cycle:
+    """La 020 di un lavaggio con la scheda e la data del DT; la 010 è il prelievo, senza DT."""
+    cycle = washing_cycle()
+    operation = Operation(
+        operation_number="020",
+        operation_description=f"ESEGUIRE LAVAGGIO COME INDICATO NEL D.T. {text}",
+        process_sheet=ProcessSheet(code=sheet) if sheet else None,
+        technical_sheet_date=date(2022, 6, 10),
+    )
+    return cycle.model_copy(
+        update={"cycle_code": "11AA-B02-CC1-01", "operations": [cycle.operations[0], operation]}
+    )
+
+
+def rows_sheet(*rows: SheetRow) -> TechnicalSheet:
+    rns = tuple(rn for row in rows for rn in row.rns)
+    return TechnicalSheet("c.pdf", "020", rows, 1, rns=rns)
+
+
+ROW_1 = SheetRow(1, 1, ("RN-XX-100-0001",), ("AB12345G01",), DM, sheet="PG100")
+
+
+def test_the_rns_of_the_operation_must_be_in_the_sheet(tmp_path: Path) -> None:
+    text = "Fonte OEM: XX Change...: 57 Task : RN-XX-100-0001-08 Task : RN-XX-300-0001"
+    _, checked = results_for(tmp_path, rows_sheet(ROW_1), washing_operation(text))
+    assert checked.verdict is Verdict.ERRATO
+    assert checked.reason is Reason.RN_DEL_CICLO_ASSENTE_NEL_DT
+    assert "La RN RN-XX-300-0001 dell'operazione (voce «Task») non è nel DT." in checked.rationale
+    assert "0001-08" not in checked.rationale  # la issue non conta
+    # l'RN in più del DT non si segnala
+    other = SheetRow(1, 2, ("RN-XX-100-0002",), ("AB12346G01",), DM, sheet="PG100")
+    cycle = washing_operation("Task : RN-XX-100-0001")
+    _, good = results_for(tmp_path, rows_sheet(ROW_1, other), cycle)
+    assert good.verdict is Verdict.CORRETTO, good.rationale
+    assert "DT uguale al ciclo: RN, scheda." in good.rationale
+
+
+@pytest.mark.parametrize(
+    ("text", "own", "reason"),
+    [
+        ("", "PG 100", Reason.VERIFICATO),
+        ("", "PG 115", Reason.SCHEDA_DIVERSA_DAL_DT),
+        ("LAVAGGIO ALTERNATIVO CON PG 100", "PG 115", Reason.VERIFICATO),  # la nomina il testo
+        ("SECONDO PG 100 E PG 232", None, Reason.VERIFICATO),  # senza la riga SCHEDA
+        ("SECONDO PG 232", None, Reason.SCHEDA_DIVERSA_DAL_DT),
+        ("", None, Reason.VERIFICATO),  # nessuna scheda nel ciclo: non si confronta
+    ],
+)
+def test_the_process_sheet_must_be_the_one_of_the_operation(
+    tmp_path: Path, text: str, own: str | None, reason: Reason
+) -> None:
+    _, checked = results_for(tmp_path, rows_sheet(ROW_1), washing_operation(text, own))
+    assert checked.reason is reason, checked.rationale
+    if reason is not Reason.VERIFICATO:
+        assert f"la scheda nel DT è PG100, nell'operazione è {own or 'PG232'}." in checked.rationale
+
+
+def test_only_the_operations_with_a_sheet_need_it(tmp_path: Path) -> None:
+    """Il prelievo e il controllo finale non hanno il DT: niente Warning."""
+    ctx = CheckContext(
+        washing_operation(""), rn_kb(tmp_path), StaticMachineRegistry([]), EJ, washing=True
+    )
+    first, second = check_technical_sheets(ctx)
+    assert feedback_text(first) == "N/A"
+    assert second.reason is Reason.CARTELLINO_MANCANTE
+
+
+def test_the_same_problem_on_many_rows_is_said_once(tmp_path: Path) -> None:
+    rows = [
+        SheetRow(1, number, ("RN-XX-777-0001",), ("AB12345G01",), DM, sheet="PG100")
+        for number in (1, 2, 3, 5)
+    ]
+    _, checked = results_for(tmp_path, rows_sheet(*rows), washing_operation(""))
+    assert checked.reason is Reason.FONTE_ASSENTE
+    assert checked.rationale.startswith("Righe 1-3, 5: ")
+    assert checked.rationale.count("RN-XX-777-0001") == 1
+    assert "DT uguale al ciclo: scheda." in checked.rationale
+
+
+def test_the_cell_has_every_problem_and_the_notes(tmp_path: Path) -> None:
+    text = "Task : RN-XX-300-0001"
+    _, wrong = results_for(tmp_path, rows_sheet(ROW_1), washing_operation(text, "PG 115"))
+    cell = feedback_text(wrong)
+    assert cell.startswith("Error found: RN del ciclo non presente nel DT.")
+    assert "RN-XX-300-0001" in cell and "nell'operazione è PG 115" in cell
+    row = replace(ROW_1, followed_by=("PG115",))
+    sheet = replace(rows_sheet(row), attention_pages=(1,))
+    _, good = results_for(tmp_path, sheet, washing_operation("Task : RN-XX-100-0001"))
+    cell = feedback_text(good)
+    assert cell.startswith("No errors found.")
+    assert "PG100 seguita da PG115." in cell
+    assert "Il DT ha scritte «ATTENZIONE» (pag. 1)." in cell
+
+
+TIMED_PRINT = """PGM PVRM320 ** C I C L O   D I   L A V O R A Z I O N E   C O N   T E M P I ** PAG. 1
+CICLO :   11AA-B02-CC1-01   DESCR.CICLO : CLEANING CORPO PROVA   DATA EMISS....  22-09-03
+TIPO CICLO : NORMALE        PROGETTO...  EJ200 RICAMBI N   EDIZIONE......
+RIPARAZIONE : A0            LAVAGGIO
+-----------------------------------------------------------------------------------------
+TARGA     * NUM.  *   DESCRIZIONE  OPERAZIONE            *    T E M P I   * P C * COD.   TAT
+C.RESP.   * OPER  *                                      * PREPAR  LAVORO * D O * DIT  MED REAL
+-----------------------------------------------------------------------------------------
+QQ/900    * 010   *                                      *          22,500* 0 0 *
+RSP001    *       *  PRELIEVO DEI PARTICOLARI.           *                *     *
+-----------------------------------------------------------------------------------------
+          *       *  * FASE VITALE *    D.T.   10-06-22  *                *     *
+QQ/901    * 020   *                                      *   5,000  45,000* 0 1 *
+RSP002    *       *  ESEGUIRE LAVAGGIO CON 1,500 LITRI   *                *     *
+          *       *  Task.....: RN-XX-100-0001           *                *     *
+SCHEDA : PG 100     SP.ORIG.              SP.FIAT          RIF.VARI
+-----------------------------------------------------------------------------------------
+RIP: A0 OEM: XX-X1          CHANGE: 57           DEL :01/11/2026
+"""
+
+
+@pytest.mark.parametrize("squeezed", [False, True])
+def test_the_print_with_times_is_read_without_the_times(squeezed: bool) -> None:
+    """Con gli spazi della stampa o ridotti a uno (come li dà a volte PDFium)."""
+    from pvrm320_report_fixtures import as_document
+
+    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
+
+    text = re.sub(r"(?<=\S) {2,}", " ", TIMED_PRINT) if squeezed else TIMED_PRINT
+    cycle = parse_pvrm320_report(as_document([text]))
+    assert (cycle.cycle_code, cycle.cycle_description) == (
+        "11AA-B02-CC1-01",
+        "CLEANING CORPO PROVA",
+    )
+    assert cycle.engine_model == "EJ200 RICAMBI N"
+    first, second = cycle.operations
+    assert first.operation_description == "PRELIEVO DEI PARTICOLARI."
+    assert first.technical_sheet_date is None
+    assert second.technical_sheet_date == date(2022, 6, 10)
+    assert second.operation_description == (
+        "* FASE VITALE * ESEGUIRE LAVAGGIO CON 1,500 LITRI Task : RN-XX-100-0001"
+    )
+    assert second.process_sheet is not None and second.process_sheet.code == "PG 100"
+    assert (first.machine_tag, second.machine_tag) == ("QQ/900", "QQ/901")
+
+
+def test_a_timed_print_with_its_italian_sheet_to_the_frontend(tmp_path: Path) -> None:
+    from pvrm320_report_fixtures import as_document
+
+    from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
+
+    cycle = parse_pvrm320_report(as_document([TIMED_PRINT]))
+    deps, _ = washing_deps(tmp_path, cycle)
+    pdf = tmp_path / "ciclo.pdf"
+    pdf.write_bytes(build_pdf([TIMED_PRINT]))
+    first_row = PAGE_IT_1[:13]
+    sheet = UploadedSheet("dt.pdf", build_pdf(["\n".join([*first_row, *CHANGES_IT])]))
+    report = run_validation(RunRequest(pdf_path=pdf, technical_sheets=(sheet,)), deps)
+    first, second = build_legacy_payload(report)["operations"]
+    assert first["technicalDetail"] == "N/A"
+    assert second["technicalDetail"].startswith("No errors found. Lavaggio:")
+    assert "DT uguale al ciclo: ciclo, data, descrizione, RN, scheda." in second["technicalDetail"]
+
+
+def test_the_diagnosis_counts_the_rns_and_the_sheets() -> None:
+    sheet = replace(rows_sheet(ROW_1), router="11AA-B02-CC1-01", modified_date=date(2022, 6, 10))
+    cycle = washing_operation("Task : RN-XX-100-0001 RN-XX-300-0001")
+    assert compare_with_cycle(cycle, sheet) == [
+        "  contro il ciclo: codice del ciclo uguale sì; data scritta nella 020: quella "
+        "dell'ultima modifica",
+        "  contro l'operazione: RN dell'operazione nel DT 1 su 2; scheda uguale in 1 righe su 1",
+    ]

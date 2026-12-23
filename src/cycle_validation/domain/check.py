@@ -54,6 +54,10 @@ class Reason(StrEnum):
     # scritta nell'operazione non è quella del DT (D4: deve essere uguale). Error
     DT_ALTRO_CICLO = "DT_ALTRO_CICLO"
     DT_DATA_DIVERSA = "DT_DATA_DIVERSA"
+    # lavaggio (MG234, regole dell'utente del 23-12): un RN della voce «Task» dell'operazione non
+    # è nel DT; la scheda dell'operazione non è quella scritta nel DT sopra il data module. Error
+    RN_DEL_CICLO_ASSENTE_NEL_DT = "RN_DEL_CICLO_ASSENTE_NEL_DT"
+    SCHEDA_DIVERSA_DAL_DT = "SCHEDA_DIVERSA_DAL_DT"
     # EJ200 (MG215, scelta dell'utente del 22-12): il numero da marcare non è quello della RDR
     MARCATURA_NUMERO_DIVERSO = "MARCATURA_NUMERO_DIVERSO"
 
@@ -109,10 +113,9 @@ class Reason(StrEnum):
     CARTELLINO_MANCANTE = "CARTELLINO_MANCANTE"
     CARTELLINO_NON_LETTO = "CARTELLINO_NON_LETTO"
     # cartiglio del DT (17-12), da guardare: revisione non successiva all'emissione,
-    # descrizione dell'operazione senza parole in comune, scritte «ATTENZIONE»
+    # descrizione dell'operazione senza parole in comune
     DT_REVISIONE_DA_GUARDARE = "DT_REVISIONE_DA_GUARDARE"
     DT_DESCRIZIONE_DA_GUARDARE = "DT_DESCRIZIONE_DA_GUARDARE"
-    DT_ATTENZIONE = "DT_ATTENZIONE"
     BUDGET_ESAURITO = "BUDGET_ESAURITO"
     ERRORE_TECNICO = "ERRORE_TECNICO"
     BLOCCATO_A_MONTE = "BLOCCATO_A_MONTE"
@@ -155,6 +158,8 @@ _ERRATO = (
     Reason.PN_ASSENTE_NELL_RN,
     Reason.DT_ALTRO_CICLO,
     Reason.DT_DATA_DIVERSA,
+    Reason.RN_DEL_CICLO_ASSENTE_NEL_DT,
+    Reason.SCHEDA_DIVERSA_DAL_DT,
     Reason.MARCATURA_NUMERO_DIVERSO,
 )
 _NON_APPLICABILE = (

@@ -167,6 +167,9 @@ testata si legge prima come la PVRM320; i campi rimasti vuoti si cercano:
 
 In più:
 
+- la stampa **«CON TEMPI»** (colonna «T E M P I» nella tabella): i tempi e le colonne dopo la
+  descrizione si tolgono e la data «D.T.» si legge lo stesso; in testata si tolgono «DATA EMISS» e
+  «EDIZIONE» in fondo alla riga;
 - il **ciclo combinato** («C I C L O  C O M B I N A T O»): numero nuovo dell'operazione con
   sotto numero e riparazione d'origine (`010/A4`), da cui prende la riparazione; nella riga NOTE
   «TASK <codice> DEL MANUALE <manuale>» dà la fonte di quella riparazione;
@@ -602,8 +605,8 @@ Error.
 tutto di lavaggio e si controlla tutto quello che segue.
 
 **Negli altri cicli** (riparazioni; per ora solo sul ramo `dt`) il DT caricato si confronta solo
-nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione, descrizione e
-«ATTENZIONE». Le righe (RN, P/N, data module) e il resto del DT non si guardano. L'OK dice cosa ha
+nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione e
+descrizione. Le righe (RN, P/N, data module) e il resto del DT non si guardano. L'OK dice cosa ha
 confrontato: «Intestazione del DT uguale al ciclo: ciclo, data, descrizione. Il contenuto del DT non si
 controlla.»; se dell'intestazione non si legge niente: WARNING `CARTELLINO_NON_LETTO`. Un'operazione
 senza DT caricato non ha esito, anche se lo cita: nella colonna DT «N/A». L'esito sta solo nella colonna
@@ -617,17 +620,27 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
 - una riga della tabella è riconosciuta dal suo **data module** (`E2-…`); RN (`RN-…`), P/N e
   `METODO X` vanno al data module più vicino (al massimo 8 righe; a pari distanza quello sopra);
 - un data module che va a capo resta l'inizio del codice (finisce con `-`) e si cerca come inizio;
-- la tabella `Revision` in fondo alla pagina non si legge;
+- la **scheda** della riga è il «PG nnn» scritto sopra il data module;
+- un pezzo può avere **due schede**: «PG100 seguita da PG115», oppure «è consentito utilizzare
+  PG200» (anche «in alternativa», «oppure»). È una riga sola e conta la prima;
+- P/N: `AB12345G01`, e per viti, dadi e cuscinetti `AB1234-567` o due lettere e sei cifre. Di un
+  intervallo «Da … A …» si controllano il primo e l'ultimo;
+- la tabella `Revision` (o «Modifiche») in fondo alla pagina non è fatta di pezzi: i suoi RN non
+  contano;
 - dal **cartiglio** (le righe prima della tabella dei pezzi; etichette su una riga e valori
   sulla riga sotto; vale il valore più frequente tra le pagine): il ciclo (*Router*, il primo
   codice con una cifra), la descrizione dell'operazione (*Operation Description*), la revisione
   («3 del gg/mm/aaaa», accanto a «Revision» o su un'altra riga del cartiglio; «Revision: 3 -
-  gg/mm/aaaa»), l'emissione (*Date*: l'ultima data di una delle due righe sotto l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo.
+  gg/mm/aaaa»), l'emissione (*Date*: l'ultima data di una delle due righe sotto l'etichetta) e le pagine con «ATTENZIONE» o «ATTENTION» in maiuscolo;
+- il cartiglio può essere **in italiano**: «Numero Ciclo», «Descrizione operazione», «Operazione»,
+  «Data emissione». Lì la data del DT è la **più recente della tabella «Modifiche»**
+  (`gg-mm-aa` o `gg/mm/aaaa`), se no l'emissione; se le modifiche ci sono ma senza una data che
+  si legge, la data non si confronta (WARNING `DT_REVISIONE_DA_GUARDARE`).
 
 **Il cartiglio** contro il ciclo, prima delle righe:
 
 - *Router* diverso dal codice del ciclo della stampa: ERRATO `DT_ALTRO_CICLO`;
-- la data del DT (la revisione se c'è, se no l'emissione) deve essere **uguale** a quella
+- la data del DT (la revisione o l'ultima modifica se c'è, se no l'emissione) deve essere **uguale** a quella
   scritta nel ciclo: la riga «D.T. gg-mm-aa» sopra l'operazione nella stampa
   (`technical_sheet_date`), se no una data subito dopo «DT» nella descrizione. Diversa: ERRATO
   `DT_DATA_DIVERSA`; se il ciclo non la scrive, non si confronta;
@@ -635,10 +648,18 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   `DT_REVISIONE_DA_GUARDARE` (senza la revisione l'emissione non si usa al suo posto);
 - descrizione del DT senza parole in comune (di almeno 4 lettere) con quella dell'operazione:
   WARNING `DT_DESCRIZIONE_DA_GUARDARE`;
-- scritte «ATTENZIONE»: WARNING `DT_ATTENZIONE` con le pagine.
+- scritte «ATTENZIONE»: non sono un problema, il CORRETTO le dice con le pagine.
 
-Con tutto in ordine il CORRETTO dice anche cosa ha confrontato («Cartiglio uguale al ciclo:
-ciclo, data, descrizione.»).
+**Il DT contro l'operazione del ciclo** (solo nel lavaggio; non serve la conoscenza):
+
+- gli **RN** della voce «Task» sotto l'operazione devono essere nella tabella del DT (la issue non
+  conta): se no ERRATO `RN_DEL_CICLO_ASSENTE_NEL_DT`. Gli RN in più del DT non si segnalano;
+- la **scheda** di ogni riga deve essere quella della riga «SCHEDA» dell'operazione (lo spazio non
+  conta) o una nominata nel suo testo: se no ERRATO `SCHEDA_DIVERSA_DAL_DT`. Senza la riga
+  «SCHEDA» valgono quelle del testo; se non ce ne sono, non si confronta. La seconda scheda di un
+  pezzo non si confronta: il CORRETTO la dice («Riga 3 (pag. 2): PG100 seguita da PG115.»).
+
+L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizione, RN, scheda.».
 
 **Il controllo** (`checks/technical_sheet.py`), per ogni riga:
 
@@ -657,8 +678,10 @@ ciclo, data, descrizione.»).
    per tutti i P/N.
 
 Un esito per operazione: CORRETTO «Lavaggio: controllati solo cartellino, RN e data module. N
-righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, P/N, data
-module, poi i dubbi del cartiglio e la fonte) e tutte le righe con un problema. Operazione senza cartellino: WARNING
+righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, RN, scheda, P/N, data
+module, poi i dubbi del cartiglio e la fonte) e tutti i problemi; lo stesso problema su più righe si
+dice una volta («Righe 1-28: …»). Operazione che nella stampa non cita un DT (né «D.T.» sopra il
+numero né nel testo), quando altre lo citano: N/A. Operazione senza cartellino: WARNING
 `CARTELLINO_MANCANTE` «Manca il cartellino operativo (DT) di questa operazione: caricalo insieme
 al ciclo.». Cartellino senza righe lette: WARNING `CARTELLINO_NON_LETTO`. Un cartellino che non si
 legge (anche un .docx: non ferma la validazione) o la cui operazione non è nel ciclo diventa una
@@ -683,6 +706,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`, `DR_DIVERSO` | DR |
 | | `PN_ASSENTE_NELL_RN` | lavaggio: il P/N del cartellino non è nell'RN |
 | | `DT_ALTRO_CICLO`, `DT_DATA_DIVERSA` | il DT è di un altro ciclo / la data scritta nell'operazione non è quella del DT |
+| | `RN_DEL_CICLO_ASSENTE_NEL_DT`, `SCHEDA_DIVERSA_DAL_DT` | lavaggio: un RN della voce «Task» non è nel DT / la scheda del DT non è quella dell'operazione |
 | | `MARCATURA_NUMERO_DIVERSO` | EJ200: il numero da marcare non è quello della RDR |
 | **WARNING** | `FONTE_ASSENTE` | documento, task, targa o scheda non nella conoscenza |
 | | `EVIDENZA_NON_TROVATA` | il testo non basta per decidere |
@@ -702,7 +726,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette; riparazione: intestazione non letta |
-| | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE`, `DT_ATTENZIONE` | cartiglio del DT: revisione non dopo l'emissione / descrizione diversa / scritte «ATTENZIONE» |
+| | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE` | cartiglio del DT: revisione non dopo l'emissione o non letta / descrizione diversa |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |

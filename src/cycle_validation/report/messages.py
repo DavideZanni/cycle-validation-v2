@@ -98,7 +98,8 @@ HEADLINES: dict[Reason, str] = {
     Reason.DT_DATA_DIVERSA: "Data del DT diversa da quella scritta nel ciclo.",
     Reason.DT_REVISIONE_DA_GUARDARE: "Revisione del DT da guardare.",
     Reason.DT_DESCRIZIONE_DA_GUARDARE: "Descrizione del DT diversa da quella dell'operazione.",
-    Reason.DT_ATTENZIONE: "Il DT ha scritte «ATTENZIONE»: da guardare.",
+    Reason.RN_DEL_CICLO_ASSENTE_NEL_DT: "RN del ciclo non presente nel DT.",
+    Reason.SCHEDA_DIVERSA_DAL_DT: "Scheda del DT diversa da quella del ciclo.",
     Reason.ESTRAZIONE_NON_CONFERMATA: "Valore non ritrovato nel PDF: controllare la stampa.",
     Reason.BUDGET_ESAURITO: "Controllo non concluso: riprovare.",
     Reason.ERRORE_TECNICO: "Controllo non riuscito per un errore tecnico: riprovare.",
@@ -329,6 +330,8 @@ def detail(result: CheckResult) -> str:
     repair = _REPAIR_HINT.search(text) if result.reason in _DR_STOPPED else None
     if repair is not None:
         return f"{fit(text[: repair.start()])} {repair['hint']}"
+    if result.check is CheckName.TECHNICAL_SHEET:
+        return shorten(text, SHEET_MAX)  # MG234: tutti i problemi del DT, non solo il primo
     # MG224: anche le lingue: «solo in italiano: …; solo in inglese: …» perdeva la seconda parte
     long = result.reason in (Reason.CONTRADDIZIONE, Reason.INCOERENZA_LINGUE)
     return fit(text, DIFFERENCE_MAX if long else DETAIL_MAX)
@@ -410,6 +413,8 @@ def _codes_elsewhere(text: str, *, others_found: bool) -> str:
     )
 
 
+# MG234: il testo di un DT nella cella
+SHEET_MAX = 700
 # MG211: un lato della differenza nella cella
 SIDE_MAX = 120
 

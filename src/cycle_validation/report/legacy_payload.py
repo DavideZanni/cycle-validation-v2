@@ -18,7 +18,7 @@ from typing import Any
 
 from cycle_validation.checks.dr_recommendation import cycle_dr_numbers
 from cycle_validation.checks.task_code import dashed_like_others, written_like_the_document
-from cycle_validation.checks.technical_sheet import HEADER_OK, WASHING_OK
+from cycle_validation.checks.technical_sheet import HEADER_OK, HOPS
 from cycle_validation.domain.check import (
     COMPUTED,
     FROM_FIGURE,
@@ -200,7 +200,8 @@ def feedback_text(
             if result.rationale.startswith(HEADER_OK):  # MG233: il DT di una riparazione
                 return f"{parts[0]} {result.rationale}"
             if result.check is CheckName.TECHNICAL_SHEET:
-                parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
+                # lavaggio: cosa si è controllato, e le note del DT (MG234)
+                parts.append(result.rationale.partition(HOPS)[0].strip())
             if where := where_found(result, headings=headings):
                 parts.append(where)
             unchecked = result.rationale.partition(MANUAL_CHECK)[2].partition(MODEL_NOTE)[0]
