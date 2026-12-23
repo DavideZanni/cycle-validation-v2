@@ -239,7 +239,8 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **Migliorie del cliente:** `FUNZIONALITA_FUTURE.md`, riscritto il 22-12 con l'ordine deciso
   dall'utente: prima l'agente su `main` (PVRM340 e comportamento, poi i controlli nuovi entro il
   23-01), il DT solo nel branch, la generazione da RDR più avanti. Tabelle per argomento con ordine, difficoltà e stato, il dettaglio, le domande aperte
-  (Q1-Q14) e ogni appunto con la sua voce. La versione lunga (com'è fatto un DT, il «come si farebbe», le domande
+  (Q2-Q19) e ogni appunto con la sua voce. Dal 23-12 ogni voce ha «che cosa c'è già» e «che cosa manca», con in alto il
+  conto degli stati: si aggiorna quando una voce cambia. La versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
 - **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con COPILOT, passi 1-6):** il DT anche nelle
   riparazioni. Dei DT caricati si controlla solo l'intestazione (ciclo, data, revisione, descrizione,
@@ -332,10 +333,10 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
     capo» in mezzo (`<BR>`); in M04 030 uno come «G99/G99». Erano Error falsi: da MG252 vanno bene.
     Altri da guardare: M03 020 riga 31, M04 020 righe 2, 3 e 5, M04 030 riga 2.
   - **M01 030:** 11 RN dell'operazione su 12 nel DT; le RN lette scrivono 01A, il DT 04A (al cliente). Righe 24-32: nella RN
-    un numero più lungo che inizia uguale («9) | xxx»): non si sa ancora, resta Error, chieste le foto (COPILOT 4). Riga 20
+    un numero più lungo che inizia uguale («9) | xxx»): non si sa ancora, resta Error, chieste le foto (COPILOT, «Tre foto»). Riga 20
     senza RN, 33 senza P/N. **M01 050:** tutto bene, tranne 3 P/N («G99 (xxx xxx<BR>», «(xxx xxx M99999») e una RN che manca.
   - **M04 040:** la stampa ha PG115, il DT PG120 in tutte e 4 le righe (visto nella foto): Error giusto. M04 030, 040 e 050: sotto «Cleaning» della RN non c'è
-    nessun data module (8 righe); la 030 riga 4 ha 04A nel DT e 01A nella RN. Chiesta la foto (COPILOT 4).
+    nessun data module (8 righe); la 030 riga 4 ha 04A nel DT e 01A nella RN. Chiesta la foto (COPILOT, «Tre foto»).
   - **Righe senza P/N:** M04 020 riga 1 e M12 020 riga 6 (questa anche senza RN).
   - **Data module dell'utente:** 01A, 04A, 13E, 17E, 19E. Primo data module di qualche riga: 01A in M03 020, M04 020 e 050, M12
     020; 04A in M03 050, M04 030 e 040. Gli altri tre in nessuna di queste.

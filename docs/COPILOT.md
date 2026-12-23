@@ -7,73 +7,63 @@ Un passo alla volta, nell'ordine.
 
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
-| | **A · Sul PC: i DT del lavaggio** | | |
-| 1 | Aggiornamento; cartelle `DM` giuste in tutti e 5; prova su M01, M03, M04 e M12 | – | ✅ |
-| 2 | Salvare nel repository aziendale | 2.2 | **adesso**, se non l'hai già fatto |
-| 3 | I 10 data module che mancano: chiederli al cliente (passo 10) | 2.4 Blocco 3 | quando arrivano, non blocca il resto |
-| 4 | Tre foto | – | quando vuoi |
-| 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | **adesso** |
-| 6 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 5 |
-| 7 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo il 6 |
-| 8 | Prova dal frontend in locale | 2.5 | dopo il 7 |
-| 9 | Tornare su `develop` | 2.6 | dopo l'8 |
-| | **B · Da chiedere agli altri** | | |
-| 10 | Messaggio al cliente | – | quando vuoi |
-| 11 | Due targhe | – | quando vuoi |
+| | **A · I cartellini operativi (DT), in fila** | | |
+| 1 | Salvare nel repository aziendale | 2.2 | **adesso**, se non l'hai già fatto |
+| 2 | L'elenco delle RN di tutti i lavaggi | 2.4 Blocco 1 | **adesso** |
+| 3 | Cercare e ingestionare quelle RN | 2.3 | dopo il 2 |
+| 4 | Rifare la prova sui 5 lavaggi | 2.4 Blocco 2 | dopo il 3 |
+| 5 | Prova dal frontend in locale | 2.5 | dopo il 4 |
+| 6 | Tornare su `develop` | 2.6 | dopo il 5 |
+| | **B · Quando puoi, non bloccano** | | |
+| 7 | Tre foto | – | prima del 4, se riesci |
+| 8 | Messaggio al cliente | – | quando vuoi |
+| 9 | Due targhe | – | quando vuoi |
 
-La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** deploy in QA con i tempi tolti dalle
-descrizioni (MG238) e la lettura delle stampe che si fermavano a pagina 3 (MG241), produzione, DT in QA, manuale OEM.
+La parte A resta sul ramo `feature/dt`: **niente va in QA**. I lavaggi si chiamano con il pezzo che cambia nel nome
+della cartella: M01, M03, M04, M10, M12.
 
-### A · Sul PC
+### A · I cartellini operativi
 
-I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12.
-
-**2. Salvare.** 2.2 Blocco 1 e Blocco 2.
+**1. Salvare.** 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**3. I data module che mancano.** Tu hai solo i 5 file di `data module`: gli altri si chiedono al cliente. I codici sono in fondo a 2.4 Blocco 3, righe `da scaricare`: 6 per M03, 1 per
-M04, 3 per M12. M01 e M10 sono a posto. Ogni file va in `data module` e nella `DM` di quel lavaggio, poi rilancia.
-- Attento alla **lettera**: 13A non è 13E. I tuoi 13E, 17E e 19E nessun DT li scrive: servono 13A, 17A e 19A.
-- Uno ha il codice incompleto (M03 050): al DT manca il «70» dopo `E2-A-`.
-- Se uno non si trova, vai avanti e dimmelo: la prova si fa lo stesso.
-- **Deve uscire:** `giusta` per tutti e 5, senza righe `da scaricare`. **Mandami:** la foto da `LE CARTELLE DM DEI LAVAGGI` in giù.
-
-**4. Tre foto.** Con lo schermo dritto e il testo grande.
-- **M01, DT 030, righe da 20 a 33** (le pagine da 6 a 10): la 20 è senza RN, la 33 senza P/N.
-- **La RN delle righe da 24 a 32** dello stesso DT, a **pagina 5**: i P/N lì sembrano più lunghi di quelli del DT.
-- **Una RN della 040 di M04**, la pagina con **«Cleaning Procedure»**: il programma lì non trova nessun data module.
-
-**5. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
+**2. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
 - **Deve uscire:** per ogni lavaggio i suoi DT, poi `DA CERCARE E INGESTIONARE: …` con i codici, e
   `GIÀ NELLA CONOSCENZA: …`. Mai `La stampa non si legge`.
 - **Mandami:** la foto dell'elenco.
 
-**6. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
+**3. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
 **non** si ingestionano. Se una non si trova, vai avanti con le altre e dimmelo.
-- **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
-- **Mandami:** la foto della **sola cella 6**.
+- **Deve uscire:** `Indice: published`, `Versione nuova: sì`. **Mandami:** la foto della **sola cella 6**.
 
-**7. Rifare la prova su tutti e 5** (0 $). 2.4 Blocco 2, un lavaggio alla volta.
-- **Deve uscire:** `P/N … su …` al posto di `RN non nella conoscenza`.
+**4. Rifare la prova sui 5 lavaggi** (0 $). 2.4 Blocco 2, un lavaggio alla volta: la cartella del lavaggio, la stampa, e
+solo **Invio** alla domanda sui data module.
+- **Deve uscire:** `P/N … su …` al posto di `RN non nella conoscenza`. Due Warning sono nuovi: una RN del DT che
+  l'operazione non cita, e una scheda del testo che nel DT non c'è.
 - **Mandami:** da `Cartellino 1` in giù.
 
-**8. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
-`http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT in «Dettaglio tecnico (DT)» e i data
-module in «Data Module (DM)».
+**5. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+`http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT in «Dettaglio tecnico (DT)» e i 2
+file della sua `DM` in «Data Module (DM)».
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**9. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**6. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
-### B · Da chiedere agli altri
+### B · Quando puoi
 
-**10. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+**7. Tre foto.** Con lo schermo dritto e il testo grande.
+- **M01, DT 030, righe da 20 a 33** (le pagine da 6 a 10): la 20 è senza RN, la 33 senza P/N.
+- **La RN delle righe da 24 a 32** dello stesso DT, a **pagina 5**: i P/N lì sembrano più lunghi di quelli del DT.
+- **Una RN della 040 di M04**, la pagina con **«Cleaning Procedure»**: il programma lì non trova nessun data module.
+
+**8. Al cliente.** I documenti (i codici delle prime tre righe sono in `docs\DOCUMENTI_MANCANTI.txt`, da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
-- i 10 data module dei lavaggi (codici in fondo a 2.4 Blocco 3, righe `da scaricare`): ce li date?
+- i 10 data module dei lavaggi: ce li date? I codici li scrive 2.4 Blocco 3, righe `da scaricare` (M03 6, M04 1, M12 3);
 - abbiamo 13E, 17E e 19E, ma i DT scrivono 13A, 17A e 19A: la E ha sostituito la A, o sono data module diversi?
 
 Sui lavaggi, chi ha ragione tra la stampa e il DT?
@@ -93,7 +83,7 @@ Sui lavaggi, chi ha ragione tra la stampa e il DT?
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**11. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**9. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
@@ -213,7 +203,8 @@ if ($true) {
 - **Deve uscire:** `data scritta nella …: quella dell'ultima modifica` (o `della revisione`, o `dell'emissione`). Con
   `un'altra` manda la foto.
 
-**Blocco 3: quale data module per ogni DT, e le cartelle `DM`** (la stessa cartella del Blocco 1)
+**Blocco 3: quale data module per ogni DT, e le cartelle `DM`** (la stessa cartella del Blocco 1). Si rilancia quando
+arrivano data module nuovi: ogni file va in `data module` e nella `DM` di quel lavaggio. Attento alla **lettera**: 13A non è 13E.
 
 ```powershell
 if ($true) {
@@ -224,6 +215,8 @@ if ($true) {
   }
 }
 ```
+
+- **Deve uscire:** `giusta` per ogni lavaggio; `da scaricare` per i file che mancano.
 
 ### 2.5 Il frontend in locale su `develop`
 
