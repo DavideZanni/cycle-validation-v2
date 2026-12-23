@@ -86,10 +86,11 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 3.11 | Codice SAP sul DT | Il controllo 2.6 anche sul cartellino | media | 1.3 | ⏸ Q3 |
 | – | Lavaggio riconosciuto | «CLEANING» nella descrizione del ciclo: si controlla solo il cartellino | media | 1.0 | ✅ |
 | – | Controllo del lavaggio | Per ogni riga: RN, P/N e data module, anche seguendo le altre RN; due RN e due P/N vanno a coppie | alta | 1.0 | ✅ |
+| – | DT contro ciclo, nel lavaggio | Le RN della voce «Task» sono nel DT; la scheda è la stessa. Se no: Error | media | 1.0 | ✅ |
 | – | Caricamento a mano e colonna DT | L'utente carica il DT con il ciclo; l'esito ha una colonna sua | media | 1.1 | ✅ |
 | – | Date | La data scritta nel ciclo è uguale a quella del DT; diversa: Error | media | 1.1 | ✅ |
 | – | Frontespizio | Ciclo, numero e descrizione dell'operazione | media | 1.1 | ✅ |
-| – | «ATTENZIONE» | Se è scritto nel DT: Warning | bassa | 1.3 | ✅ |
+| – | «ATTENZIONE» | Se è scritto nel DT, l'OK lo dice (non è un Warning) | bassa | 1.3 | ✅ |
 
 ### 4. Dati e ingestion
 
@@ -187,8 +188,8 @@ si riusa quella parte. Il rischio sono gli avvisi falsi: si provano prima sui ci
 Il DT dice in officina quello che il manuale non dice. Lo **carica l'utente** con il ciclo: non va su S3
 e non si ingestiona. Com'è fatto e come si legge: `DOCUMENTAZIONE.md` 6.7, sul ramo `dt`.
 
-- **3.1 Prova vera.** Un ciclo di lavaggio con il suo cartellino e le RN già su S3. Va anche confermato
-  che la data «D.T.» stampata sopra l'operazione sia quella del DT e non quella dell'ultima modifica.
+- **3.1 Prova vera.** Un ciclo di lavaggio con il suo cartellino e le RN già su S3. La data «D.T.» stampata
+  sopra l'operazione è quella dell'ultima modifica del DT (visto il 23-12).
 - **3.2 DT nelle riparazioni.** Fatto sul ramo `dt`: data, frontespizio e «ATTENZIONE» anche per i cicli di
   riparazione, che citano spesso «VEDI DT». Il contenuto del DT è la 3.3.
 - **3.3 Descrizione e DT.** Dagli appunti: tutto il contenuto della descrizione va trovato, «oppure da
@@ -203,8 +204,8 @@ e non si ingestiona. Com'è fatto e come si legge: `DOCUMENTAZIONE.md` 6.7, sul 
 - **3.10 Scheda e contenuto.** Esempio degli appunti: il verbale CND parla di silicone, ma
   nell'immagine il silicone non c'è → avviso.
 
-**Già deciso:** la data del ciclo si confronta con la **revisione** del DT, o con l'**emissione** se non
-è mai stato rivisto. P/N assente nella RN: Error; data module assente: Warning. Firma mancante: Error.
+**Già deciso:** la data del ciclo si confronta con la **revisione** del DT (nei DT in italiano: l'ultima
+modifica), o con l'**emissione** se non è mai stato rivisto. P/N assente nella RN: Error; data module assente: Warning. Firma mancante: Error.
 Non servono: RN doppia, numero di revisione, riga senza foto.
 
 ### 4. Dati e ingestion
