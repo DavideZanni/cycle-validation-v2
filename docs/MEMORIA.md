@@ -153,12 +153,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   celle: D1 022 ora OK, supporto 067 e 069 da OK a «il manuale non basta». La 067 è stata OK una volta su cinque
   dalle 18:00 del 22-12; tre Warning su quattro parlano della issue (09 citata, 15 caricata). Il modello non sa che
   quella differenza la dice già la fonte. Da qui MG231.
-- **MG231 (23-12, sì dell'utente; 067 e 069 OK in QA alle 10:46, da ripetere una volta):** se l'operazione cita un documento caricato con un'altra issue, il
+- **MG231 (23-12, sì dell'utente; 067 e 069 OK in QA due volte di fila, 10:46 e 11:16):** se l'operazione cita un documento caricato con un'altra issue, il
   modello lo trova tra i fatti già verificati e giudica sulla issue caricata. La riga della fonte resta Warning.
 - **MG232 (23-12, sì dell'utente; A3 070 e C3 080 OK in QA):** la colonna Task Code della marcatura (A3 070, C3 080) dice cosa
   risponde la RDR a «Parts to be marked with RDR No.»: YES = OK con la pagina, NO = Warning, non si legge = Warning.
   Prima era Info «Codici della marcatura, non scritti nella RDR». Le altre celle non cambiano. Tolta dalla cella
-  la frase «I codici non sono scritti nella RDR» (sì dell'utente, da vedere in QA); nel report i codici restano.
+  la frase «I codici non sono scritti nella RDR» (sì dell'utente, in QA dalle 11:12); nel report i codici restano.
 - **QA del 23-12, ore 10:42-10:48, i sei cicli EJ200:** 0 Error, 25 Warning (alle 10:15 erano 27), nessuno falso: 14
   documenti che mancano, 7 targhe (due sole macchine), 2 issue diverse, RI di D1 con un numero incerto, C2 005.
 - **C2 010 Op. (23-12):** Warning, in C1 è N/A: la 010 di C2 scrive «che non siano A4» e quel «non» sembra un
@@ -571,6 +571,8 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 23-12 | EJ200 D1, ore 10:47 (MG232) | D1 | 0 | — | 0 | — | 022 e 035 OK, uguale alle 10:14 |
 | 23-12 | EJ200 C1, ore 10:47 (MG232) | C1 | 0 | — | 0 | — | uguale alle 10:15 |
 | 23-12 | EJ200 C2, ore 10:48 (MG232) | C2 | 0 | 005 METODO 1 contro 2: Warning | 0 | — | uguale alle 10:15 |
+| 23-12 | EJ200 A3, ore 11:16 (deploy delle 11:12) | A3 | 0 | — | 0 | — | 070 Task Code OK, solo «La RDR chiede la marcatura: YES (pag. 3).» |
+| 23-12 | EJ200 supporto cuscinetto, ore 11:16 | C1 | 0 | — | 0 | — | 067 e 069 OK, seconda volta di fila (MG231) |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede
