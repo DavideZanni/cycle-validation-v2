@@ -20,19 +20,20 @@ il dettaglio delle voci aperte; poi le domande; in fondo ogni riga degli appunti
 
 | Argomento | Scadenza | ✅ | 🔵 | 🟡 | ❌ | ⏸ | In breve |
 |---|---|:-:|:-:|:-:|:-:|:-:|---|
-| 1. PVRM340 e agente | 22-12-2026 | 8 | – | 3 | – | 2 | in QA; restano dettagli e ciò che aspetta le schede |
-| 2. Controlli nuovi | 23-01-2027 | 1 | – | 4 | – | 5 | da scrivere; quattro hanno già un pezzo pronto |
-| 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | 7 | 1 | 1 | 7 | 2 | **in corso**: lavaggio scritto e provato sui DT veri, mancano le RN |
-| 4. Dati e ingestion | senza data | 1 | 2 | 1 | 5 | 3 | si lavora su RN e data module dei lavaggi |
+| 1. PVRM340 e agente | 22-12-2026 | 8 | – | 3 | – | 2 | scritto; restano dettagli e ciò che aspetta le schede |
+| 2. Controlli nuovi | 23-01-2027 | 4 | – | 1 | – | 5 | tre scritti, da vedere in QA; gli altri aspettano dati o risposte |
+| 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | 11 | 1 | 2 | 2 | 2 | **in corso**: scritto quasi tutto, da provare con le RN vere |
+| 4. Dati e ingestion | senza data | 1 | 1 | 4 | 3 | 3 | RN, RI e RDR si caricano con il ciclo: manca il pulsante |
 | 5. Produzione | la decide l'utente | – | – | 3 | 2 | – | rimandata |
 | 6. Generazione dei cicli | 26-02-2027 | – | – | – | 9 | 1 | non iniziata |
-| **Totale** | | **17** | **3** | **12** | **23** | **13** | 68 voci |
+| **Totale** | | **24** | **2** | **13** | **16** | **13** | 68 voci |
 
-- **In corso adesso:** i cartellini operativi del lavaggio (3.1), con le RN da ingestionare (4.10) e i data module (4.4).
-- **Subito dopo:** il contenuto del DT (3.3-3.7) e i controlli nuovi (2.1-2.4): la ricerca nella RN è già scritta per il
-  lavaggio e si riusa.
+- **In corso adesso:** la prova dei 5 lavaggi con le RN della loro cartella (3.1, 4.10). Il codice è scritto: mancano le
+  prove con i documenti veri.
+- **Subito dopo:** il pulsante nel frontend per RN, RI e RDR (4.9), poi il deploy in QA dei controlli nuovi (5.5).
 - **Ciò che sblocca di più:** le schede di processo dal NAS (4.2). Senza restano ferme 1.6, 1.7, 2.5 e 6.6.
 - **Aspettano il cliente:** le 3 RI (4.1), i 10 data module dei lavaggi (4.4) e le domande in fondo.
+- **Messe da parte** (non si possono fare bene adesso): 3.7 e 3.9, immagini; 4.5, manca un esempio; «CHANGE» nella 2.4.
 
 **Ordine tra gli argomenti** (deciso dall'utente): prima l'agente, poi i controlli nuovi. Il DT resta
 nel ramo `dt` e va in QA solo dopo la produzione. La generazione è l'ultima. Le scadenze sono
@@ -49,34 +50,33 @@ indicative: prima si fa, meglio è.
 | 1.1 | Conto del manuale (0,31 mm = 1,25 volte 0,25 mm) | ✅ | in QA, visto su A3 020 e 040 | niente | bassa | — |
 | 1.2 | Error con i due lati: «Nel ciclo: … Nel manuale: …» | 🟡 | scritto, in QA | vederlo su un ciclo EJ200 con un errore vero | bassa | — |
 | 1.3 | Chat vecchie sempre salvate | ✅ | in QA dal 22-12 | niente | — | — |
-| 1.4 | Pagina e riga nei Warning | 🟡 | la pagina negli OK e in una parte dei Warning | la pagina negli altri Warning; la riga non c'è mai nella cella, solo nel report | bassa | 4 |
+| 1.4 | Pagina e riga nei Warning | 🟡 | la pagina, il paragrafo e il passo, negli OK e nei Warning (MG259) | il numero di riga: c'è solo nel report; nella cella aiuta poco | bassa | 4 |
 | 1.5 | Leggibilità | 🟡 | testi accorciati | i colori: li cambia chi cura il frontend | bassa | 4 |
 | 1.6 | Warning se la scheda EJ200 non si trova | ⏸ | la colonna mostra il codice della scheda, esito N/A | le schede nei nostri dati: dopo 4.2 | bassa | — |
 | 1.7 | «Il manuale non basta», ma c'è nella scheda | ⏸ | – | le schede nei nostri dati: dopo 4.2 | media | — |
 | – | Lettura del PVRM340 | ✅ | come il PVRM320; provata con testate inventate | niente | media | 1.0 |
 | – | OK puliti, senza consigli né testi doppi | ✅ | in QA | niente | media | — |
 | – | Meno «Da guardare a mano» | ✅ | negli OK resta solo se c'è un numero o un limite | niente | bassa | — |
-| – | Contenuto della descrizione cercato nel manuale | ✅ | Warning se un numero, un limite, un materiale o un codice non si trova | cercarlo anche nel DT: è la 3.3 | alta | — |
+| – | Contenuto della descrizione cercato nel manuale | ✅ | Warning se un numero, un limite, un materiale o un codice non si trova (nemmeno nel DT: 3.3) | niente | alta | — |
 | – | Rimozione delle protezioni | ✅ | non è più un Warning | niente | bassa | — |
 | – | «Completed with Warnings» in testata | ✅ | in QA | niente | bassa | — |
 
 ### 2. Controlli nuovi (ramo `main`)
 
-Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sotto «inserimento DT»). I pezzi «scritti
-per il lavaggio» sono sul ramo `dt`.
+Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sotto «inserimento DT»).
 
 | N. | Funzionalità | Stato | Che cosa c'è già | Che cosa manca | Diff. | Prio. |
 |:-:|---|:-:|---|---|:-:|:-:|
-| 2.1 | La RN citata vale per il P/N del ciclo | 🟡 | la ricerca del P/N nella RN, anche in elenchi e intervalli: scritta per il lavaggio | usarla con il P/N della stampa, nelle riparazioni | media | 1.2 |
-| 2.2 | Il task code dell'operazione è nella RN che cita | 🟡 | il codice si cerca in tutti i documenti del ciclo e nel catalogo | cercarlo proprio nella RN di quell'operazione | media | 1.2 |
-| 2.3 | Da una RN all'altra, fino a 3 salti | 🟡 | i salti: scritti per il lavaggio | usarli nelle riparazioni e scrivere il percorso nella cella | alta | 1.3 |
-| 2.4 | «FONTE OEM», «CHANGE», «TASK» | 🟡 | visti nei lavaggi: il Task è una RN, si legge e si confronta con il DT | le riparazioni, e il caso `E2-…`: serve un esempio (Q2) | media | 1.2 |
+| 2.1 | La RN citata vale per il P/N del ciclo | ✅ | un Warning solo, se nessuna RN del ciclo (né quelle a cui rimanda) ha il P/N scritto nella stampa (MG258) | vederlo in QA; se la stampa non scrive il P/N non si controlla | media | 1.2 |
+| 2.2 | Il task code dell'operazione è nella RN che cita | ✅ | Warning se l'operazione cita una RN e il codice sta solo in un altro documento (MG258) | vederlo in QA | media | 1.2 |
+| 2.3 | Da una RN all'altra, fino a 3 salti | ✅ | codici e P/N; l'OK scrive il percorso «RN-100 → RN-200» (MG258) | vederlo in QA | alta | 1.3 |
+| 2.4 | «FONTE OEM», «CHANGE», «TASK» | 🟡 | «Fonte OEM» diventa una fonte; un «Task» RN o `E2-…` si cerca come gli altri codici (MG258) | «CHANGE»: si legge ma non si confronta, serve un esempio (Q2) | media | 1.2 |
 | 2.5 | La scheda giusta per il task | ⏸ | – | la tabella delle schede: dopo 4.2 | media | 1.2 |
 | 2.6 | Prodotto chimico e codice SAP | ⏸ | – | l'elenco dei codici (Q3), poi il controllo | media | 1.3 |
 | 2.7 | Verbale CND: la scheda FPI è quella per quel P/N | ⏸ | – | un estratto del verbale (Q4), poi il controllo | alta | 1.5 |
 | 2.8 | Timbro nelle tabelle pre e post | ⏸ | – | capire dove sono le tabelle (Q5), poi il controllo | media | 3 |
 | 2.9 | Attrezzature su SAP | ⏸ | – | da valutare con il cliente | ? | — |
-| – | Marcatura e RDR | ✅ | numero di pagina 1 e risposta YES o NO; in QA il 23-12 su A3 e C3 | i numeri scritti nei 2 data module: è la 4.3 | media | — |
+| – | Marcatura e RDR | ✅ | numero di pagina 1 e risposta YES o NO; in QA il 23-12 su A3 e C3 | niente: i limiti nei 2 data module sono la 4.3 | media | — |
 
 ### 3. DT, cartellini operativi (solo ramo `dt`)
 
@@ -84,22 +84,22 @@ Le regole una per una: `REGOLE_CARTELLINI_OPERATIVI.md`.
 
 | N. | Funzionalità | Stato | Che cosa c'è già | Che cosa manca | Diff. | Prio. |
 |:-:|---|:-:|---|---|:-:|:-:|
-| 3.1 | **Lavaggio con i DT veri** | 🔵 | 5 lavaggi veri letti sul PC; trovati errori veri tra stampa e DT | le RN (4.10); rifare i 5; le righe ancora dubbie (sotto); la prova dal frontend | alta | 1.0 |
-| 3.2 | DT anche nelle riparazioni | 🟡 | scritto: ciclo, data, descrizione, «ATTENZIONE» | la prova con il DT vero di una riparazione | media | 1.1 |
-| 3.3 | Descrizione cercata anche nel DT | ❌ | il testo del DT si legge già | il controllo: ciò che dice il DT non è un avviso | media | — |
-| 3.4 | Ciclo fermo se manca il DT | ❌ | nel lavaggio c'è il Warning | decidere se si ferma tutto (Q6); tocca anche il frontend | media | 1.1 |
-| 3.5 | Il contenuto della RN è nel DT | ❌ | – | tutto il controllo | alta | 1.3 |
-| 3.6 | Firme | ❌ | – | leggere il cartiglio; basta che ci sia o serve il nome? (Q7) | media | 1.5 |
-| 3.7 | Foto | ❌ | – | un controllo veloce: danno poche informazioni | media | — |
-| 3.8 | Disegni del DT | ❌ | la lettura delle quote dai disegni dei manuali (4.8), da riusare | leggere quelli del DT e confrontarli con ciclo e RN | alta | — |
-| 3.9 | Figura del manuale uguale a quella del DT | ❌ | – | tutto il controllo | alta | — |
+| 3.1 | **Lavaggio con i DT veri** | 🔵 | 5 lavaggi veri letti sul PC; trovati errori veri tra stampa e DT; `prova-cartelle` li prova tutti con le RN della loro cartella, senza ingestion (MG262) | rifare i 5 (COPILOT, passo 2); le righe ancora dubbie (sotto); la prova dal frontend | alta | 1.0 |
+| 3.2 | DT anche nelle riparazioni | 🟡 | scritto: ciclo, data, descrizione, firme, «ATTENZIONE» | la prova con il DT vero di una riparazione | media | 1.1 |
+| 3.3 | Descrizione cercata anche nel DT | ✅ | ciò che dice il DT non è più un avviso: «Scritto nel DT: …» (MG257) | vederlo con un DT vero | media | — |
+| 3.4 | Ciclo fermo se manca il DT | ✅ | scritto, ma **spento**: ferma tutto prima del modello e dice quali DT caricare (MG257). Oggi: Warning | decidere se accenderlo (Q6): è una riga del profilo, il frontend non cambia | media | 1.1 |
+| 3.5 | Il contenuto della RN è nel DT | ✅ | Warning se un valore con l'unità sotto «Cleaning Procedure» non è né nel DT né nell'operazione (MG257). Solo lavaggio | vederlo con le RN vere; le parole senza un numero non si confrontano | alta | 1.3 |
+| 3.6 | Firme | ✅ | Error se una casella delle firme è vuota; basta un nome o una firma (MG257) | la risposta a Q7, se serve leggere il nome | media | 1.5 |
+| 3.7 | Foto | ❌ | – | messo da parte: una foto dice poco, darebbe solo avvisi in più | media | — |
+| 3.8 | Disegni del DT | 🟡 | se un valore non è in nessun testo si legge nei disegni del DT, al massimo 3 pagine (MG257) | confrontare tutte le quote dei disegni: serve qualche DT vero con disegni | alta | — |
+| 3.9 | Figura del manuale uguale a quella del DT | ❌ | se il DT nomina la figura citata dal ciclo, l'avviso sulla figura sparisce | confrontare le due immagini: messo da parte, rischio alto di Error falsi | alta | — |
 | 3.10 | Scheda e contenuto: se parla di silicone, il silicone c'è | ⏸ | – | dopo 2.7 e 3.8 | alta | 1.3 |
 | 3.11 | Codice SAP sul DT | ⏸ | – | dopo 2.6 (Q3) | media | 1.3 |
 | – | Lavaggio riconosciuto da «CLEANING» | ✅ | visto sui 5 lavaggi; gli altri controlli del ciclo restano attivi | niente | media | 1.0 |
 | – | Lettura delle tabelle del DT | ✅ | dalle linee del PDF, in tutte le pagine dei DT provati | niente | alta | 1.0 |
 | – | Intestazione: ciclo, data, descrizione | ✅ | vista sui DT veri; data diversa: Error | niente | media | 1.1 |
-| – | DT contro ciclo: RN e scheda | ✅ | Error se una RN o la scheda non torna; Warning se nel DT c'è una RN in più o manca una scheda del testo | rivedere sul PC i due Warning, appena scritti | media | 1.0 |
-| – | Righe contro la RN: P/N e data module | ✅ | scritto, con coppie, elenchi, intervalli e rimandi | niente nel codice: per provarlo servono le RN (3.1) | alta | 1.0 |
+| – | DT contro ciclo: RN e scheda | ✅ | Error se una RN o la scheda non torna; Warning se nel DT c'è una RN in più o manca una scheda del testo | rivedere sul PC i due Warning | media | 1.0 |
+| – | Righe contro la RN: P/N e data module | ✅ | scritto, con coppie, elenchi, intervalli e rimandi | niente nel codice: la prova è la 3.1 | alta | 1.0 |
 | – | Caricamento a mano e colonna DT | ✅ | backend, e pulsanti e colonna su `develop` del frontend | la prova insieme: è nella 3.1 | media | 1.1 |
 | – | «ATTENZIONE» detta nell'OK | ✅ | scritto | niente | bassa | 1.3 |
 
@@ -109,14 +109,14 @@ Le regole una per una: `REGOLE_CARTELLINI_OPERATIVI.md`.
 |:-:|---|:-:|---|---|:-:|:-:|
 | 4.1 | Documenti mancanti dei cicli | ⏸ | 4 trovati su 7; la RN issue 15 è ingestionata | le 3 RI: senza, C1, C2 e il supporto cuscinetto non si controllano davvero (Q8) | bassa | — |
 | 4.2 | Schede di processo dal NAS | ⏸ | – | tutto: copia su S3, ingestion, versioni, tabella che lega task e schede (Q9) | alta | 2 |
-| 4.3 | Data module della marcatura e manuale OEM | ❌ | i file sono trovati | ingestionarli e farli leggere alla v2; rimandato dall'utente | bassa | — |
-| 4.4 | Data module caricati a mano | 🔵 | motore, versione e metodo; lo script che dice quale file va in ogni lavaggio | i 10 file che mancano; il testo del task (Q10) | media | 2 |
-| 4.5 | RDR-QA trovate dal codice nel ciclo | ❌ | – | leggere «Orig. Ref. No.» nell'ingestion e metterlo nell'indice | media | 2 |
+| 4.3 | Data module della marcatura e manuale OEM | 🟡 | i 2 data module si possono caricare con il ciclo: i limiti della marcatura si cercano lì (MG261) | ingestionarli, se non li si vuole caricare ogni volta; il manuale OEM: rimandato dall'utente | bassa | — |
+| 4.4 | Data module caricati a mano | 🟡 | motore, versione e metodo; i valori della descrizione cercati nel testo (MG261); lo script che dice quale file va in ogni lavaggio | i 10 file che mancano: il cliente | media | 2 |
+| 4.5 | RDR-QA trovate dal codice nel ciclo | ❌ | – | leggere «Orig. Ref. No.» nell'ingestion; serve anche un esempio vero del codice nella nota della 010 | media | 2 |
 | 4.6 | Documenti su S3 dal 2023 | ❌ | – | il conteggio per tipo e anno e la lista degli incompleti (Q11) | media | — |
 | 4.7 | Errore sul logo | ⏸ | – | capire che errore è (Q12) | ? | — |
 | 4.8 | Figure dei manuali | 🟡 | lette durante la validazione, in QA dal 22-12 (C3 020 e 035) | trascriverle una volta per tutte nell'ingestion | alta | — |
-| 4.9 | RN, RI e RDR caricate a mano | ❌ | il progetto completo, più sotto | tutto il codice: in futuro, quando lo dice l'utente (Q15-Q19) | alta | — |
-| 4.10 | RN dei lavaggi | 🔵 | lo script che fa l'elenco (`rn-dei-dt`) | lanciarlo, cercare le RN e ingestionarle | bassa | — |
+| 4.9 | RN, RI e RDR caricate a mano | 🟡 | il servizio è pronto e provato con documenti inventati, fino a 40 insieme (MG260) | il pulsante nel frontend (collega); la prova con RN, RI e RDR vere (COPILOT, passi 2 e 4) | alta | — |
+| 4.10 | RN dei lavaggi | 🔵 | non serve più ingestionarle per le prove: si leggono dalla cartella `RN` (MG262) | mettere nelle cartelle quelle che mancano (COPILOT, passo 3) | bassa | — |
 | 4.11 | Documenti ingestionati incompleti | ❌ | si sa quanti sono: 318 su 693 all'ultimo giro | capire perché e correggere: lo cura l'utente | alta | — |
 | – | Targhe aggiornate | ✅ | le macchine attive si leggono da Redshift | niente nel codice; due targhe da controllare con chi cura i dati | media | — |
 
@@ -128,7 +128,7 @@ Le regole una per una: `REGOLE_CARTELLINI_OPERATIVI.md`.
 | 5.2 | Misura EJ200 con errori messi apposta | 🟡 | prima misura: 6 errori trovati su 7 | 30 copie dei cicli con un errore ognuna | media |
 | 5.3 | Grande ingestion civile | ❌ | la lista di ciò che manca | manuali che mancano e schede con classe e materiale | alta |
 | 5.4 | Messa in produzione | ❌ | – | bucket e secret di produzione, diversi da quelli di QA; la data la decide l'utente | media |
-| 5.5 | Prossimo deploy in QA | 🟡 | scritto su `main`: tempi fuori dalle descrizioni; stampe che si fermavano a pagina 3 | il deploy, quando si torna su `develop` | bassa |
+| 5.5 | Prossimo deploy in QA | 🟡 | scritto su `main`: tempi fuori dalle descrizioni; stampe che si fermavano a pagina 3; 1.4, 2.1-2.3 e 4.9 | il deploy, quando si torna su `develop` | bassa |
 
 Le altre migliorie tecniche sono in `MEMORIA.md`, sezione 8.
 
@@ -162,7 +162,6 @@ distruttivi, lega P/N e scheda FPI · *DT* = dettaglio tecnico, cioè il cartell
 Serve a dare risposte corte, con pochi avvisi e tutti utili. Prima di cambiare una risposta si chiede
 all'utente.
 
-- **1.4 Pagina e riga.** Negli EJ200 la pagina ha anche paragrafo e passo.
 - **1.6 e 1.7 Schede EJ200.** Oggi la colonna Scheda è N/A perché le schede EJ200 non sono nei nostri
   dati. Con le schede si può dire se una scheda non esiste, e cercare lì quello che il manuale non dice.
 
@@ -171,14 +170,7 @@ all'utente.
 Servono a verificare che i documenti citati siano **giusti per quel pezzo**, non solo che esistano.
 Li fa il codice, senza modello. Il rischio sono gli avvisi falsi: si provano prima sui cicli già visti in QA.
 
-- **2.1 P/N nella RN.** Il P/N si legge dalla stampa e si cerca nella parte della RN che dice per quali
-  pezzi vale. Se non c'è: Warning «RN non indicata per questo P/N».
-- **2.2 Task code nella RN.** Esempio degli appunti: operazione 030.
-- **2.3 Da una RN all'altra.** Sono le «operazioni ramificate» degli appunti: una RN rimanda a un'altra
-  RN, che ha il P/N o il task. Si scrive il percorso: «trovato in RN-100 → RN-200». Nell'Excel c'è una RN
-  vera da usare come esempio.
-- **2.4 «FONTE OEM», «CHANGE», «TASK».** Se il codice è una RN, si fanno 2.1 e 2.2; se è un `E2-…`, si fa lo
-  stesso controllo sul data module; se è altro e non abbiamo il file, Warning.
+- **2.4 «CHANGE».** Va capito con che cosa si confronta: con la revisione del manuale OEM?
 - **2.6 Prodotto chimico.** Vale anche per i consumabili. Codice SAP diverso o assente: Warning.
 - **2.7 Verbale CND.** Il verbale diventa una tabella P/N → scheda FPI e si confronta con il ciclo.
 - **2.8 Timbro.** Si controlla solo che il campo ci sia, non che il timbro sia stato messo; con un «IF», anche lo
@@ -193,7 +185,7 @@ e non si ingestiona. Com'è fatto e come si legge: `DOCUMENTAZIONE.md` 6.7, sul 
 
 | Va bene | Da mettere a posto | Che cosa serve |
 |---|---|---|
-| Le 5 stampe si leggono; i DT di M01, M03, M04 e M12 si leggono in tutte le pagine, anche 9 pagine con 36 righe | Molte righe ferme su «RN non nella conoscenza» | ingestionare le RN (4.10) |
+| Le 5 stampe si leggono; i DT di M01, M03, M04 e M12 si leggono in tutte le pagine, anche 9 pagine con 36 righe | Molte righe ferme su «RN non nella conoscenza» | le RN nella cartella `RN` del lavaggio (4.10) |
 | Numero del ciclo e data confrontati bene: la data sbagliata di M12 050 si vede | P/N che la RN non sembra avere: M01 030 (righe 24-32), M03 020 (31), M04 020 (2, 3, 5) e 030 (2) | le foto, poi si decide |
 | Le RN che mancano nel DT si vedono (M03 020, M12 030, 050, 060) | Righe lette a metà: M01 030 (20 senza RN, 33 senza P/N), M04 020 (1) e M12 020 (6) senza P/N | la foto di M01; le altre dopo aver rifatto la prova |
 | La scheda diversa si vede (M04 040: PG115 contro PG120) | RN di M04 030, 040 e 050: nessun data module trovato sotto «Cleaning Procedure» | la foto della RN |
@@ -201,15 +193,9 @@ e non si ingestiona. Com'è fatto e come si legge: `DOCUMENTAZIONE.md` 6.7, sul 
 | I data module sono nelle cartelle giuste | Mancano 10 file | il cliente |
 | – | Ultime correzioni (P/N in elenco, i due Warning nuovi) provate solo con file inventati; M10 non rifatto con la lettura nuova delle tabelle | rifare i 5 lavaggi |
 
-- **3.3 Descrizione e DT.** Dagli appunti: tutto il contenuto della descrizione va trovato, «oppure da
-  specificare nel dettaglio tecnico». Toglierebbe Warning come quello della figura del DT nel ciclo D1.
-- **3.4 Ciclo fermo.** Il DT che manca ferma il controllo e il messaggio dice quali DT caricare. Se un
-  singolo controllo non si può fare: Warning «mancano informazioni».
-- **3.5 RN e DT.** Se la RN scrive un'informazione e il cartellino no, è un avviso. Se però
-  l'informazione è nella descrizione del ciclo e i suoi parametri sono controllati, va bene così.
-- **3.6 Firme.** Compilatore, controllore e approvatore stanno nel cartiglio del DT. Firma mancante: Error.
-- **3.7, 3.8 e 3.9 Immagini.** Sulle foto un controllo veloce, sui disegni il più possibile (quote, note, materiali). Va
-  provato su 5-10 disegni se basta Haiku o serve Opus (qualità e costo).
+- **3.4 Ciclo fermo.** Un DT che manca oggi è un Warning sulla sua operazione. Acceso, si ferma tutto il ciclo e in alto
+  esce «Validazione fermata: DT da caricare con il ciclo, operazioni 020, 030.».
+- **3.7, 3.8 e 3.9 Immagini.** Per andare oltre servono 5-10 disegni veri: si prova se basta Haiku o serve Opus.
 - **3.10 Scheda e contenuto.** Esempio degli appunti: il verbale CND parla di silicone, ma
   nell'immagine il silicone non c'è → avviso.
 
@@ -225,158 +211,41 @@ senza foto.
 - **4.3 Data module della marcatura.** Servono per i numeri della marcatura (altezza, profondità) di A3 070, C3 080 e
   supporto cuscinetto 075. Dagli appunti: i data module stanno in un archivio con un suo numero
   di issue; il percorso è negli appunti, nella parte sul lavaggio.
-- **4.4 Data module caricati.** Manca: trovare il task nel file e usarne il testo. Va capito se conviene ingestionarli tutti.
+- **4.4 Data module caricati.** Va capito se conviene ingestionarli tutti (Q10).
 - **4.5 RDR-QA.** Il ciclo ne scrive il codice nella nota della 010. Dentro il file è nel campo «Orig.
   Ref. No.».
 - **4.6 Documenti su S3.** Non si cancella niente senza il sì del cliente.
 - **4.8 Figure dei manuali.** Oggi si legge solo la pagina con la figura, quando un valore non è nel testo; se il disegno
   non si legge bene resta il Warning. Nell'ingestion sono due lavori: il prompt per RN e RI, e le figure delle RDR, che
   oggi si leggono solo come testo.
-- **4.9 RN, RI e RDR caricate a mano.** Il progetto completo è qui sotto.
+- **4.9 RN, RI e RDR caricate a mano.** Il dettaglio è qui sotto.
 - **4.11 Documenti incompleti.** Si pubblicano lo stesso e la v2 lo dice con una nota. È il punto da cui cominciare quando
   si sistema l'ingestion.
 
 #### 4.9 in dettaglio: RN, RI e RDR caricate a mano
 
-**Deciso con il cliente (23-12).** I documenti da ingestionare sono molti e non sono allineati con quelli del cliente. In
-futuro l'utente carica RN, RI e RDR insieme al ciclo e la validazione parte subito: l'agente legge **solo quei file** e non
-cerca più nella cartella dei documenti ingestionati. Vale solo per EJ200: i manuali civili restano ingestionati.
-Quello che segue è la **proposta** di come farlo; i testi delle celle si approvano prima di scriverli.
+**Deciso con il cliente (23-12):** i documenti si caricano insieme al ciclo e la validazione parte subito. Com'è fatto:
+`DOCUMENTAZIONE.md` 10.5. Vale solo per EJ200; i manuali civili restano ingestionati.
 
-**1. Come funziona per l'utente**
-
-1. Carica la stampa del ciclo e, in un campo nuovo, tutti i PDF di RN, RI e RDR insieme, in qualunque ordine e con
-   qualunque nome. DT e data module restano nei loro due campi.
-2. Preme Valida. Il programma legge i documenti, capisce che cosa sono e li abbina a quelli citati dal ciclo.
-3. Riceve la tabella di sempre. In più vede quali documenti sono stati letti, quali mancano e quali non servivano.
-4. Se ne manca uno, lo aggiunge e rilancia.
-
-Se non carica nessun documento, tutto funziona **come oggi**, con quelli ingestionati. Così il backend si può pubblicare
-prima del frontend e niente si rompe.
-
-**2. Il contratto con il frontend**
-
-| | |
+| Che cosa | Come funziona adesso |
 |---|---|
-| Rotta | `POST /upload`, la stessa di oggi |
-| Campo nuovo | `doc_files`: facoltativo, più file, solo PDF. Come `dt_files` e `dm_files` |
-| Limiti | 50 MB per file, come oggi (`API_MAX_UPLOAD_MB`). Da aggiungere: un massimo di file e di MB in tutto |
-| Risposta | stessa forma di oggi; le note sui documenti vanno tra i messaggi che il frontend mostra già |
-| Chi lo fa | backend: Claude. Pulsante «Documenti (RN, RI, RDR)»: il collega del frontend |
+| Senza file | tutto come prima, con i documenti ingestionati |
+| Con almeno un file | si usano **solo** i file caricati (Q18) |
+| Riconoscimento | tipo, codice e issue dalla testata della pagina, mai dal nome del file |
+| Un documento manca | la validazione parte lo stesso (Q16) e in alto c'è una riga sola: «Documenti da caricare con il ciclo: …» |
+| File rotto o non riconosciuto | una riga in alto; gli altri si usano |
+| Limiti | 80 file, 50 MB l'uno, 300 MB in tutto; 150 pagine scansionate; 240 secondi di lettura (Q15, Q19) |
+| Costo | 0 $ se i PDF hanno il testo; una scansione costa una chiamata al modello per pagina, ogni volta |
+| Riservatezza | niente S3 né ingestion; i testi si cancellano alla fine |
 
-**3. Lettura di ogni PDF**
+**Che cosa resta:**
 
-- **Testo.** Se la pagina ha il testo si legge con PDFium (0 $). Se è una scansione la trascrive il modello, come fa già con le
-  stampe scansionate. Il prompt di oggi parla di «ciclo di lavorazione»: ne serve uno per i manuali, con tabelle, note e
-  quote dei disegni.
-- **Pagine miste.** Un PDF può avere pagine con il testo e pagine scansionate: si decide pagina per pagina. Oggi si
-  decide per tutto il file.
-- **Tabelle.** Il testo semplice può mescolare le colonne. Si usano le linee disegnate nella tabella, come per i DT
-  (`ingest/table_cells.py`, ramo `dt`). Se non ci sono, si legge la pagina riga per riga, come si vede.
-- **RDR.** Le caselle YES e NO («Parts to be marked with RDR No») si leggono dalla posizione sulla pagina: lo fa già la
-  MG220, che ha bisogno proprio del PDF originale.
-- **Forma finale.** La stessa dell'ingestion: un testo con `<!-- page N -->` a ogni pagina. Così le celle continuano a dire
-  pagina e paragrafo.
+1. Il pulsante «Documenti (RN, RI, RDR)»: il collega del frontend. Il messaggio è pronto in `COPILOT.md`, passo 5.
+2. La prova con documenti veri. Finora solo documenti inventati: le tabelle vere possono essere fatte in un altro modo.
+3. **Prova finale:** gli stessi cicli una volta con i documenti ingestionati e una con quelli caricati, celle a confronto.
 
-**4. Riconoscere il documento**
-
-Per ognuno servono **tipo** (RN, EF = RI, RDR), **codice**, **issue** e titolo. Si leggono nella prima pagina o nella testata,
-**mai dal nome del file**, che può essere sbagliato.
-
-| Caso | Che cosa fa |
-|---|---|
-| Riconosciuto e citato dal ciclo | si usa |
-| Codice scritto con altri spazi o trattini | si abbina lo stesso (MG160) |
-| Riconosciuto, ma il ciclo non lo cita | non è un errore: può servire da un'altra RN; se nessuno lo usa, una nota |
-| Issue diversa da quella citata | come oggi: lo dice la riga della fonte |
-| Stesso documento due volte | si usa una volta sola |
-| Stesso codice e issue, contenuto diverso | «Dato incerto», come oggi |
-| Codice non leggibile | nota «Documento 3 di 5 non riconosciuto»; gli altri si usano |
-| File rotto, protetto o non PDF | nota con il motivo; la validazione continua |
-
-**5. Quello che manca**
-
-Il programma conosce i documenti che servono: le fonti della testata, le RN della voce «Task», le RN scritte nei DT e
-quelle a cui rimanda un'altra RN (fino a 3 salti, come 2.3). Prima dei controlli confronta questo elenco con i file
-caricati. Proposta: la validazione **parte lo stesso** e l'elenco compare **una volta sola**, in alto, non ripetuto in ogni
-cella, per non aumentare i Warning. Esempio con codici inventati: «Documenti da caricare: RN-100 issue 04, EF-20 issue 02».
-
-**6. Come si inserisce nel codice**
-
-I controlli chiedono i documenti a una «conoscenza» (`KnowledgeBase`) e non sanno da dove arriva. Si costruisce una
-conoscenza **solo per quella validazione**, fatta con i file caricati:
-
-| Pezzo | Dove | Lavoro |
-|---|---|---|
-| Campo `doc_files` | `app_backend.py`, `/upload` | come `dt_files` |
-| `RunRequest.documents` | `pipeline.py` | i file, come `technical_sheets` |
-| Lettura e riconoscimento | nuovo `ingest/uploaded.py` | la parte più grande |
-| Conoscenza dei file caricati | nuovo `kb/uploaded.py` | catalogo e testi in `InMemoryObjectStore`, poi `Ej200KnowledgeBase`, che esiste già |
-| Disegni e caselle | come `OriginalPdfs` (`ingest/originals.py`) | prende la pagina dal PDF caricato e non da S3 |
-| Scambio della conoscenza | `pipeline.py`, all'inizio | `replace(deps, kb=…)`, come si fa già per fissare la versione |
-| Risultato già calcolato | `api/runner.py`, `_key` | l'impronta dei documenti nella chiave, e la versione della conoscenza uguale a quella del report |
-
-I controlli su fonti, codici, descrizione, marcatura e lavaggio **non si riscrivono**.
-
-**7. Che cosa cambia nelle risposte**
-
-| Oggi | Con i file caricati |
-|---|---|
-| «Manuale non ancora caricato» | dice di caricarlo insieme al ciclo |
-| «Trovato in un altro documento» | cerca solo tra i file caricati |
-| «Esiste una issue più recente» | non si può più dire, se non è tra i file |
-| Targhe | uguali: conoscenza civile e Redshift |
-| Schede `PG …` | uguali: N/A, finché non c'è la 4.2 |
-| DT e data module | uguali |
-
-**8. Tempi e costi**
-
-- Un PDF con il testo costa 0 $ e pochi secondi. Una scansione costa una chiamata al modello **per pagina**, a ogni validazione.
-  Unico riferimento: l'ingestion di una RN di 29 pagine è costata 0,71 $.
-- Il limite è Gunicorn, 600 s in tutto. I 480 s della v2 partono solo dai controlli delle operazioni: la lettura dei documenti
-  viene prima e **si somma**. Quindi: più documenti insieme, un tempo massimo per la lettura, e chi non fa in tempo
-  diventa una nota.
-- Un documento già letto, riconosciuto dall'impronta, non si rilegge se si rilancia. Il testo resta in memoria per poco e si
-  perde al riavvio.
-- Se i tempi sono comunque troppo lunghi: prima si caricano e si leggono i documenti, poi si valida. Vuol dire una rotta
-  nuova, quindi lavoro in più per il frontend.
-
-**9. Riservatezza**
-
-I PDF restano in memoria: niente S3 e niente ingestion. I testi che servono all'agente vanno in una cartella temporanea di
-quella validazione, cancellata alla fine anche in caso di errore (oggi si fa già per EJ200, MG88). Due validazioni insieme non
-vedono mai i documenti l'una dell'altra. Nei log solo tipo, pagine, tempi e impronta di 8 caratteri, mai codici né testi.
-
-**10. In che ordine si scrive**
-
-| Passo | Che cosa | Finito quando |
-|:-:|---|---|
-| 1 | Risposte a Q15-Q19 | si sa se arrivano scansioni e quanti file |
-| 2 | **Prova di lettura** su una RN, una RI e una RDR vere, da riga di comando | si conoscono tempo, costo e qualità delle tabelle. Se non va, ci si ferma qui |
-| 3 | Lettura e riconoscimento | tipo, codice e issue giusti sui tre documenti veri |
-| 4 | Conoscenza dei file caricati e disegni | A3 e C3 danno gli stessi esiti di QA |
-| 5 | Elenco dei documenti che mancano | togliendo un file, il programma dice proprio quello |
-| 6 | `/upload`, chiave del risultato, log | provato dal PC senza frontend |
-| 7 | Pulsante nel frontend | prova completa in locale, poi in QA |
-
-**11. Prove da scrivere**
-
-Con documenti inventati: file in ordine sparso e con nomi sbagliati; scansione; pagine miste; doppione; due issue;
-documento che manca; RN che rimanda a un'altra RN; file rotto in mezzo a file buoni; due validazioni insieme; stesso ciclo con
-documenti diversi, che deve dare una validazione nuova; nessun file, che deve dare lo stesso risultato di oggi; cartella
-temporanea vuota alla fine. **Prova finale:** gli stessi cicli una volta con i documenti ingestionati e una con quelli
-caricati, celle a confronto. Ogni differenza va spiegata.
-
-**12. Rischi**
-
-| Rischio | Rimedio |
-|---|---|
-| Tabella letta male → Error falso | un valore preso da una tabella dubbia dà al massimo un Warning |
-| L'utente carica il documento sbagliato | si riconosce dalla pagina e si dice quale serve |
-| Troppe RN da caricare nel lavaggio | Q17; altra strada: i documenti ingestionati come riserva (Q18) |
-| Il cliente carica una issue vecchia | non lo possiamo sapere: la cella scrive sempre la issue usata |
-
-L'ingestion resta utile: per i manuali civili e, se serve, come riserva.
+**Da sapere:** se il cliente carica una issue vecchia il programma non lo può sapere; la cella scrive sempre la issue
+usata. Nel lavaggio le RN da caricare possono essere decine (Q17).
 
 ### 5. Produzione
 
@@ -430,8 +299,8 @@ Q1 (chat vecchie) è chiusa: in QA dal 22-12.
 | Q3 | Codici SAP dei prodotti chimici: da dove si prende l'elenco giusto, da MOS? | cliente | 2.6, 3.11 |
 | Q4 | Verbale CND: è una tabella SQL (appunti) o un file da scaricare da MOS (Excel)? Un estratto | cliente | 2.7, 3.10 |
 | Q5 | Timbro: le tabelle pre e post sono nella stampa o nel DT? Cosa vuol dire «se controllo p/n a il contenuto del se»? | cliente | 2.8 |
-| Q6 | DT che manca: si ferma **tutto** il ciclo o solo l'operazione che lo cita? Negli appunti c'è sia «bloccare» sia «warning su mancato caricamento» | utente, poi cliente | 3.4 |
-| Q7 | Firme: basta vedere che c'è, o bisogna leggere il nome? | cliente | 3.6 |
+| Q6 | DT che manca: si ferma **tutto** il ciclo o solo l'operazione che lo cita? (per ora: Warning; il fermo è pronto, spento) Negli appunti c'è sia «bloccare» sia «warning su mancato caricamento» | utente, poi cliente | 3.4 |
+| Q7 | Firme: basta vedere che c'è, o bisogna leggere il nome? (per ora: basta che ci sia) | cliente | 3.6 |
 | Q8 | Ci mandate le 3 RI? La RN alla issue 15 va bene al posto della 09? Il manuale OEM alla 57 al posto della 56? | cliente | 4.1 |
 | Q9 | Schede dal NAS «non mascherat…» (la cella dell'Excel è tagliata): cosa vuol dire, e chi può copiarle su S3? | utente, poi cliente | 4.2 |
 | Q10 | Data module: ingestionarli tutti o solo quelli caricati a mano? «Aggiungere colonna» vuol dire una colonna nella risposta? | utente, poi cliente | 4.4 |
@@ -440,7 +309,7 @@ Q1 (chat vecchie) è chiusa: in QA dal 22-12.
 | Q13 | Generazione: «potrà inserire solo cleaning, fpi e …»: quali altre schede? | cliente | 6.6 |
 | Q14 | Marcatura: altezza massima 6,5 mm in C3 080, 4,00 mm in A3 070 e nel supporto 075, con gli stessi data module. È giusto? | cliente | cicli in QA |
 | Q15 | RN, RI e RDR che caricherete: sono PDF con il testo o scansioni? Quante pagine ha la più lunga? | cliente | 4.9 |
-| Q16 | Se un documento citato non viene caricato: la validazione parte con un Warning o si ferma? (proposta: parte) | utente, poi cliente | 4.9 |
+| Q16 | Se un documento citato non viene caricato: la validazione parte con un Warning o si ferma? (per ora: parte, con una riga in alto) | utente, poi cliente | 4.9 |
 | Q17 | Nel lavaggio un ciclo cita anche decine di RN: si caricano tutte a mano? | cliente | 4.9 |
 | Q18 | Se un documento non viene caricato ma è tra quelli ingestionati, lo si può usare dicendolo nella cella? (per ora: no, solo i file caricati) | utente, poi cliente | 4.9 |
 | Q19 | Quanti documenti carica al massimo l'utente per un ciclo, e quanto pesano? | cliente | 4.9 |
