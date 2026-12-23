@@ -9,9 +9,9 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 |:-:|---|:-:|:-:|
 | | **B · Il DT in locale** | | |
 | 4 | Andare su `feature/dt` | 2.4 | ✅ |
-| 5 | Aggiornare | 2.1 | ✅ |
-| 6 | Leggere il DT | 2.5 | **adesso** |
-| 7 | Il DT contro la stampa | 2.6 | dopo la correzione di Claude |
+| 5 | Aggiornare, di nuovo (il DT in italiano, 23-12) | 2.1 | **adesso** |
+| 6 | Leggere il DT | 2.5 | dopo il 5 |
+| 7 | Il DT contro la stampa | 2.6 | dopo il 6 |
 | 8 | Frontend in locale e prova | 2.7 | dopo la risposta di Claude al 7 |
 | 9 | Salvare sul ramo e tornare su `develop` | 2.2, 2.4 | dopo l'8 |
 | | **C · Quando puoi** | | |
@@ -26,19 +26,26 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 
 Serve un DT vero con la sua stampa: C3, D1 o un ciclo di lavaggio. I file stanno in `C:\stampe-ej200`.
 
-**6. Leggere il DT** (0 $): 2.5, con il DT della 020 del lavaggio. Per ora **deve uscire** `operazione non trovata` e
-`cartiglio:` con tutti `no`: è previsto, il DT è in italiano e il programma non lo conosce ancora. **Mandami:** tutta
-l'uscita (serve la parte `--struttura`), poi fermati: il 7 si fa dopo la correzione.
+**5. Aggiornare** (sul ramo `feature/dt`): 2.1. **Mandami:** l'ultima riga.
 
-**7. Il DT contro la stampa** (0 $): 2.6, stesso terminale. **Mandami:** da `Cartellino 1 di 1` in giù e la
-riga `ciclo di lavaggio`. Poi aspetta la risposta.
+**6. Leggere il DT** (0 $): 2.5, con il DT della 030 del lavaggio.
+- **Deve uscire:** `operazione 030, righe 2`; nella riga `cartiglio:` ciclo, descrizione, ultima modifica ed
+  emissione `sì` (la revisione `no` va bene); nelle righe `scheda sì`, e nella seconda `(alternative 1)`.
+- **Mandami:** tutta l'uscita, anche la parte `--struttura`.
+
+**7. Il DT contro la stampa** (0 $): 2.6, stesso terminale.
+- **Deve uscire:** `codice del ciclo uguale sì`, `quella dell'ultima modifica`, `RN dell'operazione nel DT 2 su 2`,
+  `scheda uguale in 2 righe su 2`, `ciclo di lavaggio …: sì`. `non nella conoscenza` è previsto: le RN non ci sono ancora.
+- **Mandami:** da `Cartellino 1 di 1` in giù e la riga `ciclo di lavaggio`.
+- Poi rifai 6 e 7 con il DT della 020: `righe 36`, e `RN dell'operazione nel DT 0 su 1`.
 
 **8. Prova dal frontend:** 2.7, poi Run and Debug → il frontend e **«CV v2»**, `http://localhost:3000`, **SSO**,
 parte EJ200. Carica la stampa, e il DT in «Dettaglio tecnico (DT)». Una riparazione costa come una validazione
 normale, un lavaggio 0 $.
 - **Deve uscire, riparazione:** nella colonna DT `No errors found. Intestazione del DT uguale al ciclo: …`;
   `N/A` dove non hai caricato un DT; le altre colonne come sempre.
-- **Deve uscire, lavaggio:** nella colonna DT l'esito del cartellino, o `Manca il cartellino`.
+- **Deve uscire, lavaggio:** nella colonna DT l'esito del cartellino, o `Manca il cartellino`; `N/A` dove la
+  stampa non cita un DT (010 e 060).
 - **Mandami:** la tabella.
 
 **9. Salvare e tornare:** ferma «CV v2», 2.2 Blocco 1, 2.4 Blocco 3, 2.4 Blocco 2, poi 2.1.
@@ -190,8 +197,8 @@ if ($true) {
 }
 ```
 
-- **Deve uscire:** l'operazione giusta e, nella riga `cartiglio:`, ciclo, descrizione, revisione ed emissione
-  `sì`. In un DT di riparazione `righe 0` va bene.
+- **Deve uscire:** l'operazione giusta e, nella riga `cartiglio:`, ciclo, descrizione, emissione e revisione (o
+  ultima modifica) `sì`. In un DT di riparazione `righe 0` va bene.
 
 ### 2.6 Il DT contro la stampa (dopo 2.5, stesso terminale)
 
@@ -206,7 +213,7 @@ if ($true) {
 ```
 
 - **Deve uscire:** `contro il ciclo: codice del ciclo uguale sì; data scritta nella …: quella della revisione` (o
-  `quella dell'emissione`). Con `un'altra` fermati e manda la foto.
+  `quella dell'ultima modifica`, o `quella dell'emissione`). Con `un'altra` fermati e manda la foto.
 
 ### 2.7 Il frontend in locale su `develop`
 

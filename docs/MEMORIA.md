@@ -244,29 +244,27 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   «ATTENZIONE»), esito solo nella colonna DT. Un DT citato e non caricato non si segnala: Q6 è aperta.
 - **La data «D.T.» della stampa** è quella dell'ultima modifica del DT, non dell'emissione: visto il 23-12 sul
   primo DT di lavaggio vero (020). Sta in fondo alla pagina, nella tabella «Modifiche».
-- **Primo lavaggio vero (foto del 23-12; per ora solo ragionato con l'utente, niente codice):** 6 operazioni con «D.T.»
-  e 6 DT, uno per operazione; prelievo e controllo finale non ce l'hanno. Il DT della 020 ha 9 pagine e 36 righe. Provato sul ramo
-  `dt` con un file inventato uguale nella forma, il lettore non basta: (1) cartiglio in italiano («Numero Ciclo»,
-  «Operazione», «Data emissione», «Descrizione operazione»), noi leggiamo solo quello inglese: operazione non trovata, DT non
-  collegato; (2) data nella tabella «Modifiche» non letta; (3) le RN scritte in «Modifiche» finiscono nell'ultima riga della pagina; (4) P/N
-  di viti e dadi con un'altra forma (9 righe) e intervalli «Da … A …» (5 righe); (5) una riga con due schede («SEGUITA DA») letta come
-  due righe; (6) 010 e 060 avrebbero «Manca il cartellino» senza motivo. La stampa è «CON TEMPI»: le colonne dei tempi
-  entrano in titolo e descrizioni (anche in QA). Sotto l'operazione c'è «Fonte OEM / Change / Task», e il Task è una RN (esempio per
-  Q2): quella della 020 non è tra le 9 del suo DT, da chiedere. Le 8 RN dei Task non sono nella conoscenza.
-- **Regole del lavaggio, ragionate con l'utente il 23-12 (niente ancora nel codice).** Dette dall'utente: le RN dei
-  «Task» del ciclo devono essere nel DT (solo in questo verso); la riga «SCHEDA» del ciclo è uguale alla scheda che nel DT sta
-  sopra il data module (lo spazio non conta). Già decise il 15-12: P/N nella RN (se manca Error), data module nella RN
-  sotto «Cleaning Procedure» (se manca Warning), data uguale (Error). **Proposte di Claude, da confermare:** Error per RN
-  o scheda diversa; scheda alternativa OK se la nomina il testo del ciclo (030, PG 200); «SEGUITA DA»: conta la prima; ciclo senza
-  «SCHEDA» (050): quelle del testo; preservazione (045, 055): non si confronta; «ATTENZIONE» scritta nell'OK e non Warning;
-  «Da … A …»: il primo e l'ultimo P/N; data module caricato: codice uguale a quello del DT e «METODO» presente, nessun
-  Warning se manca. **Mancano le foto di:** RN 1001 della 030 (P/N e «Cleaning Procedure»), DT di 040, 045 e 050 (prima
-  pagina con «Modifiche»), data module della PG 115. Per provare P/N e data module le RN vanno prima ingestionate.
+- **Primo lavaggio vero (foto del 23-12):** 6 operazioni con «D.T.» e 6 DT, uno per operazione; prelievo (010) e
+  controllo finale (060) non ce l'hanno. Il DT della 020 ha 9 pagine e 36 righe, quello della 030 due. Cartiglio in
+  italiano, tabella «Modifiche» in fondo, stampa «CON TEMPI». Sotto l'operazione c'è «Fonte OEM / Change / Task», e il
+  Task è una RN (esempio per Q2): quella della 020 non è tra le 9 del suo DT, da chiedere al cliente. Le 8 RN dei
+  Task non sono nella conoscenza: per provare P/N e data module vanno prima ingestionate.
+- **MG234 (23-12, ramo `dt`, commit `26881d8`; provato solo con file inventati):** il programma legge quel tipo di DT e di
+  stampa. **Regole decise dall'utente:** le RN dei «Task» del ciclo devono essere nel DT (solo in questo verso), se no
+  Error; la «SCHEDA» del ciclo è uguale a quella che nel DT sta sopra il data module (lo spazio non conta), se no Error;
+  «ATTENZIONE» si scrive nell'OK e non è un Warning. **Scelte di Claude, dette all'utente:** una scheda nominata nel testo
+  dell'operazione va bene; «SEGUITA DA» e «è consentito utilizzare»: conta la prima, la seconda si dice nell'OK; senza
+  «SCHEDA» (050) valgono quelle del testo; se non ce ne sono (045, 055) non si confronta; «Da … A …»: il primo e l'ultimo
+  P/N; operazione senza «D.T.» nella stampa: N/A. **Da fare:** data module caricato (codice uguale a quello del DT e
+  «METODO» presente, nessun Warning se manca). **Mancano le foto di:** RN 1001 della 030 (P/N e «Cleaning
+  Procedure»), DT di 040, 045 e 050 (prima pagina con «Modifiche»), data module della PG 115. Il DT di preservazione può
+  non avere data module: allora uscirebbe «cartellino non letto», da vedere. La lettura della stampa «CON TEMPI» (tempi fuori
+  da titolo e descrizioni) sta solo su `dt`: serve anche in QA, si porta su `main` se l'utente dice sì.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
   «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
-  DT (da confermare su una stampa vera che sia la data del DT e non della modifica). Il DT
+  DT (è quella dell'ultima modifica, visto il 23-12). Il DT
   **resta solo nel branch**: lo presenta l'utente più avanti (deciso il 22-12). In QA mai prima
   della produzione di agente e PVRM340; `dt` si unisce in `main` solo quando lo dice l'utente
   (passo 15 di COPILOT nella versione `55aad41`). Non ancora visti: il testo vero del DT e come l'ingestion scrive
