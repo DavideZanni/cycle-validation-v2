@@ -16,9 +16,10 @@ from test_repair_notes import make_kb
 
 from cycle_validation.api.runner import PipelineRunner
 from cycle_validation.checks.base import CheckContext
+from cycle_validation.checks.repair_notes import RepairNotes
 from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.config import Settings, load_profile
-from cycle_validation.domain.check import Usage
+from cycle_validation.domain.check import Reason, Usage
 from cycle_validation.domain.cycle import Cycle, Operation, Source
 from cycle_validation.ingest import uploaded as reading
 from cycle_validation.ingest.uploaded import read_uploaded
@@ -456,3 +457,15 @@ def test_the_reading_time_is_taken_from_the_validation() -> None:
         return _with_less_time(settings, spent).agent.validation_timeout_s
 
     assert [left(0), left(240), left(1000)] == [480, 240, 120]
+
+
+def test_a_neighbour_note_is_not_suggested_and_the_big_manual_is_not_asked(tmp_path: Path) -> None:
+    """Due RN vicine hanno un carattere di differenza: «forse intendevi» confonderebbe."""
+    note = build_pdf(["REPAIR NOTE RN-XX-100-0001-02\nPART"])
+    cited = [Cited("RN-XX-100-0001"), Cited("RN-XX-100-0002"), Cited("EJ-Z999", "57")]
+    base = make_kb(tmp_path, {"RN-ING-1": ["testo"]})
+    known = uploaded_knowledge(base, read_uploaded([note], None), cited)
+    assert known.notes() == ["Documenti da caricare con il ciclo: RN-XX-100-0002."]
+    _, reason, said = RepairNotes(known.kb).resolve("RN-XX-100-0002")
+    assert reason is Reason.FONTE_ASSENTE
+    assert said == "RN-XX-100-0002 non è tra i documenti: va caricata."

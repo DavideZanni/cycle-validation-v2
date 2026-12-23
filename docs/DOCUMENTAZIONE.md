@@ -861,7 +861,8 @@ prima. Targhe e macchine non cambiano.
   `DATO_INCERTO`. Un'altra issue: lo dice la riga della fonte.
 - **Note** nel riquadro in alto, al massimo due: «Documenti da caricare con il ciclo: …» (fonti, RN scritte
   nelle operazioni o nei DT, data module della marcatura; con i file caricati ma non citati) e
-  «Documenti caricati con un problema: 2 di 5 non letto (…)». Una RN citata solo da un'altra RN non si chiede.
+  «Documenti caricati con un problema: 2 di 5 non letto (…)». Una RN citata solo da un'altra RN non si
+  chiede, e nemmeno il manuale OEM: lo dice già la riga della sua fonte.
 - **Dove stanno:** PDF in memoria; i testi in una cartella di quella validazione dentro
   `KNOWLEDGE_WORKDIR/ej200/caricati`, tolta alla fine anche dopo un errore. Il testo dei documenti letti
   resta in memoria un'ora (40 documenti), così rilanciare non li rilegge. Disegni e caselle

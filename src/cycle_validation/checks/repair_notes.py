@@ -82,9 +82,12 @@ class RepairNotes:
         messaggio."""
         key = normalize_code(name)
         if key not in self._resolved:
-            found = resolve_document(name, self.kb)
+            found = resolve_document(name, self.kb, hint=False)
             usable = found.document if found.problem in (None, Reason.DATO_INCERTO) else None
-            self._resolved[key] = (usable, found.problem, found.message)
+            message = found.message
+            if found.document is None and found.problem is Reason.FONTE_ASSENTE:
+                message = f"{normalize_code(name)} non è tra i documenti: va caricata."
+            self._resolved[key] = (usable, found.problem, message)
         return self._resolved[key]
 
     def chain(self, name: str) -> Iterator[Visited]:
