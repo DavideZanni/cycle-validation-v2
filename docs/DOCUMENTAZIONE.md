@@ -648,8 +648,9 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   scritta nel ciclo: la riga «D.T. gg-mm-aa» sopra l'operazione nella stampa
   (`technical_sheet_date`), se no una data subito dopo «DT» nella descrizione. Diversa: ERRATO
   `DT_DATA_DIVERSA`; se il ciclo non la scrive, non si confronta;
-- revisione (non la 0) non successiva all'emissione, o con la data che non si legge: WARNING
-  `DT_REVISIONE_DA_GUARDARE` (senza la revisione l'emissione non si usa al suo posto);
+- revisione (non la 0) non successiva all'emissione: WARNING `DT_REVISIONE_DA_GUARDARE`. Lo stesso se la data della
+  revisione (o delle modifiche) non si legge, tranne quando la stampa ha la data dell'emissione: allora la data va
+  bene e il CORRETTO dice «la data della revisione non si legge, quella della stampa è l'emissione»;
 - descrizione del DT senza parole in comune (di almeno 4 lettere) con quella dell'operazione:
   WARNING `DT_DESCRIZIONE_DA_GUARDARE`;
 - scritte «ATTENZIONE»: non sono un problema, il CORRETTO le dice con le pagine.
@@ -679,12 +680,13 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
 4. se l'RN non li ha, si seguono gli **RN a cui rimanda** (fino a 3 salti, 10 documenti) e il
    messaggio dice il percorso («trovato in RN-A → RN-B»);
 5. due RN e due P/N nella stessa riga vanno **a coppie** (il primo con il primo); un RN solo vale
-   per tutti i P/N.
+   per tutti i P/N. Se una riga ha più RN e una non è nella conoscenza, un P/N o un data module che non si trova nelle
+   altre può essere lì: resta solo il WARNING della RN che manca (a coppie no: si sa quale RN deve avere il P/N).
 
 **Il file del data module** (`dm_files`, solo nel lavaggio; `extract/data_module.py`), se l'utente lo carica: il suo
 codice è quello accanto a «DMC:» (se non si legge, quello scritto su più pagine) e si collega alle righe del DT che lo
-citano (un codice spezzato vale come inizio). Per quelle righe deve avere il `METODO` scritto nel DT e lo stesso
-motore e versione («Effectivity: motore, versione» contro «Motore / Versione» del cartiglio): se no WARNING
+citano (un codice spezzato vale come inizio). Per quelle righe deve avere il `METODO` scritto nel DT (se il file non
+scrive nessun metodo non si confronta) e lo stesso motore e versione («Effectivity: motore, versione» contro «Motore / Versione» del cartiglio): se no WARNING
 `DATA_MODULE_DA_GUARDARE`. Se torna, il CORRETTO dice «File del data module controllato: …». Non caricato: nessun
 avviso. Un file che nessun DT cita, che non si legge o senza codice è una riga di `_pipeline_errors` («Data module
 2 di 3: nessun DT caricato lo cita.»). Passi, tempi e temperature non si confrontano: la stampa dice solo «come
@@ -738,7 +740,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il D
 | | `MARCATURA_NON_LETTA` | EJ200: non si legge se la RDR chiede la marcatura |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
-| | `DATA_MODULE_DA_GUARDARE` | lavaggio: il file del data module caricato non ha il METODO del DT, o è di un altro motore o versione |
+| | `DATA_MODULE_DA_GUARDARE` | lavaggio: il file del data module caricato non ha il METODO del DT (ne scrive altri), o è di un altro motore o versione |
 | | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette; riparazione: intestazione non letta |
 | | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE` | cartiglio del DT: revisione non dopo l'emissione o non letta / descrizione diversa |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
@@ -1244,7 +1246,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
 | `leggi-dt <pdf o cartella>…` | legge i cartellini operativi (DT) come il lavaggio, di una cartella tutti i PDF: operazione, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo (le righe uguali insieme, i P/N di ogni pagina divisi da «\|»); `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
-| `rn-dei-dt <pdf o cartella>…` | gli RN scritti nei DT (e con `--ciclo <pdf>` quelli della voce «Task» della stampa), **con i codici veri**: quali cercare e ingestionare, quali sono già nella conoscenza e con quale issue, e in quali operazioni stanno. Vuole `--bucket` e `--conoscenza-ej200`; non scrive file | no |
+| `rn-dei-dt <pdf o cartella>…` | gli RN scritti nei DT (e con `--ciclo <pdf>` quelli della voce «Task» della stampa), **con i codici veri**: quali cercare e ingestionare, quali sono già nella conoscenza e con quale issue, e in quali operazioni stanno. Con `--lavaggi <cartella>` (al posto di DT e `--ciclo`) tutti i lavaggi in un colpo: una sottocartella per ciclo, con la stampa e una cartella `DT` dentro; ogni RN è scritto una volta sola, con i cicli che lo citano. Vuole `--bucket` e `--conoscenza-ej200`; non scrive file | no |
 | `risposte <file>…` | i testi delle risposte per colonna (Descrizione, Targa, Task, Scheda, DT, Fonti) con i codici e le citazioni tolti (`#`, `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella stessa cella, lo stesso testo in più colonne della stessa riga. Legge `payload.json`, le cartelle di `run` o i CSV scaricati dal frontend | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
@@ -1289,7 +1291,9 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   `--diagnosi` per ogni stampa «ciclo di lavaggio: sì/no», per ogni DT se il codice del ciclo è uguale
   e quale data del DT scrive la stampa (revisione, emissione, un'altra, nessuna), e una riga per ogni RN del DT
   con tutti i suoi pezzi: se è nella conoscenza, pagine, sezioni Cleaning, rimandi, quanti P/N e data
-  module si trovano e quali no (senza codici);
+  module si trovano e quali no (senza codici). Di quelli che non si trovano dice che cosa di simile c'è nella RN: per un
+  P/N «scritto con altri segni», «con un altro finale «G99/99»», «un carattere diverso» o «niente di simile»; per un
+  data module solo i pezzi che cambiano («04E nel DT, 04A nella RN»); e quante RN nominate dalla RN non sono nella conoscenza;
 - `--dm <data module o cartella>` (ripetibile): i file dei data module (6.7); con `--diagnosi` una riga per file: codice,
   motore, versioni, metodi, quanti RN e P/N ci sono scritti e in quali operazioni un DT lo cita (senza codici);
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
