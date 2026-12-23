@@ -126,7 +126,7 @@ def test_only_a_different_figure_is_one_warning() -> None:
     first, second = apply_final_rules(cycle, rows, RULES)
     assert feedback_text(first) == (
         "Warning: [da guardare] Il ciclo cita la figura 5, la RI la figura 4: controlla che sia "
-        "lo stesso disegno."
+        "lo stesso disegno. Da guardare in EF100-1, pag. 3."
     )
     assert second.verdict is Verdict.NON_APPLICABILE
     assert feedback_text(second) == (

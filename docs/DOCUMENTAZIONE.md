@@ -282,8 +282,17 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
 | EJ200: la issue attaccata al codice (`RN-1000-09`) non c'è, ma ce n'è un'altra | WARNING `VERSIONE_DIVERSA`; la più recente si usa solo per le operazioni che citano il documento |
 | EJ200: seconda riga OEM nel piè di pagina | è una fonte solo se ha almeno una cifra; se manca N/A `SECONDO_MANUALE_ASSENTE` |
 | voce incerta nell'indice | WARNING `DATO_INCERTO` |
+| EJ200: la stampa scrive il P/N del pezzo e nessuna RN del ciclo lo ha (sotto) | WARNING `RN_PER_ALTRO_PN` |
 | MOS e DR: task citato che il manuale non ha | WARNING `FONTE_ASSENTE` «Il task … non è in nessun file del manuale …» |
 | tutto c'è | CORRETTO |
+
+**P/N della stampa contro la RN (EJ200, `checks/repair_notes.py`).** I P/N si leggono nel campo «DISEGNO» della testata e
+dopo «P/N» nel testo delle operazioni, solo con la forma `AB12345G01` (finale G o P); «marcare P/N …», «provini P/N …» e
+«nuovo P/N …» non contano. Se la stampa non ne scrive (di solito) si usano quelli dei DT caricati con una riparazione; se no
+non si dice niente. Basta che uno sia in una RN del
+ciclo o in una a cui rimanda (fino a 3 salti), anche in un elenco o in un intervallo. Se no, un avviso solo, sulla prima RN
+che ha l'elenco «PART NO.»: «RN-… non è indicata per il P/N … della stampa: vale per ….». Se una RN del ciclo manca o
+nessuna ha l'elenco, non si dice niente.
 
 ### 6.2 `task_code`: i task esistono
 
@@ -309,6 +318,12 @@ Il documento si cerca con `resolve/civil.py` (`resolve_document`); vale il più 
    documenti citati: controllare a mano. Codici … (cercati in …).» Un codice trovato scritto con
    trattini diversi ha la nota «Scritti con i trattini in modo diverso dal documento». Nella
    colonna Task Code i codici si scrivono con i trattini del documento (13.4).
+   Un codice che non c'è si cerca nelle **RN a cui rimandano** le RN del ciclo (fino a 3 salti, 10 documenti): se c'è è
+   CORRETTO, con il percorso: «Rimandi seguiti: … in RN-A → RN-B → RN-C.».
+   Se l'operazione nomina solo RN e un suo codice non è lì (né nei rimandi) ma in un altro documento del ciclo: WARNING
+   `CODICE_NON_NELLA_RN` «L'operazione cita RN-…, che non scrive questo codice: … è in …, pag. 2.».
+   Sono codici dell'operazione anche i data module della voce «Task» scritta sotto l'operazione; un Task RN è una fonte, e
+   così la «Fonte OEM» se non è già nel piè di pagina.
    I codici non trovati si cercano una volta per ciclo nell'ultima issue pubblicata di tutte le
    altre pubblicazioni del catalogo (testi letti da S3 in memoria, 8 alla volta, mai su disco;
    si ricorda dove sta ogni codice per la versione del catalogo, se tutte le pubblicazioni si
@@ -789,6 +804,7 @@ solo le scansioni e i disegni del DT.
 | | `DETTAGLIO_NON_TROVATO` | EJ200: numero, limite, materiale o codice della descrizione non nei documenti |
 | | `FIGURA_DIVERSA` | EJ200: ciclo e documento citano figure con numeri diversi, e nient'altro |
 | | `CODICE_IN_ALTRO_DOCUMENTO` | EJ200: codice non nel documento citato, ma in un'altra pubblicazione |
+| | `CODICE_NON_NELLA_RN`, `RN_PER_ALTRO_PN` | EJ200: codice non nella RN che l'operazione nomina / nessuna RN del ciclo ha il P/N della stampa |
 | | `MARCATURA_NON_RICHIESTA` | EJ200: il ciclo marca il pezzo, la RDR dice di no |
 | | `MARCATURA_NON_LETTA` | EJ200: non si legge se la RDR chiede la marcatura |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
@@ -809,6 +825,9 @@ solo le scansioni e i disegni del DT.
 `ERRORE_TECNICO`, `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO`: di solito manca un documento) e **`[da guardare]`** (tutti gli altri). Si
 mostrano `[da guardare]` anche (`shown_kind`): il fuori tema prudente, la fonte EJ200 a un
 carattere da un codice del catalogo e il task code con la sola sezione.
+Un Warning sulla descrizione dice anche **dove guardare**: «Da guardare in …, pag. 4.» (il primo punto del manuale letto; nei
+cicli EJ200 anche paragrafo e passo), se il testo non dice già una pagina e il punto si conosce. La frase del manuale di un
+ERRATO ha la pagina invece della riga.
 
 ---
 

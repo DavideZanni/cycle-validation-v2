@@ -130,3 +130,5 @@ class Cycle(_Strict):
     # è il «task della testata» di MG36. None quando non si sa (ciclo letto dal modello): la
     # regola usa allora i task delle fonti (MG113)
     header_tasks: dict[str, str] | None = None
+    # i P/N scritti nel campo «DISEGNO» della testata (MG258); di solito è vuoto
+    part_numbers: Codes = Field(default_factory=list)

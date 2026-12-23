@@ -34,13 +34,20 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
 
 import re
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
 from cycle_validation.checks.missing_details import values_not_in
+from cycle_validation.checks.repair_notes import (
+    RepairNotes,
+    Visited,
+    code_in_note,
+    line_of_part,
+    line_with,
+)
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.extract.data_module import DataModule
@@ -54,15 +61,10 @@ from cycle_validation.extract.technical_sheet import (
     dates_in,
 )
 from cycle_validation.kb.documents import PAGE_MARKER, page_at, read_lines
-from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
-from cycle_validation.resolve.civil import resolve_document
+from cycle_validation.kb.port import KnowledgeBase
 from cycle_validation.text import normalize_code, sheet_key, without_issue
 
 CHECK = CheckName.TECHNICAL_SHEET
-# Salti da un RN all'altro (detto dall'utente: «al massimo 2-3»)
-MAX_HOPS = 3
-# Quanti RN si aprono al massimo seguendo i rimandi di una riga
-_MAX_DOCUMENTS = 10
 # L'inizio della sezione del lavaggio dentro l'RN: «Cleaning», «1 Cleaning Procedure», anche con
 # il testo sulla stessa riga («Cleaning Procedure: clean in accordance with SP …»)
 _CLEANING = re.compile(r"^(?:(\d+)(?:\.\d+)*\.?\s+)?cleaning(?:\s+procedures?\b.*|\s*:.*)?$", re.I)
@@ -106,12 +108,6 @@ _CITES_SHEET = re.compile(r"\bD\.\s?T\b|\bDT\b|\bCARTELLINO\b|\bDETTAGLIO TECNIC
 _TASK_RNS = re.compile(
     rf"\bTASK\b[\s.]*:((?:[\s,;&/]*(?:E\s+)?(?:{RN_CODE.pattern}))+)", re.IGNORECASE
 )
-# MG252: un P/N con il finale («AB12345» + «G» + «01») e come l'RN ne scrive più di uno
-_PART_ENDING = re.compile(r"([A-Z]{1,4}\d{3,7})([A-Z]{1,2})(\d{1,3})")
-_SPACE = r"(?:\s|<BR\s*/?>)*"
-_NOTE = re.compile(r"\([^()|]*\)")
-_ENDING = re.compile(rf"{_SPACE}(?P<letters>[A-Z]{{0,2}})(?P<digits>\d{{1,3}})(?![A-Z0-9])")
-_JOIN = re.compile(rf"{_SPACE}(?P<sign>TO\b|THRU\b|THROUGH\b|AND\b|OR\b|[-/,;&+]){_SPACE}")
 _NEAR_SHEET = re.compile(r"\b(?:D\.?T\b\.?|CARTELLINO|DETTAGLIO TECNICO).{0,40}", re.IGNORECASE)
 
 
@@ -169,73 +165,6 @@ def cleaning_sections(lines: tuple[str, ...]) -> list[tuple[int, int]]:
     return sections
 
 
-def _code_pattern(code: str) -> re.Pattern[str]:
-    """Il codice nel testo, con spazi ammessi dopo i trattini; un codice che nel cartellino
-    va a capo (finisce con «-») vale come inizio."""
-    parts = [re.escape(part) for part in code.rstrip("-").split("-")]
-    body = r"-\s*".join(parts) + (r"-\s*[A-Z0-9]+" if code.endswith("-") else "")
-    return re.compile(rf"(?<![A-Z0-9]){body}(?![A-Z0-9])", re.IGNORECASE)
-
-
-def _line_with(
-    lines: tuple[str, ...], pattern: re.Pattern[str], first: int, last: int
-) -> int | None:
-    """La prima riga (da 1) tra `first` e `last` con il codice; anche a cavallo di due righe."""
-    for number in range(first, last + 1):
-        text = lines[number - 1]
-        if PAGE_MARKER.match(text):
-            continue
-        if pattern.search(text):
-            return number
-        # a cavallo: solo se il codice non sta tutto nella riga dopo
-        after = lines[number] if number < last else ""
-        if after and pattern.search(f"{text} {after}") and not pattern.search(after):
-            return number
-    return None
-
-
-@dataclass(frozen=True)
-class _Visited:
-    path: tuple[str, ...]  # i codici degli RN dal primo a questo
-    document: DocumentInfo
-
-
-@dataclass
-class _Rns:
-    """Gli RN di una validazione: risolti una volta, con i rimandi."""
-
-    kb: KnowledgeBase
-    _resolved: dict[str, tuple[DocumentInfo | None, Reason | None, str]] = field(
-        default_factory=dict
-    )
-
-    def resolve(self, name: str) -> tuple[DocumentInfo | None, Reason | None, str]:
-        key = normalize_code(name)
-        if key not in self._resolved:
-            found = resolve_document(name, self.kb)
-            usable = found.document if found.problem in (None, Reason.DATO_INCERTO) else None
-            self._resolved[key] = (usable, found.problem, found.message)
-        return self._resolved[key]
-
-    def chain(self, name: str) -> Iterator[_Visited]:
-        """L'RN e quelli a cui rimanda, in larghezza, fino a `MAX_HOPS` salti."""
-        start, _, _ = self.resolve(name)
-        if start is None:
-            return
-        queue = [_Visited((start.code or start.key,), start)]
-        seen = {start.code or start.key}
-        while queue and len(seen) <= _MAX_DOCUMENTS:
-            item = queue.pop(0)
-            yield item
-            if len(item.path) > MAX_HOPS:
-                continue
-            for code in dict.fromkeys(RN_CODE.findall("\n".join(read_lines(item.document.path)))):
-                other, _, _ = self.resolve(code)
-                if other is not None and (other.code or other.key) not in seen:
-                    seen.add(other.code or other.key)
-                    queue.append(_Visited((*item.path, other.code or other.key), other))
-
-
 @dataclass(frozen=True)
 class _Problem:
     reason: Reason
@@ -288,60 +217,10 @@ def _via(path: tuple[str, ...]) -> str:
     return f" (trovato in {' → '.join(path)})" if len(path) > 1 else ""
 
 
-def _listed(text: str, start: str, letters: str, number: str) -> bool:
-    """MG252: il finale del P/N è tra quelli scritti dopo `start`: un elenco («G01/G02»,
-    «G01, G02», «G01/02») o un intervallo («P01 TO P05»), anche con una nota tra parentesi o un
-    a capo della tabella (`<BR>`) in mezzo."""
-    rest = _NOTE.sub(" ", text)
-    before: int | None = None  # il numero prima di un «TO», con le stesse lettere
-    joined = ""  # il segno prima di questo finale
-    while match := _ENDING.match(rest):
-        own, digits = match["letters"], match["digits"]
-        # senza lettere vale solo dopo «/», con lo stesso numero di cifre
-        if not own and (joined != "/" or len(digits) != len(number)):
-            return False
-        if own in ("", letters) and len(digits) == len(number):
-            if int(digits) == int(number):
-                return True
-            if before is not None and before < int(number) < int(digits):
-                return True
-        rest = rest[match.end() :]
-        sign = _JOIN.match(rest)
-        joined = sign["sign"] if sign else ""
-        is_range = joined in ("TO", "THRU", "THROUGH", "-")
-        before = int(digits) if is_range and own == letters else None
-        if sign:
-            rest = rest[sign.end() :]
-            # «AB12345P01 TO AB12345P05»: il codice ripetuto per intero
-            rest = rest.removeprefix(start)
-    return False
-
-
-def _line_listing(lines: tuple[str, ...], part: str) -> int | None:
-    """MG252: la riga (da 1) dove l'RN scrive il P/N in un elenco o in un intervallo."""
-    split = _PART_ENDING.fullmatch(part.upper())
-    if split is None:
-        return None
-    start, letters, number = split.groups()
-    pattern = re.compile(rf"(?<![A-Z0-9-]){re.escape(start)}(?![0-9])")
-    for index, line in enumerate(lines):
-        text = line.upper()
-        if start not in text or PAGE_MARKER.match(line):
-            continue
-        after = lines[index + 1].upper() if index + 1 < len(lines) else ""
-        after = "" if PAGE_MARKER.match(after) else after
-        for match in pattern.finditer(text):
-            if _listed(f"{text[match.end() :]} {after}", start, letters, number):
-                return index + 1
-    return None
-
-
-def _find_part_number(rns: _Rns, names: list[str], part: str) -> tuple[_Visited, int] | None:
-    pattern = _code_pattern(part)
+def _find_part_number(rns: RepairNotes, names: list[str], part: str) -> tuple[Visited, int] | None:
     for name in names:
         for item in rns.chain(name):
-            lines = read_lines(item.document.path)
-            line = _line_with(lines, pattern, 1, len(lines)) or _line_listing(lines, part)
+            line = line_of_part(item.document, part)
             if line is not None:
                 return item, line
     return None
@@ -349,7 +228,7 @@ def _find_part_number(rns: _Rns, names: list[str], part: str) -> tuple[_Visited,
 
 @dataclass(frozen=True)
 class _ModuleSearch:
-    found: tuple[_Visited, int] | None
+    found: tuple[Visited, int] | None
     elsewhere: bool  # il data module è negli RN, ma non sotto «Cleaning Procedure»
     sections: int  # quante sezioni «Cleaning Procedure» hanno gli RN aperti
     # MG236: i data module scritti lì e l'RN che li scrive (il primo RN che ne ha)
@@ -359,9 +238,9 @@ class _ModuleSearch:
     section: tuple[int, int] | None = None
 
 
-def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch:
+def _find_data_module(rns: RepairNotes, names: list[str], module: str) -> _ModuleSearch:
     """Il data module sotto «Cleaning Procedure»; se non c'è, se è altrove negli RN."""
-    pattern = _code_pattern(module)
+    pattern = code_in_note(module)
     elsewhere = False
     count = 0
     written: tuple[str, ...] = ()
@@ -372,7 +251,7 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
             sections = cleaning_sections(lines)
             count += len(sections)
             for first, last in sections:
-                line = _line_with(lines, pattern, first, last)
+                line = line_with(lines, pattern, first, last)
                 if line is not None:
                     closed = last < min(first - 1 + _SECTION_MAX, len(lines))
                     section = (first, last) if closed else None
@@ -383,7 +262,7 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
                         dict.fromkeys(code.upper() for code in DATA_MODULE.findall(text))
                     )
                     written_in = item.path[-1] if written else ""
-            elsewhere = elsewhere or _line_with(lines, pattern, 1, len(lines)) is not None
+            elsewhere = elsewhere or line_with(lines, pattern, 1, len(lines)) is not None
     return _ModuleSearch(None, elsewhere, count, written, written_in)
 
 
@@ -414,7 +293,7 @@ def _check_rn_values(search: _ModuleSearch, row: SheetRow, told: str, outcome: _
         outcome.problems.append(_Problem(Reason.VALORE_RN_ASSENTE_NEL_DT, message, row))
 
 
-def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome, told: str = "") -> None:
+def _check_row(rns: RepairNotes, row: SheetRow, outcome: _Outcome, told: str = "") -> None:
     if is_plain(row):
         return
     if not row.rns or not row.part_numbers:
@@ -773,7 +652,7 @@ def _note_second_sheets(rows: list[SheetRow], outcome: _Outcome) -> None:
 
 def _decide(
     ctx: CheckContext,
-    rns: _Rns,
+    rns: RepairNotes,
     target: Target,
     operation: Operation,
     sheets: tuple[TechnicalSheet, ...],
@@ -861,7 +740,7 @@ def _header_only(target: Target, outcome: _Outcome) -> CheckResult:
 
 
 def _one(
-    ctx: CheckContext, rns: _Rns, index: int, target: Target, operation: Operation
+    ctx: CheckContext, rns: RepairNotes, index: int, target: Target, operation: Operation
 ) -> CheckResult:
     return _decide(ctx, rns, target, operation, ctx.technical_sheets.get(index, ()))
 
@@ -913,7 +792,7 @@ def figures_in_the_sheets(ctx: CheckContext, results: list[CheckResult]) -> list
 def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
     """Un esito per operazione nei cicli di lavaggio; negli altri solo per le operazioni con un
     DT caricato (MG233)."""
-    rns = _Rns(ctx.kb)
+    rns = RepairNotes(ctx.kb)
     results: list[CheckResult] = []
     for index, operation in enumerate(ctx.cycle.operations):
         if not ctx.washing and index not in ctx.technical_sheets:
@@ -980,7 +859,7 @@ def compare_with_cycle(cycle: Cycle, sheet: TechnicalSheet) -> list[str]:
     return lines
 
 
-def _page(found: tuple[_Visited, int]) -> str:
+def _page(found: tuple[Visited, int]) -> str:
     item, line = found
     hops = f", rimandi seguiti {len(item.path) - 1}" if len(item.path) > 1 else ""
     return f"pag. {page_at(item.document.path, line)}{hops}"
@@ -998,7 +877,7 @@ def diagnose_sheet(kb: KnowledgeBase, sheet: TechnicalSheet) -> list[str]:
     """Le righe del cartellino contro gli RN, senza codici (per `prova-ej200 --diagnosi --dt`,
     da mandare in foto). Una riga per RN, con tutti i suoi pezzi (MG237): se è nella conoscenza,
     pagine, sezioni «Cleaning Procedure» e rimandi; dove si trovano P/N e data module."""
-    rns = _Rns(kb)
+    rns = RepairNotes(kb)
     by_rns: dict[tuple[str, ...], list[SheetRow]] = {}
     for row in sheet.rows:
         if not is_plain(row):
@@ -1055,7 +934,7 @@ def _similar_module(module: str, written: tuple[str, ...]) -> str:
     return "; ".join(nearest)
 
 
-def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> str:
+def _diagnose_rows(rns: RepairNotes, cited: tuple[str, ...], rows: list[SheetRow]) -> str:
     """Un RN (o una coppia) e i pezzi che lo citano."""
     parts: list[str] = []
     readable: list[str] = []
