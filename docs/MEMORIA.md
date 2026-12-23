@@ -239,7 +239,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   23-01), il DT solo nel branch, la generazione da RDR più avanti. Tabelle per argomento con ordine, difficoltà e stato, il dettaglio, le domande aperte
   (Q1-Q14) e ogni appunto con la sua voce. La versione lunga (com'è fatto un DT, il «come si farebbe», le domande
   già decise) è in git, `d065f2d`.
-- **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con COPILOT, parte B):** il DT anche nelle
+- **MG233 (23-12, sì dell'utente; ramo `dt`, da provare sul PC con COPILOT, passi 1-6):** il DT anche nelle
   riparazioni. Dei DT caricati si controlla solo l'intestazione (ciclo, data, revisione, descrizione,
   «ATTENZIONE»), esito solo nella colonna DT. Un DT citato e non caricato non si segnala: Q6 è aperta.
 - **La data «D.T.» della stampa** è quella dell'ultima modifica del DT, non dell'emissione: visto il 23-12 sul
@@ -452,7 +452,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 ## 8. Migliorie
 
 Fatte: MG01-MG208 tranne quelle qui sotto (cosa fanno: `DOCUMENTAZIONE.md`; quando: git).
-**Da vedere in QA** (COPILOT compiti 4-6): MG184, MG186, MG192; MG189 (quanto dura la ricerca
+**Da vedere in QA** (dal compito 4 al 6 di allora): MG184, MG186, MG192; MG189 (quanto dura la ricerca
 nel catalogo: riga del log), MG190 (se crescono i «il manuale non basta»), MG191 (se i testi
 EJ200 hanno titoli). MG179 (testo intero delle celle) serve una modifica del frontend, oggi non
 prevista.
