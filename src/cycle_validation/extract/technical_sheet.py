@@ -71,6 +71,8 @@ SHEET_CODE = re.compile(r"(?<![A-Z0-9-])PG\s?(\d{2,4})(?![A-Z0-9])", re.IGNORECA
 _SECOND_SHEET = re.compile(
     r"\b(?:(?P<then>SEGUIT[OA]|A\s+SEGUIRE)|CONSENTIT[OA]|IN\s+ALTERNATIVA|OPPURE)\b", re.IGNORECASE
 )
+# MG263: «LAVAGGIO ALTERNATIVO» in cima alla cella: la riga ripete il pezzo di sopra
+_ALTERNATIVE_ROW = re.compile(r"\bALTERNATIV[OAIE]\b", re.IGNORECASE)
 _METHOD = re.compile(r"\bMETODO\s+([A-Z0-9])\b", re.IGNORECASE)
 # La tabella *Revision* in fondo alla pagina: da qui le righe non sono pezzi
 _REVISION_TABLE = re.compile(
@@ -149,6 +151,7 @@ class SheetRow:
     followed_by: tuple[str, ...] = ()  # «PG100 seguita da PG115»
     alternatives: tuple[str, ...] = ()  # «è consentito utilizzare PG200»
     other_modules: tuple[str, ...] = ()  # MG250: i data module dopo il primo, nella stessa cella
+    alternative: bool = False  # MG263: lo stesso pezzo della riga sopra, con un altro lavaggio
 
     @property
     def modules(self) -> tuple[str, ...]:
@@ -518,6 +521,9 @@ def _grid_row(
         words = [m for m in _SECOND_SHEET.finditer(sheet_text[start:end])]
         others[bool(words) and words[-1].group("then") is not None].append(code)
     first = sheets[0][1] if sheets else None
+    codes = [start for start, _ in sheets] + [m.start() for m in DATA_MODULE.finditer(sheet_text)]
+    said = _ALTERNATIVE_ROW.search(sheet_text, 0, min(codes, default=len(sheet_text)))
+    same_part = before is not None and bool(set(part_numbers) & set(before.part_numbers))
     return SheetRow(
         page=page,
         number=number,
@@ -529,6 +535,7 @@ def _grid_row(
         followed_by=tuple(dict.fromkeys(code for code in others[True] if code != first)),
         alternatives=tuple(dict.fromkeys(code for code in others[False] if code != first)),
         other_modules=modules[1:],
+        alternative=said is not None and same_part,
     )
 
 

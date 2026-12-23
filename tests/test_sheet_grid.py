@@ -124,6 +124,26 @@ def test_one_row_for_each_cell_even_with_more_sheets(filled: bool) -> None:
     assert "righe 3, celle lette in 1 pagine su 1" in describe_sheet(sheet)[0]
 
 
+def test_an_alternative_washing_of_the_same_part_is_not_compared(tmp_path: Path) -> None:
+    """MG263: la riga «LAVAGGIO ALTERNATIVO» ha un'altra scheda e un altro data module: di quella
+    si controlla solo il P/N. Se il pezzo non è quello di sopra, è una riga come le altre."""
+    text = {("RN-XX-136-0002", "03"): ["AB1664P01", "5 Cleaning Procedure", f"as per {DM_A}"]}
+    cycle = washing_operation("Task : RN-XX-136-0002", sheet="PG 115")
+    first = (HOUSING[0], HOUSING[1], "1", f"PG115\n({DM_A})")
+
+    def outcome(*rows: Row) -> Any:
+        sheet = read(draw(italian(), list(rows), CHANGES_IT))
+        return sheet, results_for(tmp_path, sheet, cycle, texts=text)[1]
+
+    sheet, good = outcome(first, AGAIN)
+    assert [row.alternative for row in sheet.rows] == [False, True]
+    assert good.verdict is Verdict.CORRETTO, good.rationale
+    assert "Riga 2 (pag. 1): lavaggio alternativo con PG232, non si confronta." in good.rationale
+    sheet, wrong = outcome(first, (AGAIN[0], "AB9999P01", "1", AGAIN[3]))
+    assert [row.alternative for row in sheet.rows] == [False, False]
+    assert wrong.verdict is Verdict.ERRATO
+
+
 def test_a_cell_goes_on_in_the_rows_and_in_the_page_below() -> None:
     whole: Row = (
         "Cuscinetto\n(RN-XX-922-1000)",

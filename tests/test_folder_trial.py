@@ -40,7 +40,7 @@ def test_every_cycle_with_the_documents_of_its_folder(tmp_path: Path) -> None:
     first, second = note("RN-XX-100-0001", "08"), note("RN-XX-100-0002", "01")
     linked = note("RN-XX-100-0003", "01")
     good = washing(tmp_path, "L1", {"a.pdf": first, "b.pdf": second, "c.pdf": linked})
-    washing(tmp_path, "L2", {"a.pdf": first})
+    washing(tmp_path, "L2", {"a.pdf": first, "rotto.pdf": b"%PDF"})
     (tmp_path / "data module").mkdir()
     (tmp_path / "data module" / "x.pdf").write_bytes(first)
     (tmp_path / "vuota").mkdir()
@@ -53,6 +53,8 @@ def test_every_cycle_with_the_documents_of_its_folder(tmp_path: Path) -> None:
     assert "In alto" not in one
     assert "  DT giusti: 020\n" in one
     assert "In alto: Documenti da caricare con il ciclo: RN-XX-100-0002." in two
+    assert "2 di 2 non letto" in two
+    assert "    2 = rotto.pdf\n" in two
     assert "Riga 2 (pag. 1): RN-XX-100-0002 non è tra i documenti: va caricata." in two
     # una cartella sola; due stampe non si provano
     alone = CliRunner().invoke(cli.app, ["prova-cartelle", str(good)])

@@ -332,7 +332,8 @@ def _check_row(rns: RepairNotes, row: SheetRow, outcome: _Outcome, told: str = "
                 outcome.evidence.append(evidence_at(found[0].document, found[1]))
                 if via := _via(found[0].path):
                     outcome.hops.append(f"P/N {part}{via}")
-    if not row.data_module:  # MG247: la scheda è scritta a parole («eseguire sabbiatura …»)
+    # MG247: la scheda è scritta a parole («eseguire sabbiatura …»); MG263: lavaggio alternativo
+    if not row.data_module or row.alternative:
         return
     # solo il primo della cella: gli altri sono della scheda dopo o di quella in alternativa, che
     # l'RN di solito non scrive
@@ -593,7 +594,7 @@ def _check_process_sheet(operation: Operation, rows: list[SheetRow], outcome: _O
     outcome.compared.append("scheda")
     in_cycle = own or ", ".join(dict.fromkeys(named))
     for row in with_sheet:
-        if sheet_key(row.sheet or "") not in allowed:
+        if not row.alternative and sheet_key(row.sheet or "") not in allowed:
             outcome.different.add("scheda")
             text = f"la scheda nel DT è {row.sheet}, nell'operazione è {in_cycle}."
             outcome.problems.append(_Problem(Reason.SCHEDA_DIVERSA_DAL_DT, text, row))
@@ -646,6 +647,15 @@ def _note_second_sheets(rows: list[SheetRow], outcome: _Outcome) -> None:
         )
         for row in rows
         if row.alternatives
+    ]
+    found += [
+        _Problem(
+            Reason.VERIFICATO,
+            f"lavaggio alternativo{f' con {row.sheet}' if row.sheet else ''}, non si confronta.",
+            row,
+        )
+        for row in rows
+        if row.alternative
     ]
     outcome.notes += _texts(found)
 

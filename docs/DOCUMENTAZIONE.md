@@ -730,7 +730,9 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
    `VALORE_RN_ASSENTE_NEL_DT`, con al più 3 valori. Se non si vede dove finisce la sezione non si dice niente. Le parole
    senza un valore (panno, spazzola) non si confrontano.
 
-Una riga senza data module (scheda a parole) si confronta solo per RN e P/N. Una riga **senza RN né scheda**
+Una riga senza data module (scheda a parole) si confronta solo per RN e P/N. Lo stesso una riga che ripete il P/N di
+quella sopra con un «LAVAGGIO ALTERNATIVO»: la sua scheda e il suo data module non sono quelli dell'operazione, e l'OK lo
+dice («Riga 2 (pag. 1): lavaggio alternativo con PG232, non si confronta.»). Una riga **senza RN né scheda**
 (preservazione: «imbustare il particolare») non si confronta con gli RN: restano ciclo, data e descrizione, e il CORRETTO
 dice «Righe 1-2: senza RN né scheda, i P/N non si confrontano.».
 
@@ -772,7 +774,8 @@ legge (anche un .docx: non ferma la validazione) o la cui operazione non è nel 
 riga di `_pipeline_errors` («Cartellino 2 di 3 non letto: non è un PDF né un'immagine (JPEG,
 PNG).», «Cartellino 2 di 3: l'operazione 090 non è nel ciclo.»), mai con il nome del file. Il
 DT non va nella conoscenza e non passa dall'ingestion: resta in memoria durante la
-validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il confronto non usa il modello (0 $); lo usano
+validazione. Gli RN sono nella conoscenza EJ200 o si
+caricano con il ciclo (10.5). Il confronto non usa il modello (0 $); lo usano
 solo le scansioni e i disegni del DT.
 
 ---

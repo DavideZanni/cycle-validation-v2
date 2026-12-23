@@ -8,6 +8,7 @@ cartellini. Le celle si scrivono a schermo con i codici veri, per chi ha la stam
 su disco.
 """
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,6 +29,7 @@ from cycle_validation.services.machines import StaticMachineRegistry
 
 _CHECKS = (CheckName.SOURCE, CheckName.TASK_CODE, CheckName.TECHNICAL_SHEET)
 _GOOD = "No errors found."
+_COUNTED = re.compile(r"\b(\d+) di \d+\b")
 
 
 @dataclass(frozen=True)
@@ -118,11 +120,22 @@ def try_folder(
         payload = build_legacy_payload(run_validation(request, deps))
     except CycleValidationError as error:
         return [f"{head}. NON PROVATO: la stampa non si legge ({type(error).__name__})."]
-    return [f"{head}, {perf_counter() - began:.1f} s", *_cells(payload)]
+    lines = [f"{head}, {perf_counter() - began:.1f} s"]
+    for text in payload["_pipeline_errors"]:
+        lines += [f"  In alto: {text}", *_names(text, folder)]
+    return lines + _cells(payload)
+
+
+def _names(note: str, folder: CycleFolder) -> list[str]:
+    """La nota conta i file («2 di 4»): qui si dice quali sono, con il nome."""
+    kinds = {"Cart": folder.sheets, "Data": folder.modules, "Docu": folder.documents}
+    paths = kinds.get(note[:4], ())
+    numbers = [int(number) for number in _COUNTED.findall(note)]
+    return [f"    {n} = {paths[n - 1].name}" for n in numbers if 0 < n <= len(paths)]
 
 
 def _cells(payload: dict[str, Any]) -> list[str]:
-    lines = [f"  In alto: {text}" for text in payload["_pipeline_errors"]]
+    lines: list[str] = []
     for source in payload["sources"]:
         if not (said := source["sourceFeedback"]).startswith(_GOOD):
             lines.append(f"  Fonte {source['manual']}: {said}")
