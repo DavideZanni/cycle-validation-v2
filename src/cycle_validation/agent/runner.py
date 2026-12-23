@@ -54,6 +54,7 @@ def _ended(outcome: SessionOutcome) -> str:
 
 
 def _validated(outcome: SessionOutcome, validate: Validator | None) -> SessionOutcome:
+    """La stessa risposta, segnata non valida se manca o non rispetta lo schema."""
     if outcome.status is not SessionStatus.OK:
         return outcome
     if outcome.output is None:
@@ -86,6 +87,9 @@ async def _run_one(
     timeout_s: float | None,
     deadline: float | None = None,
 ) -> SessionOutcome:
+    """Una sessione con i suoi tentativi. Un guasto si riprova con attese che raddoppiano, una
+    risposta non valida subito; il tempo massimo non si riprova. Il consumo è la somma dei
+    tentativi. `deadline` è la fine del tempo di tutto il ciclo (orologio del loop)."""
     usage = Usage()
     errors_left = retries
     invalid_left = invalid_output_retries

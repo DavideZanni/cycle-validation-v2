@@ -58,6 +58,8 @@ class AgentSettings(_Strict):
     @model_validator(mode="before")
     @classmethod
     def _drop_retired(cls, data: Any) -> Any:
+        """Toglie (con un avviso nel log) le impostazioni che non esistono più, così un file vecchio
+        non ferma l'avvio."""
         if not isinstance(data, dict):
             return data
         retired = sorted(key for key in data if key in RETIRED_AGENT_KEYS)

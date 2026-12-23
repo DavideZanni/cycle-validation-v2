@@ -4,7 +4,8 @@ La conoscenza EJ200 non si scarica: catalogo e testi si leggono da S3 (AWS EU) a
 puntatore `current.json`. Il modello legge i testi da file, quindi le pubblicazioni usate si
 scrivono in una cartella temporanea (`cv-ej200-...`) che si cancella alla fine, anche dopo un
 errore o Ctrl+C; quelle rimaste da una prova interrotta con forza si cancellano all'avvio della
-prova dopo. Niente `runs\\`, niente report, niente transcript.
+prova dopo. Niente report né transcript: resta solo il riepilogo (`runs/ej200/`), con le stesse
+righe dello schermo.
 
 A schermo vanno solo l'impronta del PDF (8 caratteri), lo stato, i conteggi, i motivi e il
 costo: mai una descrizione, una fonte o un codice EJ200. Un errore si stampa con il tipo, non

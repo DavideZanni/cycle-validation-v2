@@ -82,6 +82,7 @@ def _problems(exc: ValidationError, root: str = "") -> str:
 
 
 def _read(path: Path) -> VariantFile:
+    """Il file di una variante, controllato: nome uguale al file, `config` solo nella radice."""
     if not path.is_file():
         raise ConfigError(f"Variante non trovata: {path}")
     try:

@@ -135,6 +135,8 @@ def _names(note: str, folder: CycleFolder) -> list[str]:
 
 
 def _cells(payload: dict[str, Any]) -> list[str]:
+    """Quello che si legge nel frontend su fonti, DT e Task Code: le celle da guardare per intero,
+    dei DT giusti solo i numeri."""
     lines: list[str] = []
     for source in payload["sources"]:
         if not (said := source["sourceFeedback"]).startswith(_GOOD):

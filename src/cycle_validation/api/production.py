@@ -172,6 +172,8 @@ def _ttl(environ: Mapping[str, str], problems: list[str]) -> float:
 
 
 def _redshift(environ: Mapping[str, str], problems: list[str]) -> RedshiftTarget | None:
+    """La Data API di Redshift; None se non c'è il database. I dati che mancano vanno in
+    `problems`."""
     database = _text(environ, "REDSHIFT_DATABASE")
     if database is None:
         return None
@@ -197,6 +199,8 @@ def _redshift(environ: Mapping[str, str], problems: list[str]) -> RedshiftTarget
 
 
 def _direct(environ: Mapping[str, str], problems: list[str]) -> DirectRedshift | None:
+    """La connessione diretta a Redshift, come la v1; quello che manca o è sbagliato va in
+    `problems`."""
     database = _text(environ, "REDSHIFT_DATABASE")
     secret = _text(environ, "REDSHIFT_SECRET_NAME") or _text(environ, "SECRET_NAME")
     if database is None:
@@ -304,6 +308,7 @@ def _profile_dependencies(
     session: AgentSession,
     figures: FigureReader | None = None,
 ) -> Dependencies:
+    """Tutto quello che serve alle validazioni di un profilo: prompt, estrattore, trascrizione."""
     profile = load_profile(name, settings.paths.profiles_dir)
     system_prompt = load_prompt(settings.paths.prompts_dir, OPERATION_PROMPT_FILE)
     extractor, extraction_prompt = make_pdf_extractor(
@@ -360,6 +365,8 @@ def _machines(
     secrets: Any | None,
     redshift_driver: Any | None,
 ) -> MachineRegistry:
+    """La sorgente delle macchine attive scelta da `MACHINES_SOURCE`: nessuna, Redshift diretto,
+    Data API o file."""
     logger.info("Macchine attive da: %s", machines_source(production))
     if production.no_machines:
         return UnavailableMachineRegistry(NO_MACHINES, disabled=True)

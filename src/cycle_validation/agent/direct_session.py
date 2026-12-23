@@ -306,6 +306,8 @@ class DirectBedrockSession:
         return [*messages[:-1], {**last, "content": content}]
 
     def _policy(self, request: SessionRequest) -> ToolPolicy | None:
+        """Che cosa possono leggere Read e Grep: solo i file della richiesta; None se non
+        servono."""
         files = list(request.allowed_files)
         if not request.use_tools or not files:
             return None
@@ -328,6 +330,8 @@ class DirectBedrockSession:
         return [self._run_tool(call, policy) for call in calls]
 
     def _run_tool(self, block: dict[str, Any], policy: ToolPolicy | None) -> dict[str, Any]:
+        """Esegue una chiamata a Read o Grep. Un rifiuto o un errore torna al modello come risposta,
+        non ferma la sessione."""
         name, tool_input = block["name"], block.get("input") or {}
         result: dict[str, Any] = {"type": "tool_result", "tool_use_id": block["id"]}
         if policy is None:
@@ -358,6 +362,8 @@ class DirectBedrockSession:
         return outcome.model_copy(update={"usage": usage})
 
     async def _run(self, request: SessionRequest) -> SessionOutcome:
+        """Il dialogo con il modello: una chiamata per passo, finché risponde con lo strumento di
+        risposta o finiscono i passi. Client chiuso e conversazione salvata anche dopo un errore."""
         settings = self._settings
         policy = self._policy(request)
         tools = self._tools(request)

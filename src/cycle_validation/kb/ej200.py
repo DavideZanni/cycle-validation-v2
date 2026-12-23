@@ -405,6 +405,8 @@ class Ej200KnowledgeBase:
         return self._data
 
     def _materialize(self, entry: CatalogEntry, *, full: bool) -> DocumentInfo:
+        """Il documento scritto su disco, una volta sola: con il testo (`full`) o con un
+        segnaposto."""
         cache_key = f"{entry.key}|{entry.content_hash}|{full}"
         with self._lock:
             cached = self._documents.get(cache_key)

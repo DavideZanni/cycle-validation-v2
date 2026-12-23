@@ -78,6 +78,8 @@ def _check_read(tool_input: dict[str, Any], policy: ToolPolicy) -> Decision:
 
 
 def _check_grep(tool_input: dict[str, Any], policy: ToolPolicy) -> Decision:
+    """Grep solo su un file ammesso e con poche righe di contesto (se no legge il manuale
+    intero)."""
     if _resolve(tool_input.get("path"), policy) is None:
         return _deny(
             "Grep va eseguito su un singolo file ammesso: imposta `path` al percorso "

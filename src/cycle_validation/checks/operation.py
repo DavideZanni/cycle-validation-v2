@@ -1034,6 +1034,8 @@ def wider_job(
 def _failure(
     job: OperationJob, outcome: SessionOutcome
 ) -> tuple[CheckResult, PipelineError | None]:
+    """L'esito di una sessione finita senza risposta: passi finiti o errore tecnico (che va anche
+    negli errori della pipeline)."""
     if outcome.status is SessionStatus.MAX_TURNS:
         result = make_result(
             CHECK,

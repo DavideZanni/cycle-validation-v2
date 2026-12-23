@@ -72,6 +72,8 @@ class Selection:
 
 
 def _candidate(key: str, size: int, date: str) -> Candidate | None:
+    """Un file di S3 letto dal suo percorso: tipo, codice e issue; None se non sta in
+    `raw/<tipo>/`."""
     at = key.find(_RAW)
     if at < 0 or key.endswith("/"):
         return None

@@ -324,6 +324,8 @@ def _look_in_knowledge(need: ManualNeed, kb: KnowledgeBase) -> None:
 
 
 def _hits(documents: list[DocumentInfo], code: str) -> list[str]:
+    """Le prime 3 righe dei documenti che contengono il codice; un documento che non si legge si
+    salta."""
     hits: list[str] = []
     for document in documents:
         try:

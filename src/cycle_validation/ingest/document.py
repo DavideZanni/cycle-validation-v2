@@ -228,6 +228,8 @@ def _transcribe(
     tr: PageTranscriber,
     concurrency: int = 1,
 ) -> tuple[PdfDocument, Usage]:
+    """Le immagini lette dal modello, come pagine di un documento; `IngestError` se il testo è
+    troppo poco o non è un ciclo."""
     usage = Usage()
     pages: list[PdfPage] = []
     for number, (text, used) in enumerate(_transcribe_pages(images, tr, concurrency), 1):

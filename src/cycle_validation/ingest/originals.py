@@ -79,6 +79,9 @@ class OriginalPdfs:
     def _read[T](
         self, document_id: str, key: str, page: int, text: str, read: Callable[[bytes, str, int], T]
     ) -> T | None:
+        """Quello che `read` ricava dalla pagina del PDF originale: prova i candidati in ordine e
+        controlla che la pagina abbia lo stesso testo. None se nessuno va; l'errore di S3 solo se
+        nessun prefisso ha dato una risposta."""
         failed: SourceUnavailableError | None = None
         for prefix in self._prefixes:
             try:
@@ -114,6 +117,8 @@ class OriginalPdfs:
         return [*same, *similar][:_MAX_CANDIDATES]
 
     def _files(self, prefix: str) -> list[tuple[str, str]]:
+        """I PDF di un prefisso con il nome senza revisione, i più recenti prima; l'elenco vale
+        `ttl`."""
         with self._lock:
             listed = self._listed.get(prefix)
             if listed is None or self._clock() - listed[0] >= self._ttl:

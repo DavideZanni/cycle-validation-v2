@@ -86,6 +86,8 @@ class LazyMachineRegistry:
             return self._current().is_active(tag)
 
     def _current(self) -> StaticMachineRegistry:
+        """L'elenco delle macchine, riletto quando scade. Dopo un errore si aspetta `retry_after`
+        prima di riprovare: intanto si ripete lo stesso errore."""
         expired = self._ttl is not None and self._clock() - self._loaded_at >= self._ttl
         if self._loaded is None or expired:
             if self._failure is not None and self._clock() - self._failure[0] < self._retry_after:

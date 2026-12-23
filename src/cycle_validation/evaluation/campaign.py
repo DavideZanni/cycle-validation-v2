@@ -245,6 +245,7 @@ def render_campaign(
 def _compare(
     tables: dict[tuple[str, str], list[Variant]], models: Sequence[str], sets: Sequence[str]
 ) -> list[str]:
+    """Le stesse varianti nei modelli della campagna, una tabella per insieme di cicli."""
     lines = ["## I modelli a confronto", ""]
     for set_name in sets:
         by_model = {m: {v.name.casefold(): v for v in tables[(m, set_name)]} for m in models}

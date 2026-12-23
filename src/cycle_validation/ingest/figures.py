@@ -101,6 +101,7 @@ class BedrockFigureReader:
         self._lock = threading.Lock()
 
     def _boto(self) -> Any:
+        """Il client di Bedrock, creato alla prima figura e poi riusato."""
         with self._lock:
             if self._client is None:
                 import boto3

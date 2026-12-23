@@ -104,6 +104,8 @@ def _fresh_value(raw: str, avoid: set[Decimal]) -> str | None:
 def _manual_number(
     operation: Operation, manual: set[Decimal], rng: random.Random
 ) -> Operation | None:
+    """Un numero della descrizione che sta anche nel manuale, cambiato in uno che il manuale non
+    ha."""
     text = operation.operation_description
     in_manual = sorted({m.group() for m in _numbers(text) if _value(m.group()) in manual})
     if not in_manual:

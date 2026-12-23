@@ -450,6 +450,8 @@ _LIMIT_AFTER = re.compile(
 
 
 def _limited_after(text: str) -> dict[Decimal, set[str]]:
+    """I numeri con la parola di limite dopo («3 mm MAX»): numero → «su» (minimo) o «giù»
+    (massimo)."""
     found: dict[Decimal, set[str]] = {}
     for match in _NUMBER.finditer(text):
         if match["code"] or _reference_kind(text, match.start()) is not None:

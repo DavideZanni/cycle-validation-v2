@@ -166,6 +166,7 @@ def _shared_numbers(operation: Operation) -> tuple[str, str, set[str]] | None:
 
 
 def _one_language_number(operation: Operation, rng: random.Random) -> Operation | None:
+    """Un numero comune alle due lingue, cambiato in una sola."""
     found = _shared_numbers(operation)
     if found is None:
         return None
@@ -195,6 +196,7 @@ def _context_numbers(cycle: Cycle, operation: Operation, kb: KnowledgeBase) -> s
 def _manual_number(
     cycle: Cycle, operation: Operation, kb: KnowledgeBase, rng: random.Random
 ) -> Operation | None:
+    """Un numero delle due lingue che sta anche nel manuale, cambiato in tutte e due."""
     found = _shared_numbers(operation)
     if found is None:
         return None
@@ -295,6 +297,8 @@ def comparable(cycle: Cycle, operation: Operation, kb: KnowledgeBase) -> bool:
 
 
 def _missing_task(cycle: Cycle, operation: Operation, kb: KnowledgeBase) -> Operation | None:
+    """L'ultimo gruppo di un codice di task cambiato in uno che non esiste, con i fratelli che ci
+    sono."""
     manuals = manuals_for_operation(cycle, operation)
     for task in operation.task_codes:
         match = _FULL_TASK.match(normalize_code(task))

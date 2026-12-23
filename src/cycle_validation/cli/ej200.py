@@ -1,6 +1,13 @@
-"""Comandi EJ200 sul PC: `prova-ej200` (cicli EJ200 senza tracce: testi in una cartella
-temporanea cancellata alla fine, a schermo solo esiti e conteggi) , `ej200-manuali` (i manuali
-citati dalle stampe, cercati su S3) ed `ej200-scegli` / `ej200-aggiungi` (i file per la grande ingestion)."""
+"""Comandi EJ200 sul PC:
+
+- `prova-ej200`: cicli EJ200 senza tracce (testi in una cartella temporanea cancellata alla fine, a
+  schermo solo esiti e conteggi);
+- `prova-cartelle`: un ciclo con i documenti della sua cartella, senza modello né AWS;
+- `rn-dei-dt`, `dm-dei-dt`: gli RN e i data module che servono ai cartellini operativi;
+- `leggi-documenti`: come si leggono RN, RI e RDR da caricare con il ciclo;
+- `ej200-manuali`: i manuali citati dalle stampe, cercati su S3;
+- `ej200-scegli`, `ej200-aggiungi`: i file per la grande ingestion.
+"""
 
 from datetime import datetime
 from pathlib import Path

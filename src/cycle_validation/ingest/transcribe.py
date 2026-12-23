@@ -124,6 +124,7 @@ class BedrockPageTranscriber:
         return text, used
 
     def _converse(self, request: dict[str, Any]) -> Any:
+        """Una chiamata a Bedrock; gli errori passeggeri si riprovano con attese che raddoppiano."""
         attempt = 0
         while True:
             try:

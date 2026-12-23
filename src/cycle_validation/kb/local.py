@@ -137,6 +137,8 @@ def _dr_key(serial: str, conditions: list[int], procedure: str) -> tuple[str, tu
 def _uncertain_dr(
     items: list[_UncertainDr], rows: list[_DrRow], problems: list[str]
 ) -> dict[tuple[str, tuple[int, ...], str], tuple[str, ...]]:
+    """I motivi di dubbio delle recommendation DR, per recommendation; quelle che non sono
+    nell'indice vanno in `problems`."""
     known = {_dr_key(row.serial_number, row.conditions, row.procedure) for row in rows}
     out: dict[tuple[str, tuple[int, ...], str], tuple[str, ...]] = {}
     for item in items:
@@ -219,6 +221,8 @@ def _documents(
 def _tasks(
     rows: list[_TaskRow], documents: dict[str, DocumentInfo], line_counts: dict[str, int]
 ) -> list[TaskLocation]:
+    """I task di `tasks.json` legati ai loro documenti; `KnowledgeError` se il manuale non c'è o le
+    righe sono fuori dal file."""
     by_name = {normalize_code(key): document for key, document in documents.items()}
     locations: list[TaskLocation] = []
     for row in rows:

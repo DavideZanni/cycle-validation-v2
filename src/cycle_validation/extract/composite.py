@@ -20,6 +20,8 @@ class FallbackCycleExtractor:
         self._fallback = fallback
 
     async def extract(self, pdf: PdfDocument) -> tuple[Cycle, Usage]:
+        """Il ciclo del primo estrattore; del secondo se il primo non legge o non trova
+        operazioni."""
         usage = Usage()
         try:
             cycle, usage = await self._primary.extract(pdf)

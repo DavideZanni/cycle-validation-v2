@@ -52,6 +52,7 @@ def clean_rationale(text: str) -> str:
 
 
 def _leaked_citations(text: str) -> list[Any]:
+    """Le citazioni che il modello ha scritto dentro la spiegazione invece che nel loro campo."""
     found = _LEAKED_CITATIONS.search(text)
     if found is None:
         return []
@@ -376,6 +377,8 @@ def _header(
     dr_procedure: bool = False,
     inspection: bool = False,
 ) -> list[str]:
+    """Le prime righe del messaggio: l'operazione, i fatti già controllati dal codice e che cosa si
+    chiede."""
     lines = [
         f"Operazione {operation.operation_number}",
         f"Descrizione nel ciclo: {operation.operation_description}",

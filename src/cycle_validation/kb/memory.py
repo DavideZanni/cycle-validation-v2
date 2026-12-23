@@ -112,6 +112,7 @@ class IndexedKnowledgeBase:
     def _task_in(
         self, documents: list[DocumentInfo], task: str, *, sections: bool = False
     ) -> TaskLocation | None:
+        """Il task nei documenti dati: prima nell'indice, poi cercando il titolo nel testo."""
         wanted = normalize_code(task)
         if len(documents) > 1 and _SECTION_TASK.fullmatch(wanted):
             return self._longest_in(documents, task, wanted, sections)
@@ -146,6 +147,7 @@ class IndexedKnowledgeBase:
     def _task_from_text(
         self, document: DocumentInfo, task: str, wanted: str, sections: bool
     ) -> TaskLocation | None:
+        """Il task cercato nel testo di un documento; anche «non trovato» si ricorda."""
         key = (document.key, wanted, sections)
         if key not in self._from_text:
             found = find_task_in_text(

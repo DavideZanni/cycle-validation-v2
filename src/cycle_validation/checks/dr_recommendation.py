@@ -65,6 +65,8 @@ class _Decision:
 
 
 def _decide(kb: KnowledgeBase, selectors: DrSelectors | None) -> _Decision:
+    """Quale recommendation DR vale per il serial number e la condition dati, o perché non si può
+    dire."""
     if selectors is None or not selectors.serial_number:
         return _Decision(
             Reason.DR_NON_VERIFICATA,

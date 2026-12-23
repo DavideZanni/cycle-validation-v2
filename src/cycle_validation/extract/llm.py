@@ -81,6 +81,8 @@ class LlmCycleExtractor:
         self._system_prompt = system_prompt
 
     async def extract(self, pdf: PdfDocument) -> tuple[Cycle, Usage]:
+        """Il ciclo letto dal modello in una sessione senza strumenti, con lo schema del ciclo.
+        `ExtractionError` se non risponde o la risposta non è un ciclo."""
         request = SessionRequest(
             session_id=EXTRACTION_SESSION_ID,
             system_prompt=self._system_prompt,

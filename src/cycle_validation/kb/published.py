@@ -160,6 +160,8 @@ class PublishedKnowledgeBase:
         return fresh
 
     def _open(self, pointer: Pointer) -> IndexedKnowledgeBase:
+        """La versione del puntatore, scaricata da S3 se non c'è già intera. Si scarica in una
+        cartella a parte e si rinomina alla fine: un download interrotto non si usa mai."""
         folder = self._workdir / pointer.version
         if (folder / COMPLETE).is_file():
             return load_local_knowledge(folder, version=pointer.version)

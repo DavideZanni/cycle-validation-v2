@@ -176,6 +176,8 @@ class PipelineRunner:
                 logger.warning("Profilo %s spento: conoscenza non valida all'avvio", profile)
 
     def _check_available(self, profile: str) -> None:
+        """Se il profilo è spento (conoscenza non valida all'avvio) riprova a leggerla:
+        `ProfileUnavailableError` se non va ancora. Può scaricare da S3: si chiama in un thread."""
         with self._lock:
             broken = self._broken.get(profile)
         if broken is None:
