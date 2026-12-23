@@ -17,7 +17,9 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   leggere `data/` (content exclusion dell'organizzazione: non si aggira).
 - `docs/COPILOT.md`: blocchi PowerShell pronti da copiare, poi *Deve uscire* e *Manda a
   Claude*. Ogni volta si riordina e i passi fatti si segnano con ✅ (deciso dall'utente il
-  7-12); una parte si toglie quando è tutta fatta. Niente più `$env:UV_PYTHON` (MG69, 1-12). Ogni comando per il PC sta in `COPILOT.md`
+  7-12); una parte si toglie quando è tutta fatta. Il messaggio del commit in 2.2 Blocco 1 Claude lo
+  riscrive a ogni consegna: poche parole su che cosa cambia («DT: controllo data module»), mai
+  «aggiornamento» generico né il repository personale (deciso dall'utente il 23-12). Niente più `$env:UV_PYTHON` (MG69, 1-12). Ogni comando per il PC sta in `COPILOT.md`
   (deciso dall'utente il 21-12): in chat solo il rimando al passo, mai blocchi che lì non ci sono.
 - Il repository è privato dal 22-12 (prima era pubblico); la regola resta: mai nome del bucket, account, host, matricola, codici di manuali,
   numeri DR, serial o part number veri. Unica eccezione: `tests/fixtures/CONFRONTO_V1_14_CICLI.md`

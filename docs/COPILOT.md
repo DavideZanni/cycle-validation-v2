@@ -112,7 +112,7 @@ if ($ok) { uv run pytest }
 
 ### 2.2 Salvare nel repository aziendale
 
-**Blocco 1: commit**
+**Blocco 1: commit** (il messaggio nell'ultima riga lo scrive Claude ogni volta: dice che cosa cambia)
 
 ```powershell
 git rm -r -q --ignore-unmatch eval/casi/sintetici eval/modelli
@@ -121,7 +121,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "v2: aggiornamento dal repository personale"
+git commit -m "DT: regole e documentazione aggiornate"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
