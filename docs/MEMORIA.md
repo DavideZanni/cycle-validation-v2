@@ -146,9 +146,9 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **QA del 23-12, ore 9:50-9:55, sei cicli EJ200:** 0 Error, 26 Warning: 14 per documenti che mancano (OEM e RI, anche
   sulle operazioni), 7 targhe fuori dai dati TM (sono solo due: quella della 010 e quella di D1 035, C1 e C2 060),
   2 issue diverse (A3, RN), RI di D1 con un numero incerto, C2 005 «METODO 1» contro 2, D1 022.
-- **MG230, da chiedere all'utente (23-12):** D1 022 Warning falso. Il ciclo dice «figura 5 del DT» e la regola di MG212
-  lo riconosce, ma stavolta il modello ha scritto due figure della RI («figura 4; figura 5 è vista flangia») e la
-  regola ne vuole una sola (`_other_figure`). Proposta: se la figura del ciclo è del DT, le figure della RI non contano.
+- **MG230 (23-12, sì dell'utente; da portare in QA):** D1 022 Warning falso. Il ciclo dice «figura 5 del DT», ma il modello
+  ha scritto due figure della RI («figura 4; figura 5 è vista flangia») e la regola di MG212 ne voleva una sola. Ora, se
+  la figura del ciclo è del DT, le figure della RI non contano. Un'altra differenza (valore, divieto, materiale) resta.
 - **C2 010 Op. (23-12):** Warning, in C1 è N/A: la 010 di C2 scrive «che non siano A4» e quel «non» sembra un
   divieto. Non si cambia: il Warning vero è la RI che manca e passerebbe alla 032.
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
@@ -338,7 +338,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   dice): da confrontare con il PDF. Nella v2 la sua fonte sarà Warning «Dato incerto».
 - I documenti «incompleti» si pubblicano lo stesso (`partial: true`); nella v2 un documento
   incompleto dà CORRETTO con una nota (MG156).
-- I documenti EJ200 che mancano (22-12): COPILOT 2. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
+- I documenti EJ200 che mancano (22-12): COPILOT 4. Sono 7; trovati la RN (issue 15, ingestionata il 22-12), il
   manuale OEM (57) e i 2 data module: li ingestiona l'utente (detto il 22-12), prima la RN;
   le SD citate dai cicli sono i numeri di invio delle RDR, non documenti a parte. Oggi il campione accetta solo RDR, RN e RI;
   manuale OEM e data module non hanno una cartella
@@ -537,7 +537,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 23-12 | EJ200 A3, ore 9:50 | A3 | 0 | — | 0 | — | 1 Warning: issue 01 citata, c'è la 02 |
 | 23-12 | EJ200 C3, ore 9:51 | C3 | 0 | — | 0 | — | 1 Warning: manca la RI; 020 e 035 OK dal disegno |
 | 23-12 | EJ200 supporto cuscinetto, ore 9:52 | C1 | 0 | — | 0 | — | 067 e 069 OK (MG228); mancano OEM e RI |
-| 23-12 | EJ200 D1, ore 9:53 | D1 | 0 | — | 0 | 022 figura del DT (MG230, da chiedere) | alle 18:48 del 22-12 la 022 era OK |
+| 23-12 | EJ200 D1, ore 9:53 | D1 | 0 | — | 0 | 022 figura del DT (MG230, fatta dopo) | alle 18:48 del 22-12 la 022 era OK |
 | 23-12 | EJ200 C1, ore 9:54 | C1 | 0 | — | 0 | — | mancano OEM e RI; 010 e 060 Targa fuori dai dati TM |
 | 23-12 | EJ200 C2, ore 9:54 | C2 | 0 | 005 METODO 1 contro 2: Warning | 0 | — | mancano OEM e RI (la stessa di C1); 010 e 060 Targa |
 

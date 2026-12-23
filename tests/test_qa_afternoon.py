@@ -15,7 +15,15 @@ from cycle_validation.checks.base import make_result
 from cycle_validation.checks.missing_details import with_missing_details
 from cycle_validation.checks.operation import check_operations
 from cycle_validation.checks.source import check_sources
-from cycle_validation.domain.check import MANUAL_CHECK, CheckName, Evidence, Reason, Target, Verdict
+from cycle_validation.domain.check import (
+    MANUAL_CHECK,
+    CheckName,
+    Evidence,
+    Reason,
+    Target,
+    Verdict,
+    with_sides,
+)
 from cycle_validation.domain.cycle import Operation, Source
 from cycle_validation.report.legacy_payload import feedback_text
 from cycle_validation.verdict.final_rules import apply_final_rules
@@ -172,6 +180,50 @@ def test_the_figure_of_the_technical_drawing_is_ok(other: str) -> None:
     assert result.verdict is Verdict.CORRETTO
     assert "come scrive l'operazione 020" in result.rationale
     assert feedback_text(result) == "No errors found. Trovato in EF100-1, pag. 3."
+
+
+DT_FIGURE = "RACCORDATURE SECONDO FIGURA 5 DEL DT"
+
+
+@pytest.mark.parametrize("reason", [Reason.CONTRADDIZIONE, Reason.GIUDIZIO_INSTABILE])
+@pytest.mark.parametrize(
+    "manual",
+    [
+        "Geometria tipica di raccordatura: figura 4; figura 5 è vista flangia",
+        "figura 5 è vista flangia",
+    ],
+)
+def test_the_figures_of_the_manual_do_not_count_against_the_drawing(
+    manual: str, reason: Reason
+) -> None:
+    """MG230 (scelta dell'utente, 23-12): D1 022, il modello nomina due figure della RI."""
+    cycle = _cycle(DT_FIGURE)
+    said = with_sides("Raccordature secondo figura 5 del DT", manual, "Figura diversa.")
+    [result] = apply_final_rules(cycle, [_row(cycle, 0, reason, said)], RULES)
+    assert result.verdict is Verdict.CORRETTO
+    assert feedback_text(result) == "No errors found. Trovato in EF100-1, pag. 3."
+
+
+@pytest.mark.parametrize(
+    ("description", "mine", "manual"),
+    [
+        # la figura del ciclo non è del DT
+        ("VEDI LA FIGURA 5", "figura 5", "figura 4; figura 5 è vista flangia"),
+        # c'è anche un'altra differenza
+        (DT_FIGURE, "figura 5 del DT", "figura 4; figura 5, raggio 0,3 mm"),
+        (DT_FIGURE, "figura 5 del DT", "figura 4; figura 5, non lucidare"),
+        (DT_FIGURE, "figura 5 del DT, raggio 0,5 mm", "figura 4 e figura 5"),
+        # il manuale non parla di figure, o il ciclo ne cita due
+        (DT_FIGURE, "figura 5 del DT", "geometria libera"),
+        (DT_FIGURE, "figura 5 del DT e figura 6", "figura 4"),
+    ],
+)
+def test_other_differences_stay_even_with_the_drawing(
+    description: str, mine: str, manual: str
+) -> None:
+    cycle = _cycle(description)
+    rows = [_row(cycle, 0, Reason.CONTRADDIZIONE, with_sides(mine, manual, "Diverso."))]
+    assert apply_final_rules(cycle, rows, RULES) == rows
 
 
 @pytest.mark.parametrize("other", ["FIGURA 15 DEL DT", "FIGURA 5", "FIGURA 5 DEL DTM"])

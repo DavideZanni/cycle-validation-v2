@@ -463,17 +463,21 @@ def _of_the_drawing(cycle: Cycle, figure: str) -> str | None:
     return None
 
 
-def _other_figure(result: CheckResult) -> tuple[str, str] | None:
-    """(figura del ciclo, figura del manuale) se i due lati dell'ERRATO differiscono solo lì."""
+def _other_figure(cycle: Cycle, result: CheckResult) -> tuple[str, str] | None:
+    """(figura del ciclo, figura del manuale) se i due lati dell'ERRATO differiscono solo lì.
+    MG230: se la figura del ciclo è del dettaglio tecnico, il manuale può nominarne più di una
+    («figura 4; figura 5 è vista flangia»), anche con lo stesso numero: sono altri disegni."""
     said = sides(result.rationale)
     if said is None:
         return None
-    numbers = [set(_FIGURE.findall(side)) for side in said]
-    if len(numbers[0]) != 1 or len(numbers[1]) != 1 or numbers[0] == numbers[1]:
+    mine, theirs = (sorted(set(_FIGURE.findall(side)), key=int) for side in said)
+    if len(mine) != 1 or not theirs:
         return None
     if any(_NOT_ONLY_A_FIGURE.search(_PLACE.sub("", _FIGURE.sub("", side))) for side in said):
         return None
-    return numbers[0].pop(), numbers[1].pop()
+    if _of_the_drawing(cycle, mine[0]) is None and (len(theirs) != 1 or mine == theirs):
+        return None
+    return mine[0], theirs[0]
 
 
 def only_the_figure(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
@@ -487,7 +491,7 @@ def only_the_figure(cycle: Cycle, results: list[CheckResult]) -> list[CheckResul
     out: list[CheckResult] = []
     for result in results:
         pair = (
-            _other_figure(result)
+            _other_figure(cycle, result)
             if result.check is CheckName.OPERATION_DESCRIPTION
             and result.reason in (Reason.CONTRADDIZIONE, Reason.GIUDIZIO_INSTABILE)
             else None
