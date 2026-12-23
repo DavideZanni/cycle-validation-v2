@@ -24,7 +24,8 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
 """
 
 import re
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
@@ -234,17 +235,22 @@ class _Outcome:
         return [item for item in dict.fromkeys(self.compared) if item not in self.different]
 
 
-def _numbers(rows: list[SheetRow]) -> str:
-    """«Riga 3 (pag. 1)», «Righe 1-28, 30»."""
-    if len(rows) == 1:
-        return f"Riga {rows[0].number} (pag. {rows[0].page})"
+def _spans(numbers: Sequence[int]) -> str:
+    """«1-28, 30»."""
     spans: list[list[int]] = []
-    for number in sorted({row.number for row in rows}):
+    for number in numbers:
         if spans and number == spans[-1][1] + 1:
             spans[-1][1] = number
         else:
             spans.append([number, number])
-    return "Righe " + ", ".join(f"{a}-{b}" if b > a else str(a) for a, b in spans)
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in spans)
+
+
+def _numbers(rows: list[SheetRow]) -> str:
+    """«Riga 3 (pag. 1)», «Righe 1-28, 30»."""
+    if len(rows) == 1:
+        return f"Riga {rows[0].number} (pag. {rows[0].page})"
+    return f"Righe {_spans(sorted({row.number for row in rows}))}"
 
 
 def _texts(problems: list[_Problem]) -> list[str]:
@@ -675,57 +681,86 @@ def _page(found: tuple[_Visited, int]) -> str:
     return f"pag. {page_at(item.document.path, line)}{hops}"
 
 
+def _tally(found: dict[str, int], missing: dict[str, str], total: int) -> str:
+    """«35 su 36 (pag. 1 / pag. 2); non trovato: riga 5 P/N 2»: quanti ci sono, e quali no."""
+    where = f" ({' / '.join(found)})" if found else ""
+    return "; ".join(
+        [f"{sum(found.values())} su {total}{where}", *(f"{w}: {n}" for w, n in missing.items())]
+    )
+
+
 def diagnose_sheet(kb: KnowledgeBase, sheet: TechnicalSheet) -> list[str]:
     """Le righe del cartellino contro gli RN, senza codici (per `prova-ej200 --diagnosi --dt`,
-    da mandare in foto): per RN se è nella conoscenza, pagine, sezioni «Cleaning Procedure» e
-    rimandi; dove si trovano P/N e data module."""
+    da mandare in foto). Una riga per RN, con tutti i suoi pezzi (MG237): se è nella conoscenza,
+    pagine, sezioni «Cleaning Procedure» e rimandi; dove si trovano P/N e data module."""
     rns = _Rns(kb)
-    lines: list[str] = []
+    by_rns: dict[tuple[str, ...], list[SheetRow]] = {}
     for row in sheet.rows:
-        where = f"  riga {row.number} (pag. {row.page})"
-        if not row.rns or not row.part_numbers:
-            lines.append(f"{where}: RN o P/N non letti nel cartellino")
+        by_rns.setdefault(row.rns if row.part_numbers else (), []).append(row)
+    told: dict[str, list[int]] = {}
+    for cited, rows in by_rns.items():
+        said = _diagnose_rows(rns, cited, rows) if cited else "RN o P/N non letti nel cartellino"
+        told.setdefault(said, []).extend(row.number for row in rows)
+    return [
+        f"  {'riga' if len(numbers) == 1 else 'righe'} {_spans(sorted(numbers))}: {said}"
+        for said, numbers in told.items()
+    ]
+
+
+def _diagnose_rows(rns: _Rns, cited: tuple[str, ...], rows: list[SheetRow]) -> str:
+    """Un RN (o una coppia) e i pezzi che lo citano."""
+    parts: list[str] = []
+    readable: list[str] = []
+    for number, rn in enumerate(cited, 1):
+        label = f"RN {number}" if len(cited) > 1 else "RN"
+        document, problem, _ = rns.resolve(rn)
+        if document is None:
+            parts.append(f"{label} non nella conoscenza ({problem.value if problem else '-'})")
             continue
-        parts: list[str] = []
-        readable: list[str] = []
-        for number, rn in enumerate(row.rns, 1):
-            document, problem, _ = rns.resolve(rn)
-            if document is None:
-                parts.append(
-                    f"RN {number} non nella conoscenza ({problem.value if problem else '-'})"
-                )
-                continue
-            readable.append(rn)
-            text = read_lines(document.path)
-            own = document.code or document.key
-            others = {
-                cited.code or cited.key
-                for code in dict.fromkeys(RN_CODE.findall("\n".join(text)))
-                if (cited := rns.resolve(code)[0]) is not None
-            } - {own}
-            parts.append(
-                f"RN {number}: righe {len(text)}, pagine {page_at(document.path, len(text))}, "
-                f"sezioni Cleaning {len(cleaning_sections(text))}, rimanda ad altri RN {len(others)}"
-            )
-        for rn, part_numbers in row.pairs():
+        readable.append(rn)
+        text = read_lines(document.path)
+        own = document.code or document.key
+        others = {
+            other.code or other.key
+            for code in dict.fromkeys(RN_CODE.findall("\n".join(text)))
+            if (other := rns.resolve(code)[0]) is not None
+        } - {own}
+        parts.append(
+            f"{label} di {page_at(document.path, len(text))} pagine, "
+            f"sezioni Cleaning {len(cleaning_sections(text))}, rimanda ad altri RN {len(others)}"
+        )
+    if not readable:
+        return "; ".join(parts)
+    # dove stanno (per posto) e quali mancano (per motivo)
+    parts_in: Counter[str] = Counter()
+    parts_out: list[str] = []
+    modules_in: Counter[str] = Counter()
+    modules_out: dict[str, list[int]] = {}
+    for row in rows:
+        for rn, wanted in row.pairs():
             names = [rn] if rn else readable
-            if not names or (rn and rn not in readable):
+            if rn and rn not in readable:
                 continue
-            for part in part_numbers:
+            for part in wanted:
                 found = _find_part_number(rns, names, part)
                 position = row.part_numbers.index(part) + 1
-                parts.append(f"P/N {position} {_page(found) if found else 'non trovato'}")
-        if readable:
-            search = _find_data_module(rns, readable, row.data_module)
-            if search.found is not None:
-                parts.append(f"data module sotto Cleaning {_page(search.found)}")
-            elif not search.sections:
-                parts.append("data module: nessun titolo Cleaning negli RN")
-            else:
-                parts.append(
-                    "data module altrove, non sotto Cleaning"
-                    if search.elsewhere
-                    else "data module non trovato"
-                )
-        lines.append(f"{where}: " + "; ".join(parts))
-    return lines
+                if found:
+                    parts_in[_page(found)] += 1
+                else:
+                    parts_out.append(f"riga {row.number} P/N {position}")
+        search = _find_data_module(rns, readable, row.data_module)
+        if search.found is not None:
+            modules_in[_page(search.found)] += 1
+            continue
+        if not search.sections:
+            why = "nessun titolo Cleaning negli RN"
+        elif search.elsewhere:
+            why = "altrove, non sotto Cleaning"
+        else:
+            why = "non trovato"
+        modules_out.setdefault(why, []).append(row.number)
+    lost = {"non trovato": ", ".join(parts_out)} if parts_out else {}
+    away = {why: f"righe {_spans(numbers)}" for why, numbers in modules_out.items()}
+    parts.append(f"P/N {_tally(parts_in, lost, parts_in.total() + len(parts_out))}")
+    parts.append(f"data module sotto Cleaning {_tally(modules_in, away, len(rows))}")
+    return "; ".join(parts)

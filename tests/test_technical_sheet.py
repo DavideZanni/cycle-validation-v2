@@ -19,6 +19,7 @@ from cycle_validation.checks.technical_sheet import (
     check_technical_sheets,
     cleaning_sections,
     compare_with_cycle,
+    diagnose_sheet,
     is_washing,
 )
 from cycle_validation.config import load_profile
@@ -622,7 +623,7 @@ def test_leggi_dt_prints_counts_and_shapes_without_codes(tmp_path: Path) -> None
         result.output
     )
     shapes = CliRunner().invoke(cli.app, ["leggi-dt", str(path), "--struttura", "1"])
-    assert "[Operation]" in shapes.output and "[RN] [METODO]" in shapes.output
+    assert "[Operation]" in shapes.output and "[RN] [UIN] [METODO]" in shapes.output
     for output in (result.output, shapes.output):
         assert "RN-XX" not in output and "AB1" not in output and "E2-" not in output
 
@@ -715,10 +716,10 @@ def test_the_diagnosis_of_the_sheets_has_no_codes(tmp_path: Path) -> None:
     lines = diagnose_sheets([path], rn_kb(tmp_path))
     text = "\n".join(lines)
     assert lines[0] == "Cartellino 1 di 1"
-    assert "riga 1 (pag. 1): RN 1: righe" in text
-    assert "P/N 1 pag. 1; data module sotto Cleaning pag. 2" in text
-    assert "data module sotto Cleaning pag. 1, rimandi seguiti 1" in text  # riga 2: RN 0002 → 0003
-    assert "P/N 2 non trovato" in text  # riga 3: AB33333G01 non è nell'RN 0002
+    assert "riga 1: RN di 2 pagine" in text
+    assert "P/N 1 su 1 (pag. 1); data module sotto Cleaning 1 su 1 (pag. 2)" in text
+    assert "sotto Cleaning 1 su 1 (pag. 1, rimandi seguiti 1)" in text  # riga 2: RN 0002 → 0003
+    assert "non trovato: riga 3 P/N 2" in text  # AB33333G01 non è nell'RN 0002
     assert "RN-XX" not in text and "AB1" not in text and "E2-" not in text
     assert "cartellino.pdf" not in text
 
@@ -815,7 +816,7 @@ def test_prova_ej200_diagnosis_with_the_sheet(tmp_path: Path, monkeypatch: Any) 
     output = trial(tmp_path, monkeypatch, "--diagnosi")
     print(output)
     assert "pagine 2, operazione 020, righe 3" in output
-    assert "data module sotto Cleaning pag. 2" in output
+    assert "data module sotto Cleaning 1 su 1 (pag. 2)" in output
 
 
 def test_the_diagnosis_says_if_the_print_is_a_washing_cycle(tmp_path: Path) -> None:
@@ -1198,3 +1199,107 @@ def test_the_date_at_the_bottom_of_the_page_is_the_latest_change(changes: list[s
     assert sheet.date == date(2022, 3, 9)  # non il 2009 né l'emissione del 2007
     assert sheet.rns == ("RN-XX-133-1001", "RN-XX-136-1006")  # senza quelli con la issue
     assert len(sheet.rows) == 2
+
+
+# --- le pagine vere della 020: ogni pezzo con i suoi P/N (MG237, 23-12) -----------------------
+
+
+def by_line(*parts: tuple[str, list[str]]) -> list[str]:
+    """La tabella come la dà il PDF, una linea della pagina alla volta. Ogni cella è centrata
+    nella sua riga: con tanti P/N la cella comincia sopra la scheda e finisce sotto il metodo."""
+    lines: list[str] = []
+    for rn, part_numbers in parts:
+        cell = [*part_numbers, "(1234 01 668)", "(12340 003)"]
+        middle = ["PG100", f"({DM_A})", "METODO B"]
+        above = max(0, (len(cell) - len(middle) + 1) // 2)
+        height = max(len(cell), above + len(middle))
+        for index in range(height):
+            words = [cell[index]] if index < len(cell) else []
+            if 0 <= index - above < len(middle):
+                words.append(middle[index - above])
+            if index == above + 1:
+                lines.append("Washer, Adjusting")
+            lines.append(" ".join(words))
+            if index == above + 1:
+                lines.append(f"({rn})")
+    return lines
+
+
+ONE, TWO = ["AB12601P01"], ["Da AB12602P01", "A AB12602P06"]
+FOUR = ["Da AB12633P01", "A AB12633P06", "&", "Da AB12325P01", "A AB12325P11"]
+RN_9 = "RN-XX-010-1009"
+NUT, NUT_2 = "AB" + "12" * 3, "AB" + "13" * 3
+
+
+@pytest.mark.parametrize(
+    ("parts", "counts"),
+    [
+        ([(RN_9, ONE), (RN_9, FOUR), (RN_9, ONE), (RN_9, TWO)], [1, 4, 1, 2]),  # pagina 1
+        ([(RN_9, ONE), (RN_9, ONE), (RN_9, TWO), (RN_9, TWO)], [1, 1, 2, 2]),  # pagina 5
+        (
+            [
+                ("RN-XX-136-1000", [NUT, NUT_2]),  # pagina 8: ogni riga ha la sua RN
+                ("RN-XX-173-7003", ["AB71593P01"]),
+                ("RN-XX-173-7005", ["AB74102G01", "AB74102G03"]),
+                ("RN-XX-173-7006", ["AB71733P01"]),
+                ("RN-XX-173-7008", ["AB71503P01"]),
+            ],
+            [2, 1, 2, 1, 1],
+        ),
+    ],
+)
+def test_the_part_numbers_stay_in_their_own_row(
+    parts: list[tuple[str, list[str]]], counts: list[int]
+) -> None:
+    head = [line.format(sheet=1) for line in HEADER_IT]
+    sheet = parse_technical_sheet(sheet_document([[*head, *by_line(*parts), *CHANGES_IT]]))
+    assert [len(row.part_numbers) for row in sheet.rows] == counts
+    assert [row.rns for row in sheet.rows] == [(rn,) for rn, _ in parts]
+    for row, (_, written) in zip(sheet.rows, parts, strict=True):
+        assert set(row.part_numbers) == {w.split()[-1] for w in written if w != "&"}
+
+
+def test_a_long_sheet_is_told_in_one_line() -> None:
+    head = [line.format(sheet=1) for line in HEADER_IT]
+    parts = [(RN_9, ONE), (RN_9, FOUR), (RN_9, ONE), (RN_9, TWO)]
+    page = [*head, *by_line(*parts), *CHANGES_IT]
+    lines = describe_sheet(parse_technical_sheet(sheet_document([page, page])))
+    assert lines[2:] == [
+        "  righe 1-8 (pag. 1-2): RN 1, P/N 1 4 1 2 | 1 4 1 2, data module sì, metodo B, scheda sì"
+    ]
+
+
+def test_leggi_dt_takes_a_folder(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from cycle_validation import cli
+    from cycle_validation.evaluation.ej200_local import diagnose_sheets
+
+    folder = tmp_path / "DT"
+    folder.mkdir()
+    for name in ("b_030", "a_020"):
+        (folder / f"{name}.pdf").write_bytes(build_pdf(["\n".join(PAGE_1)]))
+    (folder / "appunti.txt").write_text("non è un cartellino", "utf-8")
+    result = CliRunner().invoke(cli.app, ["leggi-dt", str(folder)])
+    assert result.exit_code == 0, result.output
+    assert "Cartellino 1 di 2" in result.output and "Cartellino 2 di 2" in result.output
+    assert "a_020" not in result.output
+    assert "Cartellino 2 di 2" in diagnose_sheets([folder], rn_kb(tmp_path))
+    empty = tmp_path / "vuota"
+    empty.mkdir()
+    assert "nessun PDF" in CliRunner().invoke(cli.app, ["leggi-dt", str(empty)]).output
+
+
+def test_the_diagnosis_of_many_rows_is_one_line_for_each_rn(tmp_path: Path) -> None:
+    rows = tuple(
+        SheetRow(1, n, ("RN-XX-100-0001",), ("AB12345G01" if n != 7 else "AB99999G01",), DM_EXAM)
+        for n in range(1, 29)
+    )
+    lost = SheetRow(2, 29, ("RN-XX-999-0001",), ("AB12345G01",), DM)
+    sheet = TechnicalSheet("c.pdf", "020", (*rows, lost, replace(lost, number=30)), 1)
+    lines = diagnose_sheet(rn_kb(tmp_path), sheet)
+    assert len(lines) == 2  # 30 righe del DT, due righe a schermo
+    assert lines[0].startswith("  righe 1-28: RN di ")
+    assert "P/N 27 su 28 (pag. 1); non trovato: riga 7 P/N 1" in lines[0]
+    assert "data module sotto Cleaning 0 su 28" in lines[0] and "righe 1-28" in lines[0][20:]
+    assert lines[1].startswith("  righe 29-30: RN non nella conoscenza")

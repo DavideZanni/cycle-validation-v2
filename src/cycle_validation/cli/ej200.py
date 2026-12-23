@@ -119,7 +119,7 @@ def ej200_trial(
     dt: Annotated[
         list[Path] | None,
         typer.Option(
-            help="Cartellino operativo (DT) da dare ai cicli (ripetibile): si "
+            help="Cartellino operativo (DT), o cartella di DT, da dare ai cicli (ripetibile): si "
             "collega all'operazione dal numero nel cartiglio."
         ),
     ] = None,
@@ -142,6 +142,7 @@ def ej200_trial(
         write_summary,
     )
     from cycle_validation.extract.pvrm320 import parse_pvrm320
+    from cycle_validation.extract.technical_sheet import sheet_files
     from cycle_validation.kb.ej200 import Ej200Catalog, Ej200KnowledgeBase
 
     for path in cicli:
@@ -160,9 +161,10 @@ def ej200_trial(
     if not pdfs:
         raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
     for path in dt or []:
-        if not path.is_file():
+        if not path.exists():
             raise fail(CycleValidationError(f"Il cartellino «{path}» non esiste."))
-    sheets = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dt or [])
+    dt = sheet_files(dt or [])
+    sheets = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dt)
     leftovers = remove_leftovers()
     if leftovers:
         typer.echo(f"Cancellate {leftovers} cartelle temporanee di una prova interrotta.")
@@ -198,7 +200,7 @@ def ej200_trial(
                         pdf, catalog, profile.file_limits, parse_pvrm320, profile.washing_words
                     )
                 lines += diagnose_sheets(
-                    dt or [], kb, cycles_of(pdfs if dt else [], profile.file_limits, parse_pvrm320)
+                    dt, kb, cycles_of(pdfs if dt else [], profile.file_limits, parse_pvrm320)
                 )
                 for line in lines:
                     typer.echo(line)

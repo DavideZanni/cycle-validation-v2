@@ -482,10 +482,15 @@ def diagnose_sheets(
     """I cartellini (DT) contro le stampe (MG233) e contro gli RN della conoscenza: senza codici
     né nomi di file."""
     from cycle_validation.checks.technical_sheet import compare_with_cycle, diagnose_sheet
-    from cycle_validation.extract.technical_sheet import describe_sheet, parse_technical_sheet
+    from cycle_validation.extract.technical_sheet import (
+        describe_sheet,
+        parse_technical_sheet,
+        sheet_files,
+    )
     from cycle_validation.ingest.pdf import read_pdf
     from cycle_validation.pipeline import SHEET_LIMITS
 
+    paths = sheet_files(paths)
     lines: list[str] = []
     for position, path in enumerate(paths, 1):
         lines.append(f"Cartellino {position} di {len(paths)}")

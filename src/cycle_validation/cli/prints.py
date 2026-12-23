@@ -450,7 +450,10 @@ def read_cycles(
 
 @app.command("leggi-dt")
 def read_sheets(
-    cartellini: Annotated[list[Path], typer.Argument(help="PDF dei cartellini operativi (DT).")],
+    cartellini: Annotated[
+        list[Path],
+        typer.Argument(help="PDF dei cartellini operativi (DT), o la cartella che li contiene."),
+    ],
     struttura: Annotated[
         int | None,
         typer.Option(
@@ -466,11 +469,15 @@ def read_sheets(
         describe_sheet,
         line_shape,
         parse_technical_sheet,
+        sheet_files,
     )
     from cycle_validation.pipeline import SHEET_LIMITS
 
-    for position, path in enumerate(cartellini, 1):
-        typer.echo(f"Cartellino {position} di {len(cartellini)}")
+    files = sheet_files(cartellini)
+    if not files:
+        typer.echo("Nella cartella non c'è nessun PDF.")
+    for position, path in enumerate(files, 1):
+        typer.echo(f"Cartellino {position} di {len(files)}")
         try:
             pdf = read_pdf(path, SHEET_LIMITS)
         except CycleValidationError as error:

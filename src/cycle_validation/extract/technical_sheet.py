@@ -25,10 +25,11 @@ PG200». È sempre una riga sola: conta la prima.
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
-from itertools import pairwise
+from itertools import groupby, pairwise
+from pathlib import Path
 
 from cycle_validation.ingest.pdf import PdfDocument
 
@@ -44,6 +45,9 @@ _PART_NUMBER = re.compile(
     r"(?<![A-Z0-9-])(?!PG)(?:[A-Z]{1,4}\d{3,7}[A-Z]{1,2}\d{1,3}|[A-Z]{1,4}\d{2,6}-\d{3,6}|[A-Z]{2}\d{6})"
     r"(?![A-Z0-9-])"
 )
+# Sotto i P/N della cella: «(1234 01 668)» e «(12340 003)», gli U.I.N. e S.I.N. (la parentesi in
+# fondo a volte manca)
+_UIN = re.compile(r"\(\s*\d{3,}(?:\s+\d{2,3}(?:/\d{2,3})?[A-Z]?)+(?![\w-])")
 # La scheda sopra il data module: «PG100», «PG 100»
 SHEET_CODE = re.compile(r"(?<![A-Z0-9-])PG\s?(\d{2,4})(?![A-Z0-9])", re.IGNORECASE)
 # Tra due schede dello stesso pezzo: una dopo l'altra, oppure una al posto dell'altra
@@ -254,6 +258,23 @@ def _share(items: list[_Found], rows: list[list[_Found]]) -> list[list[_Found]]:
     return [near[first:last] for first, last in pairwise(cuts)]
 
 
+def _cells(items: list[_Found], ends: list[_Found]) -> list[list[_Found]]:
+    """MG237: le celle dei P/N. Dentro una cella i P/N vengono prima degli U.I.N.: un P/N scritto
+    dopo un U.I.N. è già del pezzo sotto."""
+    cells: list[list[_Found]] = []
+    ended = True
+    marks = [(i.line, i.column, i) for i in items] + [(e.line, e.column, None) for e in ends]
+    for _, _, item in sorted(marks, key=lambda mark: mark[:2]):
+        if item is None:
+            ended = True
+        elif ended:
+            cells.append([item])
+            ended = False
+        else:
+            cells[-1].append(item)
+    return cells
+
+
 def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]:
     """Le righe della pagina, dalle sue linee senza la tabella *Revision* o «Modifiche»."""
     modules = _found(DATA_MODULE, lines)
@@ -283,6 +304,10 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
     firsts = list(dict.fromkeys(starts))
     groups = [[m for m, first in zip(modules, starts, strict=True) if first == i] for i in firsts]
     shared = {kind: _share(found[kind], groups) for kind in ("rn", "pn")}
+    # una cella di P/N per riga: la divisione è quella del DT, senza guardare le distanze
+    cells = _cells([item for part in shared["pn"] for item in part], _found(_UIN, lines))
+    if len(cells) == len(groups):
+        shared["pn"] = cells
     # il metodo può mancare in una riga: va al data module più vicino
     methods: dict[int, list[_Found]] = {}
     for item in found["method"]:
@@ -537,6 +562,7 @@ def line_shape(line: str) -> str:
             (DATA_MODULE, "[DM]"),
             (RN_CODE, "[RN]"),
             (_PART_NUMBER, "[PN]"),
+            (_UIN, "[UIN]"),
             (_METHOD, "[METODO]"),
             (_OPERATION_LABEL, "[Operation]"),
             (_REVISION_TABLE, "[Revision]"),
@@ -561,7 +587,8 @@ def line_shape(line: str) -> str:
 
 def describe_sheet(sheet: TechnicalSheet) -> list[str]:
     """Il cartellino letto, senza codici: per riga quanti RN e P/N, se c'è il data module
-    (intero o spezzato) e il metodo (per `leggi-dt`, da mandare in foto)."""
+    (intero o spezzato) e il metodo (per `leggi-dt`, da mandare in foto). Le righe vicine
+    che cambiano solo nei P/N stanno in una riga sola, con «|» tra una pagina e l'altra (MG237)."""
 
     def yes(value: object) -> str:
         return "sì" if value else "no"
@@ -581,6 +608,7 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         f"dopo l'emissione {after}, «ATTENZIONE» "
         + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no"),
     ]
+    told: list[tuple[SheetRow, str, str]] = []
     for row in sheet.rows:
         module = "no"
         if row.data_module:
@@ -588,12 +616,35 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         pairs = "a coppie" if len(row.rns) > 1 and row.pairs()[0][0] else ""
         if len(row.rns) > 1 and not pairs:
             pairs = "RN e P/N non si accoppiano"
-        lines.append(
-            f"  riga {row.number} (pag. {row.page}): RN {len(row.rns)}, "
-            f"P/N {len(row.part_numbers)}, data module {module}, metodo {row.method or '-'}, "
+        rest = (
+            f"data module {module}, metodo {row.method or '-'}, "
             f"scheda {'sì' if row.sheet else 'no'}"
             + (f" (poi {len(row.followed_by)})" if row.followed_by else "")
             + (f" (alternative {len(row.alternatives)})" if row.alternatives else "")
             + (f", {pairs}" if pairs else "")
         )
+        told.append((row, f"RN {len(row.rns)}", rest))
+    for (rns, rest), same in groupby(told, key=lambda t: t[1:]):
+        rows = [row for row, _, _ in same]
+        first, last = rows[0], rows[-1]
+        where = f"riga {first.number}" if first is last else f"righe {first.number}-{last.number}"
+        pages = str(first.page) if first.page == last.page else f"{first.page}-{last.page}"
+        counts = " | ".join(
+            " ".join(str(len(row.part_numbers)) for row in in_page)
+            for _, in_page in groupby(rows, key=lambda row: row.page)
+        )
+        lines.append(f"  {where} (pag. {pages}): {rns}, P/N {counts}, {rest}")
     return lines
+
+
+def sheet_files(paths: Sequence[Path]) -> list[Path]:
+    """I cartellini dati al comando: un file, o tutti i PDF di una cartella in ordine di nome."""
+    return [
+        found
+        for path in paths
+        for found in (
+            sorted(p for p in path.iterdir() if p.suffix.lower() == ".pdf")
+            if path.is_dir()
+            else [path]
+        )
+    ]

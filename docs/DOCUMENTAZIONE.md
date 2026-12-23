@@ -618,7 +618,9 @@ DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stes
   dopo un codice come «PG 100»); si collega all'operazione del ciclo con lo stesso numero;
 - una riga della tabella è riconosciuta dal suo **data module** (`E2-…`). RN (`RN-…`) e P/N si
   dividono tra le righe nell'ordine in cui sono scritti: ogni riga ne ha almeno uno, il più vicino
-  possibile al suo data module (al massimo 12 righe di testo). `METODO X` va al data module più vicino;
+  possibile al suo data module (al massimo 12 righe di testo). I P/N si dividono prima per **cella**: in una
+  cella vengono i P/N e poi gli U.I.N. tra parentesi, quindi un P/N dopo un U.I.N. è del pezzo sotto; la
+  distanza serve solo se le celle non sono tante quante le righe. `METODO X` va al data module più vicino;
 - un data module che va a capo resta l'inizio del codice (finisce con `-`) e si cerca come inizio;
 - la **scheda** della riga è il «PG nnn» scritto sopra il data module;
 - un pezzo può avere **due schede**: «PG100 seguita da PG115», oppure «è consentito utilizzare
@@ -1229,7 +1231,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 |---|---|:-:|
 | `run <pdf>` | valida un ciclo e scrive i tre file in `runs/ultimo` (`--profile`, `--knowledge`, `--machines`, `--config`, `--serial-number`, `--condition`) | sì |
 | `leggi <pdf>…` | legge con il parser (`--pagina`, `--struttura`, `--lingue`, `--fonti`, `--cerca`, `--breve`); con `--testi <conoscenza>` i testi che riceve il modello; con `--analisi <file .md>` il foglio per il controllo a mano (in `runs/`, con i codici veri) | no |
-| `leggi-dt <pdf>…` | legge i cartellini operativi (DT) come il lavaggio: operazione, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo; `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
+| `leggi-dt <pdf o cartella>…` | legge i cartellini operativi (DT) come il lavaggio, di una cartella tutti i PDF: operazione, cartiglio (ciclo, descrizione, revisione, emissione: sì/no; revisione dopo l'emissione; pagine con «ATTENZIONE») e, per riga, quanti RN e P/N, data module (sì, spezzato, no) e metodo (le righe uguali insieme, i P/N di ogni pagina divisi da «\|»); `--struttura N` i codici di ogni riga della pagina N come `[RN] [PN] [DM]`; mai codici né nomi di file | no |
 | `risposte <file>…` | i testi delle risposte per colonna (Descrizione, Targa, Task, Scheda, DT, Fonti) con i codici e le citazioni tolti (`#`, `«…»`): quante volte si ripete ogni testo e dove, le frasi dette due volte nella stessa cella, lo stesso testo in più colonne della stessa riga. Legge `payload.json`, le cartelle di `run` o i CSV scaricati dal frontend | no |
 | `confronta <giusta> <con errori>` | dove due stampe sono diverse; codici mascherati | no |
 | `kb-check <cartella>` | carica una conoscenza, stampa i conteggi, fallisce se un file non va | no |
@@ -1270,11 +1272,11 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   transcript o log;
 - a schermo e in `runs/ej200/<data e ora>/riepilogo.md` solo impronta, stato, conteggi, motivi,
   costo e per ogni operazione esito, controllo e motivo; mai messaggi né codici;
-- `--dt <cartellino>` (ripetibile): i cartellini dati ai cicli (6.7); con
+- `--dt <cartellino o cartella>` (ripetibile): i cartellini dati ai cicli (6.7); con
   `--diagnosi` per ogni stampa «ciclo di lavaggio: sì/no», per ogni DT se il codice del ciclo è uguale
-  e quale data del DT scrive la stampa (revisione, emissione, un'altra, nessuna), e per ogni riga del DT: RN nella
-  conoscenza, righe e pagine, sezioni Cleaning, rimandi, pagina di P/N e data module (senza
-  codici);
+  e quale data del DT scrive la stampa (revisione, emissione, un'altra, nessuna), e una riga per ogni RN del DT
+  con tutti i suoi pezzi: se è nella conoscenza, pagine, sezioni Cleaning, rimandi, quanti P/N e data
+  module si trovano e quali no (senza codici);
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
   ogni stampa e come si trova ogni fonte;
 - `--copie-cieche N --seme S`: copie con **un** errore (`numero_manuale`, `negazione`,
