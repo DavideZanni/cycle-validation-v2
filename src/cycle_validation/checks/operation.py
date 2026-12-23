@@ -91,7 +91,7 @@ from cycle_validation.domain.check import (
 )
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.domain.report import PipelineError
-from cycle_validation.errors import SourceUnavailableError
+from cycle_validation.errors import KnowledgeError, SourceUnavailableError
 from cycle_validation.kb.documents import PAGE_MARKER, folded_text, read_lines
 from cycle_validation.kb.port import DocumentInfo, TaskLocation
 from cycle_validation.progress import report as report_progress
@@ -104,6 +104,8 @@ from cycle_validation.resolve.civil import (
     is_inspection_task,
     linked_sources,
     locate_task,
+    names_document,
+    other_issue,
     referenced_locations,
     resolve_operation,
     section_locations,
@@ -239,6 +241,32 @@ def _also_different(operation: Operation) -> str | None:
     return f"azione diversa ({italian} contro {english})"
 
 
+def _other_issue_facts(ctx: CheckContext, operation: Operation) -> list[str]:
+    """MG231 (scelta dell'utente, 23-12), solo EJ200: l'operazione cita un documento caricato con
+    un'altra issue. Lo dice già la riga della fonte: senza saperlo il modello a volte si fermava
+    lì («il manuale non basta»)."""
+    if ctx.profile.reference_mode != "document":
+        return []
+    facts: list[str] = []
+    for source in ctx.cycle.sources:
+        if not names_document(operation.operation_description, source.manual):
+            continue
+        try:
+            other = other_issue(source.manual, ctx.kb)
+        except (SourceUnavailableError, KnowledgeError):
+            continue  # la riga della fonte dice già il guasto
+        if other is not None and other.version is not None:
+            facts.append(
+                f"Il ciclo cita {source.manual}; il testo che hai è la issue {other.version} dello "
+                "stesso documento. La differenza di issue è già segnalata a parte: da sola non è "
+                "un motivo per rispondere `non_verificabile` e non va scritta in `unchecked`. "
+                "Giudica la descrizione su questo testo; il numero del paragrafo può essere "
+                "cambiato, quindi cerca il passo che parla della stessa lavorazione. Se non c'è, "
+                "rispondi `non_verificabile` e dillo."
+            )
+    return facts
+
+
 def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
     """Fatti che il codice ha già risolto e che l'agente non deve cercare."""
     facts: list[str] = [
@@ -246,6 +274,7 @@ def _facts(ctx: CheckContext, operation: Operation) -> list[str]:
         for source in ctx.cycle.sources
         if source.section
     ]
+    facts += _other_issue_facts(ctx, operation)
     try:
         if operation.machine_tag is not None:
             tag = ctx.kb.find_machine_tag(operation.machine_tag)

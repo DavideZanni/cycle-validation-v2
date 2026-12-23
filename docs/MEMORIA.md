@@ -152,7 +152,12 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
 - **QA del 23-12, ore 10:11-10:15, gli stessi sei cicli dopo il riavvio delle 10:09:** 0 Error, 27 Warning. Cambiano tre
   celle: D1 022 ora OK, supporto 067 e 069 da OK a «il manuale non basta». La 067 è stata OK una volta su cinque
   dalle 18:00 del 22-12; tre Warning su quattro parlano della issue (09 citata, 15 caricata). Il modello non sa che
-  quella differenza la dice già la fonte. **Proposta, aspetta il sì dell'utente:** dirglielo tra i fatti già verificati.
+  quella differenza la dice già la fonte. Da qui MG231.
+- **MG231 (23-12, sì dell'utente; da portare in QA):** se l'operazione cita un documento caricato con un'altra issue, il
+  modello lo trova tra i fatti già verificati e giudica sulla issue caricata. La riga della fonte resta Warning.
+- **Marcatura, chiesto dall'utente il 23-12 (aspetta la sua conferma):** nella cella Task Code di A3 070 e C3 080 si deve
+  vedere che cosa dice la RDR alla voce «Parts to be marked with RDR No.» (YES o NO). Il codice la legge già
+  (MG215, MG220), ma la cella dice solo «Codici della marcatura, non scritti nella RDR».
 - **C2 010 Op. (23-12):** Warning, in C1 è N/A: la 010 di C2 scrive «che non siano A4» e quel «non» sembra un
   divieto. Non si cambia: il Warning vero è la RI che manca e passerebbe alla 032.
 - **Figure nell'ingestion (Copilot, 22-12):** RN e RI mandano al modello l'immagine di ogni pagina (200 dpi)
@@ -550,6 +555,7 @@ se c'è, della v1; se la stampa è giusta o con errori messi. Claude aggiunge un
 | 23-12 | EJ200 D1, ore 10:14 (MG230) | D1 | 0 | — | 0 | — | 022 e 035 OK |
 | 23-12 | EJ200 C1, ore 10:15 (MG230) | C1 | 0 | — | 0 | — | uguale alle 9:54 |
 | 23-12 | EJ200 C2, ore 10:15 (MG230) | C2 | 0 | 005 METODO 1 contro 2: Warning | 0 | — | uguale alle 9:54 |
+| 23-12 | EJ200 A3, ore 10:25 (MG230) | A3 | 0 | — | 0 | — | uguale alle 10:11 |
 
 **Da controllare a mano** (dove guardare):
 - EJ200 A3: cosa cambia nella issue 02 della RDR; limiti della raccordatura (020, 040); schede

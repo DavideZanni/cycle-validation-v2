@@ -55,6 +55,10 @@ def test_another_issue_is_used_only_by_the_operations_that_cite_it(tmp_path: Pat
     first, naming = results
     assert (first.reason, first.usage.sessions) == (Reason.FONTE_ASSENTE, 0)
     assert naming.decided_by == "agent" and naming.usage.sessions >= 1
+    # MG231 (sì dell'utente, 23-12): il modello sa che la issue diversa è già segnalata
+    told = [r.prompt for r in session.requests]
+    assert told and all("Il ciclo cita RN-100-09" in p and "issue 2" in p for p in told)
+    assert all("è già segnalata" in p for p in told)
     # un codice che il catalogo non ha con nessuna issue resta «non caricato»
     unknown = cycle.model_copy(update={"sources": [Source(manual="RN-999-09")]})
     [missing] = check_sources(replace(context, cycle=unknown))
