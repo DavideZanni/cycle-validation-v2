@@ -130,6 +130,9 @@ PDF → 1 lettura → 2 tipo di modulo → 3 estrazione → 4 integrità → 5 c
 
 - **PDF con testo:** PDFium, 0 $. **Foto e scansioni:** il modello trascrive le pagine, solo con
   `agent.transcribe_model` (al massimo 60 pagine, 4 insieme).
+- **Trattino in fondo alla riga:** PDFium lo cambia in un segno invisibile e unisce le due righe;
+  si rimettono il trattino e il ritorno a capo, così un codice a capo e l'operazione sotto non si
+  perdono.
 - **Limiti del file** (`file_limits` del profilo): non vuoto (400), PDF (415), almeno 100
   caratteri; EJ200 al massimo 20 MB e 60 pagine, con la scritta `EJ200`.
 

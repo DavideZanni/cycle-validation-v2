@@ -20,6 +20,9 @@ _HEADER_WINDOW = 1024
 # PDFium non è thread-safe, nemmeno su documenti diversi, e l'ingest gira in un thread per
 # richiesta: ogni chiamata alla libreria passa da questo lock.
 PDFIUM_LOCK = threading.RLock()
+# MG255: un trattino in fondo alla riga («RN-XX-» e sotto «100») PDFium lo cambia in uno di questi
+# segni e toglie il ritorno a capo: le due righe diventano una e il codice si spezza
+END_HYPHENS = "\ufffe\x02"
 
 
 class NoTextLayerError(IngestError):
@@ -75,14 +78,21 @@ class _Segment:
     char_width: float
 
 
+def with_hyphens(text: str) -> str:
+    """Il testo con i trattini e i ritorni a capo di fine riga, come si vedono sulla pagina."""
+    return re.sub(rf"[{END_HYPHENS}]\r?\n?", "-\n", text)
+
+
 def _segments(textpage: Any) -> list[_Segment]:
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
     segments: list[_Segment] = []
     start = 0
     for end in range(len(full) + 1):
-        if end < len(full) and full[end] not in "\r\n":
+        hyphen = end < len(full) and full[end] in END_HYPHENS
+        if end < len(full) and full[end] not in "\r\n" and not hyphen:
             continue
+        end += hyphen  # il trattino è l'ultimo carattere della riga
         boxes = [
             textpage.get_charbox(i) for i in range(start, min(end, count)) if not full[i].isspace()
         ]
@@ -90,7 +100,7 @@ def _segments(textpage: Any) -> list[_Segment]:
             widths = [box[2] - box[0] for box in boxes]
             segments.append(
                 _Segment(
-                    text=full[start:end].rstrip(),
+                    text=with_hyphens(full[start:end]).rstrip(),
                     bottom=boxes[0][1],
                     left=boxes[0][0],
                     right=boxes[-1][2],
@@ -98,7 +108,7 @@ def _segments(textpage: Any) -> list[_Segment]:
                     char_width=sorted(widths)[len(widths) // 2] or 1.0,
                 )
             )
-        start = end + 1
+        start = end if hyphen else end + 1
     return segments
 
 
@@ -117,12 +127,13 @@ def _pieces(textpage: Any) -> list[_Segment]:
         left, bottom, right, top = textpage.get_charbox(i)
         height = max(top - bottom, 1.0)
         last = pieces[-1] if pieces else None
+        shown = "-" if char in END_HYPHENS else char
         if last is None or fresh or not -height <= left - last.right <= 2 * last.height:
-            pieces.append(_Segment(char, bottom, left, right, height, max(right - left, 1.0)))
+            pieces.append(_Segment(shown, bottom, left, right, height, max(right - left, 1.0)))
         else:
-            last.text += spaces + char
+            last.text += spaces + shown
             last.right, last.height = right, max(last.height, height)
-        fresh, spaces = False, ""
+        fresh, spaces = char in END_HYPHENS, ""
     return pieces
 
 
@@ -187,7 +198,7 @@ def _page_text(document: Any, index: int, reorder: bool = True) -> tuple[str, bo
     page = document[index]
     textpage = page.get_textpage()
     try:
-        raw: str = textpage.get_text_bounded()
+        raw = with_hyphens(textpage.get_text_bounded())
         segments = _segments(textpage)
         reordered = reorder and not _in_reading_order(segments)
         if reordered:
