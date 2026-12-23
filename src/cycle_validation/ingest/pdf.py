@@ -97,6 +97,8 @@ def with_hyphens(text: str) -> str:
 
 
 def _segments(textpage: Any) -> list[_Segment]:
+    """Le righe come le scrive PDFium, con la loro posizione sulla pagina. Un trattino di fine
+    riga chiude il pezzo, perché PDFium in quel punto toglie il ritorno a capo."""
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
     segments: list[_Segment] = []
@@ -168,6 +170,7 @@ def _rows(segments: list[_Segment]) -> list[list[_Segment]]:
 
 
 def _in_reading_order(segments: list[_Segment]) -> bool:
+    """Le righe nel PDF sono scritte dall'alto in basso, come si leggono?"""
     if len(segments) < 2:
         return True
     tolerance = _tolerance(segments)
@@ -204,8 +207,8 @@ def visual_rows(data: bytes, name: str, index: int) -> list[str]:
     return [_merged_row(row) for row in _rows(segments)] if segments else []
 
 
-def _page_text(document: Any, index: int, reorder: bool = True) -> tuple[str, bool]:
-    """Testo della pagina. Se le righe nel PDF non sono nell'ordine in cui si vedono (una
+def _read_page(document: Any, index: int, *, reorder: bool, cells: bool) -> PdfPage:
+    """Una pagina: il testo e, con `cells`, le celle disegnate. Se le righe nel PDF non sono nell'ordine in cui si vedono (una
     stampa modificata a mano mette in fondo le righe toccate), si rimettono in ordine di
     posizione, unendo i pezzi della stessa riga. Altrimenti il testo resta quello di PDFium."""
     page = document[index]
@@ -216,21 +219,19 @@ def _page_text(document: Any, index: int, reorder: bool = True) -> tuple[str, bo
         reordered = reorder and not _in_reading_order(segments)
         if reordered:
             raw = "\n".join(_merged_row(row) for row in _rows(segments))
+        grid = page_grid(page, textpage) if cells else PdfGrid()
     finally:
         textpage.close()
         page.close()
     lines = raw.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    return "\n".join(line.rstrip() for line in lines).strip(), reordered
-
-
-def _grid_of(document: Any, index: int) -> PdfGrid:
-    page = document[index]
-    textpage = page.get_textpage()
-    try:
-        return page_grid(page, textpage)
-    finally:
-        textpage.close()
-        page.close()
+    return PdfPage(
+        number=index + 1,
+        text="\n".join(line.rstrip() for line in lines).strip(),
+        reordered=reordered,
+        cells=grid.cells,
+        loose=grid.loose,
+        marks=grid.marks,
+    )
 
 
 @dataclass(frozen=True)
@@ -302,24 +303,12 @@ def read_pdf_bytes(
                 raise IngestError(
                     f"Il PDF {name} ha {n_pages} pagine: il limite è {limits.max_pages}."
                 )
-            texts = [_page_text(document, index, reorder) for index in range(n_pages)]
-            grids = [
-                _grid_of(document, index) if limits.read_cells else PdfGrid()
+            pages = tuple(
+                _read_page(document, index, reorder=reorder, cells=limits.read_cells)
                 for index in range(n_pages)
-            ]
+            )
         finally:
             document.close()
-    pages = tuple(
-        PdfPage(
-            number=number,
-            text=text,
-            reordered=reordered,
-            cells=grid.cells,
-            loose=grid.loose,
-            marks=grid.marks,
-        )
-        for number, ((text, reordered), grid) in enumerate(zip(texts, grids, strict=True), 1)
-    )
     result = PdfDocument.of(data, name, pages)
     if result.n_chars < limits.min_chars:
         raise NoTextLayerError(

@@ -1,5 +1,7 @@
 """Errori del dominio. Ogni errore porta un messaggio leggibile da chi usa lo strumento."""
 
+from typing import Any
+
 
 class CycleValidationError(Exception):
     """Base di tutti gli errori previsti."""
@@ -44,3 +46,11 @@ class SelectionError(CycleValidationError):
 
 class ProfileUnavailableError(CycleValidationError):
     """Il profilo richiesto esiste ma non è ancora attivo."""
+
+
+def aws_error_code(error: BaseException) -> str | None:
+    """Il codice di un errore AWS (`ClientError.response`), None se non lo è. Solo il codice, mai il
+    messaggio: può contenere ARN, numero di account o parti della richiesta."""
+    response: Any = getattr(error, "response", None)
+    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    return str(code) if code else None

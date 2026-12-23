@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Protocol
 
 from cycle_validation.domain.check import Usage
-from cycle_validation.errors import IngestError
+from cycle_validation.errors import IngestError, aws_error_code
 
 if TYPE_CHECKING:
     from cycle_validation.config import AgentSettings
@@ -50,14 +50,6 @@ _RETRYABLE = frozenset(
 )
 
 
-def _error_code(error: Exception) -> str:
-    """Codice dell'errore AWS (`ClientError.response`), altrimenti il tipo dell'eccezione.
-    Mai il messaggio: può riportare parti della richiesta."""
-    response = getattr(error, "response", None)
-    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
-    return str(code) if code else type(error).__name__
-
-
 class PageTranscriber(Protocol):
     """La porta del trascrittore: il testo di una pagina fotografata."""
 
@@ -89,6 +81,8 @@ class BedrockPageTranscriber:
         self._sleep = sleep
 
     def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+        """Il testo della pagina e i token usati. `IngestError` se il modello non risponde, risponde
+        male o taglia la pagina a metà."""
         image_format = _BEDROCK_FORMATS.get(media_type)
         if image_format is None:
             raise IngestError(f"Formato immagine non supportato: {media_type}.", http_status=415)
@@ -135,7 +129,7 @@ class BedrockPageTranscriber:
             try:
                 return self._client.converse(**request)
             except Exception as exc:
-                code = _error_code(exc)
+                code = aws_error_code(exc) or type(exc).__name__
                 if code in _RETRYABLE and attempt < self._retries:
                     self._sleep(self._backoff_s * 2**attempt)
                     attempt += 1

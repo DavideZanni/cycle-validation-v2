@@ -342,6 +342,45 @@ def _cells(items: list[_Found], ends: list[_Found]) -> list[list[_Found]]:
     return cells
 
 
+def _sheets_above(modules: list[_Found], codes: list[_Found]) -> list[str | None]:
+    """Per ogni data module la scheda scritta poco sopra (`PG<numero>`), None se manca."""
+    sheets: list[str | None] = []
+    for index, module in enumerate(modules):
+        above = _between(codes, modules[index - 1] if index else None, module)
+        near = above and module.line - above[-1].line <= _MAX_DISTANCE
+        sheets.append(f"PG{above[-1].value}" if near else None)
+    return sheets
+
+
+def _row_starts(
+    modules: list[_Found], sheets: list[str | None], found: dict[str, list[_Found]]
+) -> tuple[list[int], dict[int, dict[bool, list[str]]]]:
+    """Il data module con cui comincia la riga di ognuno: due schede sono una riga sola. Poi le
+    schede in più di ogni riga: `True` quelle da fare dopo, `False` quelle in alternativa."""
+    starts: list[int] = []
+    others: dict[int, dict[bool, list[str]]] = {}
+    for index in range(len(modules)):
+        word = _second_sheet(modules, index, starts[-1], found) if index else None
+        starts.append(starts[-1] if word else index)
+        if word and (code := sheets[index]):
+            then = word.value.startswith(("SEGUIT", "A "))
+            others.setdefault(starts[-1], {True: [], False: []})[then].append(code)
+    return starts, others
+
+
+def _methods(modules: list[_Found], starts: list[int], found: list[_Found]) -> dict[int, str]:
+    """Il metodo di ogni riga. In una riga può mancare: ognuno va al data module più vicino."""
+    methods: dict[int, str] = {}
+    for item in found:
+        index = min(
+            range(len(modules)),
+            key=lambda i: (abs(modules[i].line - item.line), modules[i].line > item.line),
+        )
+        if abs(modules[index].line - item.line) <= _MAX_DISTANCE:
+            methods.setdefault(starts[index], item.value)
+    return methods
+
+
 def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]:
     """Le righe della pagina, dalle sue linee senza la tabella *Revision* o «Modifiche»."""
     modules = _found(DATA_MODULE, lines)
@@ -354,20 +393,8 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
         "sheet": _found(SHEET_CODE, lines, 1),
         "second": _found(_SECOND_SHEET, lines),
     }
-    sheets: list[str | None] = []
-    for index, module in enumerate(modules):
-        above = _between(found["sheet"], modules[index - 1] if index else None, module)
-        near = above and module.line - above[-1].line <= _MAX_DISTANCE
-        sheets.append(f"PG{above[-1].value}" if near else None)
-    # il data module con cui comincia la riga di ognuno: due schede sono una riga sola
-    starts: list[int] = []
-    others: dict[int, dict[bool, list[str]]] = {}
-    for index in range(len(modules)):
-        word = _second_sheet(modules, index, starts[-1], found) if index else None
-        starts.append(starts[-1] if word else index)
-        if word and (code := sheets[index]):
-            then = word.value.startswith(("SEGUIT", "A "))
-            others.setdefault(starts[-1], {True: [], False: []})[then].append(code)
+    sheets = _sheets_above(modules, found["sheet"])
+    starts, others = _row_starts(modules, sheets, found)
     firsts = list(dict.fromkeys(starts))
     groups = [[m for m, first in zip(modules, starts, strict=True) if first == i] for i in firsts]
     shared = {kind: _share(found[kind], groups) for kind in ("rn", "pn")}
@@ -375,15 +402,7 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
     cells = _cells([item for part in shared["pn"] for item in part], _found(_UIN, lines))
     if len(cells) == len(groups):
         shared["pn"] = cells
-    # il metodo può mancare in una riga: va al data module più vicino
-    methods: dict[int, list[_Found]] = {}
-    for item in found["method"]:
-        index = min(
-            range(len(modules)),
-            key=lambda i: (abs(modules[i].line - item.line), modules[i].line > item.line),
-        )
-        if abs(modules[index].line - item.line) <= _MAX_DISTANCE:
-            methods.setdefault(starts[index], []).append(item)
+    methods = _methods(modules, starts, found["method"])
     rows: list[SheetRow] = []
     for index, rns, part_numbers in zip(firsts, shared["rn"], shared["pn"], strict=True):
         second = others.get(index, {True: [], False: []})
@@ -394,7 +413,7 @@ def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]
                 rns=tuple(dict.fromkeys(item.value for item in rns)),
                 part_numbers=tuple(dict.fromkeys(item.value for item in part_numbers)),
                 data_module=modules[index].value,
-                method=methods[index][0].value if index in methods else None,
+                method=methods.get(index),
                 sheet=sheets[index],
                 followed_by=tuple(dict.fromkeys(second[True])),
                 alternatives=tuple(dict.fromkeys(second[False])),
@@ -576,21 +595,20 @@ def _grid_rows(
 def _operation(pages: list[list[str]]) -> str | None:
     """Il numero dell'operazione del cartiglio: tre cifre vicino all'etichetta *Operation*,
     il più frequente tra le pagine."""
-    votes: Counter[str] = Counter()
-    for lines in pages:
-        for number, line in enumerate(lines):
-            if not _OPERATION_LABEL.search(line):
-                continue
-            for near in lines[number : number + 3]:
-                for match in _THREE_DIGITS.finditer(near):
-                    if not _AFTER_CODE.search(near[: match.start()]):
-                        votes[match.group(1)] += 1
-    return votes.most_common(1)[0][0] if votes else None
+    return _most(
+        match.group(1)
+        for lines in pages
+        for number, line in enumerate(lines)
+        if _OPERATION_LABEL.search(line)
+        for near in lines[number : number + 3]
+        for match in _THREE_DIGITS.finditer(near)
+        if not _AFTER_CODE.search(near[: match.start()])
+    )
 
 
 def _operation_it(headers: list[list[str]]) -> str | None:
     """MG234: l'operazione del cartiglio in italiano: l'ultima cella della riga dei valori."""
-    votes: Counter[str] = Counter()
+    votes: list[str] = []
     for header in headers:
         for number, line in enumerate(header):
             if not _OPERATION_IT.search(line):
@@ -602,9 +620,9 @@ def _operation_it(headers: list[list[str]]) -> str | None:
                     if not _AFTER_SHEET.search(near[: match.start()])
                 ]
                 if found:
-                    votes[found[-1]] += 1
+                    votes.append(found[-1])
                     break
-    return votes.most_common(1)[0][0] if votes else None
+    return _most(votes)
 
 
 def to_date(day: str, month: str, year: str) -> date | None:
@@ -634,6 +652,7 @@ def _header(lines: list[str]) -> list[str]:
 
 
 def _most[T](values: Iterable[T]) -> T | None:
+    """Il valore più frequente (a parità, il primo visto); None se non ce ne sono."""
     votes = Counter(values)
     return votes.most_common(1)[0][0] if votes else None
 
@@ -1028,6 +1047,11 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
     """Il cartellino letto, senza codici: per riga quanti RN e P/N, se c'è il data module
     (intero o spezzato) e il metodo (per `leggi-dt`, da mandare in foto). Le righe vicine
     che cambiano solo nei P/N stanno in una riga sola, con «|» tra una pagina e l'altra (MG237)."""
+    return [*_describe_box(sheet), *_describe_rows(sheet)]
+
+
+def _describe_box(sheet: TechnicalSheet) -> list[str]:
+    """Le pagine e il cartiglio: che cosa si è letto, senza dire i valori."""
 
     def yes(value: object) -> str:
         return "sì" if value else "no"
@@ -1041,7 +1065,7 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
     if sheet.signatures:
         signed = f"{len(sheet.signatures) - len(sheet.unsigned)} su {len(sheet.signatures)}"
         signed += f" (manca {', '.join(sheet.unsigned)})" if sheet.unsigned else ""
-    lines = [
+    return [
         f"  pagine {sheet.pages}, operazione {sheet.operation or 'non trovata'}, "
         f"righe {len(sheet.rows)}, celle lette in {len(sheet.cell_pages)} pagine su {sheet.pages}",
         f"  cartiglio: ciclo {yes(sheet.router)}, descrizione {yes(sheet.description)}, "
@@ -1052,6 +1076,10 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
         + (", ".join(f"pag. {n}" for n in sheet.attention_pages) or "no")
         + f", firme {signed}",
     ]
+
+
+def _describe_rows(sheet: TechnicalSheet) -> list[str]:
+    """Le righe dei pezzi, le vicine uguali unite in una."""
     told: list[tuple[SheetRow, str, str]] = []
     for row in sheet.rows:
         module = "no"
@@ -1068,6 +1096,7 @@ def describe_sheet(sheet: TechnicalSheet) -> list[str]:
             + (f", {pairs}" if pairs else "")
         )
         told.append((row, f"RN {len(row.rns)}", rest))
+    lines: list[str] = []
     for (rns, rest), same in groupby(told, key=lambda t: t[1:]):
         rows = [row for row, _, _ in same]
         first, last = rows[0], rows[-1]

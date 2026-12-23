@@ -118,6 +118,7 @@ class BedrockFigureReader:
             return self._client
 
     def __call__(self, images: Images) -> tuple[str, Usage]:
+        """Manda le immagini della pagina al modello: il testo della risposta e i token usati."""
         content: list[dict[str, Any]] = [
             {
                 "type": "image",
@@ -198,6 +199,7 @@ class FigureReader:
             with self._lock:
                 if key in self._read:
                     self._read.move_to_end(key)
+                    self._busy.pop(key, None)
                     return Reading("letta", self._read[key])
             if late():
                 return Reading("tempo")

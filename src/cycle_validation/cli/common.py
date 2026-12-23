@@ -13,7 +13,7 @@ from cycle_validation.agent.factory import make_agent_session
 from cycle_validation.agent.prompt import OPERATION_PROMPT_FILE, load_prompt, prompt_version
 from cycle_validation.agent.session import AgentSession
 from cycle_validation.config import AgentSettings, Settings, load_profile
-from cycle_validation.errors import CycleValidationError
+from cycle_validation.errors import CycleValidationError, aws_error_code
 from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.extract.factory import make_pdf_extractor
 from cycle_validation.extract.pvrm320 import parse_pvrm320
@@ -43,10 +43,8 @@ def make_session(settings: AgentSettings, transcripts_dir: Path | None) -> Agent
 
 
 def aws_error(error: Exception) -> str:
-    """Solo il codice dell'errore AWS: il messaggio può contenere ARN e numero di account."""
-    response = getattr(error, "response", None)
-    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
-    return code or type(error).__name__
+    """Il codice dell'errore AWS o il tipo dell'errore, mai il messaggio."""
+    return aws_error_code(error) or type(error).__name__
 
 
 def aws_reason(error: Exception) -> str:

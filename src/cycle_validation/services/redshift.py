@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from cycle_validation.errors import CycleValidationError, SourceUnavailableError
+from cycle_validation.errors import CycleValidationError, SourceUnavailableError, aws_error_code
 from cycle_validation.services.machines import LazyMachineRegistry
 
 DEFAULT_TTL_S = 900.0
@@ -96,10 +96,8 @@ def connection_failure(exc: BaseException) -> str:
         return f"{name}, {first}: chiude subito (Redshift in pausa o spento) o è senza SSL"
     if first == "connection time out":
         return f"{name}, {first}"
-    # errore AWS (per esempio il secret di Redshift non leggibile): solo il codice, il
-    # messaggio può contenere ARN e numero di account
-    response = getattr(exc, "response", None)
-    aws_code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    # errore AWS: per esempio il secret di Redshift non leggibile
+    aws_code = aws_error_code(exc)
     return f"{name}: {aws_code}" if aws_code else name
 
 
@@ -212,9 +210,7 @@ def fetch_with_data_api(
     except SourceUnavailableError:
         raise
     except Exception as exc:
-        # solo il codice dell'errore AWS: il messaggio può contenere ARN e account
-        response = getattr(exc, "response", None)
-        code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+        code = aws_error_code(exc)
         kind = f"{type(exc).__name__}: {code}" if code else type(exc).__name__
         raise SourceUnavailableError(
             f"Registro macchine non raggiungibile ({kind}, {step})."
@@ -368,6 +364,9 @@ def _call_name(call: ast.Call) -> str:
 
 
 def _resolve(node: ast.AST, scope: ast.AST, functions: dict[str, Any], depth: int) -> _Found:
+    """Segue un'espressione del codice della v1 fino al suo valore: (testo scritto nel codice,
+    chiave letta da un secret o dall'ambiente, come si legge la chiave). `scope` è il file o la
+    funzione in cui sta, `functions` le funzioni della v1 per nome; oltre `depth` 6 si smette."""
     if depth > 6:
         return None, None, None
     if (literal := _text(node)) is not None:
@@ -384,22 +383,26 @@ def _resolve(node: ast.AST, scope: ast.AST, functions: dict[str, Any], depth: in
         if name in {"get", "getenv"}:
             return (_text(node.args[1]) if len(node.args) > 1 else None), key, f".{name}()"
     if isinstance(node, ast.Name):
-        for assign in ast.walk(scope):
-            targets = (
-                assign.targets
-                if isinstance(assign, ast.Assign)
-                else [assign.target]
-                if isinstance(assign, ast.AnnAssign) and assign.value is not None
-                else []
-            )
-            value = getattr(assign, "value", None)
-            for target in targets:
-                if isinstance(target, ast.Name) and target.id == node.id and value is not None:
-                    return _resolve(value, scope, functions, depth + 1)
-                if isinstance(target, ast.Tuple) and value is not None:
-                    names = [getattr(item, "id", None) for item in target.elts]
-                    if node.id in names:
-                        return _from_tuple(value, names.index(node.id), scope, functions, depth)
+        return _resolve_name(node.id, scope, functions, depth)
+    return None, None, None
+
+
+def _resolve_name(name: str, scope: ast.AST, functions: dict[str, Any], depth: int) -> _Found:
+    """Il valore di una variabile: la prima assegnazione trovata, anche dentro una tupla."""
+    for assign in ast.walk(scope):
+        if isinstance(assign, ast.Assign):
+            targets, value = assign.targets, assign.value
+        elif isinstance(assign, ast.AnnAssign) and assign.value is not None:
+            targets, value = [assign.target], assign.value
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id == name:
+                return _resolve(value, scope, functions, depth + 1)
+            if isinstance(target, ast.Tuple):
+                names = [getattr(item, "id", None) for item in target.elts]
+                if name in names:
+                    return _from_tuple(value, names.index(name), scope, functions, depth)
     return None, None, None
 
 

@@ -213,7 +213,7 @@ def test_the_diagnosis_shows_only_shapes_and_costs_nothing(
     monkeypatch.setattr(cli.common, "make_session", no_model)
     # il PDF finto non ha il layout PVRM320: il parser dà il ciclo di prova
     monkeypatch.setattr(
-        "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf, layout=None: ej_cycle()
+        "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf: ej_cycle()
     )
     pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
     result = invoke(tmp_path, pdf, extra=("--diagnosi",))
@@ -379,7 +379,7 @@ def test_the_manuals_command_only_searches_without_a_destination(
     tmp_path: Path, temp_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf, layout=None: ej_cycle()
+        "cycle_validation.extract.pvrm320.parse_pvrm320", lambda pdf: ej_cycle()
     )
     pdf = write_cycle_pdf(tmp_path / "ej.pdf", ej_cycle())
     result = runner.invoke(

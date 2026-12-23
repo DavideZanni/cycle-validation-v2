@@ -264,6 +264,19 @@ def page_grid(page: Any, textpage: Any) -> PdfGrid:
         marks = _marks(page)
     except pdfium.PdfiumError:
         marks = ()
+    boxes, outside = _place_text(textpage, across, down)
+    cells = tuple(
+        PdfCell(left=b.left, bottom=b.bottom, right=b.right, top=b.top, text=_text(b.runs))
+        for b in sorted(boxes, key=lambda b: (-b.top, b.left))
+    )
+    return PdfGrid(cells=cells, loose=tuple(run.text for run in outside), marks=marks)
+
+
+def _place_text(
+    textpage: Any, across: list[_Line], down: list[_Line]
+) -> tuple[list[_Box], list[_Run]]:
+    """Ogni carattere nella cella in cui sta, a pezzi di riga (`_Run`), e i pezzi fuori da ogni
+    cella."""
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
     boxes: list[_Box] = []
@@ -300,11 +313,7 @@ def page_grid(page: Any, textpage: Any) -> PdfGrid:
         else:
             runs.append(_Run(shown, left, right, bottom, top))
         spaces, fresh = "", char in END_HYPHENS
-    cells = tuple(
-        PdfCell(left=b.left, bottom=b.bottom, right=b.right, top=b.top, text=_text(b.runs))
-        for b in sorted(boxes, key=lambda b: (-b.top, b.left))
-    )
-    return PdfGrid(cells=cells, loose=tuple(run.text for run in outside), marks=marks)
+    return boxes, outside
 
 
 def table_rows(cells: Iterable[PdfCell]) -> list[tuple[float, float, str]]:

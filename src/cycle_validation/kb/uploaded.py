@@ -176,7 +176,30 @@ def identify(pages: Sequence[str], cited: Sequence[Cited] = ()) -> Identity | No
     tutte le altre; i codici che cita stanno nel testo. Se due codici sono alla pari non si sceglie:
     meglio «non riconosciuto» che il documento sbagliato."""
     names = {compact_code(without_issue(item.name)): item for item in cited}
-    expected = set(names)
+    candidates = _candidates(pages, cited, set(names))
+    first = _dashed("\n".join(pages[:1]))
+    scores = {key: _score(item, len(pages), first) for key, item in candidates.items()}
+    ranked = sorted(scores, key=lambda key: scores[key], reverse=True)
+    if not ranked:
+        return None
+    best = candidates[ranked[0]]
+    alone = len(ranked) == 1 and best.first_page
+    if scores[ranked[0]] < _ENOUGH and not alone:
+        return None
+    if len(ranked) > 1 and scores[ranked[1]] == scores[ranked[0]]:
+        return None
+    if best.issues:
+        issue: str | None = max(best.issues, key=lambda item: best.issues[item])
+    else:
+        issue = _issue_in_head(pages)
+    return Identity(best.kind, best.code, _as_cited(issue, names.get(ranked[0])))
+
+
+def _candidates(
+    pages: Sequence[str], cited: Sequence[Cited], expected: set[str]
+) -> dict[str, _Candidate]:
+    """I codici scritti nel documento con i loro indizi: tutto il testo delle prime due pagine,
+    solo testata e piè di pagina delle altre."""
     shapes = [
         *((kind_of(item.name) or "DM", _written(without_issue(item.name))) for item in cited),
         *_SHAPES,
@@ -190,23 +213,14 @@ def identify(pages: Sequence[str], cited: Sequence[Cited] = ()) -> Identity | No
             if number > 1 and not zone:
                 continue
             _collect(candidates, lines, index, number, zone, shapes, expected)
-    first = _dashed("\n".join(pages[:1]))
-    scores = {key: _score(item, len(pages), first) for key, item in candidates.items()}
-    ranked = sorted(scores, key=lambda key: scores[key], reverse=True)
-    if not ranked:
-        return None
-    best = candidates[ranked[0]]
-    alone = len(ranked) == 1 and best.first_page
-    if scores[ranked[0]] < _ENOUGH and not alone:
-        return None
-    if len(ranked) > 1 and scores[ranked[1]] == scores[ranked[0]]:
-        return None
-    issue = max(best.issues, key=lambda item: best.issues[item]) if best.issues else None
-    if issue is None:
-        head = "\n".join(_dashed("\n".join(pages[:2])).splitlines()[: 2 * _FIRST])
-        match = _ISSUE.search(head) or _REVISION.search(head)
-        issue = match[1] if match else None
-    return Identity(best.kind, best.code, _as_cited(issue, names.get(ranked[0])))
+    return candidates
+
+
+def _issue_in_head(pages: Sequence[str]) -> str | None:
+    """La issue (o la revisione) scritta in testa alle prime due pagine, lontana dal codice."""
+    head = "\n".join(_dashed("\n".join(pages[:2])).splitlines()[: 2 * _FIRST])
+    match = _ISSUE.search(head) or _REVISION.search(head)
+    return match[1] if match else None
 
 
 def _as_cited(issue: str | None, cited: Cited | None) -> str | None:
@@ -227,6 +241,8 @@ def _collect(
     shapes: Sequence[tuple[str, re.Pattern[str]]],
     expected: set[str],
 ) -> None:
+    """Aggiunge a `candidates` i codici della riga `index` della pagina `number`, con gli indizi:
+    dove sta (`zone`: testata o piè di pagina), se ha un'etichetta davanti, la issue accanto."""
     line = lines[index]
     taken: list[tuple[int, int]] = []
     for kind, shape in shapes:
