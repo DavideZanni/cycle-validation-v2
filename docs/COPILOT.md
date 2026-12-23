@@ -9,8 +9,8 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 |:-:|---|:-:|:-:|
 | | **B · Il DT in locale** | | |
 | 4 | Andare su `feature/dt` | 2.4 | ✅ |
-| 5 | Aggiornare | 2.1 | **adesso**: manca l'ultima riga dei test |
-| 6 | Leggere il DT | 2.5 | dopo il 5 |
+| 5 | Aggiornare | 2.1 | ✅ |
+| 6 | Leggere il DT | 2.5 | **adesso** |
 | 7 | Il DT contro la stampa | 2.6 | dopo il 6 |
 | 8 | Frontend in locale e prova | 2.7 | dopo la risposta di Claude al 7 |
 | 9 | Salvare sul ramo e tornare su `develop` | 2.2, 2.4 | dopo l'8 |
@@ -25,8 +25,6 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 ### B · Il DT in locale
 
 Serve un DT vero con la sua stampa: C3, D1 o un ciclo di lavaggio. I file stanno in `C:\stampe-ej200`.
-
-**5. Aggiornare.** **Deve uscire:** `versione: …` e `... passed`, nessun `failed`. **Mandami:** l'ultima riga.
 
 **6. Leggere il DT** (0 $): 2.5. **Mandami:** tutta l'uscita, e se l'operazione è quella giusta.
 
