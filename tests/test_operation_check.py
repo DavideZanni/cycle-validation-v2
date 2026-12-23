@@ -14,6 +14,7 @@ from cycle_validation.agent.prompt import (
     prompt_version,
 )
 from cycle_validation.agent.session import SessionOutcome, SessionRequest, SessionStatus
+from cycle_validation.checks import operation as operation_check
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.operation import (
     CONFIRM_ROUND,
@@ -26,6 +27,7 @@ from cycle_validation.checks.operation import (
 from cycle_validation.config import AgentSettings
 from cycle_validation.domain.check import Reason, Verdict
 from cycle_validation.domain.cycle import Cycle, Operation, Source
+from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.report.messages import fit
 from cycle_validation.services.machines import StaticMachineRegistry
 
@@ -249,7 +251,6 @@ class WithoutStructuredData:
         self._inner = memory_knowledge()
 
     def find_machine_tag(self, tag: str) -> Any:
-        from cycle_validation.errors import SourceUnavailableError
 
         raise SourceUnavailableError("dati TM non raggiungibili")
 
@@ -308,6 +309,19 @@ def test_a_missing_task_without_a_source_text_is_not_compared() -> None:
     jobs, immediate = plan_operation_checks(context, SETTINGS, "s")
     assert jobs == []
     assert [r.reason for r in immediate] == [Reason.FONTE_ASSENTE]
+
+
+def test_a_source_that_cannot_be_read_stops_only_its_operation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(*_: object) -> bool:
+        raise SourceUnavailableError("la conoscenza non risponde")
+
+    monkeypatch.setattr(operation_check, "_source_has_text", broken)
+    context = ctx([op(codes=["72-00-01-999-009"]), op()])
+    jobs, immediate = plan_operation_checks(context, SETTINGS, "s")
+    assert [job.index for job in jobs] == [1]
+    assert [r.reason for r in immediate] == [Reason.ERRORE_TECNICO]
 
 
 def _kb_with_sheet(treatment: str) -> Any:

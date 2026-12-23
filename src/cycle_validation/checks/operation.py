@@ -819,15 +819,15 @@ def _plan_operation(
             return sd
         locations = _locations(ctx, operation, settings.inline_max_lines)
         missing_tasks = _missing_tasks(ctx, operation)
+        # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare.
+        # Calcolato solo se servono: _source_has_text può leggere tutto il manuale.
+        compare = (
+            missing_tasks
+            and settings.compare_without_task
+            and (_has_dr_procedure(locations) or _source_has_text(ctx, operation))
+        )
     except SourceUnavailableError as exc:
         return make_result(CHECK, target, Reason.ERRORE_TECNICO, f"Controllo non eseguito: {exc}")
-    # MG141: in un DR anche la procedura della D.R. è un testo con cui confrontare.
-    # Calcolato solo se servono: _source_has_text può leggere tutto il manuale.
-    compare = (
-        missing_tasks
-        and settings.compare_without_task
-        and (_has_dr_procedure(locations) or _source_has_text(ctx, operation))
-    )
     if missing_tasks and (not compare or not locations):
         return make_result(
             CHECK,

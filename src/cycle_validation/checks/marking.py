@@ -267,11 +267,11 @@ def with_marking(ctx: CheckContext, results: list[CheckResult]) -> list[CheckRes
     out: list[CheckResult] = []
     for result in results:
         index = result.target.index
-        marking = None
         if result.check is CheckName.OPERATION_DESCRIPTION and index is not None:
             try:
                 marking = marking_of(ctx, ctx.cycle.operations[index])
+                result = result if marking is None else _decided(ctx, result, marking)
             except SourceUnavailableError:
-                marking = None  # un documento che non si legge non cambia l'esito
-        out.append(result if marking is None else _decided(ctx, result, marking))
+                pass  # un documento che non si legge non cambia l'esito
+        out.append(result)
     return out

@@ -8,17 +8,20 @@ from pathlib import Path
 import pytest
 from test_missing_details import run
 
+from cycle_validation.checks import marking
 from cycle_validation.checks.base import CheckContext, make_result
 from cycle_validation.checks.marking import _answer, with_marking
 from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.config import AgentSettings, load_profile
 from cycle_validation.domain.check import CheckName, CheckResult, Reason, Target, Verdict
 from cycle_validation.domain.cycle import Cycle, Operation, Source
+from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.extract.data_module import DataModule
 from cycle_validation.kb.ej200 import _hits
 from cycle_validation.kb.memory import IndexedKnowledgeBase
 from cycle_validation.kb.port import CodeHit, DocumentInfo
 from cycle_validation.report.legacy_payload import feedback_text
+from cycle_validation.resolve.civil import cited_documents
 from cycle_validation.services.machines import StaticMachineRegistry
 from cycle_validation.verdict.final_rules import apply_final_rules
 
@@ -133,6 +136,28 @@ def test_the_right_number_asked_by_the_report_is_ok(tmp_path: Path, repo_root: P
         "No errors found. La RDR chiede la marcatura: YES (pag. 2)."
     )
     assert "E2-A-1" in codes.rationale  # nel report restano i codici e dove stanno
+
+
+def test_a_document_that_stops_answering_leaves_the_result(
+    tmp_path: Path, repo_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """La RDR si legge, poi la conoscenza non risponde più mentre si cercano i valori."""
+    ctx = _ctx(tmp_path, repo_root, MARK)
+    row = make_result(
+        CheckName.OPERATION_DESCRIPTION,
+        Target.operation(0, ctx.cycle.operations[0]),
+        Reason.EVIDENZA_NON_TROVATA,
+        "Il testo non parla della marcatura.",
+    )
+    answers = [cited_documents(ctx.cycle, ctx.kb, ctx.profile.document_order)]
+
+    def once(*_: object) -> list[DocumentInfo]:
+        if not answers:
+            raise SourceUnavailableError("la conoscenza non risponde")
+        return answers.pop()
+
+    monkeypatch.setattr(marking, "cited_documents", once)
+    assert with_marking(ctx, [row]) == [row]
 
 
 def test_the_limits_are_in_the_data_module(tmp_path: Path, repo_root: Path) -> None:

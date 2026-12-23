@@ -301,6 +301,7 @@ def _check_one(ctx: CheckContext, target: Target, operation: Operation) -> Check
 
 
 def _check_sheet(ctx: CheckContext, target: Target, operation: Operation) -> CheckResult:
+    """La scheda di un'operazione: se manca dove serve, se esiste, se vale per quel motore."""
     sheet = operation.process_sheet
     if sheet is None:
         # una riga NOTE è una nota sul ciclo, non un'operazione: non chiede la scheda (MG95)
