@@ -7,13 +7,9 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 
 | | Passo | Blocco | Stato |
 |:-:|---|:-:|:-:|
-| | **A · QA** | | |
-| 1 | Aggiornare e salvare su `develop` | 2.1, 2.2 | ✅ |
-| 2 | Deploy in QA | 2.3 | **adesso** |
-| 3 | Prove in QA: A3 e supporto cuscinetto | – | dopo il 2 |
 | | **B · Il DT in locale** | | |
 | 4 | Andare su `feature/dt` | 2.4 | ✅ |
-| 5 | Aggiornare | 2.1 | **test in corso** |
+| 5 | Aggiornare | 2.1 | **adesso**: manca l'ultima riga dei test |
 | 6 | Leggere il DT | 2.5 | dopo il 5 |
 | 7 | Il DT contro la stampa | 2.6 | dopo il 6 |
 | 8 | Frontend in locale e prova | 2.7 | dopo la risposta di Claude al 7 |
@@ -22,17 +18,9 @@ Un passo alla volta, nell'ordine. I numeri delle stampe sono in `docs\DOCUMENTI_
 | 10 | Messaggio al cliente | – | |
 | 11 | Due targhe | – | |
 
+✅ 23-12: parte A finita (deploy delle 11:12, prove di A3 e supporto cuscinetto giuste).
+
 **Non adesso:** produzione, DT in QA, data module, manuale OEM.
-
-### A · QA
-
-**2. Deploy:** 2.3. La pipeline è già partita con il push.
-- **Mandami:** la riga `Configurazione` con l'ora.
-
-**3. Due prove**, una validazione nuova per ognuna.
-- **A3. Deve uscire:** nella 070, colonna Task Code, OK «La RDR chiede la marcatura: YES (pag. 3).» e basta.
-- **Supporto cuscinetto. Deve uscire:** 067 e 069 OK con la pagina della RN.
-- **Mandami:** quelle tre righe.
 
 ### B · Il DT in locale
 
@@ -76,7 +64,7 @@ $c = @(Get-ChildItem $env:CV_PROGETTI -Directory -Depth 1 -Filter app_cycle_vali
 if ($c.Count -eq 1) { Set-Location $c[0].FullName; "Sei nella v2, ramo " + (git branch --show-current) } else { "FERMO: cartelle app_cycle_validation_v2 trovate: " + $c.Count }
 ```
 
-- **Deve uscire:** `Sei nella v2, ramo develop` per la parte A, `ramo feature/dt` per la parte B.
+- **Deve uscire:** `Sei nella v2, ramo feature/dt` per la parte B, se no `ramo develop`.
 
 ### 2.1 Aggiornare il codice sul PC
 
