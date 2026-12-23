@@ -14,6 +14,8 @@ Regole dette dall'utente il 15-12 (`DOCUMENTAZIONE.md` 6.7):
   scritta nell'operazione, quando l'operazione ne scrive una (D4: se no Error); revisione non
   successiva all'emissione, descrizione senza parole in comune e scritte «ATTENZIONE»:
   Warning da guardare;
+- nei cicli di riparazione (MG233, 23-12) solo l'intestazione, e solo dei DT caricati: le righe
+  non si guardano e un DT che manca non si segnala;
 - tutto dal codice, senza modello.
 """
 
@@ -25,7 +27,7 @@ from functools import partial
 
 from cycle_validation.checks.base import CheckContext, evidence_at, guarded, make_result
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
-from cycle_validation.domain.cycle import Operation
+from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.extract.technical_sheet import RN_CODE, SheetRow, TechnicalSheet, dates_in
 from cycle_validation.kb.documents import PAGE_MARKER, page_at, read_lines
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase
@@ -63,6 +65,8 @@ _PRIORITY = (
     Reason.CARTELLINO_NON_LETTO,
 )
 WASHING_OK = "Lavaggio: controllati solo cartellino, RN e data module."
+# MG233: l'OK del DT in un ciclo di riparazione, con che cosa si è confrontato
+HEADER_OK = "Intestazione del DT uguale al ciclo:"
 # Le parole che contano per confrontare due descrizioni: almeno 4 lettere
 _WORD = re.compile(r"[A-Z]{4,}")
 # Una data nella descrizione è quella del DT solo se viene poco dopo la parola DT
@@ -403,6 +407,8 @@ def _decide(
     for number, sheet in enumerate(sheets, 1):
         label = f"Il DT {number} di {len(sheets)}" if len(sheets) > 1 else "Il DT"
         compared += _check_header(ctx, operation, sheet, label, outcome)
+    if not ctx.washing:
+        return _header_only(target, outcome, list(dict.fromkeys(compared)))
     rows = [row for sheet in sheets for row in sheet.rows]
     if not rows:
         outcome.problems.append(
@@ -427,10 +433,27 @@ def _decide(
             f"{WASHING_OK} {len(rows)} righe: P/N e data module trovati negli RN.{header}{hops}",
             evidence=evidence,
         )
+    reason, text = _worst(outcome)
+    return make_result(CHECK, target, reason, text + hops, evidence=evidence)
+
+
+def _worst(outcome: _Outcome) -> tuple[Reason, str]:
+    """Il motivo più grave e tutti i problemi, prima i suoi."""
     reason = next(r for r in _PRIORITY if any(p.reason is r for p in outcome.problems))
     first = [p.text for p in outcome.problems if p.reason is reason]
     rest = [p.text for p in outcome.problems if p.reason is not reason]
-    return make_result(CHECK, target, reason, " ".join([*first, *rest]) + hops, evidence=evidence)
+    return reason, " ".join([*first, *rest])
+
+
+def _header_only(target: Target, outcome: _Outcome, compared: list[str]) -> CheckResult:
+    """MG233: il DT di un ciclo di riparazione, solo l'intestazione."""
+    if outcome.problems:
+        return make_result(CHECK, target, *_worst(outcome))
+    if not compared:
+        text = "Del DT caricato non si legge l'intestazione: controllare a mano."
+        return make_result(CHECK, target, Reason.CARTELLINO_NON_LETTO, text)
+    text = f"{HEADER_OK} {', '.join(compared)}. Il contenuto del DT non si controlla."
+    return make_result(CHECK, target, Reason.VERIFICATO, text)
 
 
 def _one(
@@ -440,15 +463,45 @@ def _one(
 
 
 def check_technical_sheets(ctx: CheckContext) -> list[CheckResult]:
-    """Un esito per operazione, solo nei cicli di lavaggio."""
-    if not ctx.washing:
-        return []
+    """Un esito per operazione nei cicli di lavaggio; negli altri solo per le operazioni con un
+    DT caricato (MG233)."""
     rns = _Rns(ctx.kb)
     results: list[CheckResult] = []
     for index, operation in enumerate(ctx.cycle.operations):
+        if not ctx.washing and index not in ctx.technical_sheets:
+            continue
         target = Target.operation(index, operation)
         results.append(guarded(CHECK, target, partial(_one, ctx, rns, index, target, operation)))
     return results
+
+
+def compare_with_cycle(cycle: Cycle, sheet: TechnicalSheet) -> list[str]:
+    """Il DT contro la stampa, senza codici né date (per `prova-ej200 --diagnosi --dt`): se il
+    ciclo è lo stesso e quale data del DT scrive la stampa."""
+    number = (sheet.operation or "").lstrip("0")
+    found = [op for op in cycle.operations if (op.operation_number or "").lstrip("0") == number]
+    if not number or not found:
+        return ["  contro il ciclo: l'operazione del DT non è nella stampa"]
+    same = "non letto"
+    if sheet.router and cycle.cycle_code:
+        equal = normalize_code(sheet.router) == normalize_code(cycle.cycle_code)
+        same = "sì" if equal else "no"
+    lines: list[str] = []
+    for operation in found:
+        written = _written_dates(operation)
+        if not written:
+            which = "nessuna"
+        elif sheet.revision_date in written:
+            which = "quella della revisione"
+        elif sheet.issue_date in written:
+            which = "quella dell'emissione"
+        else:
+            which = "un'altra"
+        lines.append(
+            f"  contro il ciclo: codice del ciclo uguale {same}; data scritta nella "
+            f"{operation.operation_number}: {which}"
+        )
+    return lines
 
 
 def _page(found: tuple[_Visited, int]) -> str:

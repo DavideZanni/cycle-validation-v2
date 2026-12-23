@@ -17,6 +17,7 @@ from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.technical_sheet import (
     check_technical_sheets,
     cleaning_sections,
+    compare_with_cycle,
     is_washing,
 )
 from cycle_validation.config import load_profile
@@ -39,7 +40,7 @@ from cycle_validation.kb.ej200 import (
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.kb.structured import StructuredLayout
 from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, run_validation
-from cycle_validation.report.legacy_payload import build_legacy_payload
+from cycle_validation.report.legacy_payload import build_legacy_payload, feedback_text
 from cycle_validation.services.machines import StaticMachineRegistry
 
 # Il lavaggio è acceso solo sul ramo `dt`: qui si accende per i test.
@@ -510,7 +511,61 @@ def test_a_washing_cycle_checks_only_the_sheets(tmp_path: Path) -> None:
     assert payload["_pipeline_errors"] == ["Cartellino 2 di 2: l'operazione 090 non è nel ciclo."]
 
 
-def test_sheets_of_a_cycle_that_is_not_washing_are_not_used(tmp_path: Path) -> None:
+# --- il DT nei cicli di riparazione (MG233, 23-12) -------------------------------------------
+
+
+def repair_ctx(tmp_path: Path, sheet: TechnicalSheet, description: str) -> CheckContext:
+    cycle = operation_020(description).model_copy(update={"cycle_description": "RIPARAZIONE"})
+    kb, machines = rn_kb(tmp_path), StaticMachineRegistry([])
+    return CheckContext(cycle, kb, machines, EJ, technical_sheets={1: (sheet,)})
+
+
+def test_in_a_repair_only_the_header_of_the_loaded_sheets_is_checked(tmp_path: Path) -> None:
+    # PAGE_2 ha un P/N che la sua RN non ha: nel lavaggio è un Error, qui le righe non contano
+    sheet = parse_technical_sheet(sheet_document([PAGE_2]))
+    (checked,) = check_technical_sheets(
+        repair_ctx(tmp_path, sheet, "LAVAGGIO ITEM DT DEL 30/06/2026")
+    )
+    assert checked.target.label == "020"  # la 010, senza DT, non ha un esito
+    assert checked.verdict is Verdict.CORRETTO, checked.rationale
+    assert feedback_text(checked) == (
+        "No errors found. Intestazione del DT uguale al ciclo: ciclo, data, descrizione. "
+        "Il contenuto del DT non si controlla."
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "description", "reason"),
+    [
+        ({}, "LAVAGGIO ITEM DT DEL 11/06/2022", Reason.DT_DATA_DIVERSA),
+        (
+            {"XX-AA-0001 CLEANING PROVA": "XX-AA-0099 CLEANING PROVA"},
+            "LAVAGGIO ITEM",
+            Reason.DT_ALTRO_CICLO,
+        ),
+        ({}, "ALESARE VEDI DT", Reason.DT_DESCRIZIONE_DA_GUARDARE),
+        (
+            {"Corpo Scatola AB12345G01 1 PG100": "ATTENZIONE: Corpo Scatola"},
+            "LAVAGGIO ITEM",
+            Reason.DT_ATTENZIONE,
+        ),
+    ],
+)
+def test_a_repair_sheet_has_the_same_header_rules(
+    tmp_path: Path, changes: dict[str, str], description: str, reason: Reason
+) -> None:
+    sheet = parse_technical_sheet(sheet_document([with_header(PAGE_1, **changes)]))
+    (checked,) = check_technical_sheets(repair_ctx(tmp_path, sheet, description))
+    assert checked.reason is reason, checked.rationale
+
+
+def test_a_repair_sheet_without_a_readable_header_says_so(tmp_path: Path) -> None:
+    sheet = TechnicalSheet("c.pdf", "020", (), 1)
+    (checked,) = check_technical_sheets(repair_ctx(tmp_path, sheet, "LAVAGGIO ITEM"))
+    assert checked.reason is Reason.CARTELLINO_NON_LETTO
+
+
+def test_the_sheets_of_a_repair_have_their_own_column(tmp_path: Path) -> None:
     from support import write_cycle_pdf
 
     cycle = washing_cycle().model_copy(update={"cycle_description": "RIPARAZIONE"})
@@ -518,13 +573,34 @@ def test_sheets_of_a_cycle_that_is_not_washing_are_not_used(tmp_path: Path) -> N
     pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
     sheet = UploadedSheet("cartellino.pdf", build_pdf(["\n".join(PAGE_1)]))
     report = run_validation(RunRequest(pdf_path=pdf, technical_sheets=(sheet,)), deps)
-    assert not [r for r in report.results if r.check is CheckName.TECHNICAL_SHEET]
-    payload = build_legacy_payload(report)
-    assert "technicalDetail" not in payload["operations"][0]
-    # gli altri controlli girano (qui il modello finto non risponde): conta solo la nota
-    assert payload["_pipeline_errors"][0] == (
-        "Cartellini caricati (1) non usati: il ciclo non è di lavaggio."
-    )
+    # gli altri controlli girano come sempre
+    assert not [r for r in report.results if r.reason is Reason.ESCLUSO_DA_REGOLA]
+    first, second = build_legacy_payload(report)["operations"]
+    assert first["technicalDetail"] == "N/A"
+    assert second["technicalDetail"].startswith("No errors found. Intestazione del DT uguale")
+    # la descrizione tiene il suo esito: il DT sta solo nella sua colonna
+    assert "Intestazione del DT" not in second["operationFeedback"]
+    # senza DT la risposta è quella di prima
+    plain = build_legacy_payload(run_validation(RunRequest(pdf_path=pdf), deps))
+    assert all("technicalDetail" not in row for row in plain["operations"])
+
+
+def test_the_diagnosis_says_which_date_of_the_sheet_the_print_writes() -> None:
+    sheet = parse_technical_sheet(sheet_document([PAGE_1]))
+    for written, said in (
+        ("30/06/2026", "quella della revisione"),
+        ("11/06/2022", "quella dell'emissione"),
+        ("01/01/2020", "un'altra"),
+    ):
+        lines = compare_with_cycle(operation_020(f"LAVAGGIO DT DEL {written}"), sheet)
+        assert lines == [
+            f"  contro il ciclo: codice del ciclo uguale sì; data scritta nella 020: {said}"
+        ]
+    assert compare_with_cycle(operation_020("LAVAGGIO"), sheet)[0].endswith("nella 020: nessuna")
+    lost = TechnicalSheet("c.pdf", "090", (), 1)
+    assert compare_with_cycle(washing_cycle(), lost) == [
+        "  contro il ciclo: l'operazione del DT non è nella stampa"
+    ]
 
 
 # --- leggi-dt: la diagnosi sul PC, senza codici ---------------------------------------------

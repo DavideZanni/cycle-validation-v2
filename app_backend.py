@@ -339,7 +339,7 @@ async def ej200_upload(
 ) -> ValidationResult:
     """Valida un ciclo EJ200: ogni errore diventa un codice HTTP (niente `state: failed`); la
     risposta ha anche `job_id` e `finished_at`. `dt_files` (facoltativo, più file): i
-    cartellini operativi del ciclo di lavaggio, restano solo in memoria; `dm_files` (facoltativo,
+    cartellini operativi (DT) del ciclo, restano solo in memoria; `dm_files` (facoltativo,
     più file): i data module, per ora solo contati in una nota."""
     if not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)

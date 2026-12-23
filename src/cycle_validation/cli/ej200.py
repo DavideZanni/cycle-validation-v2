@@ -119,7 +119,7 @@ def ej200_trial(
     dt: Annotated[
         list[Path] | None,
         typer.Option(
-            help="Cartellino operativo (DT) da dare ai cicli di lavaggio (ripetibile): si "
+            help="Cartellino operativo (DT) da dare ai cicli (ripetibile): si "
             "collega all'operazione dal numero nel cartiglio."
         ),
     ] = None,
@@ -132,6 +132,7 @@ def ej200_trial(
 
     from cycle_validation.evaluation.ej200_local import (
         catalog_lines,
+        cycles_of,
         diagnose_pdf,
         diagnose_sheets,
         remove_leftovers,
@@ -196,7 +197,9 @@ def ej200_trial(
                     lines += diagnose_pdf(
                         pdf, catalog, profile.file_limits, parse_pvrm320, profile.washing_words
                     )
-                lines += diagnose_sheets(dt or [], kb)
+                lines += diagnose_sheets(
+                    dt or [], kb, cycles_of(pdfs if dt else [], profile.file_limits, parse_pvrm320)
+                )
                 for line in lines:
                     typer.echo(line)
                 printed += lines

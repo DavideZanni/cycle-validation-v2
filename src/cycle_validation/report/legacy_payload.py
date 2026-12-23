@@ -18,7 +18,7 @@ from typing import Any
 
 from cycle_validation.checks.dr_recommendation import cycle_dr_numbers
 from cycle_validation.checks.task_code import dashed_like_others, written_like_the_document
-from cycle_validation.checks.technical_sheet import WASHING_OK
+from cycle_validation.checks.technical_sheet import HEADER_OK, WASHING_OK
 from cycle_validation.domain.check import (
     COMPUTED,
     FROM_FIGURE,
@@ -26,6 +26,7 @@ from cycle_validation.domain.check import (
     MARKING_ASKED,
     MARKING_CODES,
     MODEL_NOTE,
+    WASHING_LEAD,
     CheckName,
     CheckResult,
     Reason,
@@ -196,6 +197,8 @@ def feedback_text(
             parts = ["No errors found."]
             if result.rationale.startswith(MARKING_ASKED):  # MG232
                 return f"{parts[0]} {result.rationale.partition(MARKING_CODES)[0]}"
+            if result.rationale.startswith(HEADER_OK):  # MG233: il DT di una riparazione
+                return f"{parts[0]} {result.rationale}"
             if result.check is CheckName.TECHNICAL_SHEET:
                 parts.append(WASHING_OK)  # lavaggio: cosa si è controllato
             if where := where_found(result, headings=headings):
@@ -411,6 +414,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         by_operation = [
             [dashed_like_others(code, written) for code in codes] for codes in by_operation
         ]
+    # MG233: in una riparazione il DT sta solo nella sua colonna, la descrizione tiene il suo esito
+    washing = any(item.rationale.startswith(WASHING_LEAD) for item in report.results)
     operations: list[dict[str, Any]] = []
     for index, operation in enumerate(cycle.operations):
         codes = by_operation[index]
@@ -425,7 +430,7 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                 # lavaggio: la descrizione non si controlla, nella colonna va il cartellino
                 "operationFeedback": feedback(
                     CheckName.TECHNICAL_SHEET
-                    if result(CheckName.TECHNICAL_SHEET, kind, index) is not None
+                    if washing and result(CheckName.TECHNICAL_SHEET, kind, index) is not None
                     else CheckName.OPERATION_DESCRIPTION,
                     kind,
                     index,

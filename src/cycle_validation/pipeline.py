@@ -109,7 +109,8 @@ class RunRequest:
     # apposta, quindi il valore cambiato non può comparire nel PDF originale. Il controllo di
     # integrità lo segnerebbe «non confermato» e ogni ERRATO diventerebbe WARNING (24-11).
     check_integrity: bool = True
-    # I cartellini operativi (DT) caricati con il ciclo: si usano nei cicli di lavaggio
+    # I cartellini operativi (DT) caricati con il ciclo: nel lavaggio si controllano le righe,
+    # nelle riparazioni solo l'intestazione (MG233)
     technical_sheets: tuple[UploadedSheet, ...] = ()
     # I data module (DM) caricati con il ciclo: per ora non si usano (solo una nota)
     data_modules: tuple[UploadedSheet, ...] = ()
@@ -411,23 +412,16 @@ async def _arun_validation(
     sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
     sheet_notes: list[PipelineError] = []
     sheet_usage = Usage()
-    if washing:
+    if washing or request.technical_sheets:
         sheets, sheet_notes, sheet_usage = await asyncio.to_thread(
             _read_sheets, request.technical_sheets, cycle, deps.transcriber
         )
         linked = ", ".join(cycle.operations[index].operation_number for index in sorted(sheets))
         progress(
-            f"   ciclo di lavaggio: cartellini {len(request.technical_sheets)}, collegati alle "
+            f"   ciclo di {'lavaggio' if washing else 'riparazione'}: cartellini "
+            f"{len(request.technical_sheets)}, collegati alle "
             f"operazioni {linked or 'nessuna'}, righe "
             f"{sum(len(s.rows) for found in sheets.values() for s in found)}"
-        )
-    elif request.technical_sheets:
-        sheet_notes.append(
-            PipelineError(
-                stage=SHEET_STAGE,
-                message=f"Cartellini caricati ({len(request.technical_sheets)}) non usati: "
-                "il ciclo non è di lavaggio.",
-            )
         )
     if request.data_modules:
         sheet_notes.append(

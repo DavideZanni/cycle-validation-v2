@@ -17,7 +17,7 @@ import shutil
 import tempfile
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import groupby
@@ -463,9 +463,25 @@ def diagnose_pdf(
     ]
 
 
-def diagnose_sheets(paths: Sequence[Path], kb: KnowledgeBase) -> list[str]:
-    """I cartellini (DT) contro gli RN della conoscenza: senza codici né nomi di file."""
-    from cycle_validation.checks.technical_sheet import diagnose_sheet
+def cycles_of(
+    pdfs: Sequence[Path], limits: FileLimits, parse: Callable[[Any], Cycle]
+) -> list[Cycle]:
+    """I cicli delle stampe che si leggono; delle altre lo dice già `diagnose_pdf`."""
+    from cycle_validation.ingest.pdf import read_pdf
+
+    cycles: list[Cycle] = []
+    for pdf in pdfs:
+        with suppress(CycleValidationError, OSError):
+            cycles.append(parse(read_pdf(pdf, limits)))
+    return cycles
+
+
+def diagnose_sheets(
+    paths: Sequence[Path], kb: KnowledgeBase, cycles: Sequence[Cycle] = ()
+) -> list[str]:
+    """I cartellini (DT) contro le stampe (MG233) e contro gli RN della conoscenza: senza codici
+    né nomi di file."""
+    from cycle_validation.checks.technical_sheet import compare_with_cycle, diagnose_sheet
     from cycle_validation.extract.technical_sheet import describe_sheet, parse_technical_sheet
     from cycle_validation.ingest.pdf import read_pdf
     from cycle_validation.pipeline import SHEET_LIMITS
@@ -479,6 +495,8 @@ def diagnose_sheets(paths: Sequence[Path], kb: KnowledgeBase) -> list[str]:
             lines.append(f"  non letto ({type(error).__name__})")
             continue
         lines += describe_sheet(sheet)
+        for cycle in cycles:
+            lines += compare_with_cycle(cycle, sheet)
         lines += diagnose_sheet(kb, sheet)
     return lines
 

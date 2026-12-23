@@ -225,6 +225,8 @@ CORRETTO/ERRATO su valori non confermati diventano WARNING `ESTRAZIONE_NON_CONFE
    `technical_sheet` (più `source`); `task_code`, `machine_tag`, `process_sheet` e
    `operation_description` sono N/A `ESCLUSO_DA_REGOLA` «Ciclo di lavaggio: si controlla solo il
    cartellino.». Nel log: «ciclo di lavaggio: cartellini N, collegati alle operazioni …, righe M».
+4. **Ciclo di riparazione EJ200 con DT caricati** (6.7): tutti i controlli come sempre, più
+   `technical_sheet` sulle sole operazioni con un DT. Nel log: «ciclo di riparazione: cartellini N, …».
 
 ### 5.7 Consolidamento (`verdict/`)
 
@@ -251,7 +253,7 @@ dei manuali: **non si manda a Claude**), `payload.json` (per il frontend, 13.4).
 | Controllo | Su cosa | Chi decide | MOS | DR | EJ200 |
 |---|---|---|:-:|:-:|:-:|
 | `dr_recommendation` | ciclo | codice | — | **bloccante** | — |
-| `technical_sheet` | operazione | codice | — | — | solo lavaggio |
+| `technical_sheet` | operazione | codice | — | — | lavaggio; riparazioni con un DT caricato |
 | `source` | fonte | codice | sì | sì | sì |
 | `task_code` | operazione | codice | sì | sì | nel testo |
 | `machine_tag` | operazione | codice | sì | sì | sì |
@@ -593,12 +595,19 @@ frontend `Reject` e `Accept as is` sono un Info azzurro «Riparazione non previs
 contano in `cycle_errors_count` (nel report restano ERRATO); `DR_NESSUNA_CORRISPONDENZA` resta un
 Error.
 
-### 6.7 `technical_sheet`: il cartellino del lavaggio (EJ200)
+### 6.7 `technical_sheet`: il cartellino operativo (DT), EJ200
 
 **Quando:** la descrizione del ciclo contiene una parola di `washing_words` del profilo
 (`CLEANING` sul ramo `dt`; su `main` la lista è vuota, quindi il lavaggio è spento). Il ciclo è
-tutto di lavaggio. Senza, i cartellini caricati non si usano (una riga in
-`_pipeline_errors`).
+tutto di lavaggio e si controlla tutto quello che segue.
+
+**Negli altri cicli** (riparazioni; per ora solo sul ramo `dt`) il DT caricato si confronta solo
+nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione, descrizione e
+«ATTENZIONE». Le righe (RN, P/N, data module) e il resto del DT non si guardano. L'OK dice cosa ha
+confrontato: «Intestazione del DT uguale al ciclo: ciclo, data, descrizione. Il contenuto del DT non si
+controlla.»; se dell'intestazione non si legge niente: WARNING `CARTELLINO_NON_LETTO`. Un'operazione
+senza DT caricato non ha esito, anche se lo cita: nella colonna DT «N/A». L'esito sta solo nella colonna
+DT; gli altri controlli non cambiano, e senza DT caricati la risposta è la stessa di prima.
 
 **Il cartellino operativo (DT)** è un PDF caricato dall'utente con il ciclo, uno per operazione
 (`extract/technical_sheet.py`, `parse_technical_sheet`):
@@ -673,7 +682,7 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `SCHEDA_INESISTENTE`, `SCHEDA_ALTRO_MOTORE`, `SCHEDA_MATERIALE_DIVERSO` | scheda non coerente |
 | | `DR_NON_APPLICABILE`, `DR_NESSUNA_CORRISPONDENZA`, `DR_DIVERSO` | DR |
 | | `PN_ASSENTE_NELL_RN` | lavaggio: il P/N del cartellino non è nell'RN |
-| | `DT_ALTRO_CICLO`, `DT_DATA_DIVERSA` | lavaggio: il DT è di un altro ciclo / la data scritta nell'operazione non è quella del DT |
+| | `DT_ALTRO_CICLO`, `DT_DATA_DIVERSA` | il DT è di un altro ciclo / la data scritta nell'operazione non è quella del DT |
 | | `MARCATURA_NUMERO_DIVERSO` | EJ200: il numero da marcare non è quello della RDR |
 | **WARNING** | `FONTE_ASSENTE` | documento, task, targa o scheda non nella conoscenza |
 | | `EVIDENZA_NON_TROVATA` | il testo non basta per decidere |
@@ -692,8 +701,8 @@ validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Nien
 | | `MARCATURA_NON_LETTA` | EJ200: non si legge se la RDR chiede la marcatura |
 | | `ESTRAZIONE_NON_CONFERMATA` | valore non trovato nel PDF |
 | | `DATA_MODULE_ASSENTE_NELL_RN` | lavaggio: data module non sotto «Cleaning Procedure» |
-| | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette |
-| | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE`, `DT_ATTENZIONE` | lavaggio, cartiglio del DT: revisione non dopo l'emissione / descrizione diversa / scritte «ATTENZIONE» |
+| | `CARTELLINO_MANCANTE`, `CARTELLINO_NON_LETTO` | lavaggio: cartellino non caricato / senza righe lette; riparazione: intestazione non letta |
+| | `DT_REVISIONE_DA_GUARDARE`, `DT_DESCRIZIONE_DA_GUARDARE`, `DT_ATTENZIONE` | cartiglio del DT: revisione non dopo l'emissione / descrizione diversa / scritte «ATTENZIONE» |
 | | `BUDGET_ESAURITO`, `ERRORE_TECNICO`, `BLOCCATO_A_MONTE` | passi finiti, guasto, ciclo fermato dal DR |
 | **N/A** | `CAMPO_ASSENTE`, `FUORI_TEMA`, `GIA_SEGNALATO` | campo che manca / niente da confrontare / già detto |
 | | `ESCLUSO_DA_REGOLA`, `NON_VERIFICATO_PER_PROFILO`, `CONTROLLO_SPENTO` | regola, profilo, configurazione |
@@ -981,7 +990,7 @@ Quelle che il frontend usa, come la v1: `civil` sotto `/cycle_validation` e `mil
 | EJ200, sotto `/cycle_validation/ej200` | Cosa fa |
 |---|---|
 | `GET /flow/start` | «Ok. Carica il ciclo EJ200.» |
-| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo di lavaggio, 6.7) e `dm_files` (i data module: per ora solo la nota «Data module caricati (N) non ancora usati.») |
+| `POST /upload` | `file`; facoltativi `dt_files` (i cartellini operativi del ciclo, 6.7) e `dm_files` (i data module: per ora solo la nota «Data module caricati (N) non ancora usati.») |
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{session_id}`, `DELETE /sessions/{session_id}` | chat senza `username`. Il frontend chiede l'elenco con `GET /sessions/{username}`: se al posto dell'id c'è l'utente (il suo SSO, o solo cifre) risponde l'elenco. Vale anche `GET /sessions/{username}/{session_id}` |
 | `POST /feedback` | `sessionId` e `vote` (`up`/`down`) |
 
@@ -1046,8 +1055,9 @@ o una riga «Controllo non finito su N operazioni»).
 - Ciclo EJ200 con un esito `technical_sheet` (lavaggio, 6.7): in ogni operazione il campo in più
   `technicalDetail` (la colonna «Dettaglio tecnico (DT)» del frontend) con l'esito del
   cartellino, che va anche in `operationFeedback`; gli altri feedback sono «N/A - Ciclo di
-  lavaggio: si controlla solo il cartellino.». Negli altri cicli `technicalDetail` non c'è (il
-  frontend scrive «—»).
+  lavaggio: si controlla solo il cartellino.». In una riparazione con DT caricati l'esito va solo in
+  `technicalDetail` («N/A» dove il DT non c'è). Senza cartellini nelle riparazioni, e negli altri
+  cicli, `technicalDetail` non c'è (il frontend scrive «—»).
 - `operationDescription`: fino a circa 150 caratteri, fermata a fine frase o a fine parola, con
   ` …`, senza il punto iniziale delle righe vuote EJ200. I controlli leggono sempre il testo
   intero.
@@ -1237,8 +1247,9 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
   transcript o log;
 - a schermo e in `runs/ej200/<data e ora>/riepilogo.md` solo impronta, stato, conteggi, motivi,
   costo e per ogni operazione esito, controllo e motivo; mai messaggi né codici;
-- `--dt <cartellino>` (ripetibile): i cartellini dati ai cicli di lavaggio (6.7); con
-  `--diagnosi` per ogni stampa «ciclo di lavaggio: sì/no» e per ogni riga del DT: RN nella
+- `--dt <cartellino>` (ripetibile): i cartellini dati ai cicli (6.7); con
+  `--diagnosi` per ogni stampa «ciclo di lavaggio: sì/no», per ogni DT se il codice del ciclo è uguale
+  e quale data del DT scrive la stampa (revisione, emissione, un'altra, nessuna), e per ogni riga del DT: RN nella
   conoscenza, righe e pagine, sezioni Cleaning, rimandi, pagina di P/N e data module (senza
   codici);
 - `--attesi <yaml>`: errori noti trovati e mancati; `--diagnosi` (0 $): come il parser legge
