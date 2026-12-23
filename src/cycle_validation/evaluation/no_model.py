@@ -15,22 +15,20 @@ RATIONALE = "Prova senza modello: nessun giudizio del modello."
 
 
 def _answer(schema: dict[str, Any]) -> dict[str, Any] | None:
+    """La risposta fissa per lo schema chiesto; None per la lettura di una stampa, che senza
+    modello non si fa."""
     properties = schema.get("properties", {})
     if "languages" in properties:
         return {"languages": "uguali", "rationale": RATIONALE}
     if "judgement" in properties:
         return {"judgement": "non_verificabile", "rationale": RATIONALE, "citations": []}
-    return None  # lettura del PDF con il modello: senza modello non si fa
+    return None
 
 
 class ModelFreeSession:
     """Una `AgentSession` che non chiama nessun modello e non costa niente."""
 
-    def __init__(self) -> None:
-        self.calls = 0
-
     async def run(self, request: SessionRequest) -> SessionOutcome:
-        self.calls += 1
         output = _answer(request.output_schema)
         if output is None:
             return SessionOutcome(status=SessionStatus.ERROR, error="senza modello", attempts=1)

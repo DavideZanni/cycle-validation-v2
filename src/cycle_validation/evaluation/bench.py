@@ -48,6 +48,7 @@ from cycle_validation.checks.operation import plan_operation_checks
 from cycle_validation.config import AgentSettings, ProfileConfig
 from cycle_validation.domain.check import Verdict
 from cycle_validation.domain.cycle import Cycle, Operation
+from cycle_validation.evaluation.trials import op_key
 from cycle_validation.extract.pvrm320_report import parse_pvrm320_report
 from cycle_validation.ingest.pdf import PdfDocument, PdfPage
 from cycle_validation.kb.port import KnowledgeBase
@@ -120,7 +121,7 @@ def read_v1_tables(path: Path = PRINTS) -> dict[str, list[V1Row]]:
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             if len(cells) < 6 or cells[0] in ("Op.", "") or set(cells[0]) <= {"-", " "}:
                 continue
-            rows.append(V1Row(op=_op(cells[0]), machine=_cell(cells[2]), sheet=_cell(cells[4])))
+            rows.append(V1Row(op=op_key(cells[0]), machine=_cell(cells[2]), sheet=_cell(cells[4])))
         tables[fingerprint] = rows
     return tables
 
@@ -129,11 +130,6 @@ def _cell(cell: str) -> str | None:
     """Il primo valore di una cella della v1 («codice · task · classe»), None se è vuota."""
     first = cell.split("·")[0].strip()
     return None if first in ("", "—", "-") else first
-
-
-def _op(label: str) -> str:
-    text = label.strip()
-    return f"{int(text):03d}" if text.isdigit() else text
 
 
 # --- Le parti di una lingua dentro la descrizione --------------------------------------------
@@ -422,7 +418,6 @@ def _replace(cycle: Cycle, index: int, description: str) -> Cycle:
 class KindResult:
     """Per un tipo di errore messo: quante copie, quante trovate, falsi allarmi."""
 
-    kind: str
     copies: int = 0
     found: int = 0
     other_errato: int = 0  # ERRATO nuovi su altre operazioni (falsi allarmi)
@@ -483,7 +478,7 @@ def run_bench(
     """`rounds` giri con semi diversi: ogni giro può cambiare un altro numero, l'altra lingua,
     un'altra azione. Le copie uguali si contano una volta."""
     cycles = read_prints(path)
-    kinds = {kind: KindResult(kind) for kind in KINDS}
+    kinds = {kind: KindResult() for kind in KINDS}
     for fingerprint, cycle in cycles.items():
         base = _errato_ops(cycle, kb, settings, profile)
         for index, operation in enumerate(cycle.operations):
@@ -522,7 +517,7 @@ def compare_reading(cycles: dict[str, Cycle], path: Path = PRINTS) -> ReadingRes
         if cycle is None:
             continue
         result.cycles += 1
-        ours: dict[str, Operation] = {_op(op.operation_number): op for op in cycle.operations}
+        ours: dict[str, Operation] = {op_key(op.operation_number): op for op in cycle.operations}
         for row in rows:
             result.operations_v1 += 1
             operation = ours.get(row.op)

@@ -17,7 +17,7 @@ from statistics import median
 from cycle_validation.checks.operation import CONFIRM_ROUND, FIRST_ROUND, SEARCH_ROUND
 from cycle_validation.domain.check import Usage
 from cycle_validation.domain.report import Report
-from cycle_validation.evaluation.trials import trial_folders
+from cycle_validation.evaluation.trials import percent, read_report, trial_folders
 
 # le tornate di sessioni, nell'ordine in cui vanno, con il nome a schermo
 ROUNDS = ((FIRST_ROUND, "prima"), (SEARCH_ROUND, "ricerca"), (CONFIRM_ROUND, "conferme"))
@@ -68,8 +68,7 @@ class TrialTimes:
 
     def share(self, part: int) -> str:
         """`part` millisecondi come percentuale del tempo di tutti i cicli della prova."""
-        whole = sum(c.total_ms for c in self.cycles)
-        return f"{round(100 * part / whole)}%" if whole else "-"
+        return percent(part, sum(c.total_ms for c in self.cycles))
 
 
 def cycle_time(report: Report, fingerprint: str) -> CycleTime:
@@ -102,12 +101,9 @@ def trial_times(root: Path) -> list[TrialTimes]:
     for folder, trial in trial_folders(root):
         cycles: list[CycleTime] = []
         for score in trial.cycles:
-            path = folder / score.fingerprint / "report.json"
-            try:
-                report = Report.model_validate_json(path.read_text("utf-8"))
-            except (OSError, ValueError):
-                continue
-            cycles.append(cycle_time(report, score.fingerprint))
+            report = read_report(folder / score.fingerprint)
+            if report is not None:
+                cycles.append(cycle_time(report, score.fingerprint))
         trials.append(TrialTimes(trial.name, trial.started_at, tuple(cycles)))
     return trials
 

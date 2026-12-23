@@ -534,7 +534,15 @@ def build_trial(
     )
 
 
-def _percent(part: int, whole: int) -> str:
+def read_report(folder: Path) -> Report | None:
+    """Il `report.json` di un ciclo già validato; None se non c'è o non si legge."""
+    try:
+        return Report.model_validate_json((folder / "report.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def percent(part: int, whole: int) -> str:
     return f"{round(100 * part / whole)}%" if whole else "-"
 
 
@@ -695,15 +703,15 @@ def render_trial(trial: Trial) -> str:
         "| Misura | Valore | Cosa dice |",
         "|---|---|---|",
         f"| **Errori visti trovati** | **{trial.seen_found} su {trial.seen_total}** "
-        f"({_percent(trial.seen_found, trial.seen_total)}) | gli errori noti che oggi si "
+        f"({percent(trial.seen_found, trial.seen_total)}) | gli errori noti che oggi si "
         "possono trovare (quelli in attesa sono a parte) |",
         f"| **Errori mai visti trovati (modello)** | **{trial.unseen_found} su "
-        f"{trial.unseen_total}** ({_percent(trial.unseen_found, trial.unseen_total)}) | "
+        f"{trial.unseen_total}** ({percent(trial.unseen_found, trial.unseen_total)}) | "
         "errori che nessuno ha usato per scrivere le migliorie: se la v2 **generalizza** |",
         f"| **Falsi errori nei cicli giusti** | **{trial.false_errors}** | ERRATO su una stampa "
         "senza errori: deve essere 0 |",
         f"| Controlli del codice | {trial.code_unseen_found} su {trial.code_unseen_total} "
-        f"({_percent(trial.code_unseen_found, trial.code_unseen_total)}) | copie cieche che il "
+        f"({percent(trial.code_unseen_found, trial.code_unseen_total)}) | copie cieche che il "
         "codice trova con la stessa regola che le ha fatte: solo un controllo che non si rompe "
         "niente |",
         f"| Tutti insieme | {trial.known_found} su {trial.known_total} | solo per contare: "
@@ -782,7 +790,7 @@ def render_trial(trial: Trial) -> str:
         answers = unseen_answers(trial)
         lines += [
             f"| {kind} | {'modello' if kind not in CODE_KINDS else 'codice'} | "
-            f"{found} su {total} ({_percent(found, total)}) | {answers.get(kind, '-')} |"
+            f"{found} su {total} ({percent(found, total)}) | {answers.get(kind, '-')} |"
             for kind, (found, total) in by_kind.items()
         ]
     lines += [
@@ -877,14 +885,8 @@ def rescore_trials(root: Path, known: KnownErrors) -> int:
     for path, trial in _read_trials(sorted(root.glob(f"*/{TRIAL_FILE}"))):
         cycles: list[CycleScore] = []
         for cycle in trial.cycles:
-            report_file = path.parent / cycle.fingerprint / "report.json"
             new = cycle
-            report = None
-            if report_file.is_file():
-                try:
-                    report = Report.model_validate_json(report_file.read_text("utf-8"))
-                except (OSError, ValueError):
-                    report = None
+            report = read_report(path.parent / cycle.fingerprint)
             if report is not None and known.cycle(cycle.fingerprint) is not None:
                 new = score_cycle(report, known, cycle.fingerprint)
             elif report is not None:
@@ -1299,7 +1301,7 @@ def render_summary(trials: Sequence[Trial], reference: str = BASE_NAME) -> str:
         lines.append(
             f"| {trial.started_at:%d-%m %H:%M} | {_cell(trial.name)} | "
             f"{len(trial.cycles)} ({trial.cycle_set}) | {trial.known_found} su {trial.known_total} "
-            f"({_percent(trial.known_found, trial.known_total)}) | "
+            f"({percent(trial.known_found, trial.known_total)}) | "
             f"{trial.unseen_found} su {trial.unseen_total} | {trial.false_errors} | "
             f"{trial.extra_errors} | {delta} | {trial.cost_usd:.2f} $ | "
             f"{_seconds(trial.duration_ms)} | {trial.model or '-'} | "

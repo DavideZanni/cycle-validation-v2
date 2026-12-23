@@ -12,7 +12,9 @@ cambia **una** operazione con un errore di cui il codice è sicuro:
 - `negazione_una_lingua`: un «non» / «not» tolto in una lingua sola (le due lingue dicono il
   contrario);
 - `task_inesistente`: l'ultimo gruppo di un codice di task cambiato in uno che nessun
-  documento ha, mentre i suoi fratelli ci sono.
+  documento ha, mentre i suoi fratelli ci sono;
+- `negazione_due_lingue`, `limite_invertito`: un «non» tolto, o un minimo diventato massimo, in
+  tutte e due le lingue: si vede solo confrontando con il manuale.
 
 I tipi del modello si mettono solo su operazioni che la v2 può confrontare con il manuale
 (`comparable`, dal 26-11): su un'operazione il cui task non è nella conoscenza la v2 risponde

@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 from cycle_validation.config import Settings
-from cycle_validation.domain.report import Report
 from cycle_validation.evaluation.trials import (
     REFERENCE_FILE,
     TRIAL_FILE,
@@ -25,6 +24,7 @@ from cycle_validation.evaluation.trials import (
     Proposal,
     Trial,
     _read_trials,
+    read_report,
     score_cycle,
     write_summary,
     write_trial,
@@ -62,13 +62,6 @@ def extra_rules(reference: Settings, variant: Settings) -> list[str]:
     return after[len(before) :]
 
 
-def _report(path: Path) -> Report | None:
-    try:
-        return Report.model_validate_json(path.read_text("utf-8"))
-    except (OSError, ValueError):
-        return None
-
-
 def replay_trials(
     root: Path,
     reference: str,
@@ -87,7 +80,7 @@ def replay_trials(
         before: list[CycleScore] = []
         after: list[CycleScore] = []
         for cycle in trial.cycles:
-            report = _report(path.parent / cycle.fingerprint / "report.json")
+            report = read_report(path.parent / cycle.fingerprint)
             if report is None:
                 before.append(cycle)
                 after.append(cycle)
@@ -113,7 +106,7 @@ def false_ok_quotes(root: Path, reference: str, known: KnownErrors) -> list[str]
         if trial.name.strip().casefold() != reference.casefold() or trial.unusable:
             continue
         for cycle in trial.cycles:
-            report = _report(path.parent / cycle.fingerprint / "report.json")
+            report = read_report(path.parent / cycle.fingerprint)
             if report is None:
                 continue
             for missed in score_cycle(report, known, cycle.fingerprint).missed:

@@ -22,6 +22,7 @@ from cycle_validation.cli.common import (
     fingerprint_of,
     kind_label,
     latest_knowledge,
+    pc_config,
     pdfs_in,
     pdfs_of,
     read_print_cycles,
@@ -422,10 +423,8 @@ def eval_direct_call(
 
     from cycle_validation.agent.direct_session import DirectBedrockSession
 
-    if config is None and Path("data/settings.yaml").is_file():
-        config = Path("data/settings.yaml")
     try:
-        settings = load_settings(config)
+        settings = load_settings(pc_config(config))
     except (CycleValidationError, OSError, ValueError) as error:
         raise fail(error) from error
     agent = settings.agent
@@ -853,8 +852,7 @@ def eval_campaign(
         # le cartelle del primo modello del file restano quelle di sempre anche se lo si salta
         all_models = list(load_campaign(file).modelli)
         models = list(campaign.modelli)
-        if config is None and Path("data/settings.yaml").is_file():
-            config = Path("data/settings.yaml")
+        config = pc_config(config)
         for name in campaign.varianti:
             if not (VARIANTS_DIR / f"{name}.yaml").is_file():
                 raise CycleValidationError(f"Variante non trovata: eval/varianti/{name}.yaml")
@@ -943,8 +941,7 @@ def eval_replay(
     try:
         campaign = load_campaign(file)
         reference = (riferimento or campaign.riferimento or BASE_NAME).casefold()
-        if config is None and Path("data/settings.yaml").is_file():
-            config = Path("data/settings.yaml")
+        config = pc_config(config)
         models = list(campaign.modelli)
         model_id = campaign.modelli[models[0]]
         ref_settings, _ = _campaign_settings(reference, model_id, config)

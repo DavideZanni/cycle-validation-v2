@@ -12,16 +12,17 @@ from cycle_validation.cli.common import (
     app,
     aws_reason,
     build_dependencies,
+    existing_pdfs,
     fail,
     latest_knowledge,
+    must_exist,
+    pc_config,
     pdfs_of,
 )
 from cycle_validation.config import load_profile, load_settings
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import CycleValidationError
-from cycle_validation.evaluation.trials import (
-    load_known_errors,
-)
+from cycle_validation.evaluation.trials import load_known_errors
 from cycle_validation.extract.from_file import FileCycleExtractor
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.kb.port import KnowledgeBase
@@ -167,20 +168,12 @@ def ej200_trial(
                     "della cartella con le stampe EJ200 (per esempio C:\\stampe-ej200)."
                 )
             )
-        if not path.exists():
-            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
-    pdfs = pdfs_of(cicli)
-    if not pdfs:
-        raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
-    for path in [*(dt or []), *(dm or [])]:
-        if not path.exists():
-            raise fail(CycleValidationError(f"Il file «{path}» non esiste."))
+    pdfs = existing_pdfs(cicli)
+    must_exist([*(dt or []), *(dm or [])], "file")
     dt, dm = sheet_files(dt or []), sheet_files(dm or [])
     sheets = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dt)
     modules = tuple(UploadedSheet(path.name, path.read_bytes()) for path in dm)
-    for path in doc or []:
-        if not path.exists():
-            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
+    must_exist(doc or [])
     documents = tuple(UploadedSheet(path.name, path.read_bytes()) for path in pdfs_of(doc or []))
     leftovers = remove_leftovers()
     if leftovers:
@@ -189,11 +182,7 @@ def ej200_trial(
     # i messaggi del log possono citare codici EJ200: spenti durante la prova
     logging.disable(logging.CRITICAL)
     try:
-        # 28-11: senza --config il modello è l'alias «haiku», che vale solo per l'SDK; con la
-        # chiamata diretta (la base) serve l'id completo, che sul PC sta in data/settings.yaml
-        if config is None and Path("data/settings.yaml").is_file():
-            config = Path("data/settings.yaml")
-        settings = load_settings(config)
+        settings = load_settings(pc_config(config))
         settings = settings.model_copy(
             update={"agent": settings.agent.model_copy(update={"save_transcripts": False})}
         )
@@ -301,9 +290,7 @@ def sheet_rns(
     from cycle_validation.pipeline import SHEET_LIMITS
 
     given = [*(cartellini or []), *([ciclo] if ciclo else [])]
-    for path in [*given, *([lavaggi] if lavaggi else [])]:
-        if not path.exists():
-            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
+    must_exist([*given, *([lavaggi] if lavaggi else [])])
     if lavaggi:
         if given or not lavaggi.is_dir():
             text = "`--lavaggi` vuole solo la cartella di tutti i lavaggi."
@@ -460,12 +447,7 @@ def read_documents(
     from cycle_validation.kb.ej200 import compact_code
     from cycle_validation.kb.uploaded import identify
 
-    for path in documenti:
-        if not path.exists():
-            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
-    pdfs = pdfs_of(documenti)
-    if not pdfs:
-        raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
+    pdfs = existing_pdfs(documenti)
     good = 0
     for number, path in enumerate(pdfs, 1):
         [document] = read_uploaded([path.read_bytes()], None)
@@ -528,8 +510,7 @@ def ej200_manuals(
             )
         )
     if copia_in is not None and any(
-        copia_in.rstrip("/") + "/" == prefix.rstrip("/") + "/"
-        or (copia_in.rstrip("/") + "/").startswith(prefix.rstrip("/") + "/")
+        (copia_in.rstrip("/") + "/").startswith(prefix.rstrip("/") + "/")
         for prefix in cerca
         if prefix
     ):
@@ -540,16 +521,9 @@ def ej200_manuals(
                 "si toccano. Scrivi la radice del campione QA."
             )
         )
-    for path in cicli:
-        if not path.exists():
-            raise fail(CycleValidationError(f"Il percorso «{path}» non esiste."))
-    pdfs = pdfs_of(cicli)
-    if not pdfs:
-        raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
+    pdfs = existing_pdfs(cicli)
     try:
-        if config is None and Path("data/settings.yaml").is_file():
-            config = Path("data/settings.yaml")
-        settings = load_settings(config)
+        settings = load_settings(pc_config(config))
         limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
         store = _s3_store(bucket, regione)
         catalog = Ej200Catalog(store, pointer_key=conoscenza_ej200) if conoscenza_ej200 else None
@@ -643,6 +617,8 @@ def _choose_and_copy(
     config: Path | None,
     kinds: tuple[str, ...],
 ) -> None:
+    """Il lavoro di `ej200-scegli` e `ej200-aggiungi`: sceglie i file, stampa i conteggi e, con
+    `copia`, li mette nel campione. Gli originali si leggono soltanto."""
     from cycle_validation.evaluation.ej200_local import read_cycle
     from cycle_validation.evaluation.ej200_selection import (
         choose,
@@ -667,9 +643,7 @@ def _choose_and_copy(
     try:
         cycles = []
         if pdfs:
-            if config is None and Path("data/settings.yaml").is_file():
-                config = Path("data/settings.yaml")
-            settings = load_settings(config)
+            settings = load_settings(pc_config(config))
             limits = load_profile("ej200", settings.paths.profiles_dir).file_limits
             cycles = [read_cycle(pdf, limits, parse_pvrm320) for pdf in pdfs]
         store = _s3_store(bucket, regione)

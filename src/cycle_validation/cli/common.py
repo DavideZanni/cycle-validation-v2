@@ -63,6 +63,15 @@ def aws_reason(error: Exception) -> str:
     return name
 
 
+PC_SETTINGS = Path("data/settings.yaml")
+
+
+def pc_config(config: Path | None) -> Path | None:
+    """Il file di impostazioni dato, se no quello del PC (`data/settings.yaml`) se c'è: ha l'id
+    completo del modello, che la chiamata diretta vuole (l'alias «haiku» non basta)."""
+    return config or (PC_SETTINGS if PC_SETTINGS.is_file() else None)
+
+
 def fail(error: Exception) -> typer.Exit:
     """Scrive l'errore e chiude il comando con codice 1."""
     typer.echo(f"Errore: {error}")
@@ -123,6 +132,22 @@ def pdfs_in(folder: Path) -> list[Path]:
 def pdfs_of(paths: list[Path]) -> list[Path]:
     """I PDF dati e quelli delle cartelle date (`eval scegli`, `eval prova`)."""
     return [pdf for path in paths for pdf in (pdfs_in(path) if path.is_dir() else [path])]
+
+
+def must_exist(paths: list[Path], what: str = "percorso") -> None:
+    """Ferma il comando sul primo percorso che non c'è. L'ha scritto l'utente: si può mostrare."""
+    for path in paths:
+        if not path.exists():
+            raise fail(CycleValidationError(f"Il {what} «{path}» non esiste."))
+
+
+def existing_pdfs(paths: list[Path]) -> list[Path]:
+    """I PDF dei percorsi dati; ferma il comando se un percorso non c'è o se non c'è nessun PDF."""
+    must_exist(paths)
+    pdfs = pdfs_of(paths)
+    if not pdfs:
+        raise fail(CycleValidationError("Nessun PDF nei percorsi dati."))
+    return pdfs
 
 
 def fingerprint_of(data: bytes) -> str:

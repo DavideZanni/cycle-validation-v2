@@ -3,11 +3,12 @@
 Un file per gruppo di comandi, tutti registrati sulla stessa applicazione (`common.app`):
 
 - `validate.py`: `run`, `kb-check`;
-- `prints.py`: `leggi`, `confronta`, `manuali`;
+- `prints.py`: `leggi`, `leggi-dt`, `confronta`, `manuali`;
 - `trials.py`: le prove, `eval ...`;
 - `company.py`: `qa`, `macchine`;
 - `service.py`: `controlla-qa`, `carico` (il servizio prima di QA);
-- `ej200.py`: `prova-ej200`, `ej200-manuali`;
+- `ej200.py`: `prova-ej200`, `prova-cartelle`, `rn-dei-dt`, `dm-dei-dt`, `leggi-documenti` e i
+  comandi `ej200-...`;
 - `common.py`: l'applicazione e le parti usate da più comandi.
 """
 
