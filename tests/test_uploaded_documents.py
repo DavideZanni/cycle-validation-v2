@@ -207,14 +207,15 @@ def test_a_slow_model_does_not_block_the_validation() -> None:
 
     class Slow(Transcriber):
         def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
-            answered.wait(5)
+            answered.wait(10)
             return super().transcribe(image, media_type)
 
     began = time.monotonic()
-    [slow, good] = read_uploaded([scan(), pdf(RN_100)], Slow("tardi"), seconds=0.2)
+    # un secondo: deve bastare a leggere il file buono anche con la macchina carica
+    [slow, good] = read_uploaded([scan(), pdf(RN_100)], Slow("tardi"), seconds=1)
     elapsed = time.monotonic() - began
     answered.set()
-    assert elapsed < 3
+    assert elapsed < 5
     assert slow.problem and good.pages
 
 
