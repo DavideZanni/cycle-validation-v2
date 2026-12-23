@@ -110,6 +110,63 @@ def test_the_same_code_in_the_print_is_not_said_twice(tmp_path: Path) -> None:
     assert not any("01A300B-" in line for line in lines)
 
 
+def test_the_dm_folder_of_each_washing_is_checked(tmp_path: Path) -> None:
+    """MG253: i file copiati a mano nella cartella «DM» di ogni lavaggio."""
+    only_a: Row = ("Dado\n(RN-XX-136-0014)", "AB3043G04", "1", f"PG100\n({DM_A})")
+    cut = "-".join(part for part in DM_C.split("-") if part != "11")
+    only_c: Row = ("Dado\n(RN-XX-136-0014)", "AB3043G04", "1", f"PG100\n({cut})")
+
+    def put(folder: Path, *names: tuple[str, str]) -> None:
+        folder.mkdir()
+        for code, issue in names:
+            (folder / name_of(code, issue)).write_bytes(module_pdf(code))
+
+    put(tmp_path / "data module", (DM_A, "002"), (DM_C, "001"))
+    washing(tmp_path, "L1 giusto", [only_a])
+    put(tmp_path / "L1 giusto" / "DM", (DM_A, "002"))
+    washing(tmp_path, "L2 scambiato", [only_a])
+    put(tmp_path / "L2 scambiato" / "DM", (DM_C, "001"))
+    washing(tmp_path, "L3 vecchio", [only_a])
+    put(tmp_path / "L3 vecchio" / "DM", (DM_A, "001"))
+    washing(tmp_path, "L4 da scaricare", [BOLT])  # DM_A e DM_B, e DM_B non c'è
+    put(tmp_path / "L4 da scaricare" / "DM", (DM_A, "002"))
+    washing(tmp_path, "L5 senza", [only_a])
+    washing(tmp_path, "L6 codice tagliato", [only_c])
+    put(tmp_path / "L6 codice tagliato" / "DM", (DM_C, "001"))
+    washing(tmp_path, "L7 vuoto", [only_c])
+    put(tmp_path / "L7 vuoto" / "DM")
+    lines = run(tmp_path)
+    assert lines[lines.index("LE CARTELLE DM DEI LAVAGGI:") + 1 :] == [
+        "  L1 giusto: giusta (1 file)",
+        "  L2 scambiato: DA CORREGGERE (1 file)",
+        f"    MANCA: copia {name_of(DM_A)} (op. 020)",
+        f"    DI TROPPO: {name_of(DM_C, '001')}, nessun DT di questo lavaggio",
+        "  L3 vecchio: DA CORREGGERE (1 file)",
+        f"    MANCA: copia {name_of(DM_A)} (op. 020), al posto di {name_of(DM_A, '001')}",
+        "  L4 da scaricare: giusta, ma manca ancora qualcosa da scaricare (1 file)",
+        f"    da scaricare: {DM_B} (op. 020)",
+        "  L5 senza: la cartella DM non c'è",
+        "  L6 codice tagliato: giusta (1 file)",
+        "  L7 vuoto: DA CORREGGERE (0 file)",
+        f"    MANCA: copia {name_of(DM_C, '001')} (op. 020)",
+    ]
+
+
+def test_without_the_common_folder_the_dm_folders_are_enough(tmp_path: Path) -> None:
+    washing(tmp_path, "L1", [BOLT])
+    folder = tmp_path / "L1" / "DM"
+    folder.mkdir()
+    (folder / name_of(DM_A)).write_bytes(module_pdf(DM_A))
+    (folder / "altro.pdf").write_bytes(build_pdf(["un altro PDF, senza codici " * 10]))
+    lines = run(tmp_path)
+    assert "I TUOI DATA MODULE: 1" in lines
+    assert "  L1, altro.pdf: codice non trovato, né dentro né nel nome" in lines
+    assert lines[-2:] == [
+        "  L1: giusta, ma manca ancora qualcosa da scaricare (1 file)",
+        f"    da scaricare: {DM_B} (op. 020)",
+    ]
+
+
 def test_a_folder_without_washings_stops(tmp_path: Path) -> None:
     assert CliRunner().invoke(cli.app, ["dm-dei-dt", str(tmp_path)]).exit_code != 0
     assert CliRunner().invoke(cli.app, ["dm-dei-dt", str(tmp_path / "no")]).exit_code != 0

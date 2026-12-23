@@ -343,9 +343,11 @@ def sheet_modules(
     ] = None,
 ) -> None:
     """MG250: per ogni lavaggio e ogni DT il file del data module giusto tra quelli che ci sono, e
-    quali mancano, con i codici veri. Tutto sul PC: 0 $, niente AWS, non scrive file."""
+    quali mancano, con i codici veri. Se i lavaggi hanno una cartella «DM», dice anche se dentro ci
+    sono i file giusti (MG253). Tutto sul PC: 0 $, niente AWS, non scrive file."""
     from cycle_validation.evaluation.ej200_local import cycles_of, washing_folders
     from cycle_validation.evaluation.module_match import (
+        check_folders,
         match_modules,
         module_folder,
         read_module_files,
@@ -362,9 +364,17 @@ def sheet_modules(
         text = "Nessun lavaggio con una cartella «DT»: serve la cartella che li contiene tutti."
         raise fail(CycleValidationError(text))
     folder = dm or module_folder(lavaggi)
-    if folder is None or not folder.exists():
+    folders = {group.name: module_folder(lavaggi / group.name) for group in groups}
+    if (folder is None or not folder.exists()) and (dm or not any(folders.values())):
         raise fail(CycleValidationError("Cartella dei data module non trovata: indicala con --dm."))
-    files, unread = read_module_files(sheet_files([folder]))
+    files, unread = read_module_files(sheet_files([folder]) if folder else [])
+    # le cartelle «DM» dentro i lavaggi: anche quei file contano, una volta sola
+    own = {}
+    for name, inside in folders.items():
+        if inside is not None:
+            own[name], bad = read_module_files(sheet_files([inside]))
+            unread += [f"  {name}, {line.strip()}" for line in bad]
+            files += [f for f in own[name] if f.name not in {file.name for file in files}]
     read = []
     for group in groups:
         sheets = []
@@ -382,6 +392,9 @@ def sheet_modules(
     if unread:
         typer.echo("DA GUARDARE:")
         for line in unread:
+            typer.echo(line)
+    if own:
+        for line in check_folders([(n, sheets, own.get(n)) for n, sheets, _ in read], files):
             typer.echo(line)
 
 

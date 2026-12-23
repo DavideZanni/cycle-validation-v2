@@ -204,3 +204,50 @@ def match_modules(
     lines.append(f"DATA MODULE DA CERCARE: {len(missing)}")
     lines += [f"  {code}   ({'; '.join(places)})" for code, places in sorted(missing.items())]
     return lines
+
+
+def _same(file: ModuleFile, other: ModuleFile) -> bool:
+    return file.module.code == other.module.code and int(file.issue or 0) == int(other.issue or 0)
+
+
+def check_folders(
+    groups: Sequence[tuple[str, Sequence[TechnicalSheet], Sequence[ModuleFile] | None]],
+    files: Sequence[ModuleFile],
+) -> list[str]:
+    """MG253: la cartella «DM» di ogni lavaggio contro i suoi DT: che cosa è giusto, che cosa
+    manca (e quale file copiare, se è altrove), che cosa è di troppo. `None` = non c'è."""
+    lines = ["LE CARTELLE DM DEI LAVAGGI:"]
+    for name, sheets, own in groups:
+        if own is None:
+            lines.append(f"  {name}: la cartella DM non c'è")
+            continue
+        places: dict[str, list[str]] = {}
+        for sheet in sheets:
+            for need in _needs(sheet):
+                places.setdefault(need.code, []).append(sheet.operation or "?")
+        good: list[ModuleFile] = []
+        to_fix: list[str] = []
+        to_find: list[str] = []
+        for code, operations in sorted(places.items()):
+            where = f"op. {', '.join(dict.fromkeys(operations))}"
+            best = _right_files(code, files)
+            there = _right_files(code, own)
+            if not best and (whole := _without_a_part(code, files)):
+                best = [whole]  # al codice del DT manca un pezzo
+                there = [file for file in own if _same(file, whole)]
+            if not best:
+                to_find.append(f"    da scaricare: {code} ({where})")
+            elif any(_same(file, best[0]) for file in there):
+                good += [file for file in there if file not in good]
+            else:
+                old = f", al posto di {there[0].name}" if there else ""
+                to_fix.append(f"    MANCA: copia {best[0].name} ({where}){old}")
+                good += there  # l'issue vecchia è già detta
+        extra = [file for file in own if file not in good]
+        to_fix += [f"    DI TROPPO: {file.name}, nessun DT di questo lavaggio" for file in extra]
+        said = "DA CORREGGERE" if to_fix else "giusta"
+        if to_find and not to_fix:
+            said = "giusta, ma manca ancora qualcosa da scaricare"
+        lines.append(f"  {name}: {said} ({len(own)} file)")
+        lines += [*to_fix, *to_find]
+    return lines
