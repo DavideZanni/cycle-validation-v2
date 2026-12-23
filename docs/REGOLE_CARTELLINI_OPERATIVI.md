@@ -17,7 +17,8 @@ Cicli EJ200. Aggiornato al 23-12-2026.
 7. **Data:** la data «D.T.» della stampa è uguale alla data del DT. Se no: **Error**.
    - La data del DT è la più recente della tabella «Modifiche», in fondo alla pagina, o quella della revisione.
    - Se non ci sono modifiche né revisioni, vale la data di emissione.
-   - Se la data delle modifiche non si legge: **Warning**.
+   - Se la data delle modifiche o della revisione non si legge: **Warning**. Se però la stampa ha la data di emissione, va
+     bene, e l'OK lo dice.
    - Se la revisione non è successiva all'emissione: **Warning**.
    - Se la stampa non scrive la data, non si confronta.
 8. **RN:** ogni RN scritta in «Task» sotto l'operazione è anche nel DT. Se no: **Error**.
@@ -36,12 +37,15 @@ Cicli EJ200. Aggiornato al 23-12-2026.
     - La cella dice quale codice scrive il DT e quale la RN.
 14. Se la RN rimanda ad altre RN, P/N e data module si cercano anche lì (al massimo 3 passaggi).
 15. Se una riga ha due RN e due P/N, si controllano a coppie: il primo con il primo, il secondo con il secondo.
+    - Se una riga ha più RN e una non è ingestionata, un P/N o un data module non trovato può essere lì: solo il
+      **Warning** della RN che manca (non vale per le coppie).
 
 ## D. Il file del data module caricato
 
 16. **Quale:** vale per le righe del DT che scrivono il suo codice (accanto a «DMC:»). Se nessun DT lo cita: una nota
     sopra la tabella.
-17. **Metodo:** se il DT scrive «METODO B», nel file del data module c'è il metodo B. Se no: **Warning**.
+17. **Metodo:** se il DT scrive «METODO B», nel file del data module c'è il metodo B. Se no: **Warning**. Se il file non
+    scrive nessun metodo, non si confronta (i 5 visti finora non ne scrivono).
 18. **Motore e versione:** sono quelli del DT. Se no: **Warning**. Se in uno dei due non si leggono, non si confronta.
 19. Se non è caricato: nessun avviso.
 

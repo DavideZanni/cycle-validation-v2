@@ -11,68 +11,72 @@ Un passo alla volta, nell'ordine.
 | 1 | Aggiornare il codice | 2.1 | ✅ |
 | 2 | Salvare su `feature/dt` | 2.2 | ✅ |
 | 3 | Tutti i DT contro la stampa, su 5 lavaggi | 2.4 Blocco 2 | ✅ |
-| 4 | Le foto dei DT che il programma legge male | – | **adesso** |
-| 5 | Aggiornare e salvare, con le correzioni | 2.1, 2.2 | quando Claude te lo dice |
-| 6 | L'elenco delle RN da cercare | 2.4 Blocco 1 | dopo il 5 |
-| 7 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 6 |
-| 8 | Rifare il 3, con le RN | 2.4 Blocco 2 | dopo il 7 |
-| 9 | Prova dal frontend in locale | 2.5 | dopo l'8 |
-| 10 | Tornare su `develop` | 2.6 | dopo il 9 |
+| 4 | Aggiornare e salvare | 2.1, 2.2 | **adesso** |
+| 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 4 |
+| 6 | Rifare la prova su M01 e M04 | 2.4 Blocco 2 | dopo il 5 |
+| 7 | 13 foto di DT | – | quando vuoi, anche subito |
+| 8 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 5 |
+| 9 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo l'8 |
+| 10 | Prova dal frontend in locale | 2.5 | dopo il 9 |
+| 11 | Tornare su `develop` | 2.6 | dopo il 10 |
 | | **B · Da chiedere agli altri** | | |
-| 11 | Messaggio al cliente | – | quando vuoi |
-| 12 | Due targhe | – | quando vuoi |
+| 12 | Messaggio al cliente | – | quando vuoi |
+| 13 | Due targhe | – | quando vuoi |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** deploy in QA con i tempi tolti dalle
-descrizioni (MG238), produzione, DT in QA, manuale OEM.
+descrizioni (MG238) e la lettura delle stampe che si fermavano a pagina 3 (MG241), produzione, DT in QA, manuale OEM.
 
 ### A · Sul PC
 
 I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12.
 
-**4. Le foto dei DT** (si aprono i PDF, niente comandi). Una foto per pagina, con la tabella e il fondo leggibili.
-
-| Lavaggio | DT dell'operazione | Pagine |
-|:-:|---|---|
-| M04 | 030, e la **RN** della sua riga 2 | DT: 1; RN: 1 e 2 |
-| M03 | 040, 045, 050, 055 | tutte (sono 5) |
-| M12 | 030, 050, 055, 060 | la prima di ognuno |
-| M12 | la **stampa**, dove ci sono 030, 050, 055 e 060 | quelle pagine |
-| M01 | 030 | 6, e quella con la riga 34 (10 o 11) |
-| M04 | 050 | 1 |
-
-- **Mandami:** le foto, nell'ordine della tabella. Se sono troppe, comincia dalla prima riga.
-
-**5. Aggiornare e salvare** quando Claude dice che le correzioni ci sono: 2.1, poi 2.2.
+**4. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** `... passed`, poi `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**6. L'elenco delle RN** (0 $). 2.4 Blocco 1, una volta per lavaggio: chiede la **cartella** dei DT, poi il **file** PDF
-della stampa.
-- **Deve uscire:** `Cartellino 1 di …: operazione 020, RN …`, poi `DA CERCARE E INGESTIONARE: …` con i codici e le
-  operazioni, e `GIÀ NELLA CONOSCENZA: …`.
-- **Mandami:** la foto.
+**5. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
+- **Deve uscire:** per ogni lavaggio i suoi DT, poi `DA CERCARE E INGESTIONARE: …` con i codici, e
+  `GIÀ NELLA CONOSCENZA: …`. Mai `La stampa non si legge`.
+- **Mandami:** la foto dell'elenco.
 
-**7. Cercare e ingestionare le RN** degli elenchi, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
+**6. Rifare la prova su M01 e M04** (0 $). 2.4 Blocco 2, una volta per ognuno, come prima.
+- **Deve uscire:** `letta dal parser`. Accanto a ogni `non trovato` c'è scritto che cosa di simile c'è nella RN.
+- **Mandami:** da `letta dal parser` in giù.
+
+**7. 13 foto di DT.** Niente comandi: apri il PDF e fotografa la pagina, intera e leggibile.
+
+| Cartella | Apri | Fotografa | Foto |
+|:-:|---|---|:-:|
+| M03 → DT | 040 | tutte e 2 le pagine | 2 |
+| M03 → DT | 045, 050, 055 | la pagina di ognuno | 3 |
+| M12 → DT | 030, 050, 055, 060 | la prima pagina di ognuno | 4 |
+| M12 | la stampa del ciclo | le pagine con le operazioni 030, 050, 055 e 060 | circa 2 |
+| M01 → DT | 030 | pagina 6 | 1 |
+| M04 → DT | 050 | la pagina | 1 |
+
+- **Mandami:** le foto, anche in più volte.
+
+**8. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
 **non** si ingestionano. Se una non si trova, vai avanti con le altre e dimmelo.
 - **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
 - **Mandami:** la foto della **sola cella 6**.
 
-**8. Rifare il 3**, un lavaggio alla volta (0 $).
-- **Deve uscire:** `letta dal parser` anche per M01 e M04, e `P/N … su …` al posto di `RN non nella conoscenza`.
+**9. Rifare la prova su tutti e 5** (0 $). 2.4 Blocco 2, un lavaggio alla volta.
+- **Deve uscire:** `P/N … su …` al posto di `RN non nella conoscenza`.
 - **Mandami:** da `Cartellino 1` in giù.
 
-**9. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+**10. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
 `http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT in «Dettaglio tecnico (DT)» e i data
 module in «Data Module (DM)».
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**10. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**11. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Da chiedere agli altri
 
-**11. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+**12. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
@@ -81,7 +85,7 @@ module in «Data Module (DM)».
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**12. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**13. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
@@ -130,7 +134,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "DT: regole e documentazione aggiornate"
+git commit -m "DT: lettura stampe e meno warning"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
@@ -169,15 +173,14 @@ if ($branch -ne "feature/dt") {
 
 Il percorso si copia da Esplora file con **Ctrl+Shift+C** sulla cartella o sul file.
 
-**Blocco 1: quali RN servono**
+**Blocco 1: quali RN servono** (la cartella con dentro tutti i lavaggi, ognuno con la sua cartella `DT`)
 
 ```powershell
 if ($true) {
   [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
-  $dt = (Read-Host "Cartella dei DT (Ctrl+V, Invio)").Trim().Trim('"')
-  $ciclo = (Read-Host "File PDF della stampa (Ctrl+V, Invio)").Trim().Trim('"')
-  if (-not $dt -or -not (Test-Path -LiteralPath $dt)) { "FERMO: DT non trovati, ricopia il percorso." } elseif (-not $ciclo -or -not (Test-Path -LiteralPath $ciclo -PathType Leaf)) { "FERMO: la stampa dev'essere un file PDF, ricopia il percorso." } else {
-    uv run cycle-validation rn-dei-dt $dt --ciclo $ciclo --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
+  $lavaggi = (Read-Host "Cartella di tutti i lavaggi (Ctrl+V, Invio)").Trim().Trim('"')
+  if (-not $lavaggi -or -not (Test-Path -LiteralPath $lavaggi -PathType Container)) { "FERMO: cartella non trovata, ricopia il percorso." } else {
+    uv run cycle-validation rn-dei-dt --lavaggi $lavaggi --bucket (Get-Content data/bucket.txt) --conoscenza-ej200 "Manufacturing AI/ingestion-v2-test-qa-output/knowledge/ej200/current.json" --regione eu-south-1
   }
 }
 ```
