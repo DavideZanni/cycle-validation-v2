@@ -74,7 +74,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | N. | Funzionalità | Che cosa fa | Difficoltà | Prio. | Stato |
 |:-:|---|---|:-:|:-:|---|
 | 3.1 | Prova con un DT vero | Finora solo dati inventati | bassa | 1.0 | ❌ |
-| 3.2 | DT anche nelle riparazioni | Oggi il DT si legge solo nei cicli di lavaggio | media | 1.1 | ❌ |
+| 3.2 | DT anche nelle riparazioni | Dei DT caricati si controlla l'intestazione: ciclo, data, revisione, descrizione | media | 1.1 | ✅ da provare |
 | 3.3 | Descrizione cercata anche nel DT | Un punto che il manuale non dice, ma il DT sì, non è un avviso | media | — | ❌ |
 | 3.4 | Ciclo fermo se manca il DT | Si ferma e chiede di caricarlo; oggi è un Warning | media | 1.1 | ❌ Q6 |
 | 3.5 | Contenuto della RN nel DT | Un'informazione della RN che manca nel DT è un avviso | alta | 1.3 | ❌ |
@@ -189,8 +189,8 @@ e non si ingestiona. Com'è fatto e come si legge: `DOCUMENTAZIONE.md` 6.7, sul 
 
 - **3.1 Prova vera.** Un ciclo di lavaggio con il suo cartellino e le RN già su S3. Va anche confermato
   che la data «D.T.» stampata sopra l'operazione sia quella del DT e non quella dell'ultima modifica.
-- **3.2 DT nelle riparazioni.** Data, frontespizio e «ATTENZIONE» sono già scritti: vanno accesi anche
-  per i cicli di riparazione, che citano spesso «VEDI DT».
+- **3.2 DT nelle riparazioni.** Fatto sul ramo `dt`: data, frontespizio e «ATTENZIONE» anche per i cicli di
+  riparazione, che citano spesso «VEDI DT». Il contenuto del DT è la 3.3.
 - **3.3 Descrizione e DT.** Dagli appunti: tutto il contenuto della descrizione va trovato, «oppure da
   specificare nel dettaglio tecnico». Toglierebbe Warning come quello della figura del DT nel ciclo D1.
 - **3.4 Ciclo fermo.** Il DT che manca ferma il controllo e il messaggio dice quali DT caricare. Se un
