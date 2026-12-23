@@ -88,6 +88,13 @@ def test_the_push_check_allows_everything_the_save_block_commits() -> None:
         assert re.search(allowed.group(1), f"app_cycle_validation_v2/{name}"), name
 
 
+def test_the_commit_message_says_what_changes() -> None:
+    """Chiesto dall'utente il 23-12: niente «v2: aggiornamento dal repository personale»."""
+    message = re.search(r'git commit -m "([^"]+)"', _block("### 2.2 Salvare"))
+    assert message is not None
+    assert not re.search(r"personale|v2: aggiornamento", message[1], re.I), message[1]
+
+
 def test_no_block_starts_a_line_with_else() -> None:
     """Il 23-12 il push si è fermato su `elseif` scritto a capo: incollato nel terminale, un
     `if` già chiuso parte da solo e la riga dopo diventa un comando che non esiste."""
