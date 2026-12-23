@@ -10,7 +10,7 @@ Un passo alla volta, nell'ordine.
 | | **A · Sul PC: i DT del lavaggio** | | |
 | 1 | Aggiornamento; cartelle `DM` giuste in tutti e 5; prova su M01, M03, M04 e M12 | – | ✅ |
 | 2 | Salvare nel repository aziendale | 2.2 | **adesso**, se non l'hai già fatto |
-| 3 | Scaricare i 10 data module che mancano | 2.4 Blocco 3 | quando li trovi, non blocca il resto |
+| 3 | I 10 data module che mancano: chiederli al cliente (passo 10) | 2.4 Blocco 3 | quando arrivano, non blocca il resto |
 | 4 | Tre foto | – | quando vuoi |
 | 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | **adesso** |
 | 6 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 5 |
@@ -31,7 +31,7 @@ I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03,
 **2. Salvare.** 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**3. Scaricare i data module che mancano.** I codici sono in fondo a 2.4 Blocco 3, righe `da scaricare`: 6 per M03, 1 per
+**3. I data module che mancano.** Tu hai solo i 5 file di `data module`: gli altri si chiedono al cliente. I codici sono in fondo a 2.4 Blocco 3, righe `da scaricare`: 6 per M03, 1 per
 M04, 3 per M12. M01 e M10 sono a posto. Ogni file va in `data module` e nella `DM` di quel lavaggio, poi rilancia.
 - Attento alla **lettera**: 13A non è 13E. I tuoi 13E, 17E e 19E nessun DT li scrive: servono 13A, 17A e 19A.
 - Uno ha il codice incompleto (M03 050): al DT manca il «70» dopo `E2-A-`.
@@ -73,6 +73,8 @@ module in «Data Module (DM)».
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
+- i 10 data module dei lavaggi (codici in fondo a 2.4 Blocco 3, righe `da scaricare`): ce li date?
+- abbiamo 13E, 17E e 19E, ma i DT scrivono 13A, 17A e 19A: la E ha sostituito la A, o sono data module diversi?
 
 Sui lavaggi, chi ha ragione tra la stampa e il DT?
 
