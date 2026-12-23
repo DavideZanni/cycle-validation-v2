@@ -10,69 +10,78 @@ Un passo alla volta, nell'ordine.
 | | **A · Sul PC: i DT del lavaggio** | | |
 | 1 | Aggiornare il codice | 2.1 | ✅ |
 | 2 | Salvare su `feature/dt` | 2.2 | ✅ |
-| 3 | L'elenco delle RN da cercare | 2.4 Blocco 1 | **adesso** |
-| 4 | Tutti i DT contro la stampa | 2.4 Blocco 2 | dopo il 3 |
-| 5 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 4 |
-| 6 | Rifare il 4, con le RN | 2.4 Blocco 2 | dopo il 5 |
-| 7 | Prova dal frontend in locale | 2.5 | dopo il 6 |
-| 8 | Tornare su `develop` | 2.6 | dopo il 7 |
+| 3 | Tutti i DT contro la stampa, su 5 lavaggi | 2.4 Blocco 2 | ✅ |
+| 4 | Le foto dei DT che il programma legge male | – | **adesso** |
+| 5 | Aggiornare e salvare, con le correzioni | 2.1, 2.2 | quando Claude te lo dice |
+| 6 | L'elenco delle RN da cercare | 2.4 Blocco 1 | dopo il 5 |
+| 7 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 6 |
+| 8 | Rifare il 3, con le RN | 2.4 Blocco 2 | dopo il 7 |
+| 9 | Prova dal frontend in locale | 2.5 | dopo l'8 |
+| 10 | Tornare su `develop` | 2.6 | dopo il 9 |
 | | **B · Da chiedere agli altri** | | |
-| 9 | Messaggio al cliente | – | quando vuoi |
-| 10 | Due targhe | – | quando vuoi |
+| 11 | Messaggio al cliente | – | quando vuoi |
+| 12 | Due targhe | – | quando vuoi |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** deploy in QA con i tempi tolti dalle
 descrizioni (MG238), produzione, DT in QA, manuale OEM.
 
 ### A · Sul PC
 
-**3. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede la **cartella** dei DT, poi il **file** PDF della stampa.
-- **Deve uscire:** `Cartellino 1 di 6: operazione 020, RN 9` e gli altri 5, poi `DA CERCARE E INGESTIONARE: …` con i
-  codici e le operazioni, e `GIÀ NELLA CONOSCENZA: …`.
+I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12.
+
+**4. Le foto dei DT** (si aprono i PDF, niente comandi). Una foto per pagina, con la tabella e il fondo leggibili.
+
+| Lavaggio | DT dell'operazione | Pagine |
+|:-:|---|---|
+| M04 | 030, e la **RN** della sua riga 2 | DT: 1; RN: 1 e 2 |
+| M03 | 040, 045, 050, 055 | tutte (sono 5) |
+| M12 | 030, 050, 055, 060 | la prima di ognuno |
+| M12 | la **stampa**, dove ci sono 030, 050, 055 e 060 | quelle pagine |
+| M01 | 030 | 6, e quella con la riga 34 (10 o 11) |
+| M04 | 050 | 1 |
+
+- **Mandami:** le foto, nell'ordine della tabella. Se sono troppe, comincia dalla prima riga.
+
+**5. Aggiornare e salvare** quando Claude dice che le correzioni ci sono: 2.1, poi 2.2.
+- **Deve uscire:** `... passed`, poi `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
+
+**6. L'elenco delle RN** (0 $). 2.4 Blocco 1, una volta per lavaggio: chiede la **cartella** dei DT, poi il **file** PDF
+della stampa.
+- **Deve uscire:** `Cartellino 1 di …: operazione 020, RN …`, poi `DA CERCARE E INGESTIONARE: …` con i codici e le
+  operazioni, e `GIÀ NELLA CONOSCENZA: …`.
 - **Mandami:** la foto.
 
-**4. Tutti i DT contro la stampa** (0 $). 2.4 Blocco 2: chiede anche la **cartella dei data module** (se non ce l'hai:
-Invio).
-- **Deve uscire:** da `Cartellino 1 di 6` a `6 di 6`, e in ognuno `codice del ciclo uguale sì`.
-  - 020: `righe 36`; i P/N delle 9 pagine: `1 4 1 2 | 2 1 1 1 | 2 1 1 1 | 2 1 1 1 | 1 1 2 2 | 1 1 1 1 | 1 1 1 1 |
-    2 1 2 1 1 | 1 2`, e nella riga 36 `1`.
-  - 030: `righe 2`, P/N `2` e `1`, `RN dell'operazione nel DT 2 su 2`.
-  - `RN non nella conoscenza` è previsto: si ingestionano nel 5.
-  - 045 e 055 (preservazione): può uscire `righe 0`. Manda la foto lo stesso.
-  - Data module: `codice sì`, i `metodi` e in quali DT è scritto.
-- **Mandami:** da `Cartellino 1 di 6` in giù: una o due foto.
-
-**5. Cercare e ingestionare le RN** dell'elenco del 3, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
+**7. Cercare e ingestionare le RN** degli elenchi, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
 **non** si ingestionano. Se una non si trova, vai avanti con le altre e dimmelo.
 - **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
 - **Mandami:** la foto della **sola cella 6**.
 
-**6. Rifare il 4.**
-- **Deve uscire:** `P/N … su …` e `data module sotto Cleaning … su …` al posto di `RN non nella conoscenza`. Nella 030,
-  riga 1, il data module `non trovato` è giusto: il DT scrive 04E, la RN 04A.
-- **Mandami:** come nel 4.
+**8. Rifare il 3**, un lavaggio alla volta (0 $).
+- **Deve uscire:** `letta dal parser` anche per M01 e M04, e `P/N … su …` al posto di `RN non nella conoscenza`.
+- **Mandami:** da `Cartellino 1` in giù.
 
-**7. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
-`http://localhost:3000`, **SSO**, parte EJ200. Carica la stampa del lavaggio, i 6 DT in «Dettaglio tecnico (DT)» e i data
+**9. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+`http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT in «Dettaglio tecnico (DT)» e i data
 module in «Data Module (DM)».
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**8. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**10. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Da chiedere agli altri
 
-**9. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+**11. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
-- DT della 030: è fermo alla RN 1001 issue 10, adesso c'è la 15. Il data module giusto è 04E o 04A?
-- DT della 020: il ciclo cita la RN 1049, che nel DT non c'è. È un errore del ciclo o del DT?
+- lavaggio M03, DT della 030: è fermo alla RN 1001 issue 10, adesso c'è la 15. Il data module giusto è 04E o 04A?
+- lavaggio M03, DT della 020: il ciclo cita la RN 1049, che nel DT non c'è. È un errore del ciclo o del DT?
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**10. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**12. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
