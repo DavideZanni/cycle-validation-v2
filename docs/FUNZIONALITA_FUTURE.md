@@ -84,7 +84,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 3.9 | Figure uguali | La figura del manuale e quella del DT devono combaciare | alta | — | ❌ |
 | 3.10 | Scheda e contenuto | La scheda o il verbale valgono per quello che si vede: se parla di silicone, il silicone deve esserci | alta | 1.3 | ⏸ dopo 2.7 e 3.8 |
 | 3.11 | Codice SAP sul DT | Il controllo 2.6 anche sul cartellino | media | 1.3 | ⏸ Q3 |
-| – | Lavaggio riconosciuto | «CLEANING» nella descrizione del ciclo: si controlla solo il cartellino | media | 1.0 | ✅ |
+| – | Lavaggio riconosciuto | «CLEANING» nella descrizione del ciclo: si controlla il cartellino e anche tutto il resto del ciclo | media | 1.0 | ✅ |
 | – | Controllo del lavaggio | Per ogni riga: RN, P/N e data module, anche seguendo le altre RN; due RN e due P/N vanno a coppie | alta | 1.0 | ✅ |
 | – | DT contro ciclo, nel lavaggio | Le RN della voce «Task» sono nel DT; la scheda è la stessa. Se no: Error | media | 1.0 | ✅ |
 | – | Caricamento a mano e colonna DT | L'utente carica il DT con il ciclo; l'esito ha una colonna sua | media | 1.1 | ✅ |
