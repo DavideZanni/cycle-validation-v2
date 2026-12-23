@@ -852,8 +852,8 @@ prima. Targhe e macchine non cambiano.
 - **Lettura**, pagina per pagina: il testo con PDFium (0 $); le pagine scansionate con
   `agent.transcribe_model` e un prompt per i manuali (al massimo 150 in tutto). Una pagina è una scansione
   se non ha testo, o se un'immagine la copre e il testo è poco. Le righe delle tabelle si scrivono anche
-  come `| cella | cella |`, dalle linee del PDF. In tutto al massimo 240 secondi: le pagine che
-  non fanno in tempo restano fuori e si dice quali.
+  come `| cella | cella |`, dalle linee del PDF. In tutto al massimo 240 secondi, tolti dal tempo
+  massimo della validazione: le pagine che non fanno in tempo restano fuori e si dice quali.
 - **Riconoscimento:** tipo, codice e issue dalla testata, mai dal nome del file. Il codice del
   documento è quello in testata, ripetuto sulle pagine; quelli nel testo sono citazioni. Due codici alla
   pari: non riconosciuto.
