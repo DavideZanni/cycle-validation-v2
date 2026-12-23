@@ -358,7 +358,7 @@ async def _with_documents(
         progress(f"   documento {line}")
     said = await asyncio.to_thread(known.notes)
     progress(
-        f"   documenti caricati {len(read)}, usati {known.kb.stats()['issue']}, mancanti "
+        f"   documenti caricati {len(read)}, usati {len(known.kb.catalog_entries())}, mancanti "
         f"{len(known.missing())}, {perf_counter() - mark:.1f} s: la validazione usa solo questi"
     )
     figures = deps.figures.with_views(known.kb.page_views) if deps.figures else None
