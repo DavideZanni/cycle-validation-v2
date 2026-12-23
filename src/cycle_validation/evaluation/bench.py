@@ -34,9 +34,14 @@ from pathlib import Path
 
 from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.languages import (
+    _ACTION,
+    _CONDITION,
     LANGUAGE_SEPARATOR,
     _language,
+    _limited_values,
+    _numbers,
     actions,
+    extreme_word,
     language_blocks,
 )
 from cycle_validation.checks.operation import plan_operation_checks
@@ -176,9 +181,7 @@ _NUMBER = re.compile(r"(?<![\w.,/-])\d+(?:[.,]\d+)?(?![\w/-]|[.,]\d)")
 def _values(text: str) -> set[str]:
     """I valori del testo (non codici, non rimandi, non numeri di un elenco «4)»), come li
     vede il controllo dei numeri: si cambia solo un valore, non un codice di task."""
-    from cycle_validation.checks.languages import _numbers as code_numbers
-
-    values = {raw for raw, _ in code_numbers(text)}
+    values = {raw for raw, _ in _numbers(text)}
     listed = {m.group(1) for m in re.finditer(r"(?<![\w.,])(\d+)\)", text)}
     # «ABC 1234», «REPAIR 001»: il numero di un documento o di un codice (esempi inventati)
     in_codes = {m.group(1) for m in re.finditer(r"\b[A-Za-z]{2,}-?\s?(\d{3,})\b", text)}
@@ -264,8 +267,6 @@ def _swap(text: str, pairs: tuple[tuple[str, str], ...]) -> str | None:
 
 def _limit_mutations(description: str, rng: random.Random) -> Iterator[str]:
     """Solo dove lo stesso numero ha lo stesso limite nelle due lingue (MG75)."""
-    from cycle_validation.checks.languages import _limited_values
-
     blocks = language_blocks(description)
     if blocks is None:
         return
@@ -312,12 +313,10 @@ def _same_case(word: str) -> Callable[[re.Match[str]], str]:
 
 def _extreme_mutations(description: str, rng: random.Random) -> Iterator[str]:
     """Solo dove le due lingue dicono la stessa parola, «massimo» o «minimo» (MG81)."""
-    from cycle_validation.checks.languages import _extreme
-
     blocks = language_blocks(description)
     if blocks is None:
         return
-    italian, english = _extreme(blocks[0], "it"), _extreme(blocks[1], "en")
+    italian, english = extreme_word(blocks[0], "it"), extreme_word(blocks[1], "en")
     if italian is None or italian != english:
         return
     language = rng.choice(["it", "en"])
@@ -353,8 +352,6 @@ _ACTION_WORDS = {
 def _action_mutations(description: str, rng: random.Random) -> Iterator[str]:
     """Solo dove le due lingue hanno la stessa azione: in una lingua diventa un'altra che
     l'altra lingua non ha (MG47)."""
-    from cycle_validation.checks.languages import _ACTION, _CONDITION
-
     blocks = language_blocks(description)
     if blocks is None:
         return

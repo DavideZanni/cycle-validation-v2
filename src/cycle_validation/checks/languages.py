@@ -27,6 +27,7 @@ import difflib
 import re
 from collections import Counter
 from decimal import Decimal
+from functools import lru_cache
 
 # separatore tra le parti della descrizione (riga di asterischi), come la scrive il parser
 LANGUAGE_SEPARATOR = " / "
@@ -130,6 +131,7 @@ def _language(text: str) -> str | None:
     return "it" if italian > english else "en"
 
 
+@lru_cache(maxsize=256)
 def language_blocks(description: str) -> tuple[str, str] | None:
     """Parte italiana e parte inglese, anche quando una lingua è divisa in più parti da righe di
     asterischi dentro il testo: le parti vicine della stessa lingua si uniscono (una parte che
@@ -465,11 +467,7 @@ def _limited_after(text: str) -> dict[Decimal, set[str]]:
 
 def values_in(text: str) -> set[Decimal]:
     """I numeri del testo (non i codici), come valori."""
-    return {
-        Decimal(m.group().replace(",", "."))
-        for m in _NUMBER.finditer(text)
-        if not m["code"] and m.group() not in {".", ","}
-    }
+    return {Decimal(m.group().replace(",", ".")) for m in _NUMBER.finditer(text) if not m["code"]}
 
 
 def has_limit_word(text: str) -> bool:
@@ -529,17 +527,12 @@ _EXTREMES = {
 }
 
 
-def _extreme(text: str, language: str) -> str | None:
-    """`max` o `min` se il testo ha una sola delle due parole, altrimenti None."""
+def extreme_word(text: str, language: str) -> str | None:
+    """`max` o `min` se il testo ha una sola delle due parole («5 MIN» sono minuti)."""
     words = [
         kind for kind, rule in _EXTREMES[language].items() if re.search(rule, text, re.IGNORECASE)
     ]
     return words[0] if len(words) == 1 else None
-
-
-def extreme_word(text: str, language: str) -> str | None:
-    """`max` o `min` se il testo ha una sola delle due parole («5 MIN» sono minuti)."""
-    return _extreme(text, language)
 
 
 def extreme_mismatch(description: str) -> tuple[str, str] | None:
@@ -547,7 +540,7 @@ def extreme_mismatch(description: str) -> tuple[str, str] | None:
     parts = language_blocks(description)
     if parts is None:
         return None
-    italian, english = _extreme(parts[0], "it"), _extreme(parts[1], "en")
+    italian, english = extreme_word(parts[0], "it"), extreme_word(parts[1], "en")
     if italian is None or english is None or italian == english:
         return None
     names = {"max": "massimo", "min": "minimo"}

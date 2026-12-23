@@ -24,6 +24,7 @@ from cycle_validation.checks.marking import is_marking
 from cycle_validation.domain.check import (
     CheckName,
     CheckResult,
+    Evidence,
     Reason,
     TargetKind,
     Verdict,
@@ -126,6 +127,30 @@ def _supported(result: CheckResult) -> bool:
     return result.verdict is Verdict.CORRETTO or result.reason is Reason.DETTAGLIO_NON_TROVATO
 
 
+def _supported_description(cycle: Cycle, result: CheckResult) -> str | None:
+    """La descrizione dell'operazione, se `result` è il suo esito «coerente»; altrimenti None."""
+    index = result.target.index
+    if result.check is not CheckName.OPERATION_DESCRIPTION or not _supported(result):
+        return None
+    if index is None or not 0 <= index < len(cycle.operations):
+        return None
+    return cycle.operations[index].operation_description
+
+
+def _opposite_limit(
+    description: str, evidence: Sequence[Evidence]
+) -> tuple[Decimal, str, str] | None:
+    """(valore, verso nella descrizione, verso nella riga citata) del primo valore che ha un solo
+    verso da ogni parte e opposto; None se non c'è."""
+    described = _description_ways(description)
+    for item in evidence:
+        for value, ways in limit_ways(item.quote, after=True).items():
+            mine = described.get(value, set())
+            if len(mine) == 1 and len(ways) == 1 and mine != ways:
+                return value, next(iter(mine)), next(iter(ways))
+    return None
+
+
 def limit_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[CheckResult]:
     """MG87 (28-11): il modello dice CORRETTO, ma la riga del manuale che lui stesso cita dà lo
     stesso valore con il limite al contrario («al massimo» contro «almeno»). Sulle prove di
@@ -134,25 +159,8 @@ def limit_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[CheckR
     (le due lingue d'accordo) e un verso solo nella riga citata."""
     out: list[CheckResult] = []
     for result in results:
-        index = result.target.index
-        if (
-            result.check is not CheckName.OPERATION_DESCRIPTION
-            or not _supported(result)
-            or index is None
-            or not 0 <= index < len(cycle.operations)
-        ):
-            out.append(result)
-            continue
-        described = _description_ways(cycle.operations[index].operation_description)
-        found: tuple[Decimal, str, str] | None = None
-        for evidence in result.evidence:
-            for value, ways in limit_ways(evidence.quote, after=True).items():
-                mine = described.get(value, set())
-                if len(mine) == 1 and len(ways) == 1 and mine != ways:
-                    found = (value, next(iter(mine)), next(iter(ways)))
-                    break
-            if found:
-                break
+        description = _supported_description(cycle, result)
+        found = None if description is None else _opposite_limit(description, result.evidence)
         if found is None:
             out.append(result)
             continue
@@ -202,16 +210,10 @@ def limit_word_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[C
     out: list[CheckResult] = []
     names = {"max": "massimo", "min": "minimo"}
     for result in results:
-        index = result.target.index
-        if (
-            result.check is not CheckName.OPERATION_DESCRIPTION
-            or not _supported(result)
-            or index is None
-            or not 0 <= index < len(cycle.operations)
-        ):
+        description = _supported_description(cycle, result)
+        if description is None:
             out.append(result)
             continue
-        description = cycle.operations[index].operation_description
         blocks = language_blocks(description)
         mine = None
         if blocks is not None:
@@ -244,23 +246,30 @@ def limit_word_against_quote(cycle: Cycle, results: list[CheckResult]) -> list[C
     return out
 
 
+def _correct_description(
+    cycle: Cycle, results: Sequence[CheckResult], op: str
+) -> CheckResult | None:
+    """Il primo CORRETTO della descrizione sull'operazione `op`."""
+    for result in results:
+        index = result.target.index
+        if (
+            result.check is CheckName.OPERATION_DESCRIPTION
+            and result.verdict is Verdict.CORRETTO
+            and result.target.label == op
+            and index is not None
+            and 0 <= index < len(cycle.operations)
+        ):
+            return result
+    return None
+
+
 def quote_diagnosis(cycle: Cycle, results: Sequence[CheckResult], op: str) -> str:
     """MG87, perché la regola non scatta: che cosa c'è nella riga citata dal modello per il
     CORRETTO della descrizione su `op`. Solo sì/no e conteggi, mai il testo (va a schermo)."""
-    result = next(
-        (
-            r
-            for r in results
-            if r.check is CheckName.OPERATION_DESCRIPTION
-            and r.verdict is Verdict.CORRETTO
-            and r.target.label == op
-            and r.target.index is not None
-            and 0 <= r.target.index < len(cycle.operations)
-        ),
-        None,
-    )
-    if result is None or result.target.index is None:
+    result = _correct_description(cycle, results, op)
+    if result is None:
         return "nessun CORRETTO della descrizione"
+    assert result.target.index is not None
     described = _description_ways(cycle.operations[result.target.index].operation_description)
     limited = {value for value, ways in described.items() if len(ways) == 1}
     quotes = [e.quote for e in result.evidence]
@@ -347,7 +356,11 @@ _SWAPPED = re.compile(
 )
 
 
-def text_shape(text: str, start: int, end: int, width: int = 30) -> str:
+# quanto testo si mostra prima e dopo il punto cercato
+_SHAPE_WIDTH = 30
+
+
+def text_shape(text: str, start: int, end: int) -> str:
     """La «forma» del testo intorno a [start, end): lettere → x, cifre → 9; restano leggibili
     solo le parole di limite e di negazione. Niente codici né parole del manuale (va a schermo)."""
 
@@ -357,7 +370,7 @@ def text_shape(text: str, start: int, end: int, width: int = 30) -> str:
             return "9"
         return word if word.casefold() in _KEPT_WORDS else "x" * len(word)
 
-    window = text[max(0, start - width) : end + width]
+    window = text[max(0, start - _SHAPE_WIDTH) : end + _SHAPE_WIDTH]
     return " ".join(_WORD_OR_DIGIT.sub(mask, window).split())
 
 
@@ -370,20 +383,10 @@ def quote_shapes(cycle: Cycle, results: Sequence[CheckResult], op: str) -> str:
     """MG87, secondo giro (28-11): la forma della descrizione intorno alla prima parola di
     limite, per lingua (è quella che scambia la copia cieca), e della riga citata intorno al
     numero in comune. Così si vede se il limite scambiato sta vicino a un numero."""
-    result = next(
-        (
-            r
-            for r in results
-            if r.check is CheckName.OPERATION_DESCRIPTION
-            and r.verdict is Verdict.CORRETTO
-            and r.target.label == op
-            and r.target.index is not None
-            and 0 <= r.target.index < len(cycle.operations)
-        ),
-        None,
-    )
-    if result is None or result.target.index is None:
+    result = _correct_description(cycle, results, op)
+    if result is None:
         return "nessun CORRETTO della descrizione"
+    assert result.target.index is not None
     description = cycle.operations[result.target.index].operation_description
     blocks = language_blocks(description)
     parts = [("it", blocks[0]), ("en", blocks[1])] if blocks else [("testo", description)]
