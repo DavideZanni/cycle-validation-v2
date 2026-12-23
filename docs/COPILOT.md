@@ -45,12 +45,12 @@ Serve un DT vero con la sua stampa: C3, D1 o un ciclo di lavaggio. I file stanno
   data module della riga 1, `data module non trovato` (il DT scrive 04E, la RN 04A).
 
 **8. Prova dal frontend:** 2.7, poi Run and Debug → il frontend e **«CV v2»**, `http://localhost:3000`, **SSO**,
-parte EJ200. Carica la stampa, e il DT in «Dettaglio tecnico (DT)». Una riparazione costa come una validazione
-normale, un lavaggio 0 $.
+parte EJ200. Carica la stampa, e il DT in «Dettaglio tecnico (DT)». Costa come una validazione
+normale, anche il lavaggio.
 - **Deve uscire, riparazione:** nella colonna DT `No errors found. Intestazione del DT uguale al ciclo: …`;
   `N/A` dove non hai caricato un DT; le altre colonne come sempre.
 - **Deve uscire, lavaggio:** nella colonna DT l'esito del cartellino, o `Manca il cartellino`; `N/A` dove la
-  stampa non cita un DT (010 e 060).
+  stampa non cita un DT (010 e 060). Le altre colonne hanno i loro esiti, come in QA.
 - **Mandami:** la tabella.
 
 **9. Salvare e tornare:** ferma «CV v2», 2.2 Blocco 1, 2.4 Blocco 3, 2.4 Blocco 2, poi 2.1.
