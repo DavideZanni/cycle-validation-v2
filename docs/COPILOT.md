@@ -8,9 +8,9 @@ Un passo alla volta, nell'ordine.
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
 | | **A · Sul PC: i DT del lavaggio** | | |
-| 1 | Aggiornare il codice | 2.1 | **adesso** |
-| 2 | Salvare su `feature/dt` | 2.2 | dopo l'1 |
-| 3 | L'elenco delle RN da cercare | 2.4 Blocco 1 | dopo il 2 |
+| 1 | Aggiornare il codice | 2.1 | ✅ |
+| 2 | Salvare su `feature/dt` | 2.2 | ✅ |
+| 3 | L'elenco delle RN da cercare | 2.4 Blocco 1 | **adesso** |
 | 4 | Tutti i DT contro la stampa | 2.4 Blocco 2 | dopo il 3 |
 | 5 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 4 |
 | 6 | Rifare il 4, con le RN | 2.4 Blocco 2 | dopo il 5 |
@@ -24,14 +24,6 @@ La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** de
 descrizioni (MG238), produzione, DT in QA, manuale OEM.
 
 ### A · Sul PC
-
-**1. Aggiornare.** Blocco «Entrare nella v2» (se il terminale è nuovo), poi 2.1.
-- **Deve uscire:** `versione: …`, poi `... passed` e nessun `failed`.
-- **Mandami:** l'ultima riga. Con `failed` **non salvare**: manda l'elenco `FAILED`.
-
-**2. Salvare.** 2.2 Blocco 1, poi Blocco 2.
-- **Deve uscire:** `## feature/dt...origin/feature/dt` senza `[ahead ...]`.
-- **Mandami:** niente, se è uguale.
 
 **3. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede la **cartella** dei DT, poi il **file** PDF della stampa.
 - **Deve uscire:** `Cartellino 1 di 6: operazione 020, RN 9` e gli altri 5, poi `DA CERCARE E INGESTIONARE: …` con i

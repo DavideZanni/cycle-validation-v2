@@ -283,6 +283,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   metodo il «01A» (nel DT 020 «METODO B») non si è ancora visto: se lo scrive in un altro modo uscirebbe un Warning
   falso; lo dice la riga `metodi` della diagnosi (`--dm`). L'utente vuole anche sapere se altri data module scrivono RN
   o P/N: la stessa riga li conta. Rimandato: titolo del data module («senza rivestimenti duri») contro il materiale.
+- **PC, 23-12 ore 14:04:** MG236-MG240 su `feature/dt` aziendale (commit `6fd70d8`), non in QA.
 - **MG240 (23-12, ramo `dt`, `789e299`, chiesto dall'utente):** `rn-dei-dt`: dai DT (e dalla stampa) l'elenco delle RN da
   cercare e di quelle già nella conoscenza, con i codici veri, solo a schermo.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
@@ -348,7 +349,7 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   di QA; i tunnel di OpenSearch e il modello di embedding alla v2 non servono.
 - **Cercare nella conoscenza:** Ctrl+Shift+F nella cartella `documents/`; `tasks.json` dice file
   e righe di ogni task; schede in `process_sheets.json` (cercare solo il numero).
-- Nel repository aziendale di `docs/` va solo `DOCUMENTAZIONE.md` (Salvare toglie gli altri).
+- Nel repository aziendale di `docs/` vanno solo i file ammessi dal `.gitignore` (Salvare toglie gli altri).
   `app_backend.py` lo cura Claude e Aggiornare lo copia; `uv.lock` no (sul PC c'è la libreria
   vera, qui `sdk_finto/` e `vendor/`).
 
