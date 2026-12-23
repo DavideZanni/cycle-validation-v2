@@ -168,6 +168,9 @@ testata si legge prima come la PVRM320; i campi rimasti vuoti si cercano:
 
 In più:
 
+- la stampa **«CON TEMPI»** (colonna «T E M P I» nella tabella): i tempi e le colonne dopo la
+  descrizione si tolgono; in testata si tolgono «DATA EMISS» e
+  «EDIZIONE» in fondo alla riga;
 - il **ciclo combinato** («C I C L O  C O M B I N A T O»): numero nuovo dell'operazione con
   sotto numero e riparazione d'origine (`010/A4`), da cui prende la riparazione; nella riga NOTE
   «TASK <codice> DEL MANUALE <manuale>» dà la fonte di quella riparazione;

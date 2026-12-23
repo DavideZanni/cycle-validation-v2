@@ -1,6 +1,7 @@
 """Parser della stampa PVRM320 reale (cicli di lavorazione MOS ed EJ200)."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,7 @@ from pvrm320_report_fixtures import (
     NEXT,
     SEP,
     STARS,
+    TIMED_PRINT,
     as_document,
     block,
     civil_pages,
@@ -825,3 +827,22 @@ def test_a_task_with_a_cleaning_section_is_read_whole() -> None:
     assert {" ".join(t.replace(",", " ").split()) for t in _TASK.findall(text)} == {
         "72-00-00 CLEANING 001"
     }
+
+
+@pytest.mark.parametrize("squeezed", [False, True])
+def test_the_print_with_times_is_read_without_the_times(squeezed: bool) -> None:
+    """MG234: con gli spazi della stampa o ridotti a uno (come li dà a volte PDFium)."""
+    text = re.sub(r"(?<=\S) {2,}", " ", TIMED_PRINT) if squeezed else TIMED_PRINT
+    cycle = parse_pvrm320_report(as_document([text]))
+    assert (cycle.cycle_code, cycle.cycle_description) == (
+        "11AA-B02-CC1-01",
+        "CLEANING CORPO PROVA",
+    )
+    assert cycle.engine_model == "EJ200 RICAMBI N"
+    first, second = cycle.operations
+    assert first.operation_description == "PRELIEVO DEI PARTICOLARI."
+    assert second.operation_description == (
+        "* FASE VITALE * ESEGUIRE LAVAGGIO CON 1,500 LITRI Task : RN-XX-100-0001"
+    )
+    assert second.process_sheet is not None and second.process_sheet.code == "PG 100"
+    assert (first.machine_tag, second.machine_tag) == ("QQ/900", "QQ/901")

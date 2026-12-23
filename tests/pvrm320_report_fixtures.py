@@ -251,3 +251,25 @@ def combined_pages() -> list[str]:
         equals,
     ]
     return ["\n".join(head(1) + first), "\n".join(head(2) + second)]
+
+
+# MG234: la stampa «CON TEMPI», con altre colonne dopo la descrizione
+TIMED_PRINT = """PGM PVRM320 ** C I C L O   D I   L A V O R A Z I O N E   C O N   T E M P I ** PAG. 1
+CICLO :   11AA-B02-CC1-01   DESCR.CICLO : CLEANING CORPO PROVA   DATA EMISS....  22-09-03
+TIPO CICLO : NORMALE        PROGETTO...  EJ200 RICAMBI N   EDIZIONE......
+RIPARAZIONE : A0            LAVAGGIO
+-----------------------------------------------------------------------------------------
+TARGA     * NUM.  *   DESCRIZIONE  OPERAZIONE            *    T E M P I   * P C * COD.   TAT
+C.RESP.   * OPER  *                                      * PREPAR  LAVORO * D O * DIT  MED REAL
+-----------------------------------------------------------------------------------------
+QQ/900    * 010   *                                      *          22,500* 0 0 *
+RSP001    *       *  PRELIEVO DEI PARTICOLARI.           *                *     *
+-----------------------------------------------------------------------------------------
+          *       *  * FASE VITALE *    D.T.   10-06-22  *                *     *
+QQ/901    * 020   *                                      *   5,000  45,000* 0 1 *
+RSP002    *       *  ESEGUIRE LAVAGGIO CON 1,500 LITRI   *                *     *
+          *       *  Task.....: RN-XX-100-0001           *                *     *
+SCHEDA : PG 100     SP.ORIG.              SP.FIAT          RIF.VARI
+-----------------------------------------------------------------------------------------
+RIP: A0 OEM: XX-X1          CHANGE: 57           DEL :01/11/2026
+"""
