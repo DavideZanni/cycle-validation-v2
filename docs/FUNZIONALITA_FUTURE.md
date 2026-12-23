@@ -21,8 +21,8 @@ aperta; poi le domande; in fondo ogni riga degli appunti con la voce in cui è f
 |---|---|---|
 | 1. PVRM340 e agente | 22-12-2026 | quasi chiuso |
 | 2. Controlli nuovi | 23-01-2027 | quasi tutto da scrivere |
-| 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | lavaggio scritto, manca la prova vera |
-| 4. Dati e ingestion | senza data | **adesso**: sistemare l'ingestion; poi i documenti caricati a mano (4.9) |
+| 3. DT, cartellini operativi | lavaggio 22-12-2026, il resto 23-01-2027 | **adesso**: lavaggio scritto, in prova con i DT veri |
+| 4. Dati e ingestion | senza data | ingestion da sistemare; più avanti i documenti caricati a mano (4.9, progetto scritto) |
 | 5. Produzione | la decide l'utente | rimandata |
 | 6. Generazione dei cicli | 26-02-2027 | non iniziata |
 
@@ -104,7 +104,7 @@ Riguardano il ciclo, quindi si possono fare anche senza DT (nell'Excel sono sott
 | 4.6 | Documenti su S3 | Controllare il contenuto di RDR, RN e RI dal 2023 | media | — | ❌ Q11 |
 | 4.7 | Errore sul logo | Un errore visto nell'ingestion | ? | — | ⏸ Q12 |
 | 4.8 | Figure dei manuali | Leggere quote e rugosità scritte nei disegni, non solo nel testo | alta | — | 🔶 durante la validazione: ✅ in QA il 22-12; nell'ingestion: da fare |
-| 4.9 | RN, RI e RDR caricate a mano | L'utente le carica con il ciclo e la validazione usa solo quelle, senza la cartella dei documenti ingestionati | media | — | ❌ dopo la sistemazione dell'ingestion (cliente, 23-12); Q15-Q17 |
+| 4.9 | RN, RI e RDR caricate a mano | L'utente le carica con il ciclo e la validazione usa solo quelle, senza la cartella dei documenti ingestionati | alta | — | ❌ in futuro (cliente, 23-12); progetto scritto nel dettaglio; Q15-Q19 |
 | – | Targhe aggiornate | Le macchine attive si leggono da Redshift | media | — | ✅ |
 
 ### 5. Produzione
@@ -227,20 +227,149 @@ Non servono: RN doppia, numero di revisione, riga senza foto.
 - **4.8 Figure dei manuali.** Due tempi. Prima (in QA dal 22-12): durante la validazione si legge solo
   la pagina con la figura, quando un valore non è nel testo. Poi: l'ingestion trascrive le quote una
   volta per tutte. Dove il disegno non si legge bene resta il Warning. Esempio: C3, 020 e 035.
+- **4.9 RN, RI e RDR caricate a mano.** Il progetto completo è qui sotto.
 
-- **4.9 Documenti caricati a mano.** Deciso con il cliente il 23-12: i file da ingestionare sono molti e non sono
-  allineati con i loro. Fattibile: i controlli chiedono i documenti a una «conoscenza», e quella EJ200 funziona già
-  anche con documenti tenuti in memoria (così girano i test). Da scrivere:
-  1. il campo per i file in `/upload`, come `dt_files`, e il pulsante nel frontend (collega);
-  2. la lettura di ogni PDF: tipo, codice e issue dalla prima pagina, mai dal nome del file; testo e tabelle; se è una
-     scansione, trascrizione con il modello (tempo e costo da misurare su una RN vera);
-  3. l'elenco di quello che manca: il ciclo dice quali documenti cita, la risposta quali caricare. Vale anche per le RN a
-     cui rimanda una RN;
-  4. l'impronta dei documenti nella risposta tenuta in memoria: stesso ciclo con documenti diversi = validazione nuova.
+#### 4.9 in dettaglio: RN, RI e RDR caricate a mano
 
-  I disegni si leggono dal PDF caricato. Le targhe restano su Redshift. I file restano in memoria e poi si cancellano.
-  Solo EJ200: i manuali civili sono troppo grandi. Non si cerca più in un documento che il ciclo non cita e che nessuno ha
-  caricato.
+**Deciso con il cliente (23-12).** I documenti da ingestionare sono molti e non sono allineati con quelli del cliente. In
+futuro l'utente carica RN, RI e RDR insieme al ciclo e la validazione parte subito: l'agente legge **solo quei file** e non
+cerca più nella cartella dei documenti ingestionati. Vale solo per EJ200: i manuali civili restano ingestionati.
+Quello che segue è la **proposta** di come farlo; i testi delle celle si approvano prima di scriverli.
+
+**1. Come funziona per l'utente**
+
+1. Carica la stampa del ciclo e, in un campo nuovo, tutti i PDF di RN, RI e RDR insieme, in qualunque ordine e con
+   qualunque nome. DT e data module restano nei loro due campi.
+2. Preme Valida. Il programma legge i documenti, capisce che cosa sono e li abbina a quelli citati dal ciclo.
+3. Riceve la tabella di sempre. In più vede quali documenti sono stati letti, quali mancano e quali non servivano.
+4. Se ne manca uno, lo aggiunge e rilancia.
+
+Se non carica nessun documento, tutto funziona **come oggi**, con quelli ingestionati. Così il backend si può pubblicare
+prima del frontend e niente si rompe.
+
+**2. Il contratto con il frontend**
+
+| | |
+|---|---|
+| Rotta | `POST /upload`, la stessa di oggi |
+| Campo nuovo | `doc_files`: facoltativo, più file, solo PDF. Come `dt_files` e `dm_files` |
+| Limiti | 50 MB per file, come oggi (`API_MAX_UPLOAD_MB`). Da aggiungere: un massimo di file e di MB in tutto |
+| Risposta | stessa forma di oggi; le note sui documenti vanno tra i messaggi che il frontend mostra già |
+| Chi lo fa | backend: Claude. Pulsante «Documenti (RN, RI, RDR)»: il collega del frontend |
+
+**3. Lettura di ogni PDF**
+
+- **Testo.** Se la pagina ha il testo si legge con PDFium (0 $). Se è una scansione la trascrive il modello, come fa già con le
+  stampe scansionate. Il prompt di oggi parla di «ciclo di lavorazione»: ne serve uno per i manuali, con tabelle, note e
+  quote dei disegni.
+- **Pagine miste.** Un PDF può avere pagine con il testo e pagine scansionate: si decide pagina per pagina. Oggi si
+  decide per tutto il file.
+- **Tabelle.** Il testo semplice può mescolare le colonne. Si usano le linee disegnate nella tabella, come per i DT
+  (`ingest/table_cells.py`, ramo `dt`). Se non ci sono, si legge la pagina riga per riga, come si vede.
+- **RDR.** Le caselle YES e NO («Parts to be marked with RDR No») si leggono dalla posizione sulla pagina: lo fa già la
+  MG220, che ha bisogno proprio del PDF originale.
+- **Forma finale.** La stessa dell'ingestion: un testo con `<!-- page N -->` a ogni pagina. Così le celle continuano a dire
+  pagina e paragrafo.
+
+**4. Riconoscere il documento**
+
+Per ognuno servono **tipo** (RN, EF = RI, RDR), **codice**, **issue** e titolo. Si leggono nella prima pagina o nella testata,
+**mai dal nome del file**, che può essere sbagliato.
+
+| Caso | Che cosa fa |
+|---|---|
+| Riconosciuto e citato dal ciclo | si usa |
+| Codice scritto con altri spazi o trattini | si abbina lo stesso (MG160) |
+| Riconosciuto, ma il ciclo non lo cita | non è un errore: può servire da un'altra RN; se nessuno lo usa, una nota |
+| Issue diversa da quella citata | come oggi: lo dice la riga della fonte |
+| Stesso documento due volte | si usa una volta sola |
+| Stesso codice e issue, contenuto diverso | «Dato incerto», come oggi |
+| Codice non leggibile | nota «Documento 3 di 5 non riconosciuto»; gli altri si usano |
+| File rotto, protetto o non PDF | nota con il motivo; la validazione continua |
+
+**5. Quello che manca**
+
+Il programma conosce i documenti che servono: le fonti della testata, le RN della voce «Task», le RN scritte nei DT e
+quelle a cui rimanda un'altra RN (fino a 3 salti, come 2.3). Prima dei controlli confronta questo elenco con i file
+caricati. Proposta: la validazione **parte lo stesso** e l'elenco compare **una volta sola**, in alto, non ripetuto in ogni
+cella, per non aumentare i Warning. Esempio con codici inventati: «Documenti da caricare: RN-100 issue 04, EF-20 issue 02».
+
+**6. Come si inserisce nel codice**
+
+I controlli chiedono i documenti a una «conoscenza» (`KnowledgeBase`) e non sanno da dove arriva. Si costruisce una
+conoscenza **solo per quella validazione**, fatta con i file caricati:
+
+| Pezzo | Dove | Lavoro |
+|---|---|---|
+| Campo `doc_files` | `app_backend.py`, `/upload` | come `dt_files` |
+| `RunRequest.documents` | `pipeline.py` | i file, come `technical_sheets` |
+| Lettura e riconoscimento | nuovo `ingest/uploaded.py` | la parte più grande |
+| Conoscenza dei file caricati | nuovo `kb/uploaded.py` | catalogo e testi in `InMemoryObjectStore`, poi `Ej200KnowledgeBase`, che esiste già |
+| Disegni e caselle | come `OriginalPdfs` (`ingest/originals.py`) | prende la pagina dal PDF caricato e non da S3 |
+| Scambio della conoscenza | `pipeline.py`, all'inizio | `replace(deps, kb=…)`, come si fa già per fissare la versione |
+| Risultato già calcolato | `api/runner.py`, `_key` | l'impronta dei documenti nella chiave, e la versione della conoscenza uguale a quella del report |
+
+I controlli su fonti, codici, descrizione, marcatura e lavaggio **non si riscrivono**.
+
+**7. Che cosa cambia nelle risposte**
+
+| Oggi | Con i file caricati |
+|---|---|
+| «Manuale non ancora caricato» | dice di caricarlo insieme al ciclo |
+| «Trovato in un altro documento» | cerca solo tra i file caricati |
+| «Esiste una issue più recente» | non si può più dire, se non è tra i file |
+| Targhe | uguali: conoscenza civile e Redshift |
+| Schede `PG …` | uguali: N/A, finché non c'è la 4.2 |
+| DT e data module | uguali |
+
+**8. Tempi e costi**
+
+- Un PDF con il testo costa 0 $ e pochi secondi. Una scansione costa una chiamata al modello **per pagina**, a ogni validazione.
+  Unico riferimento: l'ingestion di una RN di 29 pagine è costata 0,71 $.
+- Il limite è Gunicorn, 600 s in tutto. I 480 s della v2 partono solo dai controlli delle operazioni: la lettura dei documenti
+  viene prima e **si somma**. Quindi: più documenti insieme, un tempo massimo per la lettura, e chi non fa in tempo
+  diventa una nota.
+- Un documento già letto, riconosciuto dall'impronta, non si rilegge se si rilancia. Il testo resta in memoria per poco e si
+  perde al riavvio.
+- Se i tempi sono comunque troppo lunghi: prima si caricano e si leggono i documenti, poi si valida. Vuol dire una rotta
+  nuova, quindi lavoro in più per il frontend.
+
+**9. Riservatezza**
+
+I PDF restano in memoria: niente S3 e niente ingestion. I testi che servono all'agente vanno in una cartella temporanea di
+quella validazione, cancellata alla fine anche in caso di errore (oggi si fa già per EJ200, MG88). Due validazioni insieme non
+vedono mai i documenti l'una dell'altra. Nei log solo tipo, pagine, tempi e impronta di 8 caratteri, mai codici né testi.
+
+**10. In che ordine si scrive**
+
+| Passo | Che cosa | Finito quando |
+|:-:|---|---|
+| 1 | Risposte a Q15-Q19 | si sa se arrivano scansioni e quanti file |
+| 2 | **Prova di lettura** su una RN, una RI e una RDR vere, da riga di comando | si conoscono tempo, costo e qualità delle tabelle. Se non va, ci si ferma qui |
+| 3 | Lettura e riconoscimento | tipo, codice e issue giusti sui tre documenti veri |
+| 4 | Conoscenza dei file caricati e disegni | A3 e C3 danno gli stessi esiti di QA |
+| 5 | Elenco dei documenti che mancano | togliendo un file, il programma dice proprio quello |
+| 6 | `/upload`, chiave del risultato, log | provato dal PC senza frontend |
+| 7 | Pulsante nel frontend | prova completa in locale, poi in QA |
+
+**11. Prove da scrivere**
+
+Con documenti inventati: file in ordine sparso e con nomi sbagliati; scansione; pagine miste; doppione; due issue;
+documento che manca; RN che rimanda a un'altra RN; file rotto in mezzo a file buoni; due validazioni insieme; stesso ciclo con
+documenti diversi, che deve dare una validazione nuova; nessun file, che deve dare lo stesso risultato di oggi; cartella
+temporanea vuota alla fine. **Prova finale:** gli stessi cicli una volta con i documenti ingestionati e una con quelli
+caricati, celle a confronto. Ogni differenza va spiegata.
+
+**12. Rischi**
+
+| Rischio | Rimedio |
+|---|---|
+| Tabella letta male → Error falso | un valore preso da una tabella dubbia dà al massimo un Warning |
+| L'utente carica il documento sbagliato | si riconosce dalla pagina e si dice quale serve |
+| Troppe RN da caricare nel lavaggio | Q17; altra strada: i documenti ingestionati come riserva (Q18) |
+| Il cliente carica una issue vecchia | non lo possiamo sapere: la cella scrive sempre la issue usata |
+
+L'ingestion resta utile: per i manuali civili e, se serve, come riserva.
 
 ### 5. Produzione
 
@@ -305,6 +434,8 @@ rilascia.
 | Q15 | RN, RI e RDR che caricherete: sono PDF con il testo o scansioni? Quante pagine ha la più lunga? | cliente | 4.9 |
 | Q16 | Se un documento citato non viene caricato: la validazione parte con un Warning o si ferma? (proposta: parte) | utente, poi cliente | 4.9 |
 | Q17 | Nel lavaggio un ciclo cita anche decine di RN: si caricano tutte a mano? | cliente | 4.9 |
+| Q18 | Se un documento non viene caricato ma è tra quelli ingestionati, lo si può usare dicendolo nella cella? (per ora: no, solo i file caricati) | utente, poi cliente | 4.9 |
+| Q19 | Quanti documenti carica al massimo l'utente per un ciclo, e quanto pesano? | cliente | 4.9 |
 
 ---
 
