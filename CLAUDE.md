@@ -48,7 +48,7 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   progetto, anche installare, configurare e avviare il servizio; niente date né storia),
   `COPILOT.md` (lavoro sul PC: solo i passi da fare), `MEMORIA.md` (in un solo file i fatti da
   sapere, le migliorie da fare, la v1 contro la v2 e il registro delle validazioni in QA, con i
-  documenti che mancano: Claude aggiunge un ciclo a ogni giro di foto),
+  documenti che mancano: a ogni giro di foto Claude aggiorna la riga di quel ciclo, resta solo l'ultima prova),
   `FUNZIONALITA_FUTURE.md` (le migliorie chieste dal cliente, in ordine di priorità con le
   scadenze, e le domande aperte). Solo questi quattro (deciso dall'utente il 15-12), più
   `REGOLE_CARTELLINI_OPERATIVI.md` (chiesto dall'utente il 23-12: la lista corta delle regole del DT; si aggiorna
@@ -62,7 +62,7 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   non si cambiano senza dirlo all'utente.
 - Quando cambia come funziona il programma (regole, controlli, comandi, impostazioni, rotte),
   si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit (la guida no: vedi sopra).
-- Regole fisse dell'utente (dettagli in `docs/MEMORIA.md`, sezione 7): mai scrivere (repository,
+- Regole fisse dell'utente: mai scrivere (repository,
   documenti, chat) nome utente Windows o matricola, nomi di colleghi, nome dell'azienda o del
   repository aziendale, oltre ai codici veri; i manuali si chiamano M1…M6, le impronte di 8
   caratteri vanno bene. Mai chiedere né guardare i file degli errori nascosti, i `report.md`,
@@ -71,7 +71,7 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
   G-E-K dei manuali GE e T-E-C-P-R, scritte attaccate).
 - Se nelle foto Copilot è su **Agent** (spesso con «Allow all»), ricordare all'utente di
   rimetterlo su **Ask**. Eccezione (decisa dall'utente il 7-12): Agent nella cartella
-  `ingestion_v2` per la code review e le correzioni (`COPILOT.md` sezione 7).
+  `ingestion_v2` per la code review e le correzioni.
 - Le cose da fare per l'utente si scrivono in ordine, ognuna con il paragrafo di `COPILOT.md`,
   *Deve uscire* e *Mandami*. Lo stato del lavoro e il piano sono in
   `docs/MEMORIA.md`, sezione 1.

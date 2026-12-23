@@ -7,7 +7,7 @@ Com'è fatto e come funziona Cycle Validation v2, oggi. La storia è nella crono
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
 | `REGOLE_CARTELLINI_OPERATIVI.md` | la lista corta delle regole dei cartellini operativi (DT), attive sul ramo `dt` |
 | `MEMORIA.md` | i fatti da sapere, le migliorie, la v1 contro la v2, le validazioni in QA |
-| `FUNZIONALITA_FUTURE.md` | le migliorie chieste dal cliente, in ordine di priorità |
+| `FUNZIONALITA_FUTURE.md` | che cosa chiede il cliente, che cosa è fatto e che cosa manca |
 
 La v1 sui 14 cicli noti e il testo delle stampe, **con i codici veri** (permesso dal
 responsabile), sono in `tests/fixtures/CONFRONTO_V1_14_CICLI.md`: un dato per i test, non si
