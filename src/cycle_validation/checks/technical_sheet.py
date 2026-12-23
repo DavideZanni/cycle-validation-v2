@@ -33,6 +33,7 @@ from cycle_validation.checks.base import CheckContext, evidence_at, guarded, mak
 from cycle_validation.domain.check import CheckName, CheckResult, Evidence, Reason, Target
 from cycle_validation.domain.cycle import Cycle, Operation
 from cycle_validation.extract.technical_sheet import (
+    DATA_MODULE,
     RN_CODE,
     SHEET_CODE,
     SheetRow,
@@ -75,7 +76,7 @@ _PRIORITY = (
     Reason.FONTE_ASSENTE,
     Reason.CARTELLINO_NON_LETTO,
 )
-WASHING_OK = "Lavaggio: controllati solo cartellino, RN e data module."
+WASHING_OK = "Lavaggio: controllati cartellino, RN e data module."
 HOPS = "Rimandi seguiti:"
 # MG233: l'OK del DT in un ciclo di riparazione, con che cosa si è confrontato
 HEADER_OK = "Intestazione del DT uguale al ciclo:"
@@ -274,6 +275,9 @@ class _ModuleSearch:
     found: tuple[_Visited, int] | None
     elsewhere: bool  # il data module è negli RN, ma non sotto «Cleaning Procedure»
     sections: int  # quante sezioni «Cleaning Procedure» hanno gli RN aperti
+    # MG236: i data module scritti lì e l'RN che li scrive (il primo RN che ne ha)
+    written: tuple[str, ...] = ()
+    written_in: str = ""
 
 
 def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch:
@@ -281,6 +285,8 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
     pattern = _code_pattern(module)
     elsewhere = False
     count = 0
+    written: tuple[str, ...] = ()
+    written_in = ""
     for name in names:
         for item in rns.chain(name):
             lines = read_lines(item.document.path)
@@ -290,8 +296,14 @@ def _find_data_module(rns: _Rns, names: list[str], module: str) -> _ModuleSearch
                 line = _line_with(lines, pattern, first, last)
                 if line is not None:
                     return _ModuleSearch((item, line), elsewhere, count)
+                if not written:
+                    text = "\n".join(lines[first - 1 : last])
+                    written = tuple(
+                        dict.fromkeys(code.upper() for code in DATA_MODULE.findall(text))
+                    )
+                    written_in = item.path[-1] if written else ""
             elsewhere = elsewhere or _line_with(lines, pattern, 1, len(lines)) is not None
-    return _ModuleSearch(None, elsewhere, count)
+    return _ModuleSearch(None, elsewhere, count, written, written_in)
 
 
 def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
@@ -339,6 +351,12 @@ def _check_row(rns: _Rns, row: SheetRow, outcome: _Outcome) -> None:
         elif search.elsewhere:
             message = (
                 f"il data module {module} è nell'RN {rn_names} ma non sotto «Cleaning Procedure»"
+                + (f", dove c'è {', '.join(search.written)}" if search.written else "")
+            )
+        elif search.written:
+            message = (
+                f"il DT scrive {module}, l'RN {search.written_in} scrive "
+                f"{', '.join(search.written)}"
             )
         else:
             message = f"il data module {module} non è nell'RN {rn_names}"

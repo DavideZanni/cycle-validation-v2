@@ -404,9 +404,6 @@ INCOMPLETE_TASK_LEAD = "Task code incompleto:"
 MANUAL_NOT_LOADED_LEAD = "Manuale non ancora caricato nella conoscenza"
 # MG178: la riga NOTE con le sole fonti del ciclo: niente da confrontare, la frase resta sola.
 NOTE_SOURCES_LEAD = "Nota con le fonti del ciclo"
-# Lavaggio (15-12): nel ciclo di lavaggio si controlla solo il cartellino, gli altri controlli
-# delle operazioni sono N/A con questa frase.
-WASHING_LEAD = "Ciclo di lavaggio: si controlla solo il cartellino."
 
 
 def out_of_scope_refused(result: CheckResult) -> bool:

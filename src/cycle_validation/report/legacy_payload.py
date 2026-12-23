@@ -26,7 +26,6 @@ from cycle_validation.domain.check import (
     MARKING_ASKED,
     MARKING_CODES,
     MODEL_NOTE,
-    WASHING_LEAD,
     CheckName,
     CheckResult,
     Reason,
@@ -415,8 +414,6 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
         by_operation = [
             [dashed_like_others(code, written) for code in codes] for codes in by_operation
         ]
-    # MG233: in una riparazione il DT sta solo nella sua colonna, la descrizione tiene il suo esito
-    washing = any(item.rationale.startswith(WASHING_LEAD) for item in report.results)
     operations: list[dict[str, Any]] = []
     for index, operation in enumerate(cycle.operations):
         codes = by_operation[index]
@@ -428,14 +425,8 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
                 "targaCResp": operation.machine_tag,
                 "taskCodeCited": ", ".join(codes) or None,
                 "scheda": _scheda(operation.process_sheet, ej200),
-                # lavaggio: la descrizione non si controlla, nella colonna va il cartellino
-                "operationFeedback": feedback(
-                    CheckName.TECHNICAL_SHEET
-                    if washing and result(CheckName.TECHNICAL_SHEET, kind, index) is not None
-                    else CheckName.OPERATION_DESCRIPTION,
-                    kind,
-                    index,
-                ),
+                # MG233: il DT ha la sua colonna, la descrizione tiene il suo esito
+                "operationFeedback": feedback(CheckName.OPERATION_DESCRIPTION, kind, index),
                 "targaCRespFeedback": feedback(CheckName.MACHINE_TAG, kind, index),
                 "taskCodeFeedback": feedback(CheckName.TASK_CODE, kind, index),
                 "schedaFeedback": feedback(CheckName.PROCESS_SHEET, kind, index),

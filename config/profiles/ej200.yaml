@@ -23,8 +23,8 @@ verify_process_sheet: false
 # Un numero, un limite, un materiale o un codice della descrizione che i documenti non dicono:
 # WARNING (deciso dall'utente il 22-12). Nei cicli civili resta un OK con la nota.
 missing_details_warning: true
-# Ciclo di lavaggio: la descrizione del ciclo dice una di queste parole; si controllano solo i
-# cartellini caricati contro gli RN (technical_sheet). Su `main` è spento (lista vuota): si
+# Ciclo di lavaggio: la descrizione del ciclo dice una di queste parole; oltre ai
+# controlli di sempre si guardano i cartellini caricati contro gli RN (technical_sheet). Su `main` è spento (lista vuota): si
 # prova sul ramo `dt`, dove la lista è [CLEANING].
 washing_words: [CLEANING]
 extraction_prompt: extract_cycle_ej200.md

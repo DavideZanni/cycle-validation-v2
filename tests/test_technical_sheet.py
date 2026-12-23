@@ -444,7 +444,7 @@ def washing_print(program: str, sheet_date: str) -> list[str]:
 @pytest.mark.parametrize(
     ("sheet_date", "verdict", "answer"),
     [
-        ("30-06-26", Verdict.CORRETTO, "No errors found. Lavaggio: controllati solo"),
+        ("30-06-26", Verdict.CORRETTO, "No errors found. Lavaggio: controllati cartellino"),
         ("11-06-22", Verdict.ERRATO, "Error found: Data del DT diversa da quella scritta"),
     ],
 )
@@ -480,14 +480,14 @@ def test_a_washing_print_with_its_sheet_from_the_parser_to_the_frontend(
 def washing_deps(tmp_path: Path, cycle: Cycle) -> tuple[Dependencies, ScriptedSession]:
     path = tmp_path / "ciclo.json"
     path.write_text(cycle.model_dump_json(), encoding="utf-8")
-    deps, session = make_deps("ej200", script=lambda *_: {}, cycle_path=path, profile_config=EJ)
+    deps, session = make_deps("ej200", cycle_path=path, profile_config=EJ)
     kb = rn_kb(tmp_path)
     return Dependencies(**{**deps.__dict__, "kb": kb, "machines": StaticMachineRegistry([])}), (
         session
     )
 
 
-def test_a_washing_cycle_checks_only_the_sheets(tmp_path: Path) -> None:
+def test_a_washing_cycle_has_the_sheets_and_the_other_checks(tmp_path: Path) -> None:
     from support import write_cycle_pdf
 
     cycle = washing_cycle()
@@ -499,15 +499,15 @@ def test_a_washing_cycle_checks_only_the_sheets(tmp_path: Path) -> None:
     by_check = {(r.check, r.target.label): r for r in report.results}
     assert by_check[(CheckName.TECHNICAL_SHEET, "020")].verdict is Verdict.CORRETTO
     assert by_check[(CheckName.TECHNICAL_SHEET, "010")].reason is Reason.CARTELLINO_MANCANTE
+    # MG236: gli altri controlli girano come in ogni ciclo, anche la descrizione con il modello
     for check in (CheckName.TASK_CODE, CheckName.MACHINE_TAG, CheckName.OPERATION_DESCRIPTION):
-        assert by_check[(check, "020")].reason is Reason.ESCLUSO_DA_REGOLA
-    assert session.planned == []  # niente modello
+        assert by_check[(check, "020")].reason is not Reason.ESCLUSO_DA_REGOLA
+    assert session.planned
     payload = build_legacy_payload(report)
     first, second = payload["operations"]
-    assert second["operationFeedback"].startswith("No errors found. Lavaggio: controllati solo")
-    assert second["technicalDetail"] == second["operationFeedback"]
-    assert first["operationFeedback"].startswith("Warning: [non controllabile] Manca il cartellino")
-    assert second["taskCodeFeedback"] == "N/A - Ciclo di lavaggio: si controlla solo il cartellino."
+    assert second["technicalDetail"].startswith("No errors found. Lavaggio: controllati cartellino")
+    assert first["technicalDetail"].startswith("Warning: [non controllabile] Manca il cartellino")
+    assert "cartellino" not in second["operationFeedback"] + first["operationFeedback"]
     # il secondo cartellino è di un'operazione che il ciclo non ha: una nota, senza il nome
     assert payload["_pipeline_errors"] == ["Cartellino 2 di 2: l'operazione 090 non è nel ciclo."]
 
@@ -652,7 +652,7 @@ def test_the_ej200_upload_route_takes_the_sheets(tmp_path: Path) -> None:
     assert response.status_code == 200, response.text
     payload = response.json()["result"]["payload"]
     first, second = payload["operations"]
-    assert second["technicalDetail"].startswith("No errors found. Lavaggio: controllati solo")
+    assert second["technicalDetail"].startswith("No errors found. Lavaggio: controllati cartellino")
     assert first["technicalDetail"].startswith("Warning: [non controllabile] Manca il cartellino")
     # il .docx non ferma la validazione: una nota, senza il nome del file
     assert payload["_pipeline_errors"] == [
@@ -1169,4 +1169,32 @@ def test_the_part_numbers_and_the_data_module_are_checked_in_the_rn(
         return
     # «04E» nel cartellino e «04A» nell'RN: non è lo stesso data module
     assert checked.reason is Reason.DATA_MODULE_ASSENTE_NELL_RN
-    assert "Riga 1 (pag. 1): il data module" in checked.rationale
+    assert checked.verdict is Verdict.WARNING
+    said = f"Riga 1 (pag. 1): il DT scrive {DM_E}, l'RN RN-XX-133-1001 scrive {DM_A}."
+    assert said in feedback_text(checked)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        # in fondo alla pagina: il titolo «Modifiche» è scritto in verticale, sull'ultima riga
+        [
+            "AGG.TO ALLA RN-XX-133-1001-10 A.BIANCHI 09/03/2022",
+            "Modifiche Introduzione RN-XX-136-1006-02 – 21.01.2009 C. Verdi Ripar./Op.",
+        ],
+        [
+            "AGG.TO ALLA RN-XX-133-1001-10 A.BIANCHI",
+            "09/03/2022",
+            "Introduzione RN-XX-136-1006-02 – 21.01.2009 C. Verdi",
+            "Modifiche",
+            "Applicabilità",
+        ],
+        ["Modifiche", "Introduzione RN-XX-136-1006-02 – 21.01.2009", "AGG.TO ALLA RN 09/03/2022"],
+    ],
+)
+def test_the_date_at_the_bottom_of_the_page_is_the_latest_change(changes: list[str]) -> None:
+    head = [line.format(sheet=1) for line in HEADER_IT]
+    sheet = parse_technical_sheet(sheet_document([[*head, *BY_LINE, *changes]]))
+    assert sheet.date == date(2022, 3, 9)  # non il 2009 né l'emissione del 2007
+    assert sheet.rns == ("RN-XX-133-1001", "RN-XX-136-1006")  # senza quelli con la issue
+    assert len(sheet.rows) == 2

@@ -34,7 +34,7 @@ from cycle_validation.ingest.pdf import PdfDocument
 
 # Data module: `E2-A-xx-…`. Va a capo dentro il codice: il pezzo prima del ritorno a capo
 # finisce con il trattino e vale come inizio del codice.
-_DATA_MODULE = re.compile(r"(?<![A-Z0-9])E2(?:-[A-Z0-9]+){3,}-?", re.IGNORECASE)
+DATA_MODULE = re.compile(r"(?<![A-Z0-9])E2(?:-[A-Z0-9]+){3,}-?", re.IGNORECASE)
 # RN: `RN-xx-…` (nella tabella senza revisione)
 RN_CODE = re.compile(r"(?<![A-Z0-9-])RN(?:-[A-Z0-9]+){2,5}(?![A-Z0-9])", re.IGNORECASE)
 # P/N: lettere, cifre, una o due lettere, cifre (le cifre tra parentesi della stessa cella
@@ -98,7 +98,8 @@ _AFTER_SHEET = re.compile(r"\bPG\s*$", re.IGNORECASE)
 # La tabella «Modifiche»: il titolo, o una riga che dice cosa è cambiato
 _CHANGES_TITLE = re.compile(r"^\s*Modifiche\b", re.IGNORECASE)
 _CHANGES_LINE = re.compile(
-    r"\bAGG(?:\.\s?TO|TO|IORNAT[OA]|IORNAMENTO)\b|\bNUOVA\s+EDIZIONE\b", re.IGNORECASE
+    r"\bAGG(?:\.\s?TO|TO|IORNAT[OA]|IORNAMENTO)\b|\bINTRODUZIONE\b|\bNUOVA\s+EDIZIONE\b",
+    re.IGNORECASE,
 )
 
 
@@ -184,7 +185,7 @@ def _changes_start(lines: list[str]) -> int | None:
     «aggiornato» dopo l'ultimo data module (una nota in mezzo alla tabella non la taglia)."""
     title = next((n for n, line in enumerate(lines) if _CHANGES_TITLE.search(line)), None)
     first = len(_header(lines))
-    modules = [n for n, line in enumerate(lines[:title]) if _DATA_MODULE.search(line)]
+    modules = [n for n, line in enumerate(lines[:title]) if DATA_MODULE.search(line)]
     if modules:
         first = max(first, modules[-1] + 1)
     for number in range(first, len(lines) if title is None else title):
@@ -197,7 +198,7 @@ def _table_lines(lines: list[str], italian: bool) -> list[str]:
     """Le righe della pagina fino alla tabella *Revision* o «Modifiche» (esclusa)."""
     if italian:
         return lines[: _changes_start(lines)]
-    first = next((n for n, line in enumerate(lines) if _DATA_MODULE.search(line)), len(lines))
+    first = next((n for n, line in enumerate(lines) if DATA_MODULE.search(line)), len(lines))
     for number in range(first + 1, len(lines)):
         if _REVISION_TABLE.search(lines[number]):
             return lines[:number]
@@ -255,7 +256,7 @@ def _share(items: list[_Found], rows: list[list[_Found]]) -> list[list[_Found]]:
 
 def _page_rows(lines: list[str], page: int, first_number: int) -> list[SheetRow]:
     """Le righe della pagina, dalle sue linee senza la tabella *Revision* o «Modifiche»."""
-    modules = _found(_DATA_MODULE, lines)
+    modules = _found(DATA_MODULE, lines)
     if not modules:
         return []
     found = {
@@ -361,7 +362,7 @@ def _header(lines: list[str]) -> list[str]:
     """Le righe del cartiglio: fino alla tabella dei pezzi (o alla tabella *Revision*). La
     parola «Revision» da sola su una riga è del cartiglio se dopo c'è ancora *Operation*."""
     for number, line in enumerate(lines):
-        if _TABLE_HEAD.search(line) or _DATA_MODULE.search(line):
+        if _TABLE_HEAD.search(line) or DATA_MODULE.search(line):
             return lines[:number]
         if _REVISION_TABLE.search(line) and not any(
             _OPERATION_LABEL.search(after) for after in lines[number + 1 :]
@@ -533,7 +534,7 @@ def line_shape(line: str) -> str:
     marks = [
         (match.start(), label)
         for pattern, label in (
-            (_DATA_MODULE, "[DM]"),
+            (DATA_MODULE, "[DM]"),
             (RN_CODE, "[RN]"),
             (_PART_NUMBER, "[PN]"),
             (_METHOD, "[METODO]"),

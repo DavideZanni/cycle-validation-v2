@@ -12,7 +12,7 @@ from typing import Any
 
 from cycle_validation import __version__
 from cycle_validation.agent.session import AgentSession
-from cycle_validation.checks.base import CheckContext, make_result
+from cycle_validation.checks.base import CheckContext
 from cycle_validation.checks.dr_recommendation import check_dr_recommendation, cycle_dr_numbers
 from cycle_validation.checks.languages import italian_only
 from cycle_validation.checks.machine_tag import check_machine_tags
@@ -23,11 +23,8 @@ from cycle_validation.checks.task_code import check_task_codes
 from cycle_validation.checks.technical_sheet import check_technical_sheets, is_washing
 from cycle_validation.config import FileLimits, ModuleCheckSettings, ProfileConfig, Settings
 from cycle_validation.domain.check import (
-    WASHING_LEAD,
     CheckName,
     CheckResult,
-    Reason,
-    Target,
     TargetKind,
     Usage,
     Verdict,
@@ -77,13 +74,6 @@ SYNC_CHECKS: dict[CheckName, SyncCheck] = {
     CheckName.PROCESS_SHEET: check_process_sheets,
     CheckName.TECHNICAL_SHEET: check_technical_sheets,
 }
-# Ciclo di lavaggio (15-12): si controlla solo il cartellino; questi controlli sono N/A
-WASHING_SKIPPED = (
-    CheckName.TASK_CODE,
-    CheckName.MACHINE_TAG,
-    CheckName.PROCESS_SHEET,
-    CheckName.OPERATION_DESCRIPTION,
-)
 # I cartellini caricati: PDF (o foto) fino a 20 MB e 60 pagine, anche con poco testo
 SHEET_LIMITS = FileLimits(max_bytes=20 * 1024 * 1024, max_pages=60, min_chars=20)
 
@@ -302,17 +292,6 @@ def _read_sheets(
     return {index: tuple(found) for index, found in by_index.items()}, notes, usage
 
 
-def _washing_excluded(cycle: Cycle, checks: Iterable[CheckName]) -> list[CheckResult]:
-    """Nel ciclo di lavaggio gli altri controlli delle operazioni sono N/A."""
-    return [
-        make_result(
-            check, Target.operation(index, operation), Reason.ESCLUSO_DA_REGOLA, WASHING_LEAD
-        )
-        for check in checks
-        for index, operation in enumerate(cycle.operations)
-    ]
-
-
 async def arun_validation(
     request: RunRequest,
     deps: Dependencies,
@@ -442,14 +421,12 @@ async def _arun_validation(
         figures=deps.figures,
     )
     active = [check for check in profile.checks if check not in request.skip_checks]
-    skipped = [check for check in active if washing and check in WASHING_SKIPPED]
-    active = [check for check in active if check not in skipped]
     if integrity.unconfirmed:
         progress(
             f"   integrità: {len(integrity.unconfirmed)} valori estratti non ritrovati nel PDF"
         )
     progress(f"3/4 controlli: {', '.join(c.value for c in active) or 'nessuno'}")
-    results: list[CheckResult] = _washing_excluded(cycle, skipped)
+    results: list[CheckResult] = []
     pipeline_errors: list[PipelineError] = list(sheet_notes)
     blocked = False
     session_modes: dict[str, int] = {}

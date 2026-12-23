@@ -224,10 +224,8 @@ CORRETTO/ERRATO su valori non confermati diventano WARNING `ESTRAZIONE_NON_CONFE
 1. Prima i **bloccanti** (solo DR: `dr_recommendation`). Se uno fallisce (tranne
    `DR_NON_VERIFICATA`) gli altri sono WARNING `BLOCCATO_A_MONTE` e il ciclo è `bloccato`.
 2. Poi tutti **insieme**: i controlli del codice in thread e le sessioni del modello.
-3. **Ciclo di lavaggio EJ200** (6.7): si leggono i cartellini caricati, gira solo
-   `technical_sheet` (più `source`); `task_code`, `machine_tag`, `process_sheet` e
-   `operation_description` sono N/A `ESCLUSO_DA_REGOLA` «Ciclo di lavaggio: si controlla solo il
-   cartellino.». Nel log: «ciclo di lavaggio: cartellini N, collegati alle operazioni …, righe M».
+3. **Ciclo di lavaggio EJ200** (6.7): si leggono i cartellini caricati e gira `technical_sheet`
+   insieme a tutti gli altri controlli (anche la descrizione, con il modello). Nel log: «ciclo di lavaggio: cartellini N, collegati alle operazioni …, righe M».
 4. **Ciclo di riparazione EJ200 con DT caricati** (6.7): tutti i controlli come sempre, più
    `technical_sheet` sulle sole operazioni con un DT. Nel log: «ciclo di riparazione: cartellini N, …».
 
@@ -601,8 +599,9 @@ Error.
 ### 6.7 `technical_sheet`: il cartellino operativo (DT), EJ200
 
 **Quando:** la descrizione del ciclo contiene una parola di `washing_words` del profilo
-(`CLEANING` sul ramo `dt`; su `main` la lista è vuota, quindi il lavaggio è spento). Il ciclo è
-tutto di lavaggio e si controlla tutto quello che segue.
+(`CLEANING` sul ramo `dt`; su `main` la lista è vuota, quindi il lavaggio è spento). Il DT si
+controlla per intero, come segue, e gli altri controlli del ciclo (fonti, task code, targhe,
+descrizione) girano come sempre.
 
 **Negli altri cicli** (riparazioni; per ora solo sul ramo `dt`) il DT caricato si confronta solo
 nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione e
@@ -668,8 +667,8 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
    `FONTE_ASSENTE` o `RIFERIMENTO_AMBIGUO`;
 2. il **P/N** deve essere nell'RN: se no ERRATO `PN_ASSENTE_NELL_RN`;
 3. il **data module** deve essere sotto **«Cleaning Procedure»** dell'RN: se no WARNING
-   `DATA_MODULE_ASSENTE_NELL_RN`. Il messaggio dice se è altrove nell'RN, se non c'è o se
-   nell'RN non si trova il titolo. La sezione va dal titolo («Cleaning», «1 Cleaning
+   `DATA_MODULE_ASSENTE_NELL_RN`. Il messaggio dice i due codici («il DT scrive …, l'RN …
+   scrive …»), se è altrove nell'RN o se nell'RN non si trova il titolo. La sezione va dal titolo («Cleaning», «1 Cleaning
    Procedure», anche con il testo sulla stessa riga o in una cella di tabella) al titolo dopo:
    un'altra «… Procedure» (fino a tre parole con la maiuscola) o un numero più alto; al massimo
    80 righe;
@@ -678,7 +677,7 @@ L'esito dice anche cosa è uguale: «DT uguale al ciclo: ciclo, data, descrizion
 5. due RN e due P/N nella stessa riga vanno **a coppie** (il primo con il primo); un RN solo vale
    per tutti i P/N.
 
-Un esito per operazione: CORRETTO «Lavaggio: controllati solo cartellino, RN e data module. N
+Un esito per operazione: CORRETTO «Lavaggio: controllati cartellino, RN e data module. N
 righe: …», con le prove (RN, pagina, riga); altrimenti il motivo più grave (ciclo, data, RN, scheda, P/N, data
 module, poi i dubbi del cartiglio e la fonte) e tutti i problemi; lo stesso problema su più righe si
 dice una volta («Righe 1-28: …»). Operazione che nella stampa non cita un DT (né «D.T.» sopra il
@@ -689,7 +688,7 @@ legge (anche un .docx: non ferma la validazione) o la cui operazione non è nel 
 riga di `_pipeline_errors` («Cartellino 2 di 3 non letto: non è un PDF né un'immagine (JPEG,
 PNG).», «Cartellino 2 di 3: l'operazione 090 non è nel ciclo.»), mai con il nome del file. Il
 DT non va nella conoscenza e non passa dall'ingestion: resta in memoria durante la
-validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Niente modello: 0 $.
+validazione. Gli RN invece devono essere già nella conoscenza EJ200 su S3. Il DT non usa il modello: 0 $.
 
 ---
 
@@ -938,7 +937,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 |---|---|---|---|
 | controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
 | punto non trovato (`missing_details_warning`) | — | — | sì: WARNING |
-| lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: solo il cartellino (6.7) |
+| lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: anche il cartellino per intero (6.7) |
 | serial e condition | no | sì, facoltativi | no |
 | riferimenti | task | task | RDR, EF, RN: le pagine con i codici (o i documenti interi) |
 | schede | controllate, esclusi `SWJ`, `SSS`, `SPS` | come MOS | N/A |
@@ -1079,9 +1078,8 @@ o una riga «Controllo non finito su N operazioni»).
   ma non è nei dati delle targhe» si scrive sempre intero.
 - Ciclo EJ200 con un esito `technical_sheet` (lavaggio, 6.7): in ogni operazione il campo in più
   `technicalDetail` (la colonna «Dettaglio tecnico (DT)» del frontend) con l'esito del
-  cartellino, che va anche in `operationFeedback`; gli altri feedback sono «N/A - Ciclo di
-  lavaggio: si controlla solo il cartellino.». In una riparazione con DT caricati l'esito va solo in
-  `technicalDetail` («N/A» dove il DT non c'è). Senza cartellini nelle riparazioni, e negli altri
+  cartellino; gli altri campi hanno i loro esiti. Lo stesso in una riparazione con DT caricati
+  («N/A» dove il DT non c'è). Senza cartellini nelle riparazioni, e negli altri
   cicli, `technicalDetail` non c'è (il frontend scrive «—»).
 - `operationDescription`: fino a circa 150 caratteri, fermata a fine frase o a fine parola, con
   ` …`, senza il punto iniziale delle righe vuote EJ200. I controlli leggono sempre il testo

@@ -20,7 +20,6 @@ from cycle_validation.domain.check import (
     SD_LEAD,
     SIMILAR_LEAD,
     VALUES_TO_CHECK,
-    WASHING_LEAD,
     CheckName,
     CheckResult,
     Reason,
@@ -478,10 +477,7 @@ def message(result: CheckResult, *, steps: bool = False) -> str:
     if (
         result.reason is Reason.FONTE_ASSENTE
         and result.rationale.startswith((INCOMPLETE_TASK_LEAD, MANUAL_NOT_LOADED_LEAD))
-    ) or (
-        (result.reason is Reason.FUORI_TEMA and result.rationale.startswith(NOTE_SOURCES_LEAD))
-        or result.rationale.startswith(WASHING_LEAD)
-    ):
+    ) or (result.reason is Reason.FUORI_TEMA and result.rationale.startswith(NOTE_SOURCES_LEAD)):
         # il task c'è ma scritto a metà, o il manuale non è ancora caricato (MG165): la frase
         # dice già cosa succede, senza il titolo generico
         return fit(result.rationale)
