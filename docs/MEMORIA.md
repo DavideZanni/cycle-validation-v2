@@ -355,9 +355,23 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
   (13E, 17E, 19E) ha sostituito la A dei DT.
 - **MG254 (23-12, `dt`):** `rn-dei-dt` sui 5 lavaggi (18:05): i 20 DT letti, poi `conoscenza non letta (SourceUnavailableError)`,
   quasi di sicuro l'accesso AWS scaduto. Il messaggio ora dice il motivo vero e che cosa fare. Blocco `aws sso login`: COPILOT 2.0.
+- **Lavoro fatto in autonomia (23-12 sera, chiesto dall'utente: chiudere i DT, poi tutte le funzionalità tranne la
+  generazione).** Niente di questo è stato ancora provato su documenti veri né in QA:
+  - **MG255** (`main`): PDFium toglieva l'a capo dopo un trattino in fondo alla riga: codici spezzati e operazioni perse.
+  - **MG256** (`dt`): cartiglio, firme e note del DT letti dalle celle. Firma vuota: Error; basta un nome o una figura (Q7).
+  - **MG257** (`dt`): il DT risponde agli avvisi sulla descrizione, anche con i disegni (al massimo 3 pagine); valori della RN
+    che né DT né operazione scrivono: Warning; ciclo fermo senza DT (`stop_without_sheets`), **spento** (Q6).
+  - **MG258** (`main`): P/N della stampa e codici cercati nella RN giusta, rimandi fino a 3 salti, «Fonte OEM» e «Task».
+    Pochi avvisi: uno solo sul P/N per ciclo, e solo se nessuna RN lo ha. **MG259** (`main`): pagina nei Warning.
+  - **MG260** (`main`): RN, RI, RDR caricate con il ciclo (`doc_files`, DOCUMENTAZIONE 10.5). Con almeno un file si usano solo
+    quelli (Q18). Mai «forse intendevi» tra RN vicine; il manuale OEM non si chiede. Prova HTTP: 40 documenti, 2.300 pagine, 6 s.
+  - **MG261** (`dt`): valori e limiti della marcatura cercati nel data module caricato.
+  - **MG262** (`dt`): `prova-cartelle`, la validazione vera senza modello e senza AWS con i file delle cartelle dei lavaggi.
+    Per le prove le RN non si ingestionano più (il blocco per ingestionarle è in COPILOT nella versione `4007fcc`).
+  - Messe da parte: foto (3.7), confronto tra figure (3.9), RDR-QA (4.5: mai visto un esempio), «CHANGE» sotto l'operazione.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
-  (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
-  devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
+  (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN si
+  caricano con il ciclo (MG260) o sono su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
   «D.T. gg-mm-aa» sopra l'operazione, prima si buttava; ora è quella che si confronta con il
   DT (è quella dell'ultima modifica, visto il 23-12). Il DT
   **resta solo nel branch**: lo presenta l'utente più avanti (deciso il 22-12). In QA mai prima
