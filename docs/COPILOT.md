@@ -8,20 +8,17 @@ Un passo alla volta, nell'ordine.
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
 | | **A · Sul PC: i DT del lavaggio** | | |
-| 1 | Aggiornare il codice | 2.1 | ✅ |
-| 2 | Salvare su `feature/dt` | 2.2 | ✅ |
-| 3 | Tutti i DT contro la stampa, su 5 lavaggi | 2.4 Blocco 2 | ✅ |
-| 4 | Aggiornare e salvare | 2.1, 2.2 | **adesso** |
-| 5 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 4 |
-| 6 | Rifare la prova su M01 e M04 | 2.4 Blocco 2 | dopo il 5 |
-| 7 | 13 foto di DT | – | quando vuoi, anche subito |
-| 8 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 5 |
-| 9 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo l'8 |
-| 10 | Prova dal frontend in locale | 2.5 | dopo il 9 |
-| 11 | Tornare su `develop` | 2.6 | dopo il 10 |
+| 1 | Foto dei DT | – | ✅ |
+| 2 | Aggiornare e salvare | 2.1, 2.2 | **adesso** |
+| 3 | Rifare la prova su M01, M03, M04 e M12 | 2.4 Blocco 2 | dopo il 2 |
+| 4 | L'elenco delle RN, tutti i lavaggi insieme | 2.4 Blocco 1 | dopo il 2 |
+| 5 | Cercare e ingestionare le RN dell'elenco | 2.3 | dopo il 4 |
+| 6 | Rifare la prova su tutti e 5, con le RN | 2.4 Blocco 2 | dopo il 5 |
+| 7 | Prova dal frontend in locale | 2.5 | dopo il 6 |
+| 8 | Tornare su `develop` | 2.6 | dopo il 7 |
 | | **B · Da chiedere agli altri** | | |
-| 12 | Messaggio al cliente | – | quando vuoi |
-| 13 | Due targhe | – | quando vuoi |
+| 9 | Messaggio al cliente | – | quando vuoi |
+| 10 | Due targhe | – | quando vuoi |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. **Più avanti:** deploy in QA con i tempi tolti dalle
 descrizioni (MG238) e la lettura delle stampe che si fermavano a pagina 3 (MG241), produzione, DT in QA, manuale OEM.
@@ -30,62 +27,61 @@ descrizioni (MG238) e la lettura delle stampe che si fermavano a pagina 3 (MG241
 
 I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12.
 
-**4. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
+**2. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** `... passed`, poi `## feature/dt...origin/feature/dt`. **Mandami:** la foto.
 
-**5. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
+**3. Rifare la prova su M01, M03, M04 e M12** (0 $). 2.4 Blocco 2, una volta per ognuno.
+- **Deve uscire:** `letta dal parser`. Per ogni cartellino `celle lette in N pagine su N`, con i due numeri uguali.
+  Mai `righe 0`.
+- **Mandami:** da `letta dal parser` in giù, per ognuno.
+
+**4. L'elenco delle RN** (0 $). 2.4 Blocco 1: chiede solo la **cartella che contiene tutti i lavaggi**.
 - **Deve uscire:** per ogni lavaggio i suoi DT, poi `DA CERCARE E INGESTIONARE: …` con i codici, e
   `GIÀ NELLA CONOSCENZA: …`. Mai `La stampa non si legge`.
 - **Mandami:** la foto dell'elenco.
 
-**6. Rifare la prova su M01 e M04** (0 $). 2.4 Blocco 2, una volta per ognuno, come prima.
-- **Deve uscire:** `letta dal parser`. Accanto a ogni `non trovato` c'è scritto che cosa di simile c'è nella RN.
-- **Mandami:** da `letta dal parser` in giù.
-
-**7. 13 foto di DT.** Niente comandi: apri il PDF e fotografa la pagina, intera e leggibile.
-
-| Cartella | Apri | Fotografa | Foto |
-|:-:|---|---|:-:|
-| M03 → DT | 040 | tutte e 2 le pagine | 2 |
-| M03 → DT | 045, 050, 055 | la pagina di ognuno | 3 |
-| M12 → DT | 030, 050, 055, 060 | la prima pagina di ognuno | 4 |
-| M12 | la stampa del ciclo | le pagine con le operazioni 030, 050, 055 e 060 | circa 2 |
-| M01 → DT | 030 | pagina 6 | 1 |
-| M04 → DT | 050 | la pagina | 1 |
-
-- **Mandami:** le foto, anche in più volte.
-
-**8. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
+**5. Cercare e ingestionare le RN** dell'elenco, sempre l'ultima issue, tutte in un giro. 2.3. I DT e i data module
 **non** si ingestionano. Se una non si trova, vai avanti con le altre e dimmelo.
 - **Deve uscire:** `Indice: published`, `Versione nuova: sì`.
 - **Mandami:** la foto della **sola cella 6**.
 
-**9. Rifare la prova su tutti e 5** (0 $). 2.4 Blocco 2, un lavaggio alla volta.
+**6. Rifare la prova su tutti e 5** (0 $). 2.4 Blocco 2, un lavaggio alla volta.
 - **Deve uscire:** `P/N … su …` al posto di `RN non nella conoscenza`.
 - **Mandami:** da `Cartellino 1` in giù.
 
-**10. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
+**7. Prova dal frontend** (costa come una validazione normale). 2.5, poi Run and Debug → il frontend e **«CV v2»**,
 `http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT in «Dettaglio tecnico (DT)» e i data
 module in «Data Module (DM)».
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
 - **Mandami:** la tabella.
 
-**11. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
+**8. Tornare su `develop`.** Ferma «CV v2», poi 2.6 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Da chiedere agli altri
 
-**12. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
+**9. Al cliente** (i codici sono in `docs\DOCUMENTI_MANCANTI.txt`, righe da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
-- lavaggio M03, DT della 030: è fermo alla RN 1001 issue 10, adesso c'è la 15. Il data module giusto è 04E o 04A?
-- lavaggio M03, DT della 020: il ciclo cita la RN 1049, che nel DT non c'è. È un errore del ciclo o del DT?
+
+Sui lavaggi, chi ha ragione tra la stampa e il DT?
+
+| Lavaggio | Op. | La stampa | Il DT |
+|:-:|:-:|---|---|
+| M01 | 030 | il testo dice PG116; non ha la RN 3010 | PG115 (come la SCHEDA della stampa); ha la RN 3010 |
+| M03 | 020 | cita la RN 1049 | non ce l'ha |
+| M03 | 030 | – | è fermo alla RN 1001 issue 10, c'è la 15: data module 04E o 04A? |
+| M03 | 050 | con la tenuta montata: PG100, poi PG115 | PG100 e PG120 |
+| M03 | 050 | – | al data module della PG541 manca un pezzo del codice (il «70») |
+| M12 | 030 | cita le RN 7038 e 7041 | non ce le ha |
+| M12 | 050 | cita la RN 7045; data 25/05/2026 | non ce l'ha; casella in alto 20/05/2026, tabella in fondo 25/05/2026 |
+| M12 | 060 | la RN 7045 è del gruppo 176 | è del gruppo 156, come nel testo della stessa operazione |
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**13. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**10. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
@@ -134,7 +130,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "DT: lettura stampe e meno warning"
+git commit -m "DT: lettura delle celle dei cartellini"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.

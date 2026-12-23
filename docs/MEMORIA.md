@@ -305,10 +305,23 @@ privato dal 22-12, ma la regola resta: solo impronte, numeri di operazione, M1�
     stampa è quella dell'emissione: **MG243** (`dt`): ora è OK e lo dice.
   - **RN dell'operazione che il DT non ha:** M03 020 (la 1049), M12 030 (2 su 6), 050 (1 su 2), 060 (1 su 1).
   - **DT letti male o vuoti:** M03 040 e 050; `righe 0` M03 045 e 055, M12 060; senza RN: M01 030 righe 20 e 34, M04 050
-    riga 1. Chieste le foto (COPILOT, passo 7).
+    riga 1. Visti nelle foto (punto sotto).
   - **MG244** (`dt`): la diagnosi dice che cosa di simile c'è nella RN al posto di un P/N o di un data module non trovato, e
     quante RN nominate dalla RN non sono nella conoscenza. **MG245** (`dt`): `rn-dei-dt --lavaggi`, l'elenco delle RN di tutti
     i lavaggi in un colpo solo. MG241-MG246: sì dell'utente il 23-12, provate solo con file inventati.
+- **I DT dei cinque lavaggi, dalle foto (23-12, 15:49-15:54):**
+  - Una riga letta male veniva da celle vicine mescolate nel testo del PDF: due schede nella stessa cella («PG100 … e a
+    seguire PG190», «PG115 seguita da PG541 … pulire con PG100+PG120»), la RN unita su più righe o vuota perché continua
+    dalla pagina prima. `righe 0`: DT di preservazione (nessuna RN né scheda) o scheda scritta a parole senza data module.
+    **MG247** (`dt`): le righe si leggono dalle linee della tabella nel PDF; il testo solo se le linee non ci sono.
+  - Prima revisione: «- DEL data» o «- data», senza numero: **MG248** (`dt`), si legge. Lo stesso MG dice nell'Error se la
+    data della stampa è solo nella tabella «Revision» in fondo. **MG249** (`dt`): RN della stampa uguale a quella del DT
+    tranne una cifra, la cella lo dice. MG247-MG249 provate solo con PDF inventati, da rivedere sul PC.
+  - **Errori veri tra stampa e DT** (tabella in COPILOT, passo 9). Il programma vede: M12 030 (2 RN), 050 (RN e data), 060
+    (gruppo 176 al posto di 156), M03 020. **Non li vede:** M01 030 (PG116 nel testo; RN 3010 solo nel DT), M03 050
+    (PG115 contro PG120; codice del secondo data module incompleto). Proposte due regole nuove, si aspetta il sì.
+  - Le stampe M01 e M04 hanno a pagina 3 la forma prevista da MG241. Di M01 030 è arrivata pagina 1 e non 6: si vede dalla
+    prova se serve ancora.
 - **Lavaggio:** nel codice (`technical_sheet`, 0 $), da provare sul PC con il DT vero
   (passi 6-14 di COPILOT nella versione `55aad41`). Il DT non si ingestiona (arriva con la validazione, resta in memoria); gli RN sì,
   devono essere su S3. MG198 (22-12, ramo `dt`): la stampa scrive la data del DT su una riga
