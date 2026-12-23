@@ -8,6 +8,7 @@ e assegna l'esito. Tutto ciò che è esterno (S3, Redshift, Bedrock) sta
 dietro una porta con un'implementazione di prova: la suite gira offline.
 
 ```bash
+uv build sdk_finto --wheel -o vendor   # solo fuori dal PC aziendale: lì in vendor/ c'è la libreria vera
 uv sync --all-groups --extra aws
 uv run pytest -q                   # suite completa, offline
 uv run ruff check .

@@ -325,7 +325,7 @@ dependencies = [
     { name = "starlette" },
 ]
 wheels = [
-    { filename = "chatbot_ai_sdk-0.4.0rc2-py3-none-any.whl", hash = "sha256:e876a6e6571fa4bce8bab8d2f5a1cc7c7c8085b42ef2fc0e5d9684c19fd1cb2c" },
+    { filename = "chatbot_ai_sdk-0.4.0rc2-py3-none-any.whl", hash = "sha256:26e90407aee3abc24e68108394f55af837948b43f823f4401e84491aa32dcd21" },
 ]
 
 [package.metadata]
