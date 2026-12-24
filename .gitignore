@@ -1,0 +1,15 @@
+# Regole comuni ai due progetti; ognuno ha anche il suo `.gitignore`.
+
+# Materiale aziendale: mai in git
+data/
+runs/
+.env
+
+# Ambiente e cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage

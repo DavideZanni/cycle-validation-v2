@@ -46,7 +46,7 @@ def test_the_update_block_copies_everything_the_tests_need() -> None:
     block = _block("### 2.1 Aggiornare")
     for path in NEEDED:
         if path in PC_OWN:
-            assert f"$tmp/{path}" not in block, f"Aggiornare copia {path}, che è del PC"
+            assert f"$da/{path}" not in block, f"Aggiornare copia {path}, che è del PC"
         else:
             assert path in block, f"Aggiornare non copia {path}"
 
@@ -61,7 +61,7 @@ def test_the_update_block_checks_files_that_exist() -> None:
     """Aggiornare controlla un file del download prima di copiare: se il file non c'è più nel
     repository (per esempio dopo uno spostamento) il blocco si ferma sempre con «FERMO»."""
     block = _block("### 2.1 Aggiornare")
-    checked = re.findall(r'Test-Path "\$tmp/([^"]+)"', block)
+    checked = re.findall(r'Test-Path "\$da/([^"]+)"', block)
     assert checked, "il blocco non controlla più nessun file"
     for path in checked:
         assert (ROOT / path).is_file(), f"Aggiornare controlla {path}, che non c'è"
