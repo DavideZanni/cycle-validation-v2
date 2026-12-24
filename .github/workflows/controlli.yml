@@ -1,0 +1,42 @@
+# I controlli a ogni push, gli stessi che si lanciano a mano prima di un commit. Niente deploy e
+# nessun segreto: quello aziendale parte da un altro repository.
+name: Controlli
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:  # un push nuovo ferma i controlli di quello vecchio
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: python:3.14-slim  # lo stesso Python del Dockerfile
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installazione da zero
+        run: |
+          pip install --quiet --root-user-action=ignore uv==0.11.32
+          uv build --quiet sdk_finto --wheel -o vendor
+          uv sync --quiet --locked --all-groups --extra aws
+      - name: Stile e tipi
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+      - name: Test
+        run: uv run pytest
+
+  immagine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Immagine Docker
+        run: docker build --tag cycle-validation .

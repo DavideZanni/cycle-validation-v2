@@ -12,7 +12,8 @@ dependencies = ["starlette"]
 auth = []
 
 [build-system]
-requires = ["hatchling"]
+# versione fissa: scrive il suo numero nel .whl, e con un'altra l'impronta in uv.lock non torna
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
