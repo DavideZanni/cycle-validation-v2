@@ -13,40 +13,31 @@ misurato: va controllato in QA. Le migliorie chieste dal cliente restano in
 | Tempi massimi AWS (`services/aws.py`), query di Redshift fermata allo scadere | con un servizio che non risponde: 20 s per Redshift e CloudWatch; prima 60 s per tentativo |
 | Nuovi tentativi del modello: attese un po' a caso, mai oltre il tempo del ciclo | test |
 | I file si leggono quando c'è posto | 4 richieste in fila da 60 MB: da 249 a 9 MB |
+| MOS e DR scambiati: si continua con il tipo giusto | provati i 5 scambi dal servizio, con PDF inventati |
+| Un file che non è un ciclo si rifiuta prima del modello | 0 $ invece di una lettura con il modello |
+| DT, data module e RN nel riquadro sbagliato vanno al loro posto | 10 DT da 10 pagine: 0,16 s |
+| Ricerche del modello che possono non finire: rifiutate | 6 espressioni cattive ferme subito, prima 1,4 s già su 24 caratteri |
+| Richiesta annullata: i testi EJ200 si tolgono dal disco | test |
 | Controlli a ogni push (`.github/workflows/controlli.yml`) | stessi passi nello stesso contenitore: 55 s |
 
 La query si ferma davvero solo se il ruolo ha `redshift-data:CancelStatement`; senza, finisce da sola.
 
-## Le 5 più convenienti
+## Le più convenienti
 
 | # | Miglioria | Perché | Impegno |
 |---|---|---|---|
 | 1 | Metriche e allarmi (4.3) | un guasto in produzione oggi lo segnala l'utente | 1 giorno |
-| 2 | Ricerca del modello senza blocchi (1.4) | un'espressione cattiva fermerebbe tutto il servizio | 3 ore |
-| 3 | Limite di spesa (3.1) | prima della produzione | vedi 3.1 |
-| 4 | Un massimo alle richieste in fila (2.1) | la fila può crescere senza fine | 2 ore, più il frontend |
-| 5 | Copie di sicurezza (1.8) | tornare indietro in minuti | 2 ore |
+| 2 | Limite di spesa (3.1) | prima della produzione | 3 ore |
+| 3 | Un massimo alle richieste in fila (2.1) | la fila può crescere senza fine | 2 ore, più il frontend |
+| 4 | Copie di sicurezza (1.8) | tornare indietro in minuti | 2 ore |
 
 ## 1. Affidabilità
 
-### 1.4 Ricerca del modello nei manuali senza blocchi
-- **Problema:** `agent/direct_session.py`, `run_grep` esegue l'espressione scritta dal modello. Una
-  annidata raddoppia il tempo a ogni carattere (**misurato**: 0,38 s su 22 caratteri, 1,41 s su 24)
-  e `re` non si può fermare: resterebbe fermo tutto il servizio.
-- **Soluzione:** rifiutare le ripetizioni annidate, oppure la libreria `regex` con tempo massimo.
-- **Rischi:** rifiutare un'espressione buona (il modello ne scrive un'altra). **Impegno:** 3 ore.
-  **Priorità:** media (mai visto succedere). **Successo:** un test con l'espressione cattiva finisce
-  in meno di 1 secondo.
-
 ### 1.5 Pulizia dei testi EJ200 fuori dal ciclo principale
-- **Problema:** `api/runner.py`, `_validate`: dopo l'ultima validazione `clean()` cancella le cartelle
-  nel thread che serve tutte le richieste, tenendo il lock. Se la richiesta si annulla durante
-  `uploaded_knowledge` (`kb/uploaded.py`) la cartella temporanea resta.
-- **Soluzione:** pulire in un thread con un lock asincrono; creare la cartella dentro un contesto che
-  la cancella sempre.
-- **Beneficio:** nessuna pausa per gli altri utenti; nessun testo EJ200 dimenticato sul disco.
-- **Rischi:** medi: è codice con più validazioni insieme. **Impegno:** 1 giorno.
-  **Priorità:** media. **Successo:** un test annulla la richiesta a metà e la cartella non c'è più.
+- **Problema:** `api/runner.py`, `_validate`: dopo l'ultima validazione `clean()` cancella le cartelle nel
+  thread che serve tutte le richieste, tenendo il lock. Sono pochi file di testo: millisecondi.
+- **Soluzione:** pulire in un thread con un lock asincrono. **Rischi:** medi: è codice con più
+  validazioni insieme. **Impegno:** mezza giornata. **Priorità:** bassa. **Successo:** nessuna pausa misurabile.
 
 ### 1.6 Memorie senza limite
 - **Problema:** crescono finché il servizio è acceso `OriginalPdfs._rows` (`ingest/originals.py`),
@@ -63,7 +54,6 @@ La query si ferma davvero solo se il ruolo ha `redshift-data:CancelStatement`; s
   a caso. **Serve una risposta:** le issue a lettere esistono davvero nei manuali?
 - `evaluation/ej200_local.py`, `remove_leftovers`: due `prova-ej200` insieme sullo stesso PC, la
   seconda cancella i testi della prima.
-- `evaluation/trials.py`: il report scrive «il limite è 2 minuti», il codice usa 10 (`MAX_CYCLE_MS`).
 - **Rischi:** bassi. **Impegno:** 1 giorno in tutto. **Priorità:** media. **Successo:** un test per caso.
 
 ### 1.8 Copie di sicurezza
@@ -160,10 +150,9 @@ Costo di oggi: 0,007-0,013 $ e circa 14 secondi per ciclo (dato delle prove in Q
 ## Ordine di implementazione
 
 1. Provare in QA una scansione (`docs/COPILOT.md`, passo 12).
-2. 1.4 ricerca.
-3. 4.3 metriche, 3.1 limite di spesa, 1.8 copie, 2.1 fila: prima della produzione.
-4. 1.7 errori, 1.5 pulizia, 2.2 scansioni insieme.
-5. 1.6 memorie, 4.2 librerie, 4.4 test in parallelo, 5 codice non usato.
+2. 4.3 metriche, 3.1 limite di spesa, 1.8 copie, 2.1 fila: prima della produzione.
+3. 1.7 errori, 2.2 scansioni insieme.
+4. 1.5 pulizia, 1.6 memorie, 4.2 librerie, 4.4 test in parallelo, 5 codice non usato.
 
 ## Fonti (viste il 23-12-2026)
 

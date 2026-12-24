@@ -43,7 +43,8 @@ della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** b
 3. Carica la stampa di M03, i 6 DT, i 2 file della sua `DM` e, se c'è il pulsante dei documenti, tutti i PDF della sua `RN`.
 - **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
   loro esiti, come in QA.
-- Senza il pulsante dei documenti si usano le RN ingestionate: quelle che non ci sono danno un Warning, è normale.
+- **Senza il pulsante dei documenti:** carica le RN insieme ai DT, nello stesso riquadro. Il programma le riconosce e le
+  usa come documenti (nel log di «CV v2»: `file caricati: … spostati nel riquadro giusto`).
 - **Mandami:** le foto della tabella e del riquadro in alto, se c'è.
 
 **4. Gli altri lavaggi.** Come il 3, uno alla volta: M01, M04, M10, M12, ognuno con i file delle sue cartelle `DT`, `DM`, `RN`.
@@ -56,6 +57,7 @@ della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** b
 > **`doc_files`** (più file, solo PDF, facoltativo). Limiti: 80 file, 50 MB per file, 300 MB in tutto; oltre, il servizio
 > risponde 413 con il motivo. Se non si carica niente, non cambia nulla. La risposta ha la stessa forma di oggi.
 
+- Non blocca più le prove: senza pulsante le RN si caricano nel riquadro dei DT. Resta utile per chi userà il programma.
 - Il pulsante si può mettere anche prima che il servizio sia in QA: quello di oggi ignora il campo.
 - **Mandami:** la sua risposta.
 
@@ -181,7 +183,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.

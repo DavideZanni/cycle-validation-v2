@@ -150,10 +150,17 @@ Se il tipo non è quello scelto:
 | DR | senza marcatori, ma scrive il numero di un DR o «APPLY ON S/N» | resta DR |
 | civile / EJ200 | l'altro | **«Modulo sbagliato»** (422) e che cosa fare: dati e permessi sono separati |
 | qualsiasi | un cartellino (DT) | 422 «è un cartellino operativo (DT), non la stampa del ciclo», senza usare il modello |
+| qualsiasi | un testo senza CICLO, TARGA né PVRM (una RN, un manuale) | 422 «non sembra la stampa di un ciclo», senza usare il modello |
 
 Quando si continua con l'altro tipo, la prima riga delle fonti è «Tipo di ciclo», azzurra (Info): non
 conta come errore né come warning. Il cambio lo fa il servizio (`api/runner.py`); i comandi sul PC si fermano
 con «Modulo sbagliato». Una stampa del ciclo caricata tra i DT è una nota nel riquadro in alto.
+
+**File nel riquadro sbagliato** (`sorting.py`, EJ200): prima di leggerli, ogni file caricato con il ciclo va al suo
+posto, riconosciuto dalla testata. Un DT vale ovunque lo si carichi; un data module vale anche tra i DT; una RN, RI o
+RDR messa tra i DT o i data module diventa un documento (10.5), ma **solo se la citano il ciclo o un DT**: con un
+documento caricato non si usano più quelli ingestionati. Nel dubbio, o se è una scansione, il file resta dov'è. Lo stesso
+file due volte conta una volta. Nel log: «file caricati: N spostati nel riquadro giusto, M caricati due volte».
 
 ### 5.4 Estrazione (`extract/`)
 
@@ -882,7 +889,8 @@ nessun tool), schema JSON chiuso, nessuna chat salvata.
 massimo 3 passi; altrimenti il modello usa Grep e Read, al massimo 10 passi.
 
 **GRASP** (`agent/tool_policy.py`): Read solo su un file ammesso e con `limit` ≤ 40; Grep solo su
-file ammessi, contesto ≤ 10 righe, espressione ≤ 200 caratteri; ogni altro tool rifiutato.
+file ammessi, contesto ≤ 10 righe, espressione ≤ 200 caratteri; ogni altro tool rifiutato. Una
+ricerca con una ripetizione dentro un'altra (`(a+)+`) si rifiuta: potrebbe non finire mai.
 
 **Il prompt** (`prompts/operation_check.md`): il modello è un verificatore; risponde `coerente`,
 `contraddetto`, `non_verificabile` («nel dubbio») o `fuori_tema`; un'informazione assente non è
@@ -1534,6 +1542,7 @@ tests/                          la suite (offline); fixtures/casi/ i cicli con l
 src/cycle_validation/
 ├── pipeline.py                 la pipeline (sezione 5)
 ├── config.py, errors.py        impostazioni e profili; errori leggibili
+├── sorting.py                  i file caricati, ognuno al suo posto
 ├── module_kind.py, selection.py  MOS, DR o militare; il ciclo scelto nel frontend
 ├── deploy.py, text.py          Dockerfile per la QA; normalizzazione dei testi
 ├── domain/                     ciclo, esiti e motivi, report

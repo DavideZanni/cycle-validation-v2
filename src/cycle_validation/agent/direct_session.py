@@ -99,6 +99,27 @@ def run_read(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
     return "\n".join(f"{n}: {lines[n - 1]}" for n in range(first, last + 1))
 
 
+# Un gruppo che contiene una ripetizione e si ripete: `(a+)+`, `(\w+\s*)*`, `(x{2,})+`
+_ESCAPED = re.compile(r"\\.|\[\^?\]?(?:\\.|[^\]\\])*\]")
+_GROUP = re.compile(r"\((?:\?(?:P<\w+>|[:=!]|<[=!]))?([^()]*)\)(\+|\*|\{\d*,\d*\})?")
+_REPEAT = re.compile(r"[+*]|\{\d*,\d*\}")
+
+
+def nested_repeat(pattern: str) -> bool:
+    """Una ripetizione dentro un'altra: su certe righe il tempo raddoppia a ogni carattere e `re`
+    non si può fermare. Il modello la riscrive in un altro modo."""
+    text = _ESCAPED.sub("x", pattern)
+    while match := _GROUP.search(text):
+        inside, repeated = match.group(1), match.group(2)
+        if repeated and (_REPEAT.search(inside)):
+            return True
+        # il gruppo diventa un pezzo semplice che ricorda se dentro c'era una ripetizione
+        text = (
+            text[: match.start()] + ("x+" if _REPEAT.search(inside) else "x") + text[match.end() :]
+        )
+    return False
+
+
 def run_grep(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
     """Esegue Grep per il modello: le righe che corrispondono, con il loro numero."""
     path = Path(str(tool_input["path"]))
@@ -112,6 +133,10 @@ def run_grep(tool_input: dict[str, Any], policy: ToolPolicy) -> str:
         pattern = re.compile(str(tool_input["pattern"]), flags)
     except re.error as exc:
         raise ValueError(f"Espressione regolare non valida: {exc}") from exc
+    if nested_repeat(str(tool_input["pattern"])):
+        raise ValueError(
+            "Espressione troppo complessa (una ripetizione dentro un'altra): scrivila più semplice."
+        )
     lines = read_lines(resolved)
     context = max(int(tool_input.get("-C") or 0), 0)
     hits = [n for n, line in enumerate(lines, start=1) if pattern.search(line)]

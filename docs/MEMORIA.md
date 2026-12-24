@@ -22,7 +22,8 @@ vero**: `COPILOT.md`, passo 12), tempi massimi AWS, file letti solo quando c'è 
 Risposta 503 a fila piena: non fatta, prima si avvisa il collega del frontend.
 
 **File sbagliato, dal 24-12:** MOS e DR scambiati non fermano più niente, si continua con il tipo giusto e lo dice la
-riga azzurra «Tipo di ciclo». Civile ed EJ200 scambiati si fermano ancora: dati e permessi sono separati. Non si sa ancora se dopo un
+riga azzurra «Tipo di ciclo». I file nel riquadro sbagliato (DT, DM, RN)
+vanno da soli al loro posto, quindi le RN si possono caricare con i DT finché manca il pulsante. Civile ed EJ200 scambiati si fermano ancora: dati e permessi sono separati. Non si sa ancora se dopo un
 errore il frontend lascia ricaricare nella stessa chat (`COPILOT.md`, passo 13).
 
 **Il piano** (deciso dall'utente il 23-12, sera): prova dei 5 lavaggi, poi nelle ferie **l'ingestion** (documenti incompleti,

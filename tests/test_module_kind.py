@@ -200,7 +200,7 @@ def test_a_civil_file_loaded_as_military_gets_the_wrong_module_message() -> None
 
 def test_a_document_that_is_not_a_cycle_still_fails_the_ej200_text_check() -> None:
     deps, _ = make_deps("ej200")
-    request = RunRequest(pdf_bytes=build_pdf(["Documento qualsiasi " * 10]))
+    request = RunRequest(pdf_bytes=build_pdf(["Un ciclo qualsiasi " * 10]))
     with pytest.raises(IngestError, match="non è del tipo atteso") as caught:
         run_validation(request, deps)
     assert not isinstance(caught.value, WrongModuleError)
@@ -343,3 +343,9 @@ def test_a_cycle_loaded_among_the_sheets_becomes_a_note() -> None:
     sheets, notes, _ = _read_sheets((item,), example_cycle(), None)
     assert not sheets
     assert [n.message for n in notes] == ["Cartellino 1 di 1: è la stampa di un ciclo, non un DT."]
+
+
+def test_a_file_that_is_not_a_cycle_is_refused_before_the_model(env: Env) -> None:
+    response = post(env, "upload", "REPAIR NOTE\nCleaning Procedure\n" * 8, is_dr="false")
+    assert response.status_code == 422
+    assert "non sembra la stampa di un ciclo" in response.json()["error"]["message"]

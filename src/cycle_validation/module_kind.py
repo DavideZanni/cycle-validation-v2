@@ -45,6 +45,10 @@ _WHAT_TO_DO = {
 # Il pezzo a cui si applica un DR, scritto nella stampa
 _APPLY_ON_SERIAL = re.compile(r"APPLY\s+ON\s+S\s*/\s*N", re.IGNORECASE)
 NOT_A_CYCLE = (
+    "Il file caricato non sembra la stampa di un ciclo: non c'è scritto né CICLO né TARGA. "
+    "Carica qui la stampa del ciclo."
+)
+SHEET_NOT_CYCLE = (
     "Il file caricato è un cartellino operativo (DT), non la stampa del ciclo. "
     "Carica qui la stampa del ciclo."
 )
@@ -109,12 +113,17 @@ def switch_to(chosen: str, detected: str) -> str | None:
 
 
 def check_is_a_cycle(pdf: PdfDocument) -> None:
-    """Un cartellino caricato al posto del ciclo si dice subito, senza usare il modello. Si
-    riconosce solo dal suo cartiglio (codice del ciclo e operazione); nel dubbio si va avanti."""
+    """Un file che non è un ciclo si dice subito, senza usare il modello: un cartellino, dal suo
+    cartiglio (codice del ciclo e operazione), o un testo dove non c'è scritto né CICLO né TARGA né il
+    programma della stampa (PVRM…).
+    Nel dubbio si va avanti."""
     if is_pvrm320_report(pdf) or any(True for _ in _header_lines(pdf.text)):
         return
     sheet = parse_technical_sheet(pdf)
     if sheet.router and sheet.operation:
+        raise IngestError(SHEET_NOT_CYCLE)
+    words = squash(pdf.text)
+    if not any(squash(word) in words for word in ("CICLO", "TARGA", "PVRM")):
         raise IngestError(NOT_A_CYCLE)
 
 

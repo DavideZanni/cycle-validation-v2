@@ -283,7 +283,12 @@ def open_pdf(data: bytes, name: str) -> Any:
     try:
         return pdfium.PdfDocument(data)
     except pdfium.PdfiumError as exc:
-        raise IngestError(f"Il PDF {name} non è leggibile: {exc}") from exc
+        why = (
+            "è protetto da password. Toglila e ricaricalo."
+            if "password" in str(exc).lower()
+            else "è rovinato o incompleto. Salvalo di nuovo e ricaricalo."
+        )
+        raise IngestError(f"Il PDF {name} non è leggibile: {why}") from exc
 
 
 def read_pdf_bytes(
@@ -330,7 +335,7 @@ def check_required_text(document: PdfDocument, limits: FileLimits) -> None:
     if missing:
         raise IngestError(
             f"Il documento {document.name} non è del tipo atteso: manca il testo "
-            f"{', '.join(missing)}."
+            f"{', '.join(missing)}. Controlla di aver caricato la stampa del ciclo."
         )
 
 

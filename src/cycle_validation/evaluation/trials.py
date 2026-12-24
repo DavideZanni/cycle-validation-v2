@@ -1175,7 +1175,7 @@ def _render_control_metrics(trials: Sequence[Trial]) -> list[str]:
         "- **Esiti decisi**: nei cicli giusti e veri, la parte dei controlli con OK o ERRATO; il "
         "resto è lavoro a mano (WARNING, N/A).",
         "- **Errori tecnici**: controlli del modello finiti senza risposta (rete, servizio).",
-        "- **Ciclo peggiore**: il più lento e il più caro (il limite è 2 minuti e 0,05 $).",
+        f"- **Ciclo peggiore**: il più lento e il più caro (il limite è {MAX_CYCLE_MS // 60000} minuti e 0,05 $).",
         "",
         "| Variante | Falsi OK | Mancati come WARNING | Mancati come N/A | Esiti decisi | "
         "Errori tecnici | Ciclo più lento | Ciclo più caro |",

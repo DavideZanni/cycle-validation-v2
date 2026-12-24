@@ -61,7 +61,12 @@ from cycle_validation.ingest.transcribe import PageTranscriber
 from cycle_validation.ingest.uploaded import read_uploaded
 from cycle_validation.kb.ej200 import Ej200KnowledgeBase
 from cycle_validation.kb.port import KnowledgeBase, dr_recommendations, pinned
-from cycle_validation.kb.uploaded import cited_documents_of, marking_codes_of, uploaded_knowledge
+from cycle_validation.kb.uploaded import (
+    UploadedKnowledge,
+    cited_documents_of,
+    marking_codes_of,
+    uploaded_knowledge,
+)
 from cycle_validation.module_kind import check_is_a_cycle, check_module_kind
 from cycle_validation.progress import report as report_progress
 from cycle_validation.progress import reporting
@@ -76,6 +81,7 @@ from cycle_validation.resolve.dr import (
     with_serial_from_text,
 )
 from cycle_validation.services.machines import MachineRegistry
+from cycle_validation.sorting import sort_files
 from cycle_validation.verdict.consolidate import (
     apply_integrity,
     blocked_results,
@@ -396,6 +402,11 @@ def _with_less_time(settings: Settings, spent: float) -> Settings:
     return settings.model_copy(update={"agent": agent})
 
 
+def _discard_when_ready(building: asyncio.Future[UploadedKnowledge]) -> None:
+    if not building.cancelled() and building.exception() is None:
+        building.result().kb.discard()
+
+
 async def _with_documents(
     request: RunRequest,
     deps: Dependencies,
@@ -422,7 +433,15 @@ async def _with_documents(
     ]
     cited = cited_documents_of(cycle, sheet_notes)
     marking = [c for c in marking_codes_of(cycle) if not any(m.is_cited(c) for m in modules)]
-    known = await asyncio.to_thread(uploaded_knowledge, deps.kb, read, cited, marking)
+    building = asyncio.ensure_future(
+        asyncio.to_thread(uploaded_knowledge, deps.kb, read, cited, marking)
+    )
+    try:
+        known = await asyncio.shield(building)
+    except asyncio.CancelledError:
+        # il thread finisce lo stesso: la sua cartella con i testi si toglie appena ha finito
+        building.add_done_callback(_discard_when_ready)
+        raise
     after.append(known.kb.discard)
     for line in known.log:
         progress(f"   documento {line}")
@@ -637,7 +656,26 @@ async def _read_attachments(
     after: list[Callable[[], None]],
 ) -> _Attachments:
     """Legge i file in ordine: i DT, i data module (contano quelli citati dal ciclo o dai DT), i
-    documenti (contano quelli che ciclo e DT citano)."""
+    documenti (contano quelli che ciclo e DT citano). Prima ogni file va al suo posto."""
+    if request.technical_sheets or request.data_modules or request.documents:
+        boxes = await asyncio.to_thread(
+            sort_files,
+            request.technical_sheets,
+            request.data_modules,
+            request.documents,
+            cited_documents_of(cycle),
+        )
+        request = replace(
+            request,
+            technical_sheets=boxes.sheets,
+            data_modules=boxes.modules,
+            documents=boxes.documents,
+        )
+        if boxes.moved or boxes.twice:
+            progress(
+                f"   file caricati: {boxes.moved} spostati nel riquadro giusto, "
+                f"{boxes.twice} caricati due volte"
+            )
     sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
     modules: tuple[DataModule, ...] = ()
     notes: list[PipelineError] = []
