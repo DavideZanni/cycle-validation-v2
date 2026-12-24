@@ -232,19 +232,114 @@ def env(tmp_path: Path) -> Env:
 
 
 @pytest.mark.parametrize(
-    ("route", "data", "text"),
+    ("route", "data", "text", "what_to_do"),
     [
-        ("validation", {"civil_type": "mos"}, page("EJ200 RICAMBI")),
-        ("ej200/validation", {}, page("GENX-1B")),
-        ("validation", {"civil_type": "mos"}, page("GENX-1B", DR_NOTE)),
-        ("upload", {"is_dr": "false"}, page("EJ200 RICAMBI")),
-        ("ej200/upload", {}, page("GENX-1B")),
-        ("upload", {"is_dr": "false"}, page("GENX-1B", DR_NOTE)),
+        ("validation", {"civil_type": "mos"}, page("EJ200 RICAMBI"), "validazione EJ200"),
+        ("ej200/validation", {}, page("GENX-1B"), "validazione civile"),
+        ("upload", {"is_dr": "false"}, page("EJ200 RICAMBI"), "validazione EJ200"),
+        ("upload", {"is_dr": "true"}, page("EJ200 RICAMBI"), "validazione EJ200"),
+        ("ej200/upload", {}, page("GENX-1B", DR_NOTE), "validazione civile"),
     ],
 )
-def test_the_validation_route_answers_422_wrong_module(
-    env: Env, route: str, data: dict[str, str], text: str
+def test_civil_and_military_swapped_stop_and_say_what_to_do(
+    env: Env, route: str, data: dict[str, str], text: str, what_to_do: str
 ) -> None:
     response = post(env, route, text, **data)
     assert response.status_code == 422, response.text
-    assert response.json()["error"]["message"].startswith("Modulo sbagliato")
+    message = response.json()["error"]["message"]
+    assert message.startswith("Modulo sbagliato")
+    assert message.endswith(f"Apri una nuova {what_to_do} e ricarica il file.")
+
+
+# --- MOS e DR scambiati: si continua con il tipo giusto -----------------------------------
+
+
+def civil_text(note: str = MOS_NOTE, extra: str = "") -> str:
+    from pdf_factory import cycle_pdf_text
+    from support import example_cycle
+
+    return page("GENX-1B", note) + "\n" + cycle_pdf_text(example_cycle()) + "\n" + extra
+
+
+@pytest.mark.parametrize(
+    ("route", "chosen", "note", "said"),
+    [
+        ("upload", {"is_dr": "true", "dr_serial_number": "SN-DEMO-001", "dr_condition": "1"},
+         MOS_NOTE, "Avevi scelto DR"),
+        ("upload", {"is_dr": "true", "dr_serial_number": "-", "dr_condition": "-"},
+         MOS_NOTE, "Avevi scelto DR"),
+        ("validation", {"civil_type": "dr"}, MOS_NOTE, "Avevi scelto DR"),
+        ("upload", {"is_dr": "false"}, DR_NOTE, "Avevi scelto MOS"),
+        ("validation", {"civil_type": "mos"}, DR_NOTE, "Avevi scelto MOS"),
+    ],
+)  # fmt: skip
+def test_mos_and_dr_swapped_go_on_with_the_right_kind(
+    env: Env, route: str, chosen: dict[str, str], note: str, said: str
+) -> None:
+    right = {"is_dr": "false"} if note == MOS_NOTE else {"is_dr": "true"}
+    expected = post(env, "upload", civil_text(note), **right).json()["result"]["payload"]
+    response = post(env, route, civil_text(note), **chosen)
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == "succeeded"
+    payload = response.json()["result"]["payload"]
+    first, *sources = payload["sources"]
+    # una riga Info in più: né errore né warning, il resto come con la scelta giusta
+    assert first["manual"] == "Tipo di ciclo" and first["sourceFeedback"].startswith(said)
+    assert sources == expected["sources"] and payload["operations"] == expected["operations"]
+    for name in ("cycle_errors_count", "cycle_warnings_count", "_pipeline_errors"):
+        assert payload[name] == expected[name]
+    assert ("drRecommendationFeedback" in payload) is (note == DR_NOTE)
+
+
+def test_a_right_choice_has_no_extra_row(env: Env) -> None:
+    payload = post(env, "upload", civil_text(), is_dr="false").json()["result"]["payload"]
+    assert all(row["manual"] != "Tipo di ciclo" for row in payload["sources"])
+
+
+@pytest.mark.parametrize("extra", ["RIF. D.R. CASE #00012345", "APPLY ON S/N AB12-0001"])
+def test_a_dr_print_without_the_mark_in_the_header_stays_a_dr(env: Env, extra: str) -> None:
+    response = post(env, "upload", civil_text(extra=extra), is_dr="true")
+    payload = response.json()["result"]["payload"]
+    assert "drRecommendationFeedback" in payload
+    assert all(row["manual"] != "Tipo di ciclo" for row in payload["sources"])
+
+
+def test_the_file_is_read_once_when_the_kind_changes(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cycle_validation import pipeline
+
+    seen: list[str] = []
+    real = pipeline.read_document_bytes
+
+    def counted(data: bytes, name: str, *args: Any, **more: Any) -> Any:
+        seen.append(name)
+        return real(data, name, *args, **more)
+
+    monkeypatch.setattr(pipeline, "read_document_bytes", counted)
+    assert post(env, "upload", civil_text(), is_dr="true").status_code == 200
+    assert len(seen) == 1  # una scansione si trascrive (e si paga) una volta
+
+
+# --- un cartellino al posto del ciclo, e viceversa ----------------------------------------
+
+
+@pytest.mark.parametrize("route", ["upload", "ej200/upload"])
+def test_a_sheet_loaded_as_the_cycle_is_said_before_the_model(env: Env, route: str) -> None:
+    from test_technical_sheet import PAGE_1
+
+    response = post(env, route, "\n".join(PAGE_1), **({} if "ej" in route else {"is_dr": "false"}))
+    assert response.status_code == 422
+    assert "è un cartellino operativo (DT)" in response.json()["error"]["message"]
+
+
+def test_a_cycle_loaded_among_the_sheets_becomes_a_note() -> None:
+    from pvrm320_report_fixtures import ej200_pages
+    from support import example_cycle
+
+    from cycle_validation.pipeline import UploadedSheet, _read_sheets
+
+    item = UploadedSheet("x.pdf", build_pdf(ej200_pages()))
+    sheets, notes, _ = _read_sheets((item,), example_cycle(), None)
+    assert not sheets
+    assert [n.message for n in notes] == ["Cartellino 1 di 1: è la stampa di un ciclo, non un DT."]

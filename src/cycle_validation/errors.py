@@ -20,7 +20,13 @@ class IngestError(CycleValidationError):
 
 
 class WrongModuleError(IngestError):
-    """Il file caricato è un ciclo di tipo diverso da quello scelto (MOS, DR, militare)."""
+    """Il file caricato è un ciclo di tipo diverso da quello scelto (MOS, DR, militare).
+    `detected`: il tipo letto; `read`: il file già letto e il consumo, per non rileggerlo."""
+
+    def __init__(self, message: str, detected: str = "") -> None:
+        super().__init__(message)
+        self.detected = detected
+        self.read: Any = None
 
 
 class ExtractionError(CycleValidationError):

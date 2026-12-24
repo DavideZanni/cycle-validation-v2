@@ -7,6 +7,7 @@ import threading
 import uuid
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from time import monotonic, perf_counter
 from typing import NamedTuple
@@ -21,9 +22,11 @@ from cycle_validation.errors import (
     KnowledgeError,
     ProfileUnavailableError,
     SourceUnavailableError,
+    WrongModuleError,
 )
 from cycle_validation.kb.port import pinned
 from cycle_validation.kb.uploaded import version_of
+from cycle_validation.module_kind import DR, switch_to
 from cycle_validation.pipeline import (
     Dependencies,
     Progress,
@@ -31,6 +34,7 @@ from cycle_validation.pipeline import (
     UploadedSheet,
     arun_validation,
 )
+from cycle_validation.resolve.dr import DrSelectors
 
 logger = get_logger(__name__)
 
@@ -254,7 +258,7 @@ class PipelineRunner:
             f"0/4 caricamento ricevuto ({profile}{size}); altre validazioni in corso: {others}"
         )
         try:
-            return await self._run(profile, request, began, progress, digest)
+            return await self._run_right_kind(profile, request, began, progress, digest)
         except BaseException as exc:
             logger.warning(
                 "Ciclo %s: FALLITA dopo %.1f s: %s",
@@ -263,6 +267,32 @@ class PipelineRunner:
                 _failure(exc, request, tag),
             )
             raise
+
+    async def _run_right_kind(
+        self,
+        profile: str,
+        request: RunRequest,
+        began: float,
+        progress: Progress,
+        digest: str | None,
+    ) -> Report:
+        """`_run`; se la stampa è un MOS e si è scelto DR, o viceversa, continua con il tipo
+        giusto invece di far ricominciare. Il report ricorda la scelta (`chosen_profile`)."""
+        try:
+            return await self._run(profile, request, began, progress, digest)
+        except WrongModuleError as exc:
+            right = switch_to(profile, exc.detected)
+            if right is None:
+                raise
+            read = exc.read
+        progress(f"   scelto {profile}, ma la stampa è {right}: si continua come {right}")
+        await asyncio.to_thread(self._check_available, right)
+        # serial number e condition valgono solo per un DR: per chi aveva scelto MOS sono vuoti
+        selectors = DrSelectors() if right == DR else None
+        request = replace(request, selectors=selectors, read=read)
+        report = await self._run(right, request, began, progress, digest)
+        meta = report.meta.model_copy(update={"chosen_profile": profile})
+        return report.model_copy(update={"meta": meta})
 
     async def _run(
         self,

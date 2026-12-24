@@ -443,6 +443,25 @@ def _source_rows(report: Report, answers: _Answers, dr: CheckResult | None) -> l
     return [first, *rows]
 
 
+# Il file era dell'altro tipo civile e si è continuato con quello giusto: tipo scelto → testo.
+# Senza prefisso: nel frontend è una riga Info, non un errore del ciclo.
+_KIND_CHANGED = {
+    "dr": "Avevi scelto DR, ma la stampa è di un ciclo MOS: controllata come MOS, senza il controllo "
+    "del DR. Serial number e condition non servono.",
+    "mos": "Avevi scelto MOS, ma la stampa è di un ciclo DR: controllata come DR, con il serial number "
+    "della stampa se c'è. Per indicare serial number e condition ricaricala scegliendo DR.",
+}
+
+
+def _kind_rows(report: Report) -> list[dict[str, Any]]:
+    """La riga che dice che il tipo scelto non era quello della stampa, prima delle fonti."""
+    text = _KIND_CHANGED.get(report.meta.chosen_profile or "")
+    if text is None:
+        return []
+    row = dict.fromkeys(("repairCode", "manual", "task", "section"))
+    return [{**row, "manual": "Tipo di ciclo", "sourceFeedback": text}]
+
+
 def _codes_shown(cycle: Cycle, answers: _Answers) -> list[list[str]]:
     """I codici di ogni operazione come si mostrano. EJ200: come li scrive il documento, per
     ritrovarli copiandoli (MG187); quelli non trovati con i trattini dei trovati che hanno la
@@ -500,7 +519,7 @@ def build_legacy_payload(report: Report) -> dict[str, Any]:
     cycle = report.cycle
     answers = _Answers(report)
     dr = answers.result(CheckName.DR_RECOMMENDATION, TargetKind.CYCLE)
-    sources = _source_rows(report, answers, dr)
+    sources = [*_kind_rows(report), *_source_rows(report, answers, dr)]
     operations = _operation_rows(report, answers)
     errors = report.counts.errato - (1 if _dr_choice(dr) else 0)
     applicable = report.counts.total - report.counts.non_applicabile

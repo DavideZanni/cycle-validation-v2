@@ -54,7 +54,8 @@ def render_markdown(report: Report) -> str:
     lines = [
         f"# Validazione del ciclo {report.cycle.cycle_code or meta.pdf_name}",
         "",
-        f"- Profilo: {meta.profile}",
+        f"- Profilo: {meta.profile}"
+        + (f" (scelto: {meta.chosen_profile})" if meta.chosen_profile else ""),
         f"- Stato del ciclo: **{report.status.value}**",
         f"- Esiti: {counts.corretto} corretti, {counts.warning} warning "
         f"({counts.warning_da_guardare} da guardare, {counts.warning_non_controllabili} non "

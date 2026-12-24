@@ -140,8 +140,20 @@ PDF → 1 lettura → 2 tipo di modulo → 3 estrazione → 4 integrità → 5 c
 ### 5.3 Tipo di modulo (`module_kind.py`)
 
 Dalla testata, senza modello: `PROGETTO` dice militare (`EJ200`) o civile (`GENX`, `LEAP`); i
-marcatori DR (`module_check.dr_markers`) distinguono DR da MOS. Tipo diverso da quello scelto:
-**«Modulo sbagliato»** (422), prima di spendere. Testata non riconosciuta: si va avanti.
+marcatori DR (`module_check.dr_markers`) distinguono DR da MOS. Testata non riconosciuta: si va avanti.
+Se il tipo non è quello scelto:
+
+| Scelto | La stampa è | Che cosa succede |
+|---|---|---|
+| DR | MOS | si continua come MOS, senza il controllo del DR; serial number e condition non si usano |
+| MOS | DR | si continua come DR, con il serial number della stampa se c'è |
+| DR | senza marcatori, ma scrive il numero di un DR o «APPLY ON S/N» | resta DR |
+| civile / EJ200 | l'altro | **«Modulo sbagliato»** (422) e che cosa fare: dati e permessi sono separati |
+| qualsiasi | un cartellino (DT) | 422 «è un cartellino operativo (DT), non la stampa del ciclo», senza usare il modello |
+
+Quando si continua con l'altro tipo, la prima riga delle fonti è «Tipo di ciclo», azzurra (Info): non
+conta come errore né come warning. Il cambio lo fa il servizio (`api/runner.py`); i comandi sul PC si fermano
+con «Modulo sbagliato». Una stampa del ciclo caricata tra i DT è una nota nel riquadro in alto.
 
 ### 5.4 Estrazione (`extract/`)
 
@@ -1164,7 +1176,7 @@ Errori nella forma della v1, `{"ok": false, "error": {"code": ..., "message": ..
 | 404 | chat non trovata |
 | 413 | file oltre `API_MAX_UPLOAD_MB` |
 | 415 | non PDF né immagine, o immagine senza trascrittore |
-| 422 | richiesta non valida, «Modulo sbagliato», nessuna operazione |
+| 422 | richiesta non valida, «Modulo sbagliato» (solo civile / EJ200), un DT al posto del ciclo, nessuna operazione |
 | 500 | errore imprevisto: solo «Errore interno.» (nel log solo il tipo) |
 | 501 | cicli militari spenti |
 | 503 | conoscenza, S3, permessi o login non raggiungibili |

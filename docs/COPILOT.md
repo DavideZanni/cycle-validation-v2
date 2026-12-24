@@ -21,6 +21,7 @@ Un passo alla volta, nell'ordine.
 | 10 | Messaggio al cliente | – | quando vuoi |
 | 11 | Due targhe | – | quando vuoi |
 | 12 | Una stampa fotografata | – | dopo il 3 |
+| 13 | Il tipo sbagliato apposta | – | dopo il 3 |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. I lavaggi si chiamano con il pezzo che cambia nel nome
 della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
@@ -113,6 +114,17 @@ screenshot della prima pagina intera (Win+Shift+S) e salvalo come PNG. Dal front
 - Se esce `nessun trascrittore è configurato`, il modello delle scansioni è spento: dimmelo, lo accendiamo insieme.
 - **Mandami:** la foto della tabella o dell'errore.
 
+**13. Il tipo sbagliato apposta.** Dal frontend, tre volte:
+
+| | Scegli | Carica | Deve uscire |
+|:-:|---|---|---|
+| a | civile, DR | un MOS | il risultato normale, e in cima alle fonti la riga azzurra **«Tipo di ciclo»** |
+| b | civile, non DR | un DR | come sopra, con la riga del DR |
+| c | civile, non DR | un EJ200 | errore «Modulo sbagliato … Apri una nuova validazione EJ200 …» |
+
+Dopo la **c** prova a caricare un altro file **nella stessa chat**: si può, o bisogna aprirne una nuova?
+**Mandami:** la foto delle fonti di a e b, la foto dell'errore di c, e la risposta.
+
 ---
 
 ## 2. I blocchi (terminale di VS Code)
@@ -169,7 +181,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, codice ripulito, tempi massimi AWS"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.

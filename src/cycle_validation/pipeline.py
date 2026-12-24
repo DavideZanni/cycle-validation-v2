@@ -43,10 +43,16 @@ from cycle_validation.domain.report import (
     Report,
     RunMeta,
 )
-from cycle_validation.errors import CycleValidationError, ExtractionError, ProfileUnavailableError
+from cycle_validation.errors import (
+    CycleValidationError,
+    ExtractionError,
+    ProfileUnavailableError,
+    WrongModuleError,
+)
 from cycle_validation.extract.base import CycleExtractor
 from cycle_validation.extract.data_module import DataModule, parse_data_module
 from cycle_validation.extract.integrity import IntegrityOutcome, check_extraction_integrity
+from cycle_validation.extract.pvrm320_report import is_pvrm320_report
 from cycle_validation.extract.technical_sheet import TechnicalSheet, parse_technical_sheet
 from cycle_validation.ingest.document import read_document, read_document_bytes
 from cycle_validation.ingest.figures import FigureReader
@@ -56,7 +62,7 @@ from cycle_validation.ingest.uploaded import read_uploaded
 from cycle_validation.kb.ej200 import Ej200KnowledgeBase
 from cycle_validation.kb.port import KnowledgeBase, dr_recommendations, pinned
 from cycle_validation.kb.uploaded import cited_documents_of, marking_codes_of, uploaded_knowledge
-from cycle_validation.module_kind import check_module_kind
+from cycle_validation.module_kind import check_is_a_cycle, check_module_kind
 from cycle_validation.progress import report as report_progress
 from cycle_validation.progress import reporting
 from cycle_validation.report.builder import build_report, write_outputs
@@ -126,6 +132,8 @@ class RunRequest:
     # MG260: RN, RI, RDR e altri documenti caricati con il ciclo EJ200. Se ce n'è almeno uno, la
     # validazione usa solo quelli e non la conoscenza ingestionata
     documents: tuple[UploadedSheet, ...] = ()
+    # Il ciclo già letto e il consumo, quando si riparte con il tipo giusto (MOS o DR)
+    read: tuple[PdfDocument, Usage] | None = None
 
 
 @dataclass(frozen=True)
@@ -200,7 +208,9 @@ def _read(
     # Il testo richiesto dal profilo si controlla dopo il tipo di modulo: a chi carica un
     # ciclo di un altro tipo va detto quale ha caricato, non quale parola manca.
     limits = profile.file_limits.model_copy(update={"required_text": []})
-    if request.pdf_bytes is not None:
+    if request.read is not None:
+        pdf, usage = request.read
+    elif request.pdf_bytes is not None:
         pdf, usage = read_document_bytes(
             request.pdf_bytes, request.pdf_name, limits, transcriber, concurrency=concurrency
         )
@@ -208,7 +218,12 @@ def _read(
         pdf, usage = read_document(request.pdf_path, limits, transcriber, concurrency=concurrency)
     else:
         raise ExtractionError("Nessun PDF indicato.")
-    check_module_kind(pdf.text, profile.name, module_check)
+    try:
+        check_module_kind(pdf.text, profile.name, module_check)
+    except WrongModuleError as error:
+        error.read = (pdf, usage)
+        raise
+    check_is_a_cycle(pdf)
     check_required_text(pdf, profile.file_limits)
     return pdf, usage
 
@@ -337,6 +352,10 @@ def _read_sheets(
         if document is None:
             continue
         usage = usage + used
+        if is_pvrm320_report(document):
+            text = f"{label}: è la stampa di un ciclo, non un DT."
+            notes.append(PipelineError(stage=SHEET_STAGE, message=text))
+            continue
         sheet = replace(parse_technical_sheet(document), data=item.data)
         if sheet.operation is None:
             notes.append(

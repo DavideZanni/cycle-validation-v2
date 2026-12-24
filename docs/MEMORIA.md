@@ -21,6 +21,10 @@ lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`,
 vero**: `COPILOT.md`, passo 12), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.
 Risposta 503 a fila piena: non fatta, prima si avvisa il collega del frontend.
 
+**File sbagliato, dal 24-12:** MOS e DR scambiati non fermano più niente, si continua con il tipo giusto e lo dice la
+riga azzurra «Tipo di ciclo». Civile ed EJ200 scambiati si fermano ancora: dati e permessi sono separati. Non si sa ancora se dopo un
+errore il frontend lascia ricaricare nella stessa chat (`COPILOT.md`, passo 13).
+
 **Il piano** (deciso dall'utente il 23-12, sera): prova dei 5 lavaggi, poi nelle ferie **l'ingestion** (documenti incompleti,
 schede di processo, figure). DT di riparazione, foto e disegni: quando il cliente li dà. Verbale CND, codici SAP, timbro,
 attrezzature, RDR-QA, data module della marcatura e manuale OEM: solo se richiesti. Generazione: più avanti. Tutto in
@@ -67,7 +71,7 @@ documenti rovinati a caso, nessuna eccezione; 40 documenti caricati insieme (2.3
 - Due targhe (010 e 035 di D1) attive ma fuori dai dati: le controlla chi cura i dati.
 - Restano Warning, non si cambia: stadio 7 010 (limiti 4/2/2) e 040 quando il modello non è d'accordo con se stesso (MG226 non
   fatta: un errore vero potrebbe sparire); C2 010.
-- Prove in QA ancora da fare: il ciclo MOS più lungo (meno di 10 minuti), un DR nel modulo MOS («Modulo sbagliato»), la prima
+- Prove in QA ancora da fare: il ciclo MOS più lungo (meno di 10 minuti), un DR caricato come MOS e un MOS come DR (dal 24-12 continua da solo), la prima
   validazione di una chat nuova.
 
 **Blocchi tolti da `COPILOT.md`** (si rimettono quando servono; la versione in git):

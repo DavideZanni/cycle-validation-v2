@@ -46,6 +46,8 @@ class RunMeta(_Strict):
     pdf_name: str
     pdf_sha256: str
     profile: str
+    # il tipo scelto dall'utente, se era sbagliato e si è continuato con quello giusto
+    chosen_profile: str | None = None
     selectors: dict[str, Any] = Field(default_factory=dict)
     # MG185: la sigla del tipo di ogni fonte, nello stesso ordine (None se non si sa)
     source_kinds: list[str | None] = Field(default_factory=list)

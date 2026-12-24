@@ -5,8 +5,10 @@ Il tipo si legge dalla testata della stampa del ciclo, senza modello:
 - il campo `PROGETTO` dice se il ciclo è militare (EJ200) o civile (GENX, LEAP);
 - per un ciclo civile, un riferimento DR in testata lo distingue da un MOS.
 
-Se il tipo letto è diverso da quello scelto si solleva `WrongModuleError`: il run si ferma
-prima dell'estrazione. Se la testata non si riconosce non si blocca nulla (assente non
+Se il tipo letto è diverso da quello scelto si solleva `WrongModuleError`, prima
+dell'estrazione. Dal frontend un MOS e un DR scambiati non fermano niente: `api/runner.py`
+continua con il tipo giusto (`switch_to`). Tra civile e militare invece ci si ferma: dati e
+permessi sono separati. Se la testata non si riconosce non si blocca nulla (assente non
 significa sbagliato): restano i limiti del profilo.
 
 Da confermare sulle stampe reali: come una stampa DR si distingue da una MOS. I marcatori
@@ -17,7 +19,11 @@ import re
 from collections.abc import Iterator
 
 from cycle_validation.config import ModuleCheckSettings
-from cycle_validation.errors import WrongModuleError
+from cycle_validation.errors import IngestError, WrongModuleError
+from cycle_validation.extract.pvrm320_report import is_pvrm320_report
+from cycle_validation.extract.technical_sheet import parse_technical_sheet
+from cycle_validation.ingest.pdf import PdfDocument
+from cycle_validation.resolve.dr import cited_dr_numbers
 from cycle_validation.text import squash
 
 MOS = "mos"
@@ -31,6 +37,17 @@ _LABELS = {
     EJ200: "un ciclo militare (EJ200)",
     CIVIL: "un ciclo civile",
 }
+# Che cosa fare quando si scambiano civile e militare
+_WHAT_TO_DO = {
+    True: "Apri una nuova validazione EJ200 e ricarica il file.",
+    False: "Apri una nuova validazione civile e ricarica il file.",
+}
+# Il pezzo a cui si applica un DR, scritto nella stampa
+_APPLY_ON_SERIAL = re.compile(r"APPLY\s+ON\s+S\s*/\s*N", re.IGNORECASE)
+NOT_A_CYCLE = (
+    "Il file caricato è un cartellino operativo (DT), non la stampa del ciclo. "
+    "Carica qui la stampa del ciclo."
+)
 _HEADER_START = re.compile(r"^\s*CICLO\s*:")
 _HEADER_END = re.compile(r"^\s*(?:={10,}|TARGA\b)")
 _HEADER_MAX_LINES = 10
@@ -79,6 +96,28 @@ def _same(detected: str, chosen: str) -> bool:
     return detected == chosen
 
 
+def _names_a_dr(text: str) -> bool:
+    """La stampa parla di un DR anche se la testata non lo dice: ne scrive il numero o il pezzo a
+    cui si applica. A chi ha scelto DR si crede."""
+    return bool(cited_dr_numbers(text) or _APPLY_ON_SERIAL.search(text))
+
+
+def switch_to(chosen: str, detected: str) -> str | None:
+    """Il tipo con cui continuare se quello scelto è sbagliato: solo tra MOS e DR."""
+    civil = (MOS, DR)
+    return detected if chosen in civil and detected in civil and chosen != detected else None
+
+
+def check_is_a_cycle(pdf: PdfDocument) -> None:
+    """Un cartellino caricato al posto del ciclo si dice subito, senza usare il modello. Si
+    riconosce solo dal suo cartiglio (codice del ciclo e operazione); nel dubbio si va avanti."""
+    if is_pvrm320_report(pdf) or any(True for _ in _header_lines(pdf.text)):
+        return
+    sheet = parse_technical_sheet(pdf)
+    if sheet.router and sheet.operation:
+        raise IngestError(NOT_A_CYCLE)
+
+
 def check_module_kind(text: str, chosen: str, rules: ModuleCheckSettings) -> None:
     """Solleva WrongModuleError se il modulo riconosciuto non è quello scelto."""
     if not rules.enabled or chosen not in (MOS, DR, EJ200):
@@ -86,7 +125,12 @@ def check_module_kind(text: str, chosen: str, rules: ModuleCheckSettings) -> Non
     detected = detect_module_kind(text, rules)
     if detected is None or _same(detected, chosen):
         return
-    raise WrongModuleError(
+    if chosen == DR and detected == MOS and _names_a_dr(text):
+        return
+    message = (
         f"Modulo sbagliato: hai scelto {_LABELS[chosen]}, ma il file caricato è "
         f"{_LABELS[detected]}."
     )
+    if EJ200 in (chosen, detected):
+        message += f" {_WHAT_TO_DO[detected == EJ200]}"
+    raise WrongModuleError(message, detected)
