@@ -1184,7 +1184,7 @@ Errori nella forma della v1, `{"ok": false, "error": {"code": ..., "message": ..
 | 404 | chat non trovata |
 | 413 | file oltre `API_MAX_UPLOAD_MB` |
 | 415 | non PDF né immagine, o immagine senza trascrittore |
-| 422 | richiesta non valida, «Modulo sbagliato» (solo civile / EJ200), un DT al posto del ciclo, nessuna operazione |
+| 422 | richiesta non valida, PDF rovinato (anche una sola pagina: il messaggio dice quale) o con password, «Modulo sbagliato» (solo civile / EJ200), un DT al posto del ciclo, nessuna operazione |
 | 500 | errore imprevisto: solo «Errore interno.» (nel log solo il tipo) |
 | 501 | cicli militari spenti |
 | 503 | conoscenza, S3, permessi o login non raggiungibili |

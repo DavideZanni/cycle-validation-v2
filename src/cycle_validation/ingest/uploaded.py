@@ -191,8 +191,13 @@ def _text_pages(item: _Open, end: float, clock: Callable[[], float]) -> list[tup
                 item.pages.extend("" for _ in range(index, count))
                 item.unread.extend(range(index + 1, count + 1))
                 break
-            with PDFIUM_LOCK:
-                layout = page_layout(document, index)
+            try:
+                with PDFIUM_LOCK:
+                    layout = page_layout(document, index)
+            except IngestError:  # una pagina rovinata: si dice, le altre valgono
+                item.pages.append("")
+                item.unread.append(index + 1)
+                continue
             chars = len("".join(layout.text.split()))
             item.pages.append(layout.text)
             scanned = any(layout.images >= part and chars < few for part, few in _SCANNED)

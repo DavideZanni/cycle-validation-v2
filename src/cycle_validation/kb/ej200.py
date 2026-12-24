@@ -463,9 +463,14 @@ class Ej200KnowledgeBase:
         prefix = entry.text_prefix or self._text_prefix
         key = f"{prefix}{entry.document_id}/{entry.content_hash}.md"
         try:
-            return self._store.get_bytes(key).decode("utf-8").rstrip("\n")
+            data = self._store.get_bytes(key)
         except ObjectNotFoundError:
             return ""
+        # un carattere non valido non deve fermare la validazione: diventa «�», il resto si legge
+        text = data.decode("utf-8", errors="replace")
+        if "\ufffd" in text:
+            log.warning("Testo EJ200 %s con caratteri non validi", entry.content_hash[:8])
+        return text.rstrip("\n")
 
     def find_manuals(self, manual: str) -> list[DocumentInfo]:
         entries = self._catalog.find(manual) or self._by_code_and_issue(manual)

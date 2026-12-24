@@ -3,6 +3,8 @@
 import hashlib
 import re
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
@@ -193,9 +195,11 @@ def visual_rows(data: bytes, name: str, index: int) -> list[str]:
     with PDFIUM_LOCK:
         document = open_pdf(data, name)
         try:
-            page = document[index]
+            with broken_page(index):
+                page = document[index]
             try:
-                textpage = page.get_textpage()
+                with broken_page(index):
+                    textpage = page.get_textpage()
                 try:
                     segments = _pieces(textpage)
                 finally:
@@ -207,12 +211,25 @@ def visual_rows(data: bytes, name: str, index: int) -> list[str]:
     return [_merged_row(row) for row in _rows(segments)] if segments else []
 
 
+@contextmanager
+def broken_page(index: int) -> Iterator[None]:
+    """Un PDF si apre anche con una pagina rovinata: l'errore di PDFium su quella pagina diventa un
+    messaggio per l'utente, non un errore interno."""
+    try:
+        yield
+    except pdfium.PdfiumError as exc:
+        raise IngestError(
+            f"La pagina {index + 1} del PDF è rovinata. Salvalo di nuovo e ricaricalo."
+        ) from exc
+
+
 def _read_page(document: Any, index: int, *, reorder: bool, cells: bool) -> PdfPage:
     """Una pagina: il testo e, con `cells`, le celle disegnate. Se le righe nel PDF non sono nell'ordine in cui si vedono (una
     stampa modificata a mano mette in fondo le righe toccate), si rimettono in ordine di
     posizione, unendo i pezzi della stessa riga. Altrimenti il testo resta quello di PDFium."""
-    page = document[index]
-    textpage = page.get_textpage()
+    with broken_page(index):
+        page = document[index]
+        textpage = page.get_textpage()
     try:
         raw = with_hyphens(textpage.get_text_bounded())
         segments = _segments(textpage)
@@ -247,8 +264,9 @@ def page_layout(document: Any, index: int) -> PageLayout:
     """MG260: il testo della pagina come si vede e, dopo le righe da cui viene, ogni riga di tabella
     con le celle separate («| RN-XX-100 | AB1 |»): nel testo semplice le colonne si mescolano. Da
     chiamare con `PDFIUM_LOCK` preso."""
-    page = document[index]
-    textpage = page.get_textpage()
+    with broken_page(index):
+        page = document[index]
+        textpage = page.get_textpage()
     try:
         segments = _segments(textpage)
         in_order = _in_reading_order(segments)

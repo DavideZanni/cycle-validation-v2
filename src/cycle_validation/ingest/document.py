@@ -22,6 +22,7 @@ from cycle_validation.ingest.pdf import (
     NoTextLayerError,
     PdfDocument,
     PdfPage,
+    broken_page,
     check_required_text,
     check_size,
     is_pdf,
@@ -91,7 +92,8 @@ def _fit_for_model(data: bytes, media_type: str, size: tuple[int, int]) -> tuple
 
 
 def _render_page(document: Any, index: int) -> tuple[bytes, str]:
-    page = document[index]
+    with broken_page(index):
+        page = document[index]
     try:
         # una pagina enorme (formato dichiarato dal file) non deve diventare una bitmap enorme
         scale = min(_RENDER_SCALE, _MAX_RENDER_SIDE_PX / max(*page.get_size(), 1.0))
@@ -124,7 +126,8 @@ def page_views(data: bytes, name: str, index: int) -> list[tuple[bytes, str]]:
     with PDFIUM_LOCK:
         document = open_pdf(data, name)
         try:
-            page = document[index]
+            with broken_page(index):
+                page = document[index]
             try:
                 width, height = page.get_size()
                 columns, rows = (2, 3) if height >= width else (3, 2)

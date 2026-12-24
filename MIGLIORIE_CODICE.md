@@ -18,9 +18,16 @@ misurato: va controllato in QA. Le migliorie chieste dal cliente restano in
 | DT, data module e RN nel riquadro sbagliato vanno al loro posto | 10 DT da 10 pagine: 0,16 s |
 | Ricerche del modello che possono non finire: rifiutate | 6 espressioni cattive ferme subito, prima 1,4 s già su 24 caratteri |
 | Richiesta annullata: i testi EJ200 si tolgono dal disco | test |
+| PDF con una pagina rovinata: prima «Errore interno», e un DT così fermava tutto. Ora si dice la pagina | 1.500 PDF rovinati a caso: 0 errori interni (prima 124 letture su 800) |
+| Testo di un manuale con caratteri non validi: si legge lo stesso | test |
 | Controlli a ogni push (`.github/workflows/controlli.yml`) | stessi passi nello stesso contenitore: 55 s |
 
 La query si ferma davvero solo se il ruolo ha `redshift-data:CancelStatement`; senza, finisce da sola.
+
+**Controllato e già a posto** (24-12): calcolo del programma 0,2 s su 160 operazioni, 125 pagine lette in 0,2 s; memoria
+ferma, a parte i risultati tenuti per il riuso (al massimo 200); 8.390 richieste a caso alle altre rotte senza un errore
+interno; 20.000 stampe e DT con righe rovinate senza un guasto; nessuna funzione inutilizzata; un solo avviso di sicurezza
+su 66 librerie, su una funzione che non usiamo (4.2).
 
 ## Le più convenienti
 
@@ -48,8 +55,7 @@ La query si ferma davvero solo se il ruolo ha `redshift-data:CancelStatement`; s
 - **Successo:** memoria stabile dopo 200 validazioni con `cycle-validation carico`.
 
 ### 1.7 Errori da dire meglio
-- `kb/ej200.py`, `_read_text`: un testo non UTF-8 esce come errore interno, non come documento
-  illeggibile. `kb/published.py`, `current` e `preload`: disco pieno non spiegato.
+- `kb/published.py`, `current` e `preload`: disco pieno non spiegato.
 - `kb/ej200.py`, `_issue_key`: le issue con sole lettere valgono tutte uguali, quindi «la più nuova» è
   a caso. **Serve una risposta:** le issue a lettere esistono davvero nei manuali?
 - `evaluation/ej200_local.py`, `remove_leftovers`: due `prova-ej200` insieme sullo stesso PC, la

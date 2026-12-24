@@ -11,7 +11,7 @@ from collections.abc import Callable, Sequence
 
 from cycle_validation.errors import IngestError, SourceUnavailableError
 from cycle_validation.ingest.document import page_views
-from cycle_validation.ingest.pdf import PDFIUM_LOCK, open_pdf, visual_rows
+from cycle_validation.ingest.pdf import PDFIUM_LOCK, broken_page, open_pdf, visual_rows
 from cycle_validation.kb.stores import ObjectNotFoundError, ObjectStore
 
 # Le copie lette dall'ingestion in QA, poi gli originali per tipo (RDR, RN, EF = RI)
@@ -153,9 +153,11 @@ def _page_index(data: bytes, page: int, text: str, exact: bool) -> int | None:
 
 
 def _words(document: object, index: int) -> set[str]:
-    page = document[index]  # type: ignore[index]
+    with broken_page(index):
+        page = document[index]  # type: ignore[index]
     try:
-        text_page = page.get_textpage()
+        with broken_page(index):
+            text_page = page.get_textpage()
         try:
             return set(_WORD.findall(text_page.get_text_bounded().lower()))
         finally:

@@ -1012,3 +1012,12 @@ def test_a_data_module_gets_its_dashes_even_when_no_document_is_there() -> None:
 
     code = "".join(["E2", "A", "11", "22", "33", "44B", "555C", "D"])
     assert dashed_like_others(code, []) == "E2-A-11-22-33-44B-555C-D"
+
+
+def test_a_text_with_invalid_characters_is_read_anyway(tmp_path: Path) -> None:
+    kb, store = make_kb(tmp_path)
+    read = store.get_bytes
+    store.get_bytes = lambda key: read(key) + (b"\xff\xfe" if key.endswith(".md") else b"")  # type: ignore[method-assign]
+    latest = next(d for d in kb.find_manuals("RN-100") if d.version == "2")
+    text = latest.path.read_text(encoding="utf-8")
+    assert "\ufffd" in text and "Pulire la pala" in text
