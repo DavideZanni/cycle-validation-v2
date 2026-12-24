@@ -1,0 +1,74 @@
+[project]
+name = "cycle-generation"
+version = "0.1.0"
+description = "Bozza di un ciclo di riparazione EJ200 da una RDR"
+readme = "README.md"
+requires-python = ">=3.12"
+# Versioni fissate (==), come nella validazione.
+dependencies = [
+    "chatbot-ai-sdk",
+    "cycle-validation",
+    "openpyxl==3.1.5",
+    "pydantic==2.14.3",
+    "pyyaml==6.0.3",
+    "typer==0.29.1",
+]
+
+[project.scripts]
+cycle-generation = "cycle_generation.cli:app"
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+    "types-openpyxl==3.1.5.20261223",
+    "types-pyyaml==6.0.12.20261113",
+]
+
+[tool.uv]
+python-preference = "only-system"
+
+[tool.uv.sources]
+# La validazione importa la libreria aziendale dei log: qui basta la copia finta, che scrive e basta.
+chatbot-ai-sdk = { path = "../validazione/sdk_finto" }
+# La validazione che sta accanto: si usa, non si copia. Il contrario non succede mai
+# (`tests/test_separation.py`).
+cycle-validation = { path = "../validazione", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cycle_generation"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../validazione/tests"]  # solo `pdf_factory.py`, i PDF finti
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["src"]
+mypy_path = ["src", "../validazione/src"]
+
+[[tool.mypy.overrides]]
+module = ["cycle_validation.*"]  # la controlla il suo progetto
+follow_imports = "silent"
+
+[[tool.mypy.overrides]]
+module = ["pypdfium2", "pypdfium2.*", "boto3", "boto3.*", "botocore", "botocore.*"]
+ignore_missing_imports = true

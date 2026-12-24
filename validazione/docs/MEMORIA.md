@@ -15,7 +15,11 @@ motore» e task accorciati (`…350-029`).
 | – | `develop` → QA | fino a MG232 (deploy del 23-12, 11:12) | da portare in QA, senza DT: MG238, MG241, MG255, MG258-MG260 |
 
 Dal 24-12 il DT sta su `main` (deciso dall'utente); il ramo `dt` non si usa più. Per portare in QA il resto senza il
-lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`, nella radice.
+lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`, nella radice della validazione.
+
+**Due progetti, dal 24-12** (deciso dall'utente): nel repository personale la validazione sta in `validazione/` e la
+generazione in `generazione/`, separate; i percorsi di questo file partono da `validazione/`. Sul PC la cartella della v2
+non cambia. La generazione sul PC non arriva finché non c'è un blocco apposta.
 
 **Fatto il 24-12 nel codice** (anche questo da portare in QA): scansioni adatte a Haiku 5.5 (**mai provate con Bedrock
 vero**: `COPILOT.md`, passo 12), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.
@@ -28,7 +32,7 @@ errore il frontend lascia ricaricare nella stessa chat (`COPILOT.md`, passo 13).
 
 **Il piano** (deciso dall'utente il 23-12, sera): prova dei 5 lavaggi, poi nelle ferie **l'ingestion** (documenti incompleti,
 schede di processo, figure). DT di riparazione, foto e disegni: quando il cliente li dà. Verbale CND, codici SAP, timbro,
-attrezzature, RDR-QA, data module della marcatura e manuale OEM: solo se richiesti. Generazione: più avanti. Tutto in
+attrezzature, RDR-QA, data module della marcatura e manuale OEM: solo se richiesti. Generazione: iniziata il 24-12, a parte. Tutto in
 `FUNZIONALITA_FUTURE.md`: si aggiorna quando una voce cambia.
 
 **Che cosa fanno le ultime MG** (provate solo con documenti inventati, tranne dove detto)

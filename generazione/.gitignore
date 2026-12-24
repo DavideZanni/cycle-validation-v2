@@ -1,0 +1,13 @@
+# Materiale aziendale e bozze: mai in git
+data/
+runs/
+.env
+*.xlsx
+
+# Ambiente e cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

@@ -15,9 +15,13 @@ concurrency:  # un push nuovo ferma i controlli di quello vecchio
 
 jobs:
   test:
+    name: test  # la validazione
     runs-on: ubuntu-latest
     container: python:3.14-slim  # lo stesso Python del Dockerfile
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: validazione
     steps:
       - uses: actions/checkout@v7
       - name: Installazione da zero
@@ -33,10 +37,31 @@ jobs:
       - name: Test
         run: uv run pytest
 
+  generazione:
+    runs-on: ubuntu-latest
+    container: python:3.14-slim
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: generazione
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installazione da zero
+        run: |
+          pip install --quiet --root-user-action=ignore uv==0.11.32
+          uv sync --quiet --locked
+      - name: Stile e tipi
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+      - name: Test
+        run: uv run pytest
+
   immagine:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: Immagine Docker
-        run: docker build --tag cycle-validation .
+        run: docker build --tag cycle-validation validazione

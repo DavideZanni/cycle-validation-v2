@@ -82,6 +82,8 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
 | **L'utente** | lancia i blocchi sul PC, manda le foto, commit e push nel repository aziendale | non cambia il codice |
 | **Copilot** (PC, **Ask**) | legge il codice, lancia prove | non cambia il codice, non legge `data/` |
 
+- **Repository personale:** due progetti separati: questo in `validazione/` (i percorsi di questo file partono da lì) e la
+  bozza dei cicli in `generazione/`, che usa questo. Qui niente usa la generazione.
 - **Repository aziendale:** la v2 in `app_cycle_validation_v2/` sul ramo `develop` (QA); `main` =
   produzione. Il push di Salvare su `develop` fa partire la pipeline di QA. Di `docs/` ci vanno
   questo file, `NUOVE_FUNZIONALITA.md`, `REGOLE_CARTELLINI_OPERATIVI.md` e la cartella degli appunti (li decide il `.gitignore`).
@@ -1571,7 +1573,7 @@ uv run mypy                   # src e app_backend.py
 ```
 
 Tutte e quattro prima di ogni commit. GitHub le rilancia a ogni push, da un'installazione nuova, e
-costruisce l'immagine Docker (`.github/workflows/controlli.yml`; niente deploy): se qualcosa è
+costruisce l'immagine Docker (`.github/workflows/controlli.yml`, nella radice del repository personale; niente deploy): se qualcosa è
 rosso si vede nella scheda *Actions*. La suite non usa rete né credenziali (`tests/fakes.py`).
 Test da conoscere: `test_kb_contract.py` (la porta della conoscenza), `test_e2e_*.py` (dal PDF al
 payload), `test_real_prints.py` (le regole sul testo delle 14 stampe vere), `test_copilot_blocks.py`

@@ -1,6 +1,6 @@
 # Funzionalità future
 
-Che cosa chiede il cliente, che cosa è fatto e che cosa manca. Aggiornato al **23-12-2026**. Viene dagli appunti e
+Che cosa chiede il cliente, che cosa è fatto e che cosa manca. Aggiornato al **24-12-2026**. Viene dagli appunti e
 dall'Excel delle priorità. Esempi inventati: i codici veri restano negli appunti sul PC.
 
 **Stati:** ✅ fatta · 🔵 in corso · 🟡 in parte · ❌ da fare · ⏸ ferma, aspetta una risposta (Q2, Q3… in fondo) o un'altra
@@ -15,9 +15,9 @@ voce. **Diff.:** quanto è difficile. **Prio.:** quella dell'Excel (1 = prima; �
 | 3. Cartellini operativi (DT) | lavaggio 22-12-2026, il resto 23-01-2027 | 11 | 1 | 2 | 2 | – | lavaggio scritto, da provare con le RN vere |
 | 4. Dati e ingestion | nelle ferie | 1 | 1 | 3 | 2 | 3 | **si lavora adesso** |
 | 5. Produzione | la decide l'utente | – | – | 3 | 2 | – | dopo |
-| 6. Generazione dei cicli | 26-02-2027 | – | – | – | 9 | 1 | non iniziata |
+| 6. Generazione dei cicli | 26-02-2027 | – | – | 4 | 5 | 1 | prima bozza in Excel, in `generazione/` |
 | 7. Cose future possibili | – | – | – | 1 | 1 | 6 | solo se il cliente le chiede |
-| **Totale** | | **24** | **2** | **13** | **16** | **13** | 68 voci |
+| **Totale** | | **24** | **2** | **17** | **12** | **13** | 68 voci |
 
 ## 2. Da fare, in ordine
 
@@ -116,24 +116,10 @@ ciclo e non si ingestiona.
 
 Le altre migliorie tecniche: `MEMORIA.md`, sezione 8.
 
-## 4. Generazione di un ciclo da una RDR (più avanti)
+## 4. Generazione di un ciclo da una RDR
 
-| N. | Funzionalità | Stato | Che cosa manca | Diff. |
-|:-:|---|:-:|---|:-:|
-| 6.1 | Lettura della RDR | ❌ | raccordatura, attacco acido, FPI (la marcatura si legge già) | alta |
-| 6.2 | Operazioni fisse | ❌ | scriverle dallo schema qui sotto | bassa |
-| 6.3 | Uscita in Excel | ❌ | un file modificabile; per ogni riga anche da dove viene | bassa |
-| 6.4 | Colonna «DT: sì» | ❌ | quando il testo è troppo lungo, o nella scheda o nella RDR c'è un'immagine; il DT lo fa la persona | bassa |
-| 6.5 | Controllo della bozza | ❌ | farla passare dai controlli della v2 | media |
-| 6.6 | Scheda e impianto di FPI e attacco acido | ⏸ | la tabella di correlazione (4.2, Q13): dal codice `E2-…` alla riga giusta; senza codice sceglie lo specialista | media |
-| 6.7 | Targhe proposte | ❌ | l'elenco da MOS; per la FPI dalla tabella di correlazione | media |
-| 6.8 | Attrezzi e consumabili | ❌ | proporli per il ciclo | media |
-| 6.9 | Ciclo simile e ID | ❌ | cercarlo su MOS; ID = sigla EJ, codice del pezzo, riparazione in fondo | ? |
-| 6.10 | Montaggio e smontaggio | ❌ | la sequenza dai data module, partendo dal primo cartellino della cartella | alta |
-
-**Lo schema** (numerazione libera). Fisse: 005 descrizione e codice della RDR · 010 prelievo · 020 presa in carico · 080
-collaudo · 090 preservazione · 100 collaudo finale con la checklist. Dalla RDR: 050 raccordatura · 060 attacco acido · 070
-FPI · 075 marcatura, se «Parts to be marked with RDR No = Yes». Firma, tempi e rilascio restano alla persona.
+Dal 24-12 è un progetto a parte: codice, voci 6.1-6.10 e domande stanno in `../generazione/docs/DOCUMENTAZIONE.md` (solo nel
+repository personale). La prima bozza in Excel funziona con RDR inventate.
 
 ## 5. Cose future possibili
 

@@ -111,19 +111,19 @@ def _asked(ctx: CheckContext, document: DocumentInfo) -> tuple[bool, int] | None
     number = next((n for n, line in enumerate(lines, start=1) if _ASKED.search(line)), None)
     if number is None:
         return None
-    answer = _answer_in(lines)
+    answer = marking_answer(lines)
     if not answer:
         page = page_at(document.path, number)
         try:
             rows = original_rows(ctx.kb, document, page) if page is not None else None
         except SourceUnavailableError:
             rows = None
-        seen = _answer_in(rows or [])
+        seen = marking_answer(rows or [])
         answer = answer if seen is None else seen
     return None if answer is None else (answer, number)
 
 
-def _answer_in(lines: Sequence[str]) -> bool | None:
+def marking_answer(lines: Sequence[str]) -> bool | None:
     """La risposta alla domanda della marcatura: sulla stessa riga o in una delle righe sotto."""
     for number, line in enumerate(lines, start=1):
         match = _ASKED.search(line)

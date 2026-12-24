@@ -1,0 +1,43 @@
+# Le operazioni della bozza. Si cambiano qui, senza toccare il codice.
+# {rdr} diventa il codice della RDR. `missing`: che cosa deve scrivere la persona.
+
+# Ci sono in ogni ciclo.
+fixed:
+  - number: "005"
+    description: RIPARAZIONE SECONDO RDR {rdr}.
+    missing: [descrizione della riparazione]
+  - number: "010"
+    description: PRELIEVO E IDENTIFICAZIONE DEL PARTICOLARE.
+  - number: "020"
+    description: PRESA IN CARICO DA PERIZIA.
+  - number: "080"
+    description: COLLAUDO.
+    missing: [che cosa si controlla]
+  - number: "090"
+    description: PRESERVAZIONE DEL COMPONENTE SECONDO SCHEDA TECNICA.
+    missing: [scheda]
+  - number: "100"
+    description: COLLAUDO FINALE CON CHECKLIST.
+    missing: [checklist]
+
+# Si propongono solo se la RDR scrive una di queste parole (maiuscole e a capo non contano).
+# DA RIVEDERE con una RDR vera: le parole sono un'ipotesi.
+from_rdr:
+  - number: "050"
+    description: RACCORDATURA SECONDO RDR {rdr}.
+    words: [raccordatura, raccordare, blend, blending, blended]
+    missing: [zona e limiti, scheda]
+  - number: "060"
+    description: ATTACCO ACIDO SECONDO RDR {rdr}.
+    words: [attacco acido, etch, etching, etched]
+    missing: [scheda, targa]
+  - number: "070"
+    description: FPI SECONDO RDR {rdr}.
+    words: [fpi, liquidi penetranti, fluorescent penetrant, penetrant inspection]
+    missing: [scheda, targa]
+
+# Solo se la RDR risponde Yes a «Parts to be marked with RDR No».
+marking:
+  number: "075"
+  description: MARCARE IL NUMERO DELLA RDR {rdr}.
+  missing: [posizione, altezza e profondità]
