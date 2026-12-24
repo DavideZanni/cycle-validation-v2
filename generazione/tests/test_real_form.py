@@ -42,7 +42,7 @@ def test_the_fields_of_the_form() -> None:
     assert rdr.fields["Submission No."] == SD
     assert rdr.fields["Modulo"] == "M99 Test Turbine Rotor"
     assert rdr.fields["P/N del modulo"] == "M99100G002"  # vicino al S/N, ma non insieme
-    assert rdr.fields["S/N del modulo"] == "M990001"
+    assert rdr.fields["S/N del modulo"] == "M99001"
     assert rdr.fields["Tipo di danno"] == ""  # «N/A»
     assert rdr.fields["Categoria del difetto"] == "3 Minor"
     assert rdr.fields["Condizione del pezzo"].startswith("Repair in accordance with existing RI")

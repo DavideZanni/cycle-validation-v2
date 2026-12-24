@@ -108,7 +108,7 @@ def _front(number: str, pages: int, part: str) -> list[Piece]:
         (185, 548, "M99 Test Turbine Rotor"),
         (290, 548, "TFT: 1000   :   10"),
         (78, 536, "M99100G002"),
-        (135, 536, "M990001"),
+        (135, 536, "M99001"),
         (290, 536, "TRT: 2000   :   20"),
         *blocks,
         (52, 285, "Qty:"),
