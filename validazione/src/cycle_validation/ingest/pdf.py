@@ -80,7 +80,7 @@ class PdfDocument(BaseModel):
 
 
 @dataclass
-class _Segment:
+class Segment:
     """Una riga del testo come PDFium la scrive, con la sua posizione sulla pagina."""
 
     text: str
@@ -98,12 +98,12 @@ def with_hyphens(text: str) -> str:
     return re.sub(rf"[{END_HYPHENS}]\r?\n?", "-\n", text)
 
 
-def _segments(textpage: Any) -> list[_Segment]:
+def _segments(textpage: Any) -> list[Segment]:
     """Le righe come le scrive PDFium, con la loro posizione sulla pagina. Un trattino di fine
     riga chiude il pezzo, perché PDFium in quel punto toglie il ritorno a capo."""
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
-    segments: list[_Segment] = []
+    segments: list[Segment] = []
     start = 0
     for end in range(len(full) + 1):
         hyphen = end < len(full) and full[end] in END_HYPHENS
@@ -116,7 +116,7 @@ def _segments(textpage: Any) -> list[_Segment]:
         if boxes:
             widths = [box[2] - box[0] for box in boxes]
             segments.append(
-                _Segment(
+                Segment(
                     text=with_hyphens(full[start:end]).rstrip(),
                     bottom=boxes[0][1],
                     left=boxes[0][0],
@@ -129,12 +129,12 @@ def _segments(textpage: Any) -> list[_Segment]:
     return segments
 
 
-def _pieces(textpage: Any) -> list[_Segment]:
+def _pieces(textpage: Any) -> list[Segment]:
     """Come `_segments`, ma si spezza anche dove il testo salta lungo la riga: PDFium unisce due
     celle lontane quando nel PDF sono scritte una dopo l'altra."""
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
-    pieces: list[_Segment] = []
+    pieces: list[Segment] = []
     spaces = ""
     fresh = True
     for i, char in enumerate(full[:count]):
@@ -146,7 +146,7 @@ def _pieces(textpage: Any) -> list[_Segment]:
         last = pieces[-1] if pieces else None
         shown = "-" if char in END_HYPHENS else char
         if last is None or fresh or not -height <= left - last.right <= 2 * last.height:
-            pieces.append(_Segment(shown, bottom, left, right, height, max(right - left, 1.0)))
+            pieces.append(Segment(shown, bottom, left, right, height, max(right - left, 1.0)))
         else:
             last.text += spaces + shown
             last.right, last.height = right, max(last.height, height)
@@ -154,15 +154,15 @@ def _pieces(textpage: Any) -> list[_Segment]:
     return pieces
 
 
-def _tolerance(segments: list[_Segment]) -> float:
+def _tolerance(segments: list[Segment]) -> float:
     """Quanto possono differire le altezze di due pezzi della stessa riga."""
     return max(2.0, 0.4 * sorted(s.height for s in segments)[len(segments) // 2])
 
 
-def _rows(segments: list[_Segment]) -> list[list[_Segment]]:
+def _rows(segments: list[Segment]) -> list[list[Segment]]:
     """Segmenti raggruppati per riga visiva, dall'alto in basso (y del PDF che scende)."""
     tolerance = _tolerance(segments)
-    rows: list[list[_Segment]] = []
+    rows: list[list[Segment]] = []
     for segment in sorted(segments, key=lambda s: -s.bottom):
         if rows and abs(rows[-1][0].bottom - segment.bottom) <= tolerance:
             rows[-1].append(segment)
@@ -171,7 +171,7 @@ def _rows(segments: list[_Segment]) -> list[list[_Segment]]:
     return rows
 
 
-def _in_reading_order(segments: list[_Segment]) -> bool:
+def _in_reading_order(segments: list[Segment]) -> bool:
     """Le righe nel PDF sono scritte dall'alto in basso, come si leggono?"""
     if len(segments) < 2:
         return True
@@ -179,19 +179,23 @@ def _in_reading_order(segments: list[_Segment]) -> bool:
     return all(later.bottom <= earlier.bottom + tolerance for earlier, later in pairwise(segments))
 
 
-def _merged_row(row: list[_Segment]) -> str:
+# Una riga stampata non arriva a 200 colonne. In un PDF rovinato la posizione può essere assurda: senza
+# questo tetto la riga diventa di milioni di spazi e la lettura si ferma per un minuto
+_MAX_GAP = 500
+
+
+def _merged_row(row: list[Segment]) -> str:
     """I pezzi della stessa riga, da sinistra a destra, con gli spazi che li separano."""
     pieces = sorted(row, key=lambda s: s.left)
     text = pieces[0].text
     for before, piece in pairwise(pieces):
         gap = round((piece.left - before.right) / max(before.char_width, 1.0))
-        text += " " * max(gap, 1) + piece.text.lstrip()
+        text += " " * min(max(gap, 1), _MAX_GAP) + piece.text.lstrip()
     return text
 
 
-def visual_rows(data: bytes, name: str, index: int) -> list[str]:
-    """Le righe della pagina `index` come si vedono: etichetta e valore vicini, anche se nel PDF
-    sono scritti lontani (i moduli fatti con Excel)."""
+def page_pieces(data: bytes, name: str, index: int) -> list[Segment]:
+    """I pezzi di testo della pagina `index`, ognuno con la sua posizione."""
     with PDFIUM_LOCK:
         document = open_pdf(data, name)
         try:
@@ -201,13 +205,19 @@ def visual_rows(data: bytes, name: str, index: int) -> list[str]:
                 with broken_page(index):
                     textpage = page.get_textpage()
                 try:
-                    segments = _pieces(textpage)
+                    return _pieces(textpage)
                 finally:
                     textpage.close()
             finally:
                 page.close()
         finally:
             document.close()
+
+
+def visual_rows(data: bytes, name: str, index: int) -> list[str]:
+    """Le righe della pagina `index` come si vedono: etichetta e valore vicini, anche se nel PDF
+    sono scritti lontani (i moduli fatti con Excel)."""
+    segments = page_pieces(data, name, index)
     return [_merged_row(row) for row in _rows(segments)] if segments else []
 
 

@@ -155,3 +155,12 @@ def test_a_hyphen_at_the_end_of_a_line_in_a_page_put_in_order() -> None:
         ["RN-XX-136-", "AB-"],
         ["0002", "sotto", "77"],
     ]
+
+
+def test_a_piece_very_far_away_does_not_fill_the_line_with_spaces() -> None:
+    """In un PDF rovinato (24-12) una riga diventava di 148 milioni di spazi: 50 secondi fermi."""
+    from pdf_factory import build_positioned_pdf
+
+    data = build_positioned_pdf([[(1, 0, "SOTTO"), (0, 0, "PEZZO"), (0, 90_000, "LONTANO")]])
+    (line, _) = visual_rows(data, "a.pdf", 0)
+    assert line.split() == ["PEZZO", "LONTANO"] and len(line) < 600

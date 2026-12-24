@@ -1,40 +1,67 @@
 # Generazione di un ciclo da una RDR
 
-**Stato:** prima versione, provata solo con RDR inventate.
+**Stato:** fa il ciclo intero in Excel, passo per passo. Provata con RDR inventate che copiano il modulo vero (7 pagine,
+visto in foto il 24-12); **non ancora con il PDF di una RDR vera**.
 
 ## 1. Come funziona
 
-`RDR (PDF) → lettura → operazioni → controlli della validazione → Excel`
+`RDR (PDF) → campi e passi della decisione → operazioni → controlli della validazione → Excel`
 
 | Passo | File | Che cosa fa |
 |---|---|---|
-| Lettura | `rdr.py` | codice, issue, pagine e risposta a «Parts to be marked with RDR No», con le funzioni della validazione. Una pagina scansionata non si legge e lo si dice |
-| Operazioni | `rules.py`, `draft.py` | prende le operazioni da `config/operazioni.yaml` e le mette in ordine di numero |
-| Controlli | `review.py` | passa la bozza alla validazione, con la RDR come unico documento e senza modello |
-| Excel | `workbook.py` | foglio «Ciclo» da completare e foglio «Da guardare» |
+| Lettura | `rdr.py`, `form.py` | codice, issue, SD, pezzo, S/N, modulo, marcatura, pagine con le foto. Il valore di un campo si cerca accanto o sotto la sua etichetta. Una pagina scansionata non si legge e lo si dice |
+| Passi | `steps.py` | i passi 1), 2)… e i REMARK della pagina «Decision of approval nominee» |
+| Italiano | `italian.py`, `config/frasi.yaml` | traduce le frasi note. Una frase si traduce tutta o resta in inglese, «da tradurre»; numeri e codici devono restare gli stessi |
+| Operazioni | `draft.py`, `config/operazioni.yaml` | un'operazione per ogni lavoro chiesto, con che cosa manca |
+| Documenti | `documents.py` | i codici citati; dai PDF dati con `--documento` prende attrezzi, consumabili e procedura |
+| Tabella | `tables.py` | scheda e impianto di FPI e attacco acido da un Excel dato con `--tabella` |
+| Controlli | `review.py` | passa la bozza alla validazione, con la RDR e i documenti dati, senza modello |
+| Excel | `workbook.py` | i fogli del paragrafo 3 |
 
 Se il file non è una RDR, o il codice in testata non si legge, la bozza non si fa e il messaggio dice perché.
 
 ## 2. Le operazioni
 
-| Op. | Che cosa | Quando c'è |
+| Op. | Che cosa | Da dove |
 |---|---|---|
-| 005, 010, 020, 080, 090, 100 | riparazione secondo RDR, prelievo, presa in carico, collaudo, preservazione, collaudo finale | sempre |
-| 050, 060, 070 | raccordatura, attacco acido, FPI | se la RDR ne scrive le parole. **Le parole sono un'ipotesi:** si rivedono con una RDR vera |
-| 075 | marcatura con il numero della RDR | se la RDR risponde Yes. Con No non c'è, e una nota lo dice. Se la risposta non si legge c'è, da completare |
+| 005 | descrizione del lavoro: pezzo, RDR, SD | RDR, prima pagina |
+| 010, 020 | prelievo, presa in carico | fisse |
+| 050 | raccordatura | passo della decisione |
+| 060 | attacco acido | passo della decisione, tabella |
+| 070 | FPI | passo della decisione, tabella |
+| in mezzo | lavaggio, bilanciatura, controllo dimensionale, passi non riconosciuti | passo della decisione, nel suo ordine |
+| 075 | marcatura con il numero della RDR | «Parts to be marked with RDR No.: Yes». Con No non c'è, e una nota lo dice |
+| 080 | collaudo delle lavorazioni fatte | fissa |
+| 090 | preservazione, con il DT | fissa |
+| 100 | collaudo finale, con la checklist di tutte le operazioni in ordine | fissa |
 
-**La regola:** quello che la RDR non dice non si inventa. Ogni riga dice da dove viene e che cosa manca. Se una
-raccordatura, un attacco acido o una FPI non vengono proposti, una nota invita a controllare. Firma, tempi e rilascio
-restano sempre alla persona.
+- **Contano solo i passi della decisione.** «During execution of blending…» nella descrizione dice come è nato il difetto:
+  non è una riparazione da fare.
+- **Un passo non si perde mai:** se non si riconosce, diventa un'operazione con il testo inglese e «che operazione è».
+- **«If…» all'inizio** (per esempio il REMARK sulla bilanciatura) → «OPERAZIONE EVENTUALE».
+- **«No etching», «not required»** → l'operazione c'è, ma dice di controllare se serve.
+- **Numeri:** quelli soliti se l'ordine è quello solito; se no tutto il ciclo va di 10 in 10.
+- **DT «SÌ»:** le zone sono nelle foto della RDR, il testo è più lungo di `dt_over`, o la preservazione. Il DT lo fa la persona.
+- **Senza la pagina della decisione** si cercano le parole in tutta la RDR, e ogni operazione dice di controllare se è chiesta.
 
-Una parola trovata non basta a dire che l'operazione serve: la frase può dire il contrario («no blending»). Per questo
-queste righe portano la frase della RDR e sono sempre da completare.
+**La regola:** quello che la RDR non dice non si inventa: resta «da completare». Targhe, firma, tempi, revisione e rilascio
+sono sempre della persona.
 
 ## 3. L'Excel
 
+| Foglio | Che cosa c'è |
+|---|---|
+| Testata | i dati del ciclo e della RDR; in giallo quelli da scrivere (ID di MOS, riparazione) |
+| Ciclo | targa, operazione, descrizione, documenti, scheda, DT, attrezzi, consumabili, tempi, che cosa manca |
+| Da dove viene | per ogni operazione: pagina e testo della RDR, perché il DT, controllo della validazione |
+| Documenti | tutti i codici citati, da chi, e se sono stati dati |
+| Dai documenti | attrezzi, consumabili e procedura dei PDF dati (solo se ce ne sono) |
+| Foto per il DT | le pagine della RDR con le foto |
+| Passi | tutto il lavoro, dalla lettura al rilascio: fatto, da completare, a mano |
+| Da guardare | le note: pagine non lette, altre RDR citate, numero diverso nel nome del file |
+
 - Sta in `runs/bozza-<impronta del file>.xlsx`, o dove dice `--uscita`. **Un file che c'è già non si sostituisce mai:** può
   essere stato completato a mano.
-- In giallo quello che manca. Targa, Scheda, DT e Tempi sono vuote: le riempie la persona.
 - «non giudicata: serve il modello o una persona» non è un errore: il codice da solo non può decidere.
 
 ## 4. Che cosa manca
@@ -43,21 +70,24 @@ I numeri 6.x sono quelli dell'Excel delle priorità.
 
 | N. | Funzionalità | Stato | Che cosa manca | Diff. |
 |:-:|---|:-:|---|:-:|
-| 6.1 | Lettura della RDR | 🟡 | zona, limiti e passi di raccordatura, attacco acido e FPI: serve una RDR vera | alta |
-| 6.2 | Operazioni fisse | 🟡 | i testi giusti, da chi scrive i cicli | bassa |
-| 6.3 | Uscita in Excel | 🟡 | vederlo con chi lo usa | bassa |
-| 6.4 | Colonna «DT: sì» | ❌ | quando il testo è troppo lungo, o nella scheda o nella RDR c'è un'immagine; il DT lo fa la persona | bassa |
+| 6.1 | Lettura della RDR | 🟡 | provarla su RDR vere; le misure scritte nelle foto (serve il modello) | alta |
+| 6.2 | Operazioni e testi | 🟡 | farli vedere a chi scrive i cicli; altre frasi in `frasi.yaml`, o la traduzione con il modello | media |
+| 6.3 | Uscita in Excel | 🟡 | vederla con chi la usa | bassa |
+| 6.4 | Colonna «DT: sì» | 🟡 | confermare quando un testo è «troppo lungo» (G5) | bassa |
 | 6.5 | Controllo della bozza | 🟡 | ci sono i controlli del codice; il giudizio del modello no | media |
-| 6.6 | Scheda e impianto di FPI e attacco acido | ⏸ | la tabella di correlazione (4.2 della validazione, Q13): dal codice `E2-…` alla riga giusta; senza codice sceglie lo specialista | media |
-| 6.7 | Targhe proposte | ❌ | l'elenco da MOS; per la FPI dalla tabella di correlazione | media |
-| 6.8 | Attrezzi e consumabili | ❌ | proporli per il ciclo | media |
-| 6.9 | Ciclo simile e ID | ❌ | cercarlo su MOS; ID = sigla EJ, codice del pezzo, riparazione in fondo | ? |
+| 6.6 | Scheda e impianto di FPI e attacco acido | 🟡 | la tabella vera (4.2 della validazione, Q13): si cerca il codice `E2-…` in ogni cella e si prende la riga | bassa |
+| 6.7 | Targhe proposte | ❌ | l'elenco da MOS | media |
+| 6.8 | Attrezzi e consumabili | 🟡 | i data module veri: i titoli dei paragrafi sono quelli dello standard, da provare | media |
+| 6.9 | Ciclo simile e ID | ❌ | l'accesso a MOS; ID = sigla EJ, codice del pezzo, riparazione in fondo | ? |
 | 6.10 | Montaggio e smontaggio | ❌ | la sequenza dai data module, partendo dal primo cartellino della cartella | alta |
 
 ## 5. Domande aperte
 
 | # | Domanda | Chi risponde |
 |:-:|---|---|
-| G1 | L'Excel contiene codici e frasi della RDR: può stare sul PC, o deve restare su AWS EU? **Prima di provare una RDR vera** | utente, poi il responsabile |
-| G2 | I testi delle operazioni fisse vanno bene così? | chi scrive i cicli |
+| G1 | L'Excel contiene codici, frasi e foto della RDR: può stare sul PC, o deve restare su AWS EU? **Prima di provare una RDR vera** | utente, poi il responsabile |
+| G2 | I testi delle operazioni vanno bene così? | chi scrive i cicli |
 | G3 | Q13: «potrà inserire solo cleaning, fpi e …»: quali altre schede? | cliente |
+| G4 | 080 «con verifica diventa eventuale»: quando si scrive «OPERAZIONE EVENTUALE»? | chi scrive i cicli |
+| G5 | Da quanti caratteri un testo va nel DT? Ora 600, è un'ipotesi | chi scrive i cicli |
+| G6 | La bilanciatura chiesta dal REMARK sta prima o dopo la marcatura? Ora prima | chi scrive i cicli |

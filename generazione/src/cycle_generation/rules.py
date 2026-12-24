@@ -6,40 +6,67 @@ from typing import Annotated
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from cycle_generation.rdr import GenerationError
+from cycle_generation.errors import GenerationError
 
 DEFAULT_RULES = Path(__file__).parents[2] / "config" / "operazioni.yaml"
+Number = Annotated[str, Field(pattern=r"^\d{3}$")]
+Written = Annotated[str, Field(min_length=1)]
 
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
-class OperationRule(_Strict):
-    """Un'operazione: numero, testo e che cosa resta da scrivere alla persona."""
-
-    number: str = Field(pattern=r"^\d{3}$")
-    description: str = Field(min_length=1)
+class _Texts(_Strict):
+    title: Written
+    description: Written
     missing: tuple[str, ...] = ()
+    dt: str = ""
 
 
-class WordRule(OperationRule):
-    """Un'operazione proposta solo se la RDR scrive una di queste parole."""
+class FixedRule(_Texts):
+    """Un'operazione con il suo numero: quelle di ogni ciclo e la marcatura."""
 
-    words: Annotated[tuple[str, ...], Field(min_length=1)]
+    number: Number
+
+
+class StepRule(_Texts):
+    """Un'operazione proposta quando un passo della RDR scrive una di queste parole."""
+
+    number: Number | None = None
+    words: Annotated[tuple[Written, ...], Field(min_length=1)]
+    zones: bool = False
+    table: bool = False
 
 
 class Rules(_Strict):
-    fixed: tuple[OperationRule, ...]
-    from_rdr: tuple[WordRule, ...]
-    marking: OperationRule
+    dt_over: Annotated[int, Field(gt=0)]
+    fixed: tuple[FixedRule, ...]
+    from_rdr: tuple[StepRule, ...]
+    marking: FixedRule
 
     @model_validator(mode="after")
-    def _numbers_once(self) -> "Rules":
-        numbers = [rule.number for rule in (*self.fixed, *self.from_rdr, self.marking)]
+    def _in_order(self) -> "Rules":
+        usual = [rule.number for rule in self.from_rdr if rule.number]
+        numbers = [*(rule.number for rule in self.fixed), *usual, self.marking.number]
         if len(set(numbers)) != len(numbers):
             raise ValueError("due operazioni hanno lo stesso numero")
+        if not self.before or not self.after:
+            raise ValueError("servono operazioni fisse prima e dopo quelle della RDR")
         return self
+
+    @property
+    def before(self) -> tuple[FixedRule, ...]:
+        """Le operazioni fisse prima di quelle della RDR."""
+        first = min([r.number for r in self.from_rdr if r.number] + [self.marking.number])
+        return tuple(sorted((r for r in self.fixed if r.number < first), key=lambda r: r.number))
+
+    @property
+    def after(self) -> tuple[FixedRule, ...]:
+        known = {rule.number for rule in self.before}
+        return tuple(
+            sorted((r for r in self.fixed if r.number not in known), key=lambda r: r.number)
+        )
 
 
 def load_rules(path: Path = DEFAULT_RULES) -> Rules:

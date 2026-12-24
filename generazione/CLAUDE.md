@@ -7,7 +7,7 @@ Valgono anche le regole comuni di `../CLAUDE.md`. Prima di lavorare qui leggi `d
 - Quello che la RDR non dice non si inventa: resta «da completare».
 - Le RDR vere non si provano finché l'utente non risponde alla domanda G1 della documentazione. Esempi e test: solo
   codici inventati.
-- Le operazioni si cambiano in `config/operazioni.yaml`. Quando cambia come funziona, si aggiorna
-  `docs/DOCUMENTAZIONE.md` nello stesso commit. In `docs/` solo quel file.
+- Le operazioni si cambiano in `config/operazioni.yaml`, le frasi tradotte in `config/frasi.yaml`. Quando cambia
+  come funziona, si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit. In `docs/` solo quel file.
 - Prima di ogni commit, da questa cartella: `uv run pytest -q`, `uv run ruff check .`,
   `uv run ruff format --check .`, `uv run mypy`.

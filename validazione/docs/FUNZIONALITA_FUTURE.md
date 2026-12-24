@@ -15,9 +15,9 @@ voce. **Diff.:** quanto è difficile. **Prio.:** quella dell'Excel (1 = prima; �
 | 3. Cartellini operativi (DT) | lavaggio 22-12-2026, il resto 23-01-2027 | 11 | 1 | 2 | 2 | – | lavaggio scritto, da provare con le RN vere |
 | 4. Dati e ingestion | nelle ferie | 1 | 1 | 3 | 2 | 3 | **si lavora adesso** |
 | 5. Produzione | la decide l'utente | – | – | 3 | 2 | – | dopo |
-| 6. Generazione dei cicli | 26-02-2027 | – | – | 4 | 5 | 1 | prima bozza in Excel, in `generazione/` |
+| 6. Generazione dei cicli | 26-02-2027 | – | – | 7 | 3 | – | ciclo intero in Excel, in `generazione/`: da provare con una RDR vera |
 | 7. Cose future possibili | – | – | – | 1 | 1 | 6 | solo se il cliente le chiede |
-| **Totale** | | **24** | **2** | **17** | **12** | **13** | 68 voci |
+| **Totale** | | **24** | **2** | **20** | **10** | **12** | 68 voci |
 
 ## 2. Da fare, in ordine
 
@@ -119,7 +119,7 @@ Le altre migliorie tecniche: `MEMORIA.md`, sezione 8.
 ## 4. Generazione di un ciclo da una RDR
 
 Dal 24-12 è un progetto a parte: codice, voci 6.1-6.10 e domande stanno in `../generazione/docs/DOCUMENTAZIONE.md` (solo nel
-repository personale). La prima bozza in Excel funziona con RDR inventate.
+repository personale). Fa il ciclo intero in Excel; provata solo con RDR inventate.
 
 ## 5. Cose future possibili
 

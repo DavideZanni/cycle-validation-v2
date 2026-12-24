@@ -1,5 +1,5 @@
-"""La bozza passata dai controlli della validazione, con la RDR come unico documento. Senza modello e
-senza AWS: contano solo gli esiti decisi dal codice; «non giudicata» non è un errore."""
+"""La bozza passata dai controlli della validazione, con la RDR e i documenti dati. Senza modello e senza
+AWS: contano solo gli esiti decisi dal codice; «non giudicata» non è un errore."""
 
 import tempfile
 from dataclasses import dataclass
@@ -18,12 +18,15 @@ from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, r
 from cycle_validation.report.legacy_payload import feedback_text
 from cycle_validation.services.machines import StaticMachineRegistry
 
+from cycle_generation.documents import Supplied
 from cycle_generation.draft import Draft
-from cycle_generation.rdr import GenerationError, Rdr
+from cycle_generation.errors import GenerationError
+from cycle_generation.rdr import Rdr
 
 # La configurazione della validazione sta accanto al suo `src/`
 VALIDATION_CONFIG = Path(cycle_validation.__file__).parents[2] / "config"
 _CHECKS = (CheckName.SOURCE, CheckName.TASK_CODE, CheckName.OPERATION_DESCRIPTION)
+_NAMES = {CheckName.TASK_CODE: "Codici: ", CheckName.OPERATION_DESCRIPTION: "Testo: "}
 NOT_JUDGED = "non giudicata: serve il modello o una persona"
 
 
@@ -41,7 +44,11 @@ def _as_cycle(draft: Draft) -> Cycle:
         cycle_description="BOZZA DA RDR",
         sources=[Source(manual=draft.code, issue=draft.issue)],
         operations=[
-            Operation(operation_number=o.number, operation_description=o.description)
+            Operation(
+                operation_number=o.number,
+                operation_description=o.description,
+                task_codes=list(o.codes),
+            )
             for o in draft.operations
         ],
     )
@@ -61,13 +68,19 @@ def _said(results: list[CheckResult]) -> str:
         if result.verdict is Verdict.NON_APPLICABILE:
             continue
         undecided = result.verdict is Verdict.WARNING and RATIONALE in result.rationale
-        lines.append(NOT_JUDGED if undecided else feedback_text(result))
+        said = NOT_JUDGED if undecided else feedback_text(result)
+        lines.append(f"{_NAMES.get(result.check, '')}{said}")
     return "\n".join(dict.fromkeys(lines)) or "niente da controllare"
 
 
-def review(draft: Draft, rdr: Rdr, config: Path = VALIDATION_CONFIG) -> Review:
-    """I controlli della validazione sulla bozza. Il testo della RDR sta su disco solo durante il
-    controllo, in una cartella temporanea."""
+def review(
+    draft: Draft,
+    rdr: Rdr,
+    documents: tuple[Supplied, ...] = (),
+    config: Path = VALIDATION_CONFIG,
+) -> Review:
+    """I controlli della validazione sulla bozza. I testi stanno su disco solo durante il controllo,
+    in una cartella temporanea."""
     if not config.is_dir():
         raise GenerationError("Non trovo la cartella `validazione/config`, che sta qui accanto.")
     store = InMemoryObjectStore({})
@@ -87,7 +100,10 @@ def review(draft: Draft, rdr: Rdr, config: Path = VALIDATION_CONFIG) -> Review:
         )
         request = RunRequest(
             read=(_as_print(draft), Usage()),
-            documents=(UploadedSheet("rdr.pdf", rdr.data),),
+            documents=(
+                UploadedSheet("rdr.pdf", rdr.data),
+                *(UploadedSheet(f"{n}.pdf", d.data) for n, d in enumerate(documents, 1)),
+            ),
             skip_checks=frozenset(CheckName) - set(_CHECKS),
             check_integrity=False,
         )

@@ -1,0 +1,53 @@
+# Frasi inglesi delle RDR e come si scrivono nei cicli. Maiuscole e spazi non contano.
+# {code} è il codice di un documento. Una frase si traduce solo se tutte le sue parole sono qui:
+# se no resta in inglese, «da tradurre». I limiti si traducono interi, mai a pezzi.
+phrases:
+  # raccordatura
+  remove high metal and/or sharp edges: RIMUOVERE METALLO IN RILIEVO E/O SPIGOLI VIVI
+  remove high metal and sharp edges: RIMUOVERE METALLO IN RILIEVO E SPIGOLI VIVI
+  remove high metal: RIMUOVERE IL METALLO IN RILIEVO
+  remove sharp edges: RIMUOVERE GLI SPIGOLI VIVI
+  blend the damaged areas: RACCORDARE LE ZONE DANNEGGIATE
+  blend the damaged area: RACCORDARE LA ZONA DANNEGGIATA
+  blend the affected areas: RACCORDARE LE ZONE INTERESSATE
+  blend the affected area: RACCORDARE LA ZONA INTERESSATA
+  blend the dents: RACCORDARE LE AMMACCATURE
+  # attacco acido
+  carry out local etching: ESEGUIRE ATTACCO ACIDO LOCALE
+  perform local etching: ESEGUIRE ATTACCO ACIDO LOCALE
+  local etching: ESEGUIRE ATTACCO ACIDO LOCALE
+  local swab etch: ESEGUIRE ATTACCO ACIDO LOCALE A TAMPONE
+  # liquidi penetranti
+  carry out local FPI: ESEGUIRE CONTROLLO LOCALE CON LIQUIDI PENETRANTI (FPI)
+  perform local FPI: ESEGUIRE CONTROLLO LOCALE CON LIQUIDI PENETRANTI (FPI)
+  local FPI: ESEGUIRE CONTROLLO LOCALE CON LIQUIDI PENETRANTI (FPI)
+  no cracks allowed: NON SONO AMMESSE CRICCHE
+  no cracks are allowed: NON SONO AMMESSE CRICCHE
+  no indications allowed: NON SONO AMMESSE INDICAZIONI
+  # bilanciatura
+  if the component has not been checked for unbalance: SE IL COMPONENTE NON È STATO CONTROLLATO PER LO SBILANCIAMENTO
+  balancing check has to be performed: ESEGUIRE IL CONTROLLO DI BILANCIATURA
+  after above repair steps completion: DOPO AVER COMPLETATO I PASSI DI RIPARAZIONE PRECEDENTI
+  # zone
+  from affected areas: DALLE ZONE INTERESSATE
+  from the affected areas: DALLE ZONE INTERESSATE
+  of affected areas: DELLE ZONE INTERESSATE
+  of the affected areas: DELLE ZONE INTERESSATE
+  on the repaired areas: SULLE ZONE RIPARATE
+  of the repaired areas: DELLE ZONE RIPARATE
+  if present: SE PRESENTI
+  # rimandi ai documenti
+  i.a.w. S.P. {code}: SECONDO SP {code}
+  i.a.w. {code}: SECONDO {code}
+  in accordance with S.P. {code}: SECONDO SP {code}
+  in accordance with {code}: SECONDO {code}
+  to S.P. {code}: SECONDO SP {code}
+  to RI {code}: SECONDO RI {code}
+  to {code}: SECONDO {code}
+  as per S.P. {code}: COME DA SP {code}
+  as per RI {code}: COME DA RI {code}
+  as per {code}: COME DA {code}
+  refer to S.P. {code}: RIFERIRSI A SP {code}
+  refer to {code}: RIFERIRSI A {code}
+  para: PAR.
+  requirement: ""  # «as per … requirement»: lo dice già «COME DA»

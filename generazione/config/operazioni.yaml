@@ -1,43 +1,74 @@
 # Le operazioni della bozza. Si cambiano qui, senza toccare il codice.
-# {rdr} diventa il codice della RDR. `missing`: che cosa deve scrivere la persona.
+#
+# title: il nome corto, per la checklist finale. description: il testo dell'operazione.
+# missing: che cosa deve scrivere la persona. dt: perché serve il DT (dettaglio tecnico).
+# Nei testi: {part} nome del pezzo; {rdr} RDR con la issue; {number} RDR senza issue;
+# {sd} rimando alla SD; {worked} le operazioni della riparazione; {checklist} tutte le operazioni.
+
+# Una descrizione più lunga di così (caratteri) va nel DT. DA CONFERMARE: è un'ipotesi.
+dt_over: 600
 
 # Ci sono in ogni ciclo.
 fixed:
   - number: "005"
-    description: RIPARAZIONE SECONDO RDR {rdr}.
-    missing: [descrizione della riparazione]
+    title: DESCRIZIONE DEL LAVORO
+    description: "RIPARAZIONE {part}. LAVORO DA FARE COME INDICATO NELLA RDR {rdr}{sd}."
   - number: "010"
+    title: PRELIEVO
     description: PRELIEVO E IDENTIFICAZIONE DEL PARTICOLARE.
   - number: "020"
+    title: PRESA IN CARICO
     description: PRESA IN CARICO DA PERIZIA.
   - number: "080"
-    description: COLLAUDO.
-    missing: [che cosa si controlla]
+    title: COLLAUDO
+    description: "COLLAUDO VISIVO DELLE LAVORAZIONI ESEGUITE IN OP. {worked}."
+    missing: [che cosa si controlla, se è una «operazione eventuale» (con la verifica)]
   - number: "090"
+    title: PRESERVAZIONE
     description: PRESERVAZIONE DEL COMPONENTE SECONDO SCHEDA TECNICA.
-    missing: [scheda]
+    dt: la preservazione è descritta nel DT
   - number: "100"
-    description: COLLAUDO FINALE CON CHECKLIST.
-    missing: [checklist]
+    title: COLLAUDO FINALE
+    description: "COLLAUDO FINALE E CONTROLLO DEI DOCUMENTI. CHECKLIST DELLE OPERAZIONI SVOLTE:\n{checklist}"
 
-# Si propongono solo se la RDR scrive una di queste parole (maiuscole e a capo non contano).
-# DA RIVEDERE con una RDR vera: le parole sono un'ipotesi.
+# Una per ogni passo della decisione della RDR che scrive una di queste parole (maiuscole e a capo
+# non contano). Con `number` è quello dei cicli visti; senza, prende il posto che ha nella RDR.
+# zones: lavora sulle zone del difetto, che di solito sono nelle foto della RDR.
+# table: scheda e impianto si cercano nella tabella di correlazione.
 from_rdr:
+  - title: LAVAGGIO
+    description: ESEGUIRE IL LAVAGGIO SECONDO RDR {rdr}.
+    words: [clean, cleaning, cleaned, degrease, degreasing, lavaggio, pulire]
+    missing: [scheda]
   - number: "050"
-    description: RACCORDATURA SECONDO RDR {rdr}.
-    words: [raccordatura, raccordare, blend, blending, blended]
-    missing: [zona e limiti, scheda]
+    title: RACCORDATURA
+    description: ESEGUIRE LA RACCORDATURA SECONDO RDR {rdr}.
+    words: [raccordatura, raccordare, blend, blending, blended, high metal, sharp edges, burr, burrs, deburr]
+    zones: true
   - number: "060"
-    description: ATTACCO ACIDO SECONDO RDR {rdr}.
+    title: ATTACCO ACIDO
+    description: ESEGUIRE L'ATTACCO ACIDO SECONDO RDR {rdr}.
     words: [attacco acido, etch, etching, etched]
-    missing: [scheda, targa]
+    zones: true
+    table: true
   - number: "070"
-    description: FPI SECONDO RDR {rdr}.
+    title: FPI
+    description: ESEGUIRE CONTROLLO CON LIQUIDI PENETRANTI (FPI) SECONDO RDR {rdr}.
     words: [fpi, liquidi penetranti, fluorescent penetrant, penetrant inspection]
-    missing: [scheda, targa]
+    zones: true
+    table: true
+  - title: BILANCIATURA
+    description: ESEGUIRE IL CONTROLLO DI BILANCIATURA SECONDO RDR {rdr}.
+    words: [balancing, balance check, balanced, unbalance, bilanciatura]
+    missing: [equilibratrice e limiti]
+  - title: CONTROLLO DIMENSIONALE
+    description: ESEGUIRE IL CONTROLLO DIMENSIONALE SECONDO RDR {rdr}.
+    words: [dimensional check, dimensional inspection, dimensional control, controllo dimensionale]
+    missing: [quote e strumenti]
 
 # Solo se la RDR risponde Yes a «Parts to be marked with RDR No».
 marking:
   number: "075"
-  description: MARCARE IL NUMERO DELLA RDR {rdr}.
-  missing: [posizione, altezza e profondità]
+  title: MARCATURA
+  description: "MARCARE IL SEGUENTE NUMERO: {number}. POSIZIONE: .......... METODO: .........."
+  missing: ["posizione, metodo, altezza, profondità e distanza dai bordi (non sono nella RDR)"]
