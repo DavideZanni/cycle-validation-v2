@@ -128,7 +128,9 @@ PDF → 1 lettura → 2 tipo di modulo → 3 estrazione → 4 integrità → 5 c
 ### 5.2 Lettura (`ingest/`)
 
 - **PDF con testo:** PDFium, 0 $. **Foto e scansioni:** il modello trascrive le pagine, solo con
-  `agent.transcribe_model` (al massimo 60 pagine, 4 insieme).
+  `agent.transcribe_model` (al massimo 60 pagine, 4 insieme). Ai modelli nuovi (Haiku 5.5) non si manda
+  `temperature`, che rifiutano, e si lascia spazio per il ragionamento; ai vecchi (fino a Haiku 4.5 e
+  Sonnet 4.6) `temperature: 0`. Una pagina tagliata o bloccata dal modello è un errore, mai una pagina più corta.
 - **Trattino in fondo alla riga:** PDFium lo cambia in un segno invisibile e unisce le due righe;
   si rimettono il trattino e il ritorno a capo, così un codice a capo e l'operazione sotto non si
   perdono.
@@ -881,8 +883,8 @@ caratteri) entro `citation_window` (3) righe. **La spiegazione** si pulisce
 (`agent/prompt.clean_rationale`): pezzi della chiamata allo strumento tagliati, percorsi ridotti
 al nome del file.
 
-**Esecuzione** (`agent/runner.py`): 12 sessioni insieme per ciclo; un guasto si riprova 2 volte,
-un output storto 1; 90 s per sessione; 480 s per tutte le sessioni di un ciclo (poi si chiude con
+**Esecuzione** (`agent/runner.py`): 12 sessioni insieme per ciclo; un guasto si riprova 2 volte
+(attesa che raddoppia, più un po' di caso; mai se finirebbe oltre il tempo del ciclo), un output storto 1; 90 s per sessione; 480 s per tutte le sessioni di un ciclo (poi si chiude con
 quello che c'è). Ragionamento `low` nei controlli, `high` nella lettura.
 
 **Transcript:** solo con `save_transcripts: true` (esperimenti), mai per EJ200; nel servizio spenti.
@@ -1004,7 +1006,7 @@ targa da controllare e lo rilegge ogni 15 minuti (`MACHINES_TTL_S`).
 | `MACHINES_SOURCE` | Come | Dove |
 |---|---|---|
 | `diretta` | `redshift_connector` con il secret della v1 (host, porta, utente, password), `REDSHIFT_DATABASE`, `MACHINES_QUERY` (o `REDSHIFT_TABLE`); 20 s per collegarsi; con `REDSHIFT_HOST`/`REDSHIFT_PORT` un altro host con le stesse credenziali; `REDSHIFT_SSL=no` senza SSL | **servizio**; sul PC con l'host di DBeaver |
-| `data_api` | Redshift Data API | alternativa |
+| `data_api` | Redshift Data API; 60 s in tutto, poi la query si ferma (se il ruolo ha `redshift-data:CancelStatement`) | alternativa |
 | `file` | `MACHINES_FILE`: lista di targhe o `{"active": [...]}` | **PC**: il file lo scrive `macchine` |
 | `nessuna` | ogni targa N/A `CONTROLLO_SPENTO` | solo se manca il file |
 
@@ -1167,7 +1169,11 @@ Errori nella forma della v1, `{"ok": false, "error": {"code": ..., "message": ..
 | 501 | cicli militari spenti |
 | 503 | conoscenza, S3, permessi o login non raggiungibili |
 
-Al massimo 6 validazioni insieme (`API_MAX_WORKERS`), file fino a 50 MB. **Risultato già
+Al massimo 6 validazioni insieme (`API_MAX_WORKERS`), file fino a 50 MB. Le altre aspettano il turno con i
+file su disco: si leggono in memoria solo quando c'è posto. Un file sbagliato (tipo, vuoto, troppo
+grande) si rifiuta subito, senza fila. **Tempi massimi AWS** (`services/aws.py`): 5 s per collegarsi; una
+risposta entro 20 s (S3, secret; 3 nuovi tentativi), 10 s (Redshift Data API, CloudWatch; 1), 90 s (una
+pagina trascritta; 1). **Risultato già
 calcolato:** stesso file, profilo, serial, condition, conoscenza, modello, prompt e versione →
 stessi cartellini, stessi esiti subito e 0 $ (in memoria, 200 risultati per 6 ore; mai quelli con un guasto).
 
@@ -1524,7 +1530,7 @@ src/cycle_validation/
 ├── checks/                     i controlli (sezione 6)
 ├── agent/, verdict/            sessioni con Bedrock e GRASP; citazioni, regole finali
 ├── report/                     report.json, report.md, payload
-├── services/                   macchine attive, Redshift
+├── services/                   macchine attive, Redshift, client AWS con i tempi massimi
 ├── api/, api_utils/            le parti del servizio
 ├── cli/                        i comandi (sezione 14)
 └── evaluation/                 prove, copie cieche, campagna, banco, fotografie, prova EJ200
@@ -1543,7 +1549,9 @@ uv run ruff format --check .
 uv run mypy                   # src e app_backend.py
 ```
 
-Tutte e quattro prima di ogni commit. La suite non usa rete né credenziali (`tests/fakes.py`).
+Tutte e quattro prima di ogni commit. GitHub le rilancia a ogni push, da un'installazione nuova, e
+costruisce l'immagine Docker (`.github/workflows/controlli.yml`; niente deploy): se qualcosa è
+rosso si vede nella scheda *Actions*. La suite non usa rete né credenziali (`tests/fakes.py`).
 Test da conoscere: `test_kb_contract.py` (la porta della conoscenza), `test_e2e_*.py` (dal PDF al
 payload), `test_real_prints.py` (le regole sul testo delle 14 stampe vere), `test_copilot_blocks.py`
 (Aggiornare e Salvare portano tutto), `test_robustezza.py` (il servizio come in QA: rotte, carico,

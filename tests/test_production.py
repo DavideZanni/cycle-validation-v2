@@ -432,6 +432,7 @@ class DataApi:
         self.states = states
         self.pages = pages
         self.executed: dict[str, Any] = {}
+        self.cancelled: list[str] = []
 
     def execute_statement(self, **kwargs: Any) -> dict[str, Any]:
         self.executed = kwargs
@@ -440,6 +441,9 @@ class DataApi:
     def describe_statement(self, Id: str) -> dict[str, Any]:
         state = self.states.pop(0) if len(self.states) > 1 else self.states[0]
         return {"Status": state, "Error": "tabella inesistente"}
+
+    def cancel_statement(self, Id: str) -> None:
+        self.cancelled.append(Id)
 
     def get_statement_result(self, Id: str, NextToken: str | None = None) -> dict[str, Any]:
         return self.pages[int(NextToken or 0)]
@@ -466,11 +470,40 @@ def test_data_api_failure_is_a_source_problem() -> None:
         fetch_with_data_api(client, {"Database": "d"}, "SELECT", sleep=lambda s: None)
 
 
-def test_data_api_gives_up_after_the_timeout() -> None:
+class Ticking:
+    """Un orologio finto: ogni lettura di stato costa `per_call` secondi, oltre alle attese."""
+
+    def __init__(self, per_call: float) -> None:
+        self.now = 0.0
+        self.per_call = per_call
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds + self.per_call
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_data_api_gives_up_after_the_timeout_counting_slow_calls_and_stops_the_query() -> None:
     client = DataApi(["STARTED"], [])
+    clock = Ticking(per_call=20)
     with pytest.raises(SourceUnavailableError, match="tempo"):
         fetch_with_data_api(
-            client, {"Database": "d"}, "SELECT", sleep=lambda s: None, timeout_s=1, poll_s=0.5
+            client, {"Database": "d"}, "SELECT", sleep=clock.sleep, clock=clock, timeout_s=60
+        )
+    assert clock.now <= 82  # prima contava solo le attese: 120 giri da 20 secondi
+    assert client.cancelled == ["q1"]
+
+
+def test_a_query_that_cannot_be_cancelled_still_says_the_time_is_over() -> None:
+    class NotAllowed(DataApi):
+        def cancel_statement(self, Id: str) -> None:
+            raise RuntimeError("AccessDenied")
+
+    clock = Ticking(per_call=0)
+    with pytest.raises(SourceUnavailableError, match="tempo"):
+        fetch_with_data_api(
+            NotAllowed(["STARTED"], []), {}, "SELECT", sleep=clock.sleep, clock=clock, timeout_s=1
         )
 
 

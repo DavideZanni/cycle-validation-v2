@@ -1,52 +1,33 @@
-# Migliorie del codice (proposte, non fatte)
+# Migliorie del codice
 
 Interventi grandi, rischiosi o che cambiano il comportamento, trovati nella pulizia del codice.
-Nessuno è già nel programma. **Misurato** = provato qui, con AWS e modello finti. **Stima** = non
+Sono da fare, tranne quelle della prima tabella. **Misurato** = provato qui, con AWS e modello finti. **Stima** = non
 misurato: va controllato in QA. Le migliorie chieste dal cliente restano in
 `docs/FUNZIONALITA_FUTURE.md`.
+
+## Fatte il 24-12-2026
+
+| Miglioria | Misurato |
+|---|---|
+| Scansioni: niente `temperature` ai modelli nuovi, spazio per il ragionamento | richiesta controllata con Bedrock finto; **manca la prova vera** |
+| Tempi massimi AWS (`services/aws.py`), query di Redshift fermata allo scadere | con un servizio che non risponde: 20 s per Redshift e CloudWatch; prima 60 s per tentativo |
+| Nuovi tentativi del modello: attese un po' a caso, mai oltre il tempo del ciclo | test |
+| I file si leggono quando c'è posto | 4 richieste in fila da 60 MB: da 249 a 9 MB |
+| Controlli a ogni push (`.github/workflows/controlli.yml`) | stessi passi nello stesso contenitore: 55 s |
+
+La query si ferma davvero solo se il ruolo ha `redshift-data:CancelStatement`; senza, finisce da sola.
 
 ## Le 5 più convenienti
 
 | # | Miglioria | Perché | Impegno |
 |---|---|---|---|
-| 1 | Trascrizione delle scansioni compatibile con Haiku 5.5 | oggi manda `temperature`, che i modelli nuovi non accettano: le pagine scansionate possono fallire tutte | 2 ore + 1 prova |
-| 2 | Tempi massimi e un solo client per ogni servizio AWS | una rete bloccata può tenere fermo un pezzo di validazione per minuti | mezza giornata |
-| 3 | Controlli automatici a ogni push (CI) | oggi i controlli girano solo se qualcuno li lancia | 2 ore |
-| 4 | Tetto alla memoria dei file caricati | le richieste in attesa tengono già tutti i file in RAM | 1 giorno |
-| 5 | Metriche e allarmi | un guasto in produzione oggi lo segnala l'utente | 1 giorno |
+| 1 | Metriche e allarmi (4.3) | un guasto in produzione oggi lo segnala l'utente | 1 giorno |
+| 2 | Ricerca del modello senza blocchi (1.4) | un'espressione cattiva fermerebbe tutto il servizio | 3 ore |
+| 3 | Limite di spesa (3.1) | prima della produzione | vedi 3.1 |
+| 4 | Un massimo alle richieste in fila (2.1) | la fila può crescere senza fine | 2 ore, più il frontend |
+| 5 | Copie di sicurezza (1.8) | tornare indietro in minuti | 2 ore |
 
 ## 1. Affidabilità
-
-### 1.1 Trascrizione compatibile con Haiku 5.5
-- **Problema:** `ingest/transcribe.py`, `BedrockPageTranscriber.transcribe` manda `temperature: 0`.
-  La guida di passaggio a Haiku 5.5 dice di togliere `temperature`, `top_p` e `top_k` [1]. Se
-  `agent.transcribe_model` è Haiku 5.5, ogni scansione può uscire «non si è potuto trascrivere».
-- **Soluzione:** togliere `temperature`; se resta un modello vecchio, mandarla solo a quello.
-- **Beneficio:** le scansioni si leggono (oggi non lo sappiamo: con Bedrock vero non è provato qui).
-- **Rischi:** con un modello vecchio la trascrizione può cambiare un po' da una volta all'altra.
-- **Impegno:** 2 ore. **Priorità:** alta, prima di usare le scansioni in produzione.
-- **Successo:** un PDF scansionato in QA dà «pagine trascritte N» e nessun `ValidationException`.
-
-### 1.2 Tempi massimi e client AWS unici
-- **Problema:** hanno i tempi di fabbrica di boto3 (60 secondi per tentativo [2], **misurato** sulla
-  versione installata, più i nuovi tentativi): la trascrizione (`make_transcriber`, un client per
-  profilo), `redshift-data`, Secrets Manager e CloudWatch (`app_backend.py`). In
-  `services/redshift.py`, `fetch_with_data_api` conta solo le attese (60 s), non il tempo delle
-  chiamate, e allo scadere lascia la query accesa.
-- **Soluzione:** una funzione sola che crea i client con `Config` (connessione 5 s, lettura 30 s,
-  120 s per il modello); tempo contato con l'orologio; `cancel_statement` [3] allo scadere.
-- **Beneficio:** un guasto di rete diventa un WARNING in secondi, non in minuti (**stima**).
-- **Rischi:** un tempo troppo corto fa fallire chiamate lente ma buone; `cancel_statement` vuole un
-  permesso in più. **Impegno:** mezza giornata. **Priorità:** alta.
-- **Successo:** con un servizio finto che non risponde, la validazione finisce entro il limite scelto.
-
-### 1.3 Nuovi tentativi dentro il tempo del ciclo
-- **Problema:** `agent/runner.py`, `_run_one`: l'attesa prima di riprovare non guarda `deadline`,
-  quindi si può aspettare per niente; tutte le sessioni respinte insieme riprovano insieme.
-- **Soluzione:** non aspettare oltre `deadline`; aggiungere un po' di caso all'attesa.
-- **Beneficio:** meno `ERRORE_TECNICO` quando Bedrock limita le richieste (**stima**).
-- **Rischi:** bassi. **Impegno:** 2 ore. **Priorità:** media.
-- **Successo:** nel log meno righe «si riprova» per ciclo, a parità di carico.
 
 ### 1.4 Ricerca del modello nei manuali senza blocchi
 - **Problema:** `agent/direct_session.py`, `run_grep` esegue l'espressione scritta dal modello. Una
@@ -95,16 +76,13 @@ misurato: va controllato in QA. Le migliorie chieste dal cliente restano in
 
 ## 2. Parallelizzazione e memoria
 
-### 2.1 Tetto alla memoria dei caricamenti
-- **Problema:** `app_backend.py` legge tutti i file (`read_uploads`, fino a 300 MB per ognuno dei 3
-  campi) **prima** di aspettare il turno (`validation_slots`), e la fila non ha un massimo.
-  **Misurato:** 4 richieste in attesa con 60 MB ciascuna tengono 252 MB.
-- **Soluzione:** aspettare il turno prima di leggere i file (FastAPI li tiene già su disco) e
-  rispondere 503 oltre N richieste in fila.
-- **Beneficio:** memoria legata alle validazioni in corso, non a quelle in fila.
-- **Rischi:** la rotta risponde in un modo nuovo (503): va detto al frontend. **Impegno:** 1 giorno.
-  **Priorità:** alta. **Successo:** nella stessa misura le richieste in fila non fanno
-  crescere la memoria.
+### 2.1 Un massimo alle richieste in fila
+- **Problema:** i file di chi aspetta stanno ormai su disco (vedi sopra), ma la fila non ha un massimo:
+  con tante richieste insieme si riempie il disco del contenitore e chi è in fondo supera i 660 s
+  del frontend.
+- **Soluzione:** oltre N richieste in fila rispondere 503 «riprova tra poco».
+- **Rischi:** una risposta nuova: prima va detto al collega del frontend. **Impegno:** 2 ore.
+  **Priorità:** media, prima della produzione. **Successo:** con la fila piena la risposta arriva subito.
 
 ### 2.2 Cartellini e data module scansionati, più file insieme
 - **Problema:** `pipeline.py`, `_read_sheets` e `_read_modules` leggono un file alla volta. Con il
@@ -146,15 +124,6 @@ Costo di oggi: 0,007-0,013 $ e circa 14 secondi per ciclo (dato delle prove in Q
 
 ## 4. Controlli automatici, dipendenze, monitoraggio
 
-### 4.1 CI
-- **Problema:** nessun controllo automatico nel repository. `uv.lock` aveva un'impronta sbagliata e
-  l'installazione pulita falliva: nessuno se n'era accorto.
-- **Soluzione:** GitHub Actions a ogni push: `uv build sdk_finto --wheel -o vendor`, `uv sync`, ruff,
-  mypy, test, e la costruzione dell'immagine Docker. Nessun deploy.
-- **Beneficio:** errori visti in 2-3 minuti (**stima**; qui i test durano 23 s, **misurato**).
-- **Rischi:** consuma i minuti del piano GitHub. **Impegno:** 2 ore. **Priorità:** alta.
-  **Successo:** una prova con un test rotto diventa rossa.
-
 ### 4.2 Librerie e avvisi di sicurezza
 - **Misurato (23-12, dati di PyPI):** su 54 librerie una sola ha un avviso, `pillow` 13.0.0
   (GHSA-rr9w-vmjp-9cg9, senza versione corretta): riguarda `ImageMath`, che il programma non usa.
@@ -190,18 +159,16 @@ Costo di oggi: 0,007-0,013 $ e circa 14 secondi per ciclo (dato delle prove in Q
 
 ## Ordine di implementazione
 
-1. 1.1 trascrizione (una prova in QA dice subito se serve).
-2. 4.1 CI, così il resto è protetto.
-3. 1.2 tempi massimi, 1.3 nuovi tentativi, 1.4 ricerca.
-4. 2.1 memoria dei caricamenti (avvisare il frontend).
-5. 4.3 metriche, 3.1 limite di spesa, 1.8 copie: prima della produzione.
-6. 1.7 errori, 1.5 pulizia, 2.2 scansioni insieme.
-7. 1.6 memorie, 4.2 librerie, 4.4 test in parallelo, 5 codice non usato.
+1. Provare in QA una scansione (`docs/COPILOT.md`, passo 12).
+2. 1.4 ricerca.
+3. 4.3 metriche, 3.1 limite di spesa, 1.8 copie, 2.1 fila: prima della produzione.
+4. 1.7 errori, 1.5 pulizia, 2.2 scansioni insieme.
+5. 1.6 memorie, 4.2 librerie, 4.4 test in parallelo, 5 codice non usato.
 
 ## Fonti (viste il 23-12-2026)
 
 Le pagine di AWS e Anthropic sono state lette dai risultati della ricerca, non aperte per intero:
-prima di fare 1.1 e di scegliere un modello conviene rileggerle.
+prima di scegliere un modello conviene rileggerle.
 
 1. <https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide>
 2. <https://docs.aws.amazon.com/botocore/latest/reference/config.html>

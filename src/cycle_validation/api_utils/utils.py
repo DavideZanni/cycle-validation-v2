@@ -74,20 +74,32 @@ def parse_yes_no(value: str) -> bool:
     raise ApiError(422, "is_dr deve essere true o false.")
 
 
-async def read_upload(file: UploadFile, max_bytes: int, *, any_type: bool = False) -> bytes:
-    """Il file caricato: PDF o immagine, non vuoto, entro il tetto. Si legge al massimo un byte
-    oltre il tetto: un file enorme non entra mai in memoria. Con `any_type` (i cartellini) tipo e
-    file vuoto non fermano la richiesta: li dice la validazione in una nota."""
+def _check_size(size: int, max_bytes: int, any_type: bool) -> None:
+    """413 se il file supera il tetto, 400 se è vuoto (con `any_type` un file vuoto passa)."""
+    if size > max_bytes:
+        megabytes = max(max_bytes // (1024 * 1024), 1)
+        raise ApiError(413, f"Il file supera il limite di caricamento di {megabytes} MB.")
+    if not size and not any_type:
+        raise ApiError(400, "Il file è vuoto.")
+
+
+def check_upload(file: UploadFile, max_bytes: int, *, any_type: bool = False) -> None:
+    """Il file caricato: PDF o immagine, non vuoto, entro il tetto. Non lo legge: un file sbagliato
+    si rifiuta subito, senza aspettare il turno della validazione. Con `any_type` (i cartellini)
+    tipo e file vuoto non fermano la richiesta: li dice la validazione in una nota."""
     name = file.filename or ""
     if not any_type and not name.lower().endswith(UPLOAD_EXTENSIONS):
         raise ApiError(415, "Il file deve essere un PDF (.pdf) o un'immagine (.jpg, .jpeg, .png).")
-    too_large = file.size is not None and file.size > max_bytes
-    data = b"" if too_large else await file.read(max_bytes + 1)
-    if too_large or len(data) > max_bytes:
-        megabytes = max(max_bytes // (1024 * 1024), 1)
-        raise ApiError(413, f"Il file supera il limite di caricamento di {megabytes} MB.")
-    if not data and not any_type:
-        raise ApiError(400, "Il file è vuoto.")
+    if file.size is not None:
+        _check_size(file.size, max_bytes, any_type)
+
+
+async def read_upload(file: UploadFile, max_bytes: int, *, any_type: bool = False) -> bytes:
+    """Il file in memoria, dopo `check_upload`. Si legge al massimo un byte oltre il tetto: un file
+    enorme non entra mai in memoria."""
+    check_upload(file, max_bytes, any_type=any_type)
+    data = await file.read(max_bytes + 1)
+    _check_size(len(data), max_bytes, any_type)
     return data
 
 
@@ -96,21 +108,35 @@ MAX_FILES = 80
 MAX_FILES_MB = 300
 
 
-async def read_uploads(
-    files: Sequence[UploadFile] | None, kind: str, max_bytes: int
-) -> tuple[UploadedSheet, ...]:
-    """I file di un campo facoltativo, in memoria. Un file vuoto o di un altro tipo non ferma la
+def _check_total(total: int, kind: str) -> None:
+    if total > MAX_FILES_MB * 1024 * 1024:
+        raise ApiError(413, f"I file ({kind}) superano in tutto {MAX_FILES_MB} MB.")
+
+
+def check_uploads(files: Sequence[UploadFile] | None, kind: str, max_bytes: int) -> None:
+    """I file di un campo facoltativo, senza leggerli. Un file vuoto o di un altro tipo non ferma la
     richiesta (lo dice una nota); troppi file, o troppo pesanti in tutto, sì: 413."""
     given = files or []
     if len(given) > MAX_FILES:
         raise ApiError(413, f"Troppi file ({kind}): {len(given)}, il massimo è {MAX_FILES}.")
+    total = 0
+    for item in given:
+        check_upload(item, max_bytes, any_type=True)
+        total += item.size or 0
+        _check_total(total, kind)
+
+
+async def read_uploads(
+    files: Sequence[UploadFile] | None, kind: str, max_bytes: int
+) -> tuple[UploadedSheet, ...]:
+    """I file di un campo facoltativo in memoria, dopo `check_uploads`."""
+    check_uploads(files, kind, max_bytes)
     found: list[UploadedSheet] = []
     total = 0
-    for number, item in enumerate(given, 1):
+    for number, item in enumerate(files or [], 1):
         data = await read_upload(item, max_bytes, any_type=True)
         total += len(data)
-        if total > MAX_FILES_MB * 1024 * 1024:
-            raise ApiError(413, f"I file ({kind}) superano in tutto {MAX_FILES_MB} MB.")
+        _check_total(total, kind)
         found.append(UploadedSheet(item.filename or f"{kind}-{number}.pdf", data))
     return tuple(found)
 

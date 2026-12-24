@@ -1,5 +1,5 @@
-"""Dal servizio a S3, come `ec2_to_s3.py` degli altri servizi: il client S3 con tempi e
-tentativi fissi, poi sessioni e feedback con le stesse chiavi del sistema attuale.
+"""Dal servizio a S3, come `ec2_to_s3.py` degli altri servizi: il client S3 (tempi e tentativi
+fissi in `services/aws.py`), poi sessioni e feedback con le stesse chiavi del sistema attuale.
 
 Due correzioni rispetto ad allora: il feedback civile è un oggetto per feedback (non più
 un file condiviso in lettura-modifica-scrittura) e un errore di scrittura risale al chiamante.
@@ -14,31 +14,18 @@ from typing import Any
 
 from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.stores import ObjectNotFoundError, WritableObjectStore
+from cycle_validation.services.aws import aws_client
 
 log = logging.getLogger(__name__)
 
-# Come gli altri servizi: un S3 che non risponde dà errore in secondi, non blocca la richiesta.
-CONNECT_TIMEOUT_S = 5
-READ_TIMEOUT_S = 20
-MAX_ATTEMPTS = 3
 # Chat lette insieme per l'elenco
 _LIST_WORKERS = 8
 
 
 def s3_client(boto3: Any, region: str | None) -> Any:
-    """Il client S3 del servizio. `boto3` arriva da chi chiama (qui non si importa: i test e
-    i comandi senza AWS non lo hanno)."""
-    from botocore.config import Config
-
-    return boto3.client(
-        "s3",
-        region_name=region,
-        config=Config(
-            connect_timeout=CONNECT_TIMEOUT_S,
-            read_timeout=READ_TIMEOUT_S,
-            retries={"max_attempts": MAX_ATTEMPTS},
-        ),
-    )
+    """Il client S3 del servizio: un S3 che non risponde dà errore in secondi, non blocca la
+    richiesta."""
+    return aws_client(boto3, "s3", region)
 
 
 CIVIL = "Manufacturing AI/CycleValidationMemory"

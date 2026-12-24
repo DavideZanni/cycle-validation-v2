@@ -20,6 +20,7 @@ Un passo alla volta, nell'ordine.
 | 9 | Tre foto | – | con il passo 3 o 4, se riesci |
 | 10 | Messaggio al cliente | – | quando vuoi |
 | 11 | Due targhe | – | quando vuoi |
+| 12 | Una stampa fotografata | – | dopo il 3 |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. I lavaggi si chiamano con il pezzo che cambia nel nome
 della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
@@ -106,6 +107,12 @@ Sui lavaggi, chi ha ragione tra la stampa e il DT?
 **11. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
+**12. Una stampa fotografata.** Serve a vedere se il modello legge le scansioni. Apri il PDF di un ciclo **civile** piccolo, fai uno
+screenshot della prima pagina intera (Win+Shift+S) e salvalo come PNG. Dal frontend: parte civile, non DR, carica il PNG.
+- **Deve uscire:** la tabella con le operazioni di quella pagina.
+- Se esce `nessun trascrittore è configurato`, il modello delle scansioni è spento: dimmelo, lo accendiamo insieme.
+- **Mandami:** la foto della tabella o dell'errore.
+
 ---
 
 ## 2. I blocchi (terminale di VS Code)
@@ -162,7 +169,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, codice ripulito"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, codice ripulito, tempi massimi AWS"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.

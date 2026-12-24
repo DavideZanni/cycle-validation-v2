@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 from fakes import ONE_CALL, ScriptedSession, ok
 
+from cycle_validation.agent import runner
 from cycle_validation.agent.runner import run_sessions
 from cycle_validation.agent.session import SessionOutcome, SessionRequest, SessionStatus
 
@@ -42,7 +43,8 @@ def test_concurrency_is_capped() -> None:
     assert 1 < session.max_running <= 3
 
 
-def test_error_is_retried_with_growing_backoff() -> None:
+def test_error_is_retried_with_growing_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner.random, "random", lambda: 0.0)
     delays: list[float] = []
 
     async def sleep(seconds: float) -> None:
@@ -57,6 +59,36 @@ def test_error_is_retried_with_growing_backoff() -> None:
     assert outcomes[0].status is SessionStatus.OK
     assert outcomes[0].attempts == 3
     assert delays == [1.0, 2.0]
+
+
+def test_the_wait_before_a_retry_changes_a_little_each_time() -> None:
+    delays: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        delays.append(seconds)
+
+    session = ScriptedSession(lambda r, a: RuntimeError("boom"))
+    run(session, [str(n) for n in range(20)], sleep=sleep, retries=1, concurrency=20)
+    assert all(1.0 <= delay <= 1.5 for delay in delays)
+    assert len(set(delays)) > 1  # le sessioni respinte insieme non tornano insieme
+
+
+def test_no_wait_for_a_retry_that_would_start_after_the_deadline() -> None:
+    async def never(_: float) -> None:
+        raise AssertionError("attesa inutile")
+
+    async def main() -> SessionOutcome:
+        end = asyncio.get_running_loop().time() + 5
+        options: dict[str, Any] = {"concurrency": 1, "retries": 2, "invalid_output_retries": 0}
+        session = ScriptedSession(lambda r, a: RuntimeError("boom"))
+        [outcome] = await run_sessions(
+            session, [req("a")], backoff_s=10, sleep=never, deadline=end, **options
+        )
+        return outcome
+
+    outcome = asyncio.run(main())
+    assert (outcome.status, outcome.error) == (SessionStatus.ERROR, "RuntimeError")
+    assert outcome.attempts == 1
 
 
 def test_exception_counts_as_error_and_gives_up_after_retries() -> None:

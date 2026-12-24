@@ -5,6 +5,7 @@ Una sessione che supera il tempo massimo è un errore tecnico e non si riprova: 
 raddoppierebbe proprio l'attesa che il limite serve a togliere."""
 
 import asyncio
+import random
 import re
 from collections.abc import Awaitable, Callable, Sequence
 from time import perf_counter
@@ -24,6 +25,7 @@ Validator = Callable[[dict[str, Any]], object]
 # 600 s del backend. Le sessioni che non finiscono in tempo chiudono come errore tecnico: il
 # report esce con quello che c'è.
 DEADLINE_ERROR = "tempo massimo della validazione superato"
+JITTER = 0.5  # l'attesa prima di riprovare si allunga a caso fino a questa parte
 Sleep = Callable[[float], Awaitable[None]]
 
 
@@ -87,8 +89,9 @@ async def _run_one(
     timeout_s: float | None,
     deadline: float | None = None,
 ) -> SessionOutcome:
-    """Una sessione con i suoi tentativi. Un guasto si riprova con attese che raddoppiano, una
-    risposta non valida subito; il tempo massimo non si riprova. Il consumo è la somma dei
+    """Una sessione con i suoi tentativi. Un guasto si riprova con attese che raddoppiano (più un
+    po' di caso: le sessioni respinte insieme non tornano insieme), una risposta non valida subito;
+    il tempo massimo non si riprova, e non si aspetta se l'attesa finisce dopo `deadline`. Il consumo è la somma dei
     tentativi. `deadline` è la fine del tempo di tutto il ciclo (orologio del loop)."""
     usage = Usage()
     errors_left = retries
@@ -126,9 +129,11 @@ async def _run_one(
         final = outcome.model_copy(update={"usage": usage, "attempts": attempts})
         if outcome.status is SessionStatus.ERROR and errors_left > 0:
             errors_left -= 1
-            wait = backoff_s * 2 ** (retries - errors_left - 1)
+            wait = backoff_s * 2 ** (retries - errors_left - 1) * (1 + JITTER * random.random())
+            if deadline is not None and loop.time() + wait >= deadline:
+                return final
             report(
-                f"   modello: {_label(request)} {_ended(outcome)}, si riprova tra {wait:g} s "
+                f"   modello: {_label(request)} {_ended(outcome)}, si riprova tra {round(wait, 1):g} s "
                 f"(tentativo {attempts + 1})"
             )
             await sleep(wait)

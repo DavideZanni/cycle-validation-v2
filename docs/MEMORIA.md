@@ -17,6 +17,10 @@ motore» e task accorciati (`…350-029`).
 Dal 24-12 il DT sta su `main` (deciso dall'utente); il ramo `dt` non si usa più. Per portare in QA il resto senza il
 lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`, nella radice.
 
+**Fatto il 24-12 nel codice** (anche questo da portare in QA): scansioni adatte a Haiku 5.5 (**mai provate con Bedrock
+vero**: `COPILOT.md`, passo 12), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.
+Risposta 503 a fila piena: non fatta, prima si avvisa il collega del frontend.
+
 **Il piano** (deciso dall'utente il 23-12, sera): prova dei 5 lavaggi, poi nelle ferie **l'ingestion** (documenti incompleti,
 schede di processo, figure). DT di riparazione, foto e disegni: quando il cliente li dà. Verbale CND, codici SAP, timbro,
 attrezzature, RDR-QA, data module della marcatura e manuale OEM: solo se richiesti. Generazione: più avanti. Tutto in

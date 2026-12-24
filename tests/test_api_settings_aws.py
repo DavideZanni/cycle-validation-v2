@@ -122,7 +122,9 @@ def test_cloudwatch_is_the_sdk_wrapper_and_only_when_enabled(
     for name, value in AUTH_ENV.items():
         monkeypatch.setenv(name, value)
     made: list[str] = []
-    fake = types.SimpleNamespace(client=lambda service, region_name=None: made.append(service))
+    fake = types.SimpleNamespace(
+        client=lambda service, region_name=None, config=None: made.append(service)
+    )
     monkeypatch.setattr(app_backend, "_boto3", lambda: fake)
     env = Env(tmp_path)
     off = app_backend.create_app_from_env(dict(ENV), lambda config: env.services)

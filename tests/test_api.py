@@ -646,6 +646,65 @@ def test_simultaneous_validations_are_capped_by_api_max_workers(tmp_path: Path) 
     assert runner.peak == 2, codes
 
 
+@pytest.mark.parametrize("route", ["ej200/upload", "upload", "validation"])
+def test_files_are_read_only_when_the_validation_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, route: str
+) -> None:
+    # chi aspetta il turno non tiene i file in memoria; un file sbagliato si rifiuta comunque subito
+    import asyncio
+
+    import httpx
+    from starlette.datastructures import UploadFile
+
+    reads: list[str] = []
+    read = UploadFile.read
+
+    async def counted(self: UploadFile, size: int = -1) -> bytes:
+        reads.append(self.filename or "")
+        return await read(self, size)
+
+    monkeypatch.setattr(UploadFile, "read", counted)
+
+    async def main() -> None:
+        started, free = asyncio.Event(), asyncio.Event()
+        received: list[Any] = []
+
+        class Busy:
+            async def run(self, profile: str, request: Any) -> Any:
+                received.append(request)
+                started.set()
+                await free.wait()
+                raise RuntimeError("basta così")
+
+        env = Env(tmp_path, runner=Busy(), max_workers=1)
+        form = {"upload": {"is_dr": "false"}, "validation": {"civil_type": "MOS"}}.get(route, {})
+        transport = httpx.ASGITransport(app=env.client.app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+
+            async def send(name: str, data: bytes) -> httpx.Response:
+                files = [("file", (name, data, "application/pdf"))]
+                if route.startswith("ej200"):
+                    files.append(("dt_files", (f"dt-{name}", b"%PDF dt", "application/pdf")))
+                return await client.post(
+                    f"{BASE}/{route}", data=form, files=files, headers=env.auth()
+                )
+
+            first = asyncio.create_task(send("primo.pdf", b"%PDF uno"))
+            await asyncio.wait_for(started.wait(), 5)
+            before = list(reads)
+            second = asyncio.create_task(send("secondo.pdf", b"%PDF due"))
+            assert (await asyncio.wait_for(send("vuoto.pdf", b""), 5)).status_code == 400
+            assert (await asyncio.wait_for(send("ciclo.txt", b"x"), 5)).status_code == 415
+            assert reads == before and "primo.pdf" in before  # il secondo aspetta senza leggere
+            free.set()
+            await asyncio.wait_for(asyncio.gather(first, second), 5)
+        assert [request.pdf_bytes for request in received] == [b"%PDF uno", b"%PDF due"]
+        if route.startswith("ej200"):
+            assert [s.data for r in received for s in r.technical_sheets] == [b"%PDF dt"] * 2
+
+    asyncio.run(main())
+
+
 # --- avvio --------------------------------------------------------------------------------
 
 

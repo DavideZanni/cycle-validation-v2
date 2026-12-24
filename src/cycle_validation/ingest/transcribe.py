@@ -6,12 +6,14 @@ si importa solo in `make_transcriber`, senza credenziali nel codice. I test usan
 Nei log e negli errori non entra mai il testo trascritto.
 """
 
+import re
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Protocol
 
 from cycle_validation.domain.check import Usage
 from cycle_validation.errors import IngestError, aws_error_code
+from cycle_validation.services.aws import transcribe_client
 
 if TYPE_CHECKING:
     from cycle_validation.config import AgentSettings
@@ -35,6 +37,15 @@ MANUAL_PROMPT = (
     "non aggiungere commenti. Riporta numeri, unità, tolleranze e codici esattamente come sono "
     "scritti. Dove un carattere non è leggibile scrivi [?]. Rispondi solo con la trascrizione."
 )
+
+# I modelli fino a Haiku 4.5, Sonnet 4.6 e Opus 4.6 accettano `temperature` e non ragionano se non
+# lo si chiede. Quelli dopo rifiutano `temperature` e ragionano di serie: il ragionamento conta nei token
+# della risposta, quindi serve un tetto più alto o la pagina uscirebbe tagliata.
+_OLD_MODEL = re.compile(r"claude-(?:3|(?:haiku|sonnet)-4|opus-4(?!-[78]))")
+_OLD_MAX_TOKENS = 4096
+_MAX_TOKENS = 16_000
+# Come finisce una risposta intera; ogni altra fine (tagliata, bloccata) non è una pagina.
+_COMPLETE = frozenset({None, "end_turn", "stop_sequence"})
 
 _BEDROCK_FORMATS = {"image/png": "png", "image/jpeg": "jpeg"}
 # Errori passeggeri del servizio: si ritenta. Gli altri (richiesta non valida, accesso negato)
@@ -66,7 +77,7 @@ class BedrockPageTranscriber:
         client: Any,
         model_id: str,
         prompt: str = TRANSCRIBE_PROMPT,
-        max_tokens: int = 4096,
+        max_tokens: int | None = None,
         *,
         retries: int = 2,
         backoff_s: float = 1.0,
@@ -75,7 +86,8 @@ class BedrockPageTranscriber:
         self._client = client
         self._model_id = model_id
         self._prompt = prompt
-        self._max_tokens = max_tokens
+        self._old_model = _OLD_MODEL.search(model_id) is not None
+        self._max_tokens = max_tokens or (_OLD_MAX_TOKENS if self._old_model else _MAX_TOKENS)
         self._retries = retries
         self._backoff_s = backoff_s
         self._sleep = sleep
@@ -86,6 +98,9 @@ class BedrockPageTranscriber:
         image_format = _BEDROCK_FORMATS.get(media_type)
         if image_format is None:
             raise IngestError(f"Formato immagine non supportato: {media_type}.", http_status=415)
+        limits: dict[str, Any] = {"maxTokens": self._max_tokens}
+        if self._old_model:
+            limits["temperature"] = 0
         request = {
             "modelId": self._model_id,
             "messages": [
@@ -97,7 +112,7 @@ class BedrockPageTranscriber:
                     ],
                 }
             ],
-            "inferenceConfig": {"maxTokens": self._max_tokens, "temperature": 0},
+            "inferenceConfig": limits,
         }
         response = self._converse(request)
         try:
@@ -115,11 +130,16 @@ class BedrockPageTranscriber:
                 f"La trascrizione della pagina non è riuscita ({type(exc).__name__}).",
                 http_status=502,
             ) from exc
-        if response.get("stopReason") == "max_tokens":
+        stop = response.get("stopReason")
+        if stop == "max_tokens":
             # una pagina tagliata a metà darebbe un ciclo con operazioni mancanti, senza avviso
             raise IngestError(
                 f"La trascrizione della pagina è troncata: supera {self._max_tokens} token.",
                 http_status=502,
+            )
+        if stop not in _COMPLETE:
+            raise IngestError(
+                f"La trascrizione della pagina non è completa ({stop}).", http_status=502
             )
         return text, used
 
@@ -156,5 +176,5 @@ def make_transcriber(
         raise IngestError(
             "La trascrizione richiede boto3, che non è installato.", http_status=500
         ) from exc
-    client = boto3.client("bedrock-runtime", region_name=settings.aws_region)
+    client = transcribe_client(boto3, settings.aws_region)
     return BedrockPageTranscriber(client, settings.transcribe_model, prompt)

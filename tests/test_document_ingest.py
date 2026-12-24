@@ -14,6 +14,7 @@ from cycle_validation.domain.check import Usage
 from cycle_validation.errors import IngestError
 from cycle_validation.ingest.document import read_document, read_document_bytes
 from cycle_validation.ingest.transcribe import BedrockPageTranscriber
+from cycle_validation.services import aws
 
 LIMITS = FileLimits(min_chars=10)
 TEXT = "Operazione 0010 pulire il pezzo con solvente"
@@ -135,7 +136,37 @@ def test_bedrock_adapter_sends_the_image_and_returns_text_and_usage() -> None:
     assert content[0]["image"]["format"] == "png"
     assert content[0]["image"]["source"]["bytes"] == png_bytes()
     assert content[1] == {"text": "Trascrivi."}
-    assert request["inferenceConfig"]["temperature"] == 0
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "eu.anthropic.claude-haiku-5-5",
+        "anthropic.claude-sonnet-5-6",
+        "eu.anthropic.claude-opus-4-8",
+        "arn:aws:bedrock:eu-south-1:0:application-inference-profile/finto",
+    ],
+)
+def test_new_models_get_no_temperature_and_room_to_think(model: str) -> None:
+    # Haiku 5.5 rifiuta `temperature` e ragiona di serie: il ragionamento conta nei token
+    client = FakeBedrockClient()
+    BedrockPageTranscriber(client, model, "p").transcribe(png_bytes(), "image/png")
+    assert client.requests[0]["inferenceConfig"] == {"maxTokens": 16_000}
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+        "eu.anthropic.claude-sonnet-4-6",
+        "anthropic.claude-opus-4-6-v1",
+        "anthropic.claude-3-5-sonnet-20241022-v2:0",
+    ],
+)
+def test_old_models_are_asked_as_before(model: str) -> None:
+    client = FakeBedrockClient()
+    BedrockPageTranscriber(client, model, "p").transcribe(png_bytes(), "image/png")
+    assert client.requests[0]["inferenceConfig"] == {"maxTokens": 4096, "temperature": 0}
 
 
 def test_bedrock_adapter_maps_jpeg_format() -> None:
@@ -196,15 +227,25 @@ def test_transcriber_is_built_from_settings_with_a_lazily_imported_client(monkey
     from cycle_validation.ingest.transcribe import make_transcriber
 
     created: list[tuple[str, str | None]] = []
+    limits: list[Any] = []
     fake_boto3 = types.SimpleNamespace(
-        client=lambda service, region_name=None: created.append((service, region_name)) or object()
+        client=lambda service, region_name=None, config=None: (
+            created.append((service, region_name)) or limits.append(config) or object()
+        )
     )
+    monkeypatch.setattr(aws, "_transcribe_clients", {})
     monkeypatch.setitem(sys.modules, "boto3", fake_boto3)
     transcriber = make_transcriber(
         AgentSettings(transcribe_model="eu.anthropic.haiku-test", aws_region="eu-south-1")
     )
     assert isinstance(transcriber, BedrockPageTranscriber)
+    # il secondo trascrittore (i manuali) e gli altri profili usano lo stesso client
+    again = make_transcriber(
+        AgentSettings(transcribe_model="eu.anthropic.haiku-test", aws_region="eu-south-1"), "altro"
+    )
+    assert again is not None
     assert created == [("bedrock-runtime", "eu-south-1")]
+    assert (limits[0].connect_timeout, limits[0].read_timeout) == (5, 90)
 
 
 def test_missing_boto3_gives_a_clear_error(monkeypatch) -> None:
@@ -381,6 +422,13 @@ class FlakyBedrockClient(FakeBedrockClient):
 def test_a_transcription_cut_by_the_token_limit_is_an_error_not_a_shorter_page() -> None:
     client = FlakyBedrockClient([], stop_reason="max_tokens")
     with pytest.raises(IngestError, match="troncata") as caught:
+        BedrockPageTranscriber(client, "m", "p").transcribe(png_bytes(), "image/png")
+    assert caught.value.http_status == 502
+
+
+def test_a_blocked_transcription_is_an_error_not_an_empty_page() -> None:
+    client = FlakyBedrockClient([], stop_reason="content_filtered")
+    with pytest.raises(IngestError, match="content_filtered") as caught:
         BedrockPageTranscriber(client, "m", "p").transcribe(png_bytes(), "image/png")
     assert caught.value.http_status == 502
 

@@ -125,6 +125,8 @@ from cycle_validation.api_utils.ec2_to_s3 import (
 from cycle_validation.api_utils.utils import (
     HTTP_ERRORS,
     ApiError,
+    check_upload,
+    check_uploads,
     enforce_dr_policy,
     error_response,
     failed,
@@ -142,6 +144,7 @@ from cycle_validation.kb.stores import S3ObjectStore
 from cycle_validation.pipeline import RunRequest
 from cycle_validation.selection import CIVIL as CIVIL_DOMAIN
 from cycle_validation.selection import DR, MILITARY, MILITARY_PROFILE, MOS, resolve_profile
+from cycle_validation.services.aws import aws_client, short_client
 
 logger = get_logger(__name__)
 
@@ -253,14 +256,19 @@ async def health() -> HealthResponse:
 # --- Validazione --------------------------------------------------------------------------
 
 
-async def _validate(backend: BackendState, profile: str, run: RunRequest) -> Report:
-    """Una validazione, quando c'è posto sotto il tetto (API_MAX_WORKERS)."""
+# Prepara la richiesta leggendo i file: si chiama solo quando c'è posto.
+RunBuilder = Callable[[], Awaitable[RunRequest]]
+
+
+async def _validate(backend: BackendState, profile: str, build: RunBuilder) -> Report:
+    """Una validazione, quando c'è posto sotto il tetto (API_MAX_WORKERS). I file si leggono solo
+    allora: chi aspetta il turno li ha su disco (FastAPI), non in memoria."""
     waited = time.perf_counter()
     async with backend.validation_slots:
         waited = time.perf_counter() - waited
         if waited >= SLOT_WAIT_LOG_S:
             logger.info(f"⏳ Validation waited {waited:.1f}s for a free slot")
-        return await backend.services.runner.run(profile, run)
+        return await backend.services.runner.run(profile, await build())
 
 
 def _result(backend: BackendState, report: Report, file_name: str) -> ValidationResult:
@@ -270,18 +278,18 @@ def _result(backend: BackendState, report: Report, file_name: str) -> Validation
 
 
 async def _validate_or_http(
-    backend: BackendState, profile: str, run: RunRequest, session_id: str | None
+    backend: BackendState, profile: str, build: RunBuilder, name: str, session_id: str | None
 ) -> ValidationResult:
     """La validazione delle rotte dove ogni errore è un codice HTTP; la risposta ha anche `job_id`
     e `finished_at`."""
     logger.info(f"Validation started: profile={profile}, session={session_id}")
     try:
-        report = await _validate(backend, profile, run)
+        report = await _validate(backend, profile, build)
     except Exception as exc:
         raise_for(exc)
         raise
     finished_at = backend.services.clock().astimezone(UTC)
-    return with_job(_result(backend, report, run.pdf_name), backend.services.new_id(), finished_at)
+    return with_job(_result(backend, report, name), backend.services.new_id(), finished_at)
 
 
 @civil.get("/flow/start", response_model=FlowStartResponse)
@@ -320,23 +328,29 @@ async def upload(
 ) -> ValidationResult:
     """Valida un ciclo civile: `is_dr` sceglie MOS o DR. Come la v1, gli errori della libreria
     diventano 200 con `state: failed`, tranne quelli di `HTTP_ERRORS` (un codice HTTP)."""
-    data = await read_upload(file, backend.services.config.max_upload_bytes)
+    max_bytes = backend.services.config.max_upload_bytes
+    check_upload(file, max_bytes)
     dr = parse_yes_no(is_dr)
     selectors = enforce_dr_policy(dr, dr_serial_number, dr_condition)
-    run = RunRequest(
-        pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, selectors=selectors
-    )
+    name = file.filename or DEFAULT_FILE_NAME
+
+    async def build() -> RunRequest:
+        data = await read_upload(file, max_bytes)
+        return RunRequest(pdf_bytes=data, pdf_name=name, selectors=selectors)
+
     profile = DR if dr else MOS
     logger.info(f"Validation started: profile={profile}, session={session_id}")
     try:
-        report = await _validate(backend, profile, run)
+        report = await _validate(backend, profile, build)
+    except ApiError:
+        raise
     except HTTP_ERRORS as exc:
         raise_for(exc)
         raise
     except Exception as exc:
         logger.warning(f"Validation failed ({type(exc).__name__}): profile={profile}")
         return failed(exc)
-    return _result(backend, report, run.pdf_name)
+    return _result(backend, report, name)
 
 
 @military.get("/flow/start", response_model=FlowStartResponse)
@@ -363,18 +377,22 @@ async def ej200_upload(
     if not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)
     max_bytes = backend.services.config.max_upload_bytes
-    data = await read_upload(file, max_bytes)
-    sheets = await read_uploads(dt_files, "cartellino", max_bytes)
-    modules = await read_uploads(dm_files, "data-module", max_bytes)
-    documents = await read_uploads(doc_files, "documento", max_bytes)
-    run = RunRequest(
-        pdf_bytes=data,
-        pdf_name=file.filename or DEFAULT_FILE_NAME,
-        technical_sheets=sheets,
-        data_modules=modules,
-        documents=documents,
-    )
-    return await _validate_or_http(backend, MILITARY_PROFILE, run, session_id)
+    check_upload(file, max_bytes)
+    check_uploads(dt_files, "cartellino", max_bytes)
+    check_uploads(dm_files, "data-module", max_bytes)
+    check_uploads(doc_files, "documento", max_bytes)
+    name = file.filename or DEFAULT_FILE_NAME
+
+    async def build() -> RunRequest:
+        return RunRequest(
+            pdf_bytes=await read_upload(file, max_bytes),
+            pdf_name=name,
+            technical_sheets=await read_uploads(dt_files, "cartellino", max_bytes),
+            data_modules=await read_uploads(dm_files, "data-module", max_bytes),
+            documents=await read_uploads(doc_files, "documento", max_bytes),
+        )
+
+    return await _validate_or_http(backend, MILITARY_PROFILE, build, name, session_id)
 
 
 async def _validation(
@@ -395,11 +413,15 @@ async def _validation(
     if profile == MILITARY_PROFILE and not backend.services.config.ej200_enabled:
         raise ApiError(501, MILITARY_DISABLED_DETAIL)
     selectors = enforce_dr_policy(profile == DR, dr_serial_number, dr_condition)
-    data = await read_upload(file, backend.services.config.max_upload_bytes)
-    run = RunRequest(
-        pdf_bytes=data, pdf_name=file.filename or DEFAULT_FILE_NAME, selectors=selectors
-    )
-    return await _validate_or_http(backend, profile, run, session_id)
+    max_bytes = backend.services.config.max_upload_bytes
+    check_upload(file, max_bytes)
+    name = file.filename or DEFAULT_FILE_NAME
+
+    async def build() -> RunRequest:
+        data = await read_upload(file, max_bytes)
+        return RunRequest(pdf_bytes=data, pdf_name=name, selectors=selectors)
+
+    return await _validate_or_http(backend, profile, build, name, session_id)
 
 
 @civil.post("/validation", response_model=ValidationResult, **_OUT)
@@ -780,9 +802,9 @@ def build_services(config: AppConfig, environ: Mapping[str, str] | None = None) 
         production,
         store=S3ObjectStore(s3_client(boto3, region), config.bucket),
         redshift_data=(
-            boto3.client("redshift-data", region_name=region) if production.redshift else None
+            short_client(boto3, "redshift-data", region) if production.redshift else None
         ),
-        secrets=(boto3.client("secretsmanager", region_name=region) if production.direct else None),
+        secrets=aws_client(boto3, "secretsmanager", region) if production.direct else None,
         redshift_driver=_redshift_connector() if production.direct else None,
     )
 
@@ -791,7 +813,7 @@ def _cloudwatch_from_env(config: AppConfig, environ: Mapping[str, str]) -> Cloud
     """Il `CloudWatchWrapper` dell'SDK se `ENABLE_CLOUDWATCH_METRICS=true`, come gli altri."""
     if (environ.get("ENABLE_CLOUDWATCH_METRICS") or "").strip().lower() != "true":
         return None
-    client = _boto3().client("cloudwatch", region_name=config.region or None)
+    client = short_client(_boto3(), "cloudwatch", config.region or None)
     return CloudWatchWrapper(client, default_namespace=METRIC_NAMESPACE)
 
 
@@ -804,7 +826,7 @@ def create_app_from_env(
     secret = (env.get("CV_ENV_SECRET") or env.get("SECRET_NAME") or "").strip()
     if secret:
         region = (env.get("REGION_NAME") or "").strip() or None
-        bootstrap_environment(_boto3().client("secretsmanager", region_name=region), secret, env)
+        bootstrap_environment(aws_client(_boto3(), "secretsmanager", region), secret, env)
     config = load_app_config(env)
     services = (factory or (lambda c: build_services(c, env)))(config)
     return create_app(services, cloudwatch=_cloudwatch_from_env(config, env))

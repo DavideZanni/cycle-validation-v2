@@ -12,6 +12,7 @@ In alternativa `fetch_with_data_api` usa la Redshift Data API con un client boto
 
 import ast
 import contextlib
+import logging
 import re
 import time
 from collections.abc import Callable, Mapping
@@ -21,6 +22,8 @@ from typing import Any
 
 from cycle_validation.errors import CycleValidationError, SourceUnavailableError, aws_error_code
 from cycle_validation.services.machines import LazyMachineRegistry
+
+log = logging.getLogger(__name__)
 
 DEFAULT_TTL_S = 900.0
 # Dopo un errore di lettura, quanto aspettare prima di riprovare (vedi LazyMachineRegistry).
@@ -165,6 +168,15 @@ def _first_column(record: list[dict[str, Any]]) -> str | None:
     return None if value is None else str(value).strip() or None
 
 
+def _cancel(client: Any, statement: str) -> None:
+    """Ferma una query che nessuno aspetta più. Se non si può (il permesso manca) pazienza: finisce
+    da sola, e l'errore da dire è il tempo superato."""
+    try:
+        client.cancel_statement(Id=statement)
+    except Exception as exc:
+        log.warning("Query delle macchine attive non fermata (%s).", type(exc).__name__)
+
+
 def fetch_with_data_api(
     client: Any,
     parameters: dict[str, str],
@@ -173,14 +185,16 @@ def fetch_with_data_api(
     poll_s: float = 0.5,
     timeout_s: float = 60.0,
     sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
 ) -> list[str]:
-    """Esegue la query con la Data API, aspetta la fine e legge tutte le pagine.
+    """Esegue la query con la Data API, aspetta la fine e legge tutte le pagine. `timeout_s` conta
+    anche il tempo delle chiamate; allo scadere la query si ferma.
     `parameters`: Database e WorkgroupName, oppure ClusterIdentifier con DbUser o SecretArn."""
+    end = clock() + timeout_s
     step = "ExecuteStatement"
     try:
         statement = client.execute_statement(**parameters, Sql=query)["Id"]
         step = "DescribeStatement"
-        waited = 0.0
         while True:
             status = client.describe_statement(Id=statement)
             state = status.get("Status")
@@ -190,12 +204,12 @@ def fetch_with_data_api(
                 # solo lo stato: il testo dell'errore di Redshift può nominare schema,
                 # tabella o cluster, e finirebbe nel log e nelle celle delle targhe
                 raise SourceUnavailableError(f"Query delle macchine attive {state}.")
-            if waited >= timeout_s:
+            if clock() >= end:
+                _cancel(client, statement)
                 raise SourceUnavailableError(
                     f"Query delle macchine attive oltre il tempo massimo ({timeout_s:.0f} s)."
                 )
             sleep(poll_s)
-            waited += poll_s
         tags: list[str] = []
         token: str | None = None
         step = "GetStatementResult"
