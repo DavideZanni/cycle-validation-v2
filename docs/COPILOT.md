@@ -7,43 +7,45 @@ Un passo alla volta, nell'ordine.
 
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
-| | **A · Le novità, in fila** | | |
+| | **A · I DT dal frontend, in fila** | | |
 | 1 | Aggiornare il codice e salvarlo | 2.1 e 2.2 | **adesso** |
-| 2 | Provare i 5 lavaggi con le loro cartelle | 2.3 Blocco 1 | dopo il 1 |
-| 3 | Aggiungere i documenti che mancano e rifare | 2.3 Blocco 1 | dopo il 2 |
-| 4 | Provare A3 e C3 allo stesso modo | 2.3 Blocco 1 | dopo il 1, se hai i file sul PC |
-| 5 | Messaggio al collega per il pulsante nuovo | – | **adesso** |
-| 6 | Prova dal frontend in locale | 2.4 | quando il pulsante è pronto |
-| 7 | Tornare su `develop` | 2.5 | dopo il 6 |
+| 2 | Preparare il frontend | 2.4 | dopo il 1 |
+| 3 | Provare M03 dal frontend | 2.0 | dopo il 2 |
+| 4 | Provare gli altri 4 lavaggi | – | dopo il 3, quando M03 va bene |
+| 5 | Messaggio al collega per il pulsante nuovo | – | se non l'hai già mandato |
+| 6 | Tutti i lavaggi insieme, senza frontend | 2.3 Blocco 1 | se manca il pulsante, o per vedere le RN che mancano |
+| 7 | A3 e C3 allo stesso modo | 2.3 Blocco 1 | se hai i file sul PC |
+| 8 | Tornare su `develop` | 2.5 Blocco 1 | alla fine delle prove |
 | | **B · Quando puoi, non bloccano** | | |
-| 8 | Tre foto | – | con il passo 2, se riesci |
-| 9 | Messaggio al cliente | – | quando vuoi |
-| 10 | Due targhe | – | quando vuoi |
+| 9 | Tre foto | – | con il passo 3 o 4, se riesci |
+| 10 | Messaggio al cliente | – | quando vuoi |
+| 11 | Due targhe | – | quando vuoi |
 
 La parte A resta sul ramo `feature/dt`: **niente va in QA**. I lavaggi si chiamano con il pezzo che cambia nel nome
-della cartella: M01, M03, M04, M10, M12. **Le RN non si devono più ingestionare per fare le prove:** bastano i file nella
-cartella.
+della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
 
-### A · Le novità
+### A · I DT dal frontend
 
-**1. Aggiornare e salvare.** 2.1, poi 2.2 Blocco 1 e Blocco 2.
+**1. Aggiornare e salvare.** Entra nella v2 (primo blocco della parte 2). Se esce `ramo develop`, prima 2.5 Blocco 2. Poi
+2.1, poi 2.2 Blocco 1 e Blocco 2.
 - **Deve uscire:** in 2.1 `passed` e nessun `failed`; in 2.2 `## feature/dt...origin/feature/dt`.
 - **Mandami:** la foto dell'ultima riga dei due.
 
-**2. I 5 lavaggi** (0 $, senza AWS, circa un minuto). Ogni lavaggio ha la stampa e le cartelle `DT`, `DM`, `RN`. 2.3
-Blocco 1 con la **cartella che contiene tutti i lavaggi**: fa la validazione vera, come se caricassi i file dal frontend.
-- **Deve uscire:** per ogni lavaggio quanti file ha letto, poi solo le celle con qualcosa da guardare, e in fondo `DT giusti: …`.
-  `In alto: Documenti da caricare con il ciclo: …` è l'elenco delle RN che mancano nella cartella `RN`.
-- **Mandami:** le foto di tutto quello che esce.
+**2. Il frontend.** 2.4.
+- **Deve uscire:** `dt_files: sì; doc_files: …`. Con `doc_files: sì` il pulsante dei documenti c'è già.
+- **Mandami:** questa riga.
 
-**3. I documenti che mancano.** Metti nella cartella `RN` del lavaggio i PDF dell'elenco, sempre l'ultima issue; il nome del
-file non conta. Poi rifai il passo 2. Se una RN non si trova, vai avanti con le altre e dimmelo.
-- **Deve uscire:** la riga `Documenti da caricare` è sparita o più corta. **Mandami:** le foto.
+**3. M03 dal frontend** (costa come una validazione normale). Se l'accesso ad AWS è scaduto, prima 2.0.
+1. Run and Debug: avvia il frontend e **«CV v2»**. Se erano già accesi, fermali e riavviali: prendono il codice nuovo.
+2. `http://localhost:3000`, **SSO**, parte EJ200, chat nuova.
+3. Carica la stampa di M03, i 6 DT, i 2 file della sua `DM` e, se c'è il pulsante dei documenti, tutti i PDF della sua `RN`.
+- **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
+  loro esiti, come in QA.
+- Senza il pulsante dei documenti si usano le RN ingestionate: quelle che non ci sono danno un Warning, è normale.
+- **Mandami:** le foto della tabella e del riquadro in alto, se c'è.
 
-**4. A3 e C3.** Una cartella per ciclo, con la stampa e una sottocartella (per esempio `RDR`, `RI`) con i suoi documenti,
-solo se li hai già sul PC. Poi 2.3 Blocco 1 su quella cartella. Serve a vedere se le RDR e le RI vere si leggono bene.
-- **Deve uscire:** nessuna riga `In alto: Documenti caricati con un problema` (se esce, sotto c'è il nome del file).
-- **Mandami:** le foto.
+**4. Gli altri lavaggi.** Come il 3, uno alla volta: M01, M04, M10, M12, ognuno con i file delle sue cartelle `DT`, `DM`, `RN`.
+- **Mandami:** le foto della tabella di ognuno, con il nome (M01…).
 
 **5. Al collega del frontend.** Copia e manda:
 
@@ -55,24 +57,29 @@ solo se li hai già sul PC. Poi 2.3 Blocco 1 su quella cartella. Serve a vedere 
 - Il pulsante si può mettere anche prima che il servizio sia in QA: quello di oggi ignora il campo.
 - **Mandami:** la sua risposta.
 
-**6. Prova dal frontend** (costa come una validazione normale). Se l'accesso ad AWS è scaduto, prima 2.0. Poi 2.4 e Run and
-Debug → il frontend e **«CV v2»**, `http://localhost:3000`, **SSO**, parte EJ200. Con il lavaggio M03: la stampa, i 6 DT, i 2
-file della sua `DM` e tutti i PDF della sua `RN` nel pulsante nuovo.
-- **Deve uscire:** nella colonna DT l'esito di ogni cartellino, `N/A` nella 010 e nella 060. Le altre colonne hanno i
-  loro esiti, come in QA.
-- **Mandami:** la tabella.
+**6. I 5 lavaggi insieme** (0 $, senza AWS, circa un minuto). 2.3 Blocco 1 con la **cartella che contiene tutti i lavaggi**: la
+validazione vera, come se caricassi i file dal frontend.
+- **Deve uscire:** per ogni lavaggio quanti file ha letto, poi solo le celle con qualcosa da guardare, e in fondo `DT giusti: …`.
+- `In alto: Documenti da caricare con il ciclo: …` è l'elenco delle RN che mancano nella cartella `RN`: mettile lì, sempre
+  l'ultima issue (il nome del file non conta), e rifai. Se una RN non si trova, vai avanti e dimmelo.
+- **Mandami:** le foto di tutto quello che esce.
 
-**7. Tornare su `develop`.** Ferma «CV v2», poi 2.5 Blocco 1.
+**7. A3 e C3.** Una cartella per ciclo, con la stampa e una sottocartella (per esempio `RDR`, `RI`) con i suoi documenti,
+solo se li hai già sul PC. Poi 2.3 Blocco 1 su quella cartella. Serve a vedere se le RDR e le RI vere si leggono bene.
+- **Deve uscire:** nessuna riga `In alto: Documenti caricati con un problema` (se esce, sotto c'è il nome del file).
+- **Mandami:** le foto.
+
+**8. Tornare su `develop`.** Ferma «CV v2», poi 2.5 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Quando puoi
 
-**8. Tre foto.** Con lo schermo dritto e il testo grande.
+**9. Tre foto.** Con lo schermo dritto e il testo grande.
 - **M01, DT 030, righe da 20 a 33** (le pagine da 6 a 10): la 20 è senza RN, la 33 senza P/N.
 - **La RN delle righe da 24 a 32** dello stesso DT, a **pagina 5**: i P/N lì sembrano più lunghi di quelli del DT.
 - **Una RN della 040 di M04**, la pagina con **«Cleaning Procedure»**: il programma lì non trova nessun data module.
 
-**9. Al cliente.** I documenti (i codici delle prime tre righe sono in `docs\DOCUMENTI_MANCANTI.txt`, da 1 a 5):
+**10. Al cliente.** I documenti (i codici delle prime tre righe sono in `docs\DOCUMENTI_MANCANTI.txt`, da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
@@ -96,7 +103,7 @@ Sui lavaggi, chi ha ragione tra la stampa e il DT?
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**10. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**11. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
 ---
@@ -124,15 +131,15 @@ aws sso login
 
 ### 2.1 Aggiornare il codice sul PC
 
-Su `feature/dt` scarica da solo la versione `dt`.
+Solo su `feature/dt`: la versione nuova ha i DT accesi e non deve finire in QA.
 
 ```powershell
-$ramo = git branch --show-current; if ($ramo -eq "feature/dt" -and -not $versione) { $versione = "dt" }
+$ramo = git branch --show-current
 $tmp = Join-Path $env:TEMP "cv2-aggiornamento"; Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 git clone --quiet --depth 1 https://DavideZanni@github.com/DavideZanni/cycle-validation-v2.git $tmp
 if ($versione) { git -C $tmp fetch --quiet --depth 1 origin $versione; git -C $tmp checkout --quiet FETCH_HEAD; "versione: " + (git -C $tmp rev-parse --short HEAD) }
 $qui = (Get-Location).ProviderPath; $mirror = "src", "tests", "prompts", "eval\varianti", "examples"
-$ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2") -and -not ($versione -eq "dt" -and $ramo -ne "feature/dt"); if (-not $ok) { "FERMO: download non riuscito, terminale non nella cartella app_cycle_validation_v2 o versione dt fuori da feature/dt. Niente cambiato." }
+$ok = (Test-Path "$tmp\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf $qui) -eq "app_cycle_validation_v2") -and ($ramo -eq "feature/dt"); if (-not $ok) { "FERMO: download non riuscito, terminale non nella cartella app_cycle_validation_v2 o ramo diverso da feature/dt (2.5 Blocco 2). Niente cambiato." }
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $tmp $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$tmp\docs\$($_.Name)") -and -not (git ls-files -- "docs/$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$tmp\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$tmp\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$tmp\app_backend.py", "$tmp\requirements.txt", "$tmp\pyproject.toml", "$tmp\README.md", "$tmp\.gitignore" . -Force; Copy-Item "$tmp\eval\errori-noti.yaml", "$tmp\eval\campagna.yaml" eval -Force }
@@ -155,7 +162,7 @@ git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md example
 git add docs
 if (Test-Path vendor) { git add vendor }
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, codice ripulito"
 ```
 
 - **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
@@ -223,14 +230,15 @@ if ($true) {
       git fetch --quiet origin develop; $prima = git rev-parse HEAD
       git checkout --quiet develop; git merge --quiet --ff-only origin/develop
       if (git diff --name-only $prima HEAD -- package.json package-lock.json) { npm install }
-      "Frontend, ramo " + (git branch --show-current) + "; dt_files nel codice: " + $(if (git grep -q dt_files) { "sì" } else { "no" })
+      $campi = foreach ($campo in "dt_files", "dm_files", "doc_files") { $campo + ": " + $(if (git grep -l $campo) { "sì" } else { "no" }) }
+      "Frontend, ramo " + (git branch --show-current) + "; " + ($campi -join "; ")
     }
     Pop-Location
   }
 }
 ```
 
-- **Deve uscire:** `Frontend, ramo develop; dt_files nel codice: sì`.
+- **Deve uscire:** `Frontend, ramo develop; dt_files: sì; dm_files: sì; doc_files: sì` (o `no`: il pulsante non c'è ancora).
 
 ### 2.5 Cambiare ramo
 

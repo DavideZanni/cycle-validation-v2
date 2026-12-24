@@ -5,7 +5,7 @@ Com'è fatto e come funziona Cycle Validation v2, oggi. La storia è nella crono
 | Altri file in `docs/` | A cosa serve |
 |---|---|
 | `COPILOT.md` | il lavoro sul PC aziendale: cosa fare adesso, i blocchi PowerShell |
-| `REGOLE_CARTELLINI_OPERATIVI.md` | la lista corta delle regole dei cartellini operativi (DT), attive sul ramo `dt` |
+| `REGOLE_CARTELLINI_OPERATIVI.md` | la lista corta delle regole dei cartellini operativi (DT) |
 | `MEMORIA.md` | i fatti da sapere, le migliorie, la v1 contro la v2, le validazioni in QA |
 | `FUNZIONALITA_FUTURE.md` | che cosa chiede il cliente, che cosa è fatto e che cosa manca |
 
@@ -78,7 +78,7 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
 
 | Chi | Fa | Non fa |
 |---|---|---|
-| **Claude** | codice, test e documenti nel repository personale (`main`, e il ramo `dt` per il cartellino); i blocchi di `COPILOT.md`; legge le foto | non entra nel PC, in AWS, nel frontend o nel repository aziendale |
+| **Claude** | codice, test e documenti nel repository personale (ramo `main`); i blocchi di `COPILOT.md`; legge le foto | non entra nel PC, in AWS, nel frontend o nel repository aziendale |
 | **L'utente** | lancia i blocchi sul PC, manda le foto, commit e push nel repository aziendale | non cambia il codice |
 | **Copilot** (PC, **Ask**) | legge il codice, lancia prove | non cambia il codice, non legge `data/` |
 
@@ -88,10 +88,9 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
   La v1 non c'è più.
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
-- **Il cartellino (DT) ha un ramo suo:** `dt` nel repository personale e `feature/dt` in quello
-  aziendale. Lì il lavaggio è acceso (`washing_words: [CLEANING]`, 6.7) e si provano le cose
-  nuove del DT; su `main` e `develop` è spento. Claude unisce `main` in `dt` a ogni commit.
-  Aggiornare su `feature/dt` scarica da solo `dt`; il push su `feature/dt` non va in QA.
+- **Le prove si fanno su `feature/dt`** del repository aziendale: il push lì non va in QA. `main`
+  personale ha il lavaggio acceso (`washing_words: [CLEANING]`, 6.7), quindi Aggiornare parte solo
+  su `feature/dt`. Per portare in QA il resto senza il lavaggio basta `washing_words: []`.
 - **PC:** Windows 11, VS Code, PowerShell 7, `uv`, Python 3.14, AWS con SSO.
 
 ---
@@ -619,11 +618,11 @@ Error.
 ### 6.7 `technical_sheet`: il cartellino operativo (DT), EJ200
 
 **Quando:** la descrizione del ciclo contiene una parola di `washing_words` del profilo
-(`CLEANING` sul ramo `dt`; su `main` la lista è vuota, quindi il lavaggio è spento). Il DT si
+(oggi `CLEANING`; con la lista vuota il lavaggio è spento). Il DT si
 controlla per intero, come segue, e gli altri controlli del ciclo (fonti, task code, targhe,
 descrizione) girano come sempre.
 
-**Negli altri cicli** (riparazioni; per ora solo sul ramo `dt`) il DT caricato si confronta solo
+**Negli altri cicli** (riparazioni) il DT caricato si confronta solo
 nell'**intestazione**, con le regole del cartiglio scritte sotto: ciclo, data, revisione,
 descrizione e firme. Le righe (RN, P/N, data module) e il resto del DT non si guardano. L'OK dice cosa ha
 confrontato: «Intestazione del DT uguale al ciclo: ciclo, data, descrizione. Il contenuto del DT non si
@@ -1059,7 +1058,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 |---|---|---|---|
 | controlli | source, task_code, machine_tag, process_sheet, operation_description | gli stessi + `dr_recommendation` bloccante | come MOS + `technical_sheet` |
 | punto non trovato (`missing_details_warning`) | — | — | sì: WARNING |
-| lavaggio (`washing_words`) | — | — | spento su `main`; sul ramo `dt` `CLEANING` nella descrizione del ciclo: anche il cartellino per intero (6.7) |
+| lavaggio (`washing_words`) | — | — | `CLEANING` nella descrizione del ciclo: anche il cartellino per intero (6.7) |
 | ciclo fermo senza DT (`stop_without_sheets`) | — | — | spento; acceso: un lavaggio senza un DT che serve si ferma (6.7) |
 | serial e condition | no | sì, facoltativi | no |
 | riferimenti | task | task | RDR, EF, RN: le pagine con i codici (o i documenti interi) |

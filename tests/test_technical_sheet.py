@@ -45,7 +45,7 @@ from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, r
 from cycle_validation.report.legacy_payload import build_legacy_payload, feedback_text
 from cycle_validation.services.machines import StaticMachineRegistry
 
-# Il lavaggio è acceso solo sul ramo `dt`: qui si accende per i test.
+# Il lavaggio acceso anche se nel profilo si spegne.
 EJ = load_profile("ej200", PROFILES_DIR).model_copy(update={"washing_words": ["CLEANING"]})
 DM = "E2-A-11-22-33-01A-300B-D"
 DM_EXAM = "E2-A-11-22-33-01A-310A-D"

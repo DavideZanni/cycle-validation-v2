@@ -24,8 +24,8 @@ verify_process_sheet: false
 # WARNING (deciso dall'utente il 22-12). Nei cicli civili resta un OK con la nota.
 missing_details_warning: true
 # Ciclo di lavaggio: la descrizione del ciclo dice una di queste parole; oltre ai
-# controlli di sempre si guardano i cartellini caricati contro gli RN (technical_sheet). Su `main` è spento (lista vuota): si
-# prova sul ramo `dt`, dove la lista è [CLEANING].
+# controlli di sempre si guardano i cartellini caricati contro gli RN (technical_sheet).
+# Lista vuota = lavaggio spento.
 washing_words: [CLEANING]
 extraction_prompt: extract_cycle_ej200.md
 # Parser di layout PVRM320 davanti all'LLM (riserva se il layout non è riconosciuto).

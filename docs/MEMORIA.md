@@ -5,14 +5,17 @@ programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git (
 ogni MG e ogni prova del 22 e 23-12: `51b0d5b`). Regola: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale
 motore» e task accorciati (`…350-029`).
 
-## 1. Dove siamo (23-12-2026)
+## 1. Dove siamo (24-12-2026)
 
 **Dove sta il codice**
 
 | Ramo personale | Ramo aziendale | Che cosa contiene | Stato |
 |---|---|---|---|
-| `main` | `develop` → QA | agente, PVRM340, controlli nuovi, documenti caricati | in QA fino a MG232 (deploy del 23-12, 11:12); **da portare in QA:** MG238, MG241, MG255, MG258-MG260 |
-| `dt` | `feature/dt` (non va in QA) | tutto `main` più i cartellini, `washing_words: [CLEANING]` | da salvare sul PC con MG255-MG263 |
+| `main` | `feature/dt` (non va in QA) | tutto: agente, PVRM340, documenti caricati, cartellini (`washing_words: [CLEANING]`), codice ripulito | **da portare sul PC** e provare dal frontend |
+| – | `develop` → QA | fino a MG232 (deploy del 23-12, 11:12) | da portare in QA, senza DT: MG238, MG241, MG255, MG258-MG260 |
+
+Dal 24-12 il DT sta su `main` (deciso dall'utente); il ramo `dt` non si usa più. Per portare in QA il resto senza il
+lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`, nella radice.
 
 **Il piano** (deciso dall'utente il 23-12, sera): prova dei 5 lavaggi, poi nelle ferie **l'ingestion** (documenti incompleti,
 schede di processo, figure). DT di riparazione, foto e disegni: quando il cliente li dà. Verbale CND, codici SAP, timbro,
@@ -21,20 +24,20 @@ attrezzature, RDR-QA, data module della marcatura e manuale OEM: solo se richies
 
 **Che cosa fanno le ultime MG** (provate solo con documenti inventati, tranne dove detto)
 
-| MG | Ramo | Che cosa |
-|---|---|---|
-| 233-237 | `dt` | DT nelle riparazioni (solo intestazione); DT italiano, «Modifiche»; P/N divisi per cella; gli altri controlli attivi nel lavaggio |
-| 238, 241 | `main` | tempi della stampa «CON TEMPI» fuori dai testi; stampa che continua a pagina 3 (241 vista sul PC) |
-| 239, 242, 250, 253 | `dt` | file del data module: motore, versione, metodo; `dm-dei-dt` dice quale file va in ogni lavaggio (visto sul PC) |
-| 240, 245, 254 | `dt` | `rn-dei-dt`: elenco delle RN dei lavaggi, serve AWS |
-| 243, 246-249, 251, 252 | `dt` | righe lette dalle linee della tabella (visto sul PC); prima revisione senza numero; RN diversa di una cifra; RN o scheda in più: Warning; P/N in elenco, intervallo o spezzato |
-| 255 | `main` | PDFium toglieva l'a capo dopo un trattino: codici spezzati e operazioni perse |
-| 256, 257 | `dt` | cartiglio e firme dalle celle; il DT risponde ai dubbi sulla descrizione; valori della RN nel DT; `stop_without_sheets`, **spento** |
-| 258, 259 | `main` | P/N e codici nella RN giusta, fino a 3 salti; Fonte OEM e Task; pagina nei Warning |
-| 260 | `main` | RN, RI e RDR caricate con il ciclo (`doc_files`): con almeno un file si usano solo quelli |
-| 261 | `dt` | valori e limiti della marcatura cercati nel data module caricato |
-| 262 | `dt` | `prova-cartelle`: i lavaggi dalle loro cartelle, senza modello e senza AWS |
-| 263 | `dt` | «LAVAGGIO ALTERNATIVO» dello stesso pezzo: si confronta solo il P/N |
+| MG | Che cosa |
+|---|---|
+| 233-237 | DT nelle riparazioni (solo intestazione); DT italiano, «Modifiche»; P/N divisi per cella; gli altri controlli attivi nel lavaggio |
+| 238, 241 | tempi della stampa «CON TEMPI» fuori dai testi; stampa che continua a pagina 3 (241 vista sul PC) |
+| 239, 242, 250, 253 | file del data module: motore, versione, metodo; `dm-dei-dt` dice quale file va in ogni lavaggio (visto sul PC) |
+| 240, 245, 254 | `rn-dei-dt`: elenco delle RN dei lavaggi, serve AWS |
+| 243, 246-249, 251, 252 | righe lette dalle linee della tabella (visto sul PC); prima revisione senza numero; RN diversa di una cifra; RN o scheda in più: Warning; P/N in elenco, intervallo o spezzato |
+| 255 | PDFium toglieva l'a capo dopo un trattino: codici spezzati e operazioni perse |
+| 256, 257 | cartiglio e firme dalle celle; il DT risponde ai dubbi sulla descrizione; valori della RN nel DT; `stop_without_sheets`, **spento** |
+| 258, 259 | P/N e codici nella RN giusta, fino a 3 salti; Fonte OEM e Task; pagina nei Warning |
+| 260 | RN, RI e RDR caricate con il ciclo (`doc_files`): con almeno un file si usano solo quelli |
+| 261 | valori e limiti della marcatura cercati nel data module caricato |
+| 262 | `prova-cartelle`: i lavaggi dalle loro cartelle, senza modello e senza AWS |
+| 263 | «LAVAGGIO ALTERNATIVO» dello stesso pezzo: si confronta solo il P/N |
 
 Ricontrollo del 23-12: 18 errori messi uno alla volta su DT inventati ma fatti come quelli veri, tutti segnalati; 400 prove con
 documenti rovinati a caso, nessuna eccezione; 40 documenti caricati insieme (2.300 pagine) in 6 secondi.
@@ -45,7 +48,7 @@ documenti rovinati a caso, nessuna eccezione; 40 documenti caricati insieme (2.3
   le cartelle `DT`, `DM`, `RN`. Un DT per operazione; prelievo e controllo finale non ce l'hanno.
 - **La data «D.T.» della stampa è quella dell'ultima modifica del DT**, nella tabella in fondo, non dell'emissione.
 - Letti sul PC con la lettura dalle celle M01, M03, M04 e M12; M10 solo con quella vecchia. Errori veri tra stampa e DT:
-  tabella in `COPILOT.md`, passo 9. Punti dubbi: `FUNZIONALITA_FUTURE.md`, sezione 3.
+  tabella in `COPILOT.md`, passo 10. Punti dubbi: `FUNZIONALITA_FUTURE.md`, sezione 3.
 - **Data module:** l'utente ha solo 01A, 04A, 13E, 17E e 19E; le cartelle `DM` sono giuste (controllate il 23-12). Ne mancano
   10 (M03 6, M04 1, M12 3), si chiedono al cliente. I file veri non scrivono METODO, RN né P/N; scrivono «DMC:» e «Effectivity».
 - **RN 1001 vera** (issue 15, 30 pagine): P/N a pagina 1 («PART NO.»), data module a pagina 2 sotto «2 Cleaning Procedure».
@@ -78,7 +81,7 @@ documenti rovinati a caso, nessuna eccezione; 40 documenti caricati insieme (2.3
   frontend: 120 caratteri, frase del manuale 80, descrizione circa 150.
 - In produzione il bucket della conoscenza è un altro: bucket, prefissi e secret vanno puntati lì. Il programma ha un bucket solo
   (`BUCKETNAME`), per conoscenza e chat.
-- Il DT va in QA solo dopo la produzione; `dt` si unisce in `main` solo quando lo dice l'utente.
+- Il DT va in QA solo dopo la produzione (unito in `main` il 24-12, detto dall'utente).
 - Una miglioria che costa più del 10% di tempo per ciclo si tiene solo se trova errori in più. Prove QA una alla volta.
 - La v2 aggiunge campi, non ne toglie né rinomina. L'utente non può modificare né pubblicare il frontend: lo fa il collega.
 - Se il repository personale torna pubblico, prima si toglie `DOCUMENTI_MANCANTI.txt` anche dalla cronologia.
@@ -343,7 +346,7 @@ Claude aggiorna la riga di quel ciclo: qui resta solo **l'ultima prova** di ognu
 | Manuale motore st.6: REPAIR 001 (sezione 31); task `…220-265`, `…220-267`, `…200-268`; SPM `…340-031` | stadio 6 | da cercare |
 | Manuale motore st.5: testo del subtask `…220-001` (c'è solo il titolo) | stadio 5 060 | da reingestionare |
 | Documento della classe dell'acido | 2 errori noti non trovati | da cercare |
-| DT delle operazioni (non su S3) | 050/070 di molti cicli | li carica l'utente con la validazione (lavaggio, ramo `dt`) |
+| DT delle operazioni (non su S3) | 050/070 di molti cicli | li carica l'utente con la validazione (lavaggio) |
 | Dettagli tecnici dell'officina; checklist del collaudo finale | stadio 5 010; `e9b74c84` 060 | restano a mano |
 
 ## 11. Da correggere nell'indice (con MG73)

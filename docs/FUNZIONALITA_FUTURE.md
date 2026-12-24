@@ -59,7 +59,7 @@ voce. **Diff.:** quanto è difficile. **Prio.:** quella dell'Excel (1 = prima; �
 | 2.4 | «FONTE OEM», «CHANGE», «TASK» | 🟡 | Fonte OEM e Task si leggono e si controllano | «CHANGE»: con che cosa si confronta? Serve un esempio (Q2) | media | 1.2 |
 | 2.5 | La scheda giusta per il task | ⏸ | – | la tabella delle schede (4.2) | media | 1.2 |
 
-### Cartellini operativi (DT), ramo `dt`
+### Cartellini operativi (DT)
 
 Le regole: `REGOLE_CARTELLINI_OPERATIVI.md`. Come funziona: `DOCUMENTAZIONE.md` 6.7. Il DT lo carica l'utente con il
 ciclo e non si ingestiona.
@@ -79,7 +79,7 @@ ciclo e non si ingestiona.
 | P/N che la RN non sembra avere | M01 030 (righe 24-32), M03 020 (31), M04 020 (2, 3, 5) e 030 (2) | foto, dopo la prova |
 | Righe lette a metà | M01 030 (20 senza RN, 33 senza P/N), M04 020 (1) e M12 020 (6) senza P/N | foto, dopo la prova |
 | Nessun data module sotto «Cleaning Procedure» | le RN di M04 030, 040 e 050 | foto della RN |
-| Stampa e DT non sono d'accordo | tabella in `COPILOT.md`, passo 9 | il cliente |
+| Stampa e DT non sono d'accordo | tabella in `COPILOT.md`, passo 10 | il cliente |
 
 ### Dati e ingestion
 
@@ -157,8 +157,8 @@ FPI · 075 marcatura, se «Parts to be marked with RDR No = Yes». Firma, tempi 
 | PVRM340 e agente | 1.1 conto del manuale (0,31 = 1,25 × 0,25) · 1.3 chat salvate · lettura del PVRM340 · OK puliti · meno «Da guardare a mano» · contenuto della descrizione cercato nei documenti · rimozione delle protezioni · «Completed with Warnings» | in QA |
 | Controlli nuovi | marcatura e RDR | in QA |
 | Controlli nuovi | 2.1 P/N nella RN · 2.2 codice nella RN che l'operazione cita · 2.3 da una RN all'altra, fino a 3 salti | su `main`, non in QA |
-| DT | lavaggio riconosciuto da «CLEANING» · lettura delle tabelle · ciclo, data, descrizione · RN e scheda contro il ciclo · P/N e data module contro la RN · caricamento e colonna DT · «ATTENZIONE» nell'OK | sul ramo `dt` |
-| DT | 3.3 il DT risponde ai dubbi sulla descrizione · 3.4 ciclo fermo se manca il DT, **spento** (Q6) · 3.5 valori della RN nel DT · 3.6 firme (Q7) | sul ramo `dt` |
+| DT | lavaggio riconosciuto da «CLEANING» · lettura delle tabelle · ciclo, data, descrizione · RN e scheda contro il ciclo · P/N e data module contro la RN · caricamento e colonna DT · «ATTENZIONE» nell'OK | su `main`, non in QA |
+| DT | 3.3 il DT risponde ai dubbi sulla descrizione · 3.4 ciclo fermo se manca il DT, **spento** (Q6) · 3.5 valori della RN nel DT · 3.6 firme (Q7) | su `main`, non in QA |
 | Dati | targhe aggiornate da Redshift | in QA |
 
 ## 7. Domande aperte
