@@ -157,10 +157,10 @@ def test_new_models_get_no_temperature_and_room_to_think(model: str) -> None:
 @pytest.mark.parametrize(
     "model",
     [
-        "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+        "eu.anthropic.claude-haiku-4-5-v1:0",
         "eu.anthropic.claude-sonnet-4-6",
         "anthropic.claude-opus-4-6-v1",
-        "anthropic.claude-3-5-sonnet-20241022-v2:0",
+        "anthropic.claude-3-5-sonnet-v2:0",
     ],
 )
 def test_old_models_are_asked_as_before(model: str) -> None:
