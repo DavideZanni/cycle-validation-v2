@@ -180,7 +180,6 @@ def as_document(pages: list[str], name: str = "ciclo.pdf") -> PdfDocument:
     return PdfDocument(
         name=name,
         sha256="0" * 64,
-        size_bytes=1,
         pages=tuple(PdfPage(number=i + 1, text=text) for i, text in enumerate(pages)),
     )
 

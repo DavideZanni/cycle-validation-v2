@@ -3,7 +3,7 @@
 Gli esperimenti si confrontano solo sulla stessa conoscenza. Se le varianti leggessero S3 dal
 vivo, un manuale aggiornato a metà giro cambierebbe gli esiti e il confronto non varrebbe più.
 Con una fotografia datata tutte le varianti e tutte le ripetizioni leggono gli stessi file, e
-il programma li legge con lo stesso codice di produzione (`RemoteKnowledgeBase`).
+il programma li legge con lo stesso codice di produzione (`kb/`).
 """
 
 import json

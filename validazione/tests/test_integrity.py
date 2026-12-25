@@ -5,9 +5,7 @@ from cycle_validation.ingest.pdf import PdfDocument, PdfPage
 
 
 def _pdf(text: str) -> PdfDocument:
-    return PdfDocument(
-        name="c.pdf", sha256="0" * 64, size_bytes=1, pages=(PdfPage(number=1, text=text),)
-    )
+    return PdfDocument(name="c.pdf", sha256="0" * 64, pages=(PdfPage(number=1, text=text),))
 
 
 CYCLE = Cycle.model_validate(

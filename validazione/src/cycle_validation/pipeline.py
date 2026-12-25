@@ -68,8 +68,8 @@ from cycle_validation.kb.uploaded import (
     uploaded_knowledge,
 )
 from cycle_validation.module_kind import check_is_a_cycle, check_module_kind
+from cycle_validation.progress import Progress, reporting
 from cycle_validation.progress import report as report_progress
-from cycle_validation.progress import reporting
 from cycle_validation.report.builder import build_report, write_outputs
 from cycle_validation.resolve.dr import (
     SERIAL_FROM_DR,
@@ -90,9 +90,6 @@ from cycle_validation.verdict.consolidate import (
 from cycle_validation.verdict.final_rules import apply_final_rules
 
 SyncCheck = Callable[[CheckContext], list[CheckResult]]
-# Le righe di avanzamento di una validazione (log del caricamento dall'API). Solo conteggi,
-# esiti, controlli e numeri di operazione: mai testo del ciclo o dei manuali (vale per EJ200).
-Progress = Callable[[str], None]
 
 SYNC_CHECKS: dict[CheckName, SyncCheck] = {
     CheckName.DR_RECOMMENDATION: check_dr_recommendation,

@@ -275,9 +275,7 @@ def _print(*lines: str, drawing: str = "") -> PdfDocument:
     ]
     body = [row("QQ/902", "030", lines[0]), *(row("", "", line) for line in lines[1:])]
     text = "\n".join([*head, *body, "-" * 60, "RIP: A0 OEM: EJ-X100          CHANGE: 57"])
-    return PdfDocument(
-        name="c.pdf", sha256="0" * 64, size_bytes=1, pages=(PdfPage(number=1, text=text),)
-    )
+    return PdfDocument(name="c.pdf", sha256="0" * 64, pages=(PdfPage(number=1, text=text),))
 
 
 def test_the_oem_and_the_task_under_the_operation_are_read() -> None:

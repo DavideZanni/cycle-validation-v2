@@ -94,7 +94,6 @@ def sheet_document(pages: list[list[str]], name: str = "cartellino.pdf") -> PdfD
     return PdfDocument(
         name=name,
         sha256=hashlib.sha256(data).hexdigest(),
-        size_bytes=len(data),
         pages=tuple(PdfPage(number=n, text="\n".join(p)) for n, p in enumerate(pages, 1)),
     )
 

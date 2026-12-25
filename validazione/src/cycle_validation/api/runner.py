@@ -29,11 +29,11 @@ from cycle_validation.kb.uploaded import version_of
 from cycle_validation.module_kind import DR, switch_to
 from cycle_validation.pipeline import (
     Dependencies,
-    Progress,
     RunRequest,
     UploadedSheet,
     arun_validation,
 )
+from cycle_validation.progress import Progress
 from cycle_validation.resolve.dr import DrSelectors
 
 logger = get_logger(__name__)

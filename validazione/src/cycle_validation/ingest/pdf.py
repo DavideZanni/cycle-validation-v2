@@ -60,15 +60,12 @@ class PdfDocument(BaseModel):
 
     name: str
     sha256: str
-    size_bytes: int
     pages: tuple[PdfPage, ...]
 
     @classmethod
     def of(cls, data: bytes, name: str, pages: tuple[PdfPage, ...]) -> "PdfDocument":
-        """Il documento letto da `data`: impronta e peso sono quelli del file."""
-        return cls(
-            name=name, sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), pages=pages
-        )
+        """Il documento letto da `data`: l'impronta è quella del file."""
+        return cls(name=name, sha256=hashlib.sha256(data).hexdigest(), pages=pages)
 
     @property
     def text(self) -> str:

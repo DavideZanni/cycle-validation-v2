@@ -85,7 +85,6 @@ def read_prints(path: Path = PRINTS) -> dict[str, Cycle]:
         pdf = PdfDocument(
             name=f"{fingerprint}.pdf",
             sha256="0" * 64,
-            size_bytes=1,
             pages=tuple(PdfPage(number=n, text=page) for n, page in enumerate(pages, start=1)),
         )
         cycles[fingerprint] = parse_pvrm320_report(pdf)

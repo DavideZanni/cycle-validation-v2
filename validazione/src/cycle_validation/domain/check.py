@@ -36,7 +36,7 @@ class Reason(StrEnum):
     TASK_DIVERSO_DALLA_TESTATA = "TASK_DIVERSO_DALLA_TESTATA"
     # la stessa operazione ha targhe diverse su pagine diverse (H19, 27-11 sera)
     MACCHINE_DIVERSE = "MACCHINE_DIVERSE"
-    # la scheda è di un'altra famiglia di motore (H18, `sheet_consistency`)
+    # la scheda è di un'altra famiglia di motore (H18)
     SCHEDA_ALTRO_MOTORE = "SCHEDA_ALTRO_MOTORE"
     # il materiale del trattamento della scheda non è quello della descrizione (H18)
     SCHEDA_MATERIALE_DIVERSO = "SCHEDA_MATERIALE_DIVERSO"
@@ -69,6 +69,7 @@ class Reason(StrEnum):
     FONTE_ASSENTE = "FONTE_ASSENTE"
     TARGA_SCONOSCIUTA = "TARGA_SCONOSCIUTA"
     VERSIONE_DIVERSA = "VERSIONE_DIVERSA"
+    # solo nei report vecchi: oggi un documento letto in parte si dice con una nota
     PUBBLICAZIONE_PARZIALE = "PUBBLICAZIONE_PARZIALE"
     DATO_INCERTO = "DATO_INCERTO"
     RIFERIMENTO_AMBIGUO = "RIFERIMENTO_AMBIGUO"

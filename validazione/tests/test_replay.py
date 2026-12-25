@@ -12,7 +12,7 @@ from cycle_validation.config import AgentSettings, Settings
 from cycle_validation.domain.check import CheckName, CheckResult, Reason, Target, Verdict
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.errors import ConfigError
-from cycle_validation.evaluation import replay
+from cycle_validation.evaluation import quotes, replay
 from cycle_validation.evaluation.trials import (
     build_trial,
     build_variants,
@@ -284,15 +284,15 @@ def test_the_quote_diagnosis_says_only_yes_and_no() -> None:
             decided_by="agent",
         )
 
-    seen = final_rules.quote_diagnosis(cycle, [ok(0, "Depth 0.5 mm maximum.")], "010")
+    seen = quotes.quote_diagnosis(cycle, [ok(0, "Depth 0.5 mm maximum.")], "010")
     assert seen == (
         "citazioni 1 · limite letto nella descrizione sì · stesso numero nella riga citata sì "
         "· parole di limite nella riga sì · verso letto vicino al numero giù · verso nella "
         "descrizione sullo stesso numero su"
     )
-    other = final_rules.quote_diagnosis(cycle, [ok(0, "Blend the damage.")], "010")
+    other = quotes.quote_diagnosis(cycle, [ok(0, "Blend the damage.")], "010")
     assert "stesso numero nella riga citata no" in other and "Blend" not in other
-    assert final_rules.quote_diagnosis(cycle, [ok(1, "x")], "010") == (
+    assert quotes.quote_diagnosis(cycle, [ok(1, "x")], "010") == (
         "nessun CORRETTO della descrizione"
     )
 
@@ -313,7 +313,7 @@ def test_the_shape_keeps_only_limit_words() -> None:
         evidence=[Evidence(document_key="m1", quote="Blend to 0.5 mm minimum depth.")],
         decided_by="agent",
     )
-    shapes = final_rules.quote_shapes(cycle, [result], "010")
+    shapes = quotes.quote_shapes(cycle, [result], "010")
     assert "it «" in shapes and "en «" in shapes and "riga 1 «" in shapes
     assert "9 MIN" in shapes and "9.9 mm minimum" in shapes
     for word in ("LUCIDARE", "POLISH", "Blend", "depth", "0.5", "5 MIN"):

@@ -19,7 +19,6 @@ SETTINGS = AgentSettings(retry_backoff_s=0)
 PDF = PdfDocument(
     name="c.pdf",
     sha256="x",
-    size_bytes=1,
     pages=(PdfPage(number=1, text="CICLO C-1"), PdfPage(number=2, text="OPERAZIONE 0010")),
 )
 GOOD: dict[str, Any] = {

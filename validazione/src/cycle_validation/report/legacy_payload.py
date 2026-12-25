@@ -88,9 +88,7 @@ def technical_lines(errors: list[PipelineError], room: int = _BOX_LINES) -> list
     notes = [e.message for stage in NOTE_STAGES for e in errors if e.stage == stage][:room]
     errors = [error for error in errors if error.stage not in NOTE_STAGES]
     room -= len(notes)
-    if not errors:
-        return notes
-    if room <= 0:
+    if not errors or room <= 0:
         return notes
     return notes + _technical(errors, room)
 

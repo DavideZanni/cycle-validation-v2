@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from cycle_validation.checks.marking import is_marking
 from cycle_validation.checks.repair_notes import RepairNotes
 from cycle_validation.checks.task_code import code_pattern
+from cycle_validation.checks.technical_sheet import spans
 from cycle_validation.domain.cycle import Cycle
 from cycle_validation.extract.technical_sheet import RN_CODE
 from cycle_validation.ingest.document import page_views
@@ -401,7 +402,7 @@ def uploaded_knowledge(
             problems.append(f"{label} non riconosciuto (il codice nella testata non si legge)")
             continue
         if document.unread:
-            problems.append(f"{label}: pagine non lette {_ranges(document.unread)}")
+            problems.append(f"{label}: pagine non lette {spans(document.unread)}")
         if identity.issue is None and identity.kind in ("RN", "EF", "RDR"):
             problems.append(f"{label}: la issue non si legge")
         code = spelled.setdefault(compact_code(identity.code), identity.code)
@@ -429,14 +430,3 @@ def uploaded_knowledge(
         UploadedOriginals(files),
     )
     return UploadedKnowledge(kb, tuple(cited), tuple(problems), tuple(log), tuple(marking))
-
-
-def _ranges(numbers: Sequence[int]) -> str:
-    """1, 2, 3, 7 → «1-3, 7»."""
-    runs: list[list[int]] = []
-    for number in numbers:
-        if runs and number == runs[-1][1] + 1:
-            runs[-1][1] = number
-        else:
-            runs.append([number, number])
-    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)

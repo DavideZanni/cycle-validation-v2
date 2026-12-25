@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from cycle_validation.config import Settings
+from cycle_validation.evaluation.quotes import quote_diagnosis, quote_shapes
 from cycle_validation.evaluation.trials import (
     REFERENCE_FILE,
     TRIAL_FILE,
@@ -29,7 +30,7 @@ from cycle_validation.evaluation.trials import (
     write_summary,
     write_trial,
 )
-from cycle_validation.verdict.final_rules import quote_diagnosis, quote_shapes, replay_report
+from cycle_validation.verdict.final_rules import replay_report
 
 REPLAYABLE = "agent.final_rules"
 

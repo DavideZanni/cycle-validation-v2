@@ -194,31 +194,35 @@ LANGUAGES_SYSTEM_PROMPT = (
 )
 
 
+# La domanda sulle due lingue: solo negazioni e limiti al contrario. Le parole copiate devono contenere
+# la negazione o i due limiti: il codice li ritrova lì (`checks/languages.strict_difference`).
+_LANGUAGES_QUESTION = (
+    "Una delle due lingue dice all'operatore il **contrario** dell'altra? Cerca solo due "
+    "cose:\n"
+    "- `negazione`: una negazione o un divieto che c'è in una lingua sola («non», «mai», "
+    "«vietato», «not», «never», «do not»), che cambia quello che l'operatore deve fare;\n"
+    "- `limite`: un limite al contrario (minimo in una lingua e massimo nell'altra, "
+    "«almeno» e «al massimo», «superiore a» e «not to exceed», sopra e sotto).\n\n"
+    "Tutto il resto **non** è una differenza da segnalare: traduzioni libere, titoli e "
+    "nomi delle operazioni detti in modo diverso, una lingua più dettagliata dell'altra, "
+    "frasi o note in una lingua sola, sinonimi, un nome generico e uno specifico dello "
+    "stesso materiale o attrezzo, codici scritti con o senza lettere davanti, numeri e "
+    "unità di misura (li controlla già il programma). Nel dubbio rispondi `uguali` e "
+    "`nessuna`.\n\n"
+    "Se rispondi `diverse`, scrivi in `kind` il tipo (`negazione` o `limite`) e copia in "
+    "`italian_quote` e in `english_quote` le poche parole delle due lingue che non "
+    "coincidono, identiche al testo qui sopra e **con** la parola della negazione o del "
+    "limite. Scrivi in `rationale` che cosa cambia per l'operatore. Se rispondi `uguali`, "
+    "`kind` è `nessuna` e le due citazioni restano vuote."
+)
+
+
 def build_languages_prompt(italian: str, english: str) -> str:
-    """La domanda del confronto tra le due lingue: solo negazioni e limiti al contrario. Le
-    parole copiate devono contenere la negazione o i due limiti: il codice li ritrova lì
-    (`checks/languages.strict_difference`)."""
+    """Le due lingue di una descrizione, con la domanda del confronto."""
     return (
         f"## Descrizione in italiano\n\n{italian.strip()}\n\n"
         f"## Descrizione in inglese\n\n{english.strip()}\n\n"
-        "## Domanda\n\n"
-        "Una delle due lingue dice all'operatore il **contrario** dell'altra? Cerca solo due "
-        "cose:\n"
-        "- `negazione`: una negazione o un divieto che c'è in una lingua sola («non», «mai», "
-        "«vietato», «not», «never», «do not»), che cambia quello che l'operatore deve fare;\n"
-        "- `limite`: un limite al contrario (minimo in una lingua e massimo nell'altra, "
-        "«almeno» e «al massimo», «superiore a» e «not to exceed», sopra e sotto).\n\n"
-        "Tutto il resto **non** è una differenza da segnalare: traduzioni libere, titoli e "
-        "nomi delle operazioni detti in modo diverso, una lingua più dettagliata dell'altra, "
-        "frasi o note in una lingua sola, sinonimi, un nome generico e uno specifico dello "
-        "stesso materiale o attrezzo, codici scritti con o senza lettere davanti, numeri e "
-        "unità di misura (li controlla già il programma). Nel dubbio rispondi `uguali` e "
-        "`nessuna`.\n\n"
-        "Se rispondi `diverse`, scrivi in `kind` il tipo (`negazione` o `limite`) e copia in "
-        "`italian_quote` e in `english_quote` le poche parole delle due lingue che non "
-        "coincidono, identiche al testo qui sopra e **con** la parola della negazione o del "
-        "limite. Scrivi in `rationale` che cosa cambia per l'operatore. Se rispondi `uguali`, "
-        "`kind` è `nessuna` e le due citazioni restano vuote."
+        f"## Domanda\n\n{_LANGUAGES_QUESTION}"
     )
 
 
@@ -241,18 +245,16 @@ def languages_batch_schema() -> dict[str, Any]:
 def build_batch_languages_prompt(items: Sequence[tuple[str, str, str]]) -> str:
     """MG55: la stessa domanda del confronto tra le lingue, per più operazioni (`items`:
     numero, italiano, inglese). Ogni operazione si giudica da sola."""
-    question = build_languages_prompt("", "").split("## Domanda\n\n", 1)[1]
-    parts = []
-    for number, italian, english in items:
-        parts.append(
-            f"# Operazione {number}\n\n"
-            f"## Descrizione in italiano\n\n{italian.strip()}\n\n"
-            f"## Descrizione in inglese\n\n{english.strip()}"
-        )
+    parts = [
+        f"# Operazione {number}\n\n"
+        f"## Descrizione in italiano\n\n{italian.strip()}\n\n"
+        f"## Descrizione in inglese\n\n{english.strip()}"
+        for number, italian, english in items
+    ]
     return (
         "\n\n".join(parts)
         + "\n\n# Domanda, per ogni operazione\n\n"
-        + question
+        + _LANGUAGES_QUESTION
         + "\n\nGiudica ogni operazione da sola, confrontando solo le sue due lingue: non "
         "mescolare testi di operazioni diverse. Rispondi con un elemento di `operations` per "
         "ogni operazione qui sopra, con `operation` uguale al suo numero e le citazioni prese "

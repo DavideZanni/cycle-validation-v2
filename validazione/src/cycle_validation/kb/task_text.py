@@ -29,6 +29,14 @@ _PREFIX = re.compile(
 # Virgola dopo la sezione (`72-00-01, REPAIR 002`): si toglie prima del confronto.
 _SECTION_COMMA = re.compile(r"(\d{2}-\d{2}-\d{2})\s*,")
 _TOC = re.compile(r"(?:\.\s*){4,}\d+\s*$")
+
+
+def _is_toc(line: str) -> bool:
+    """Una riga d'indice («Titolo ........ 12»). Prima si guarda l'ultimo carattere: costa meno, e una
+    riga di soli puntini non fa provare all'espressione tutte le divisioni possibili."""
+    return line.rstrip()[-1:].isdigit() and _TOC.search(line) is not None
+
+
 # Titolo di un task qualsiasi, per capire dove finisce quello cercato.
 _ANY_TASK = re.compile(
     _PREFIX.pattern
@@ -56,7 +64,7 @@ def _clean(line: str) -> str:
 
 def _opens(line: str, pattern: re.Pattern[str]) -> bool:
     """La riga apre il task del `pattern`."""
-    if _TOC.search(line):
+    if _is_toc(line):
         return False
     prefix = _PREFIX.match(line)
     rest = _clean(line[prefix.end() if prefix else 0 :])
@@ -83,7 +91,7 @@ def _opens_other(
     un'altra sezione la chiude: i task della stessa sezione ne fanno parte. Fuori dai documenti
     SPM (`standard_practices` falso) le righe del capitolo 70 sono rimandi."""
     heading = _ANY_TASK.match(line) or (sections and _ANY_SECTION.match(line))
-    if not heading or _TOC.search(line) or _opens(line, pattern):
+    if not heading or _is_toc(line) or _opens(line, pattern):
         return False
     if not standard_practices and _CHAPTER_70_HEADING.match(line):
         return False
@@ -239,7 +247,7 @@ def _find_subtask(lines: Sequence[str], pattern: re.Pattern[str]) -> tuple[int, 
     titolo di task, più i subtask dopo dello stesso paragrafo (MG154)."""
     for index, line in enumerate(lines):
         heading = _SUBTASK.match(line)
-        if heading is None or _TOC.search(line):
+        if heading is None or _is_toc(line):
             continue
         if pattern.match(_clean(line[heading.end() :])) is None:
             continue

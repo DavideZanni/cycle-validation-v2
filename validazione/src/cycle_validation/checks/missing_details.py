@@ -256,7 +256,6 @@ def matters(part: str, description: str) -> bool:
     return bool(numbers) or named
 
 
-@lru_cache(maxsize=64)  # lo stesso documento si guarda per ogni punto di ogni operazione
 def _values(text: str) -> frozenset[tuple[Decimal, str]]:
     """I valori con l'unità di `text`: il numero e l'unità scritta sempre allo stesso modo."""
     found = set()
@@ -273,10 +272,17 @@ def _values(text: str) -> frozenset[tuple[Decimal, str]]:
     return frozenset(found)
 
 
+@lru_cache(maxsize=64)
+def _document_values(text: str) -> frozenset[tuple[Decimal, str]]:
+    """`_values` di un documento intero, che si guarda per ogni punto di ogni operazione. I testi
+    corti non passano di qui: sono tanti e farebbero dimenticare i documenti."""
+    return _values(text)
+
+
 def values_not_in(text: str, others: Sequence[str]) -> list[str]:
     """MG257: i valori con l'unità di `text`, com'è scritto, che nessun altro testo ha. Un valore
     dato anche in un'altra unità («0,5 mm (0.02 in)») conta una volta: basta una delle due."""
-    there = set().union(*map(_values, others)) if others else set()
+    there = set().union(*map(_document_values, others)) if others else set()
     missing: list[str] = []
     for line in text.splitlines():
         found = [(match[0], _values(match[0])) for match in _VALUE.finditer(line)]
@@ -301,7 +307,7 @@ def _written(part: str, texts: Sequence[str]) -> bool:
         name = re.compile(rf"\b{kind}[a-z]*\.?\s*{number}\b", re.IGNORECASE)
         if not any(name.search(text) for text in texts):
             return False
-    there = set().union(*(_values(text) for text in texts)) if values and texts else set()
+    there = set().union(*map(_document_values, texts)) if values and texts else set()
     if not values <= there:
         return False
     squashed = [normalize_code(text) for text in texts] if codes else []
@@ -395,7 +401,7 @@ def _computed(part: str, note: str, texts: Sequence[str], description: str) -> s
     values = _values(part)
     wanted = {value for value, unit in values if unit == "mm"}
     others = {item for item in values if item[1] not in ("mm", "volte")}
-    if not wanted or not others <= set().union(*(_values(text) for text in texts)):
+    if not wanted or not others <= set().union(*map(_document_values, texts)):
         return None
     for value in sorted(wanted, reverse=True):
         for factor in sorted(factors):

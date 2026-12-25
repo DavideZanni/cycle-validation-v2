@@ -308,7 +308,7 @@ def _without_conversions_of(
     return [n for n in numbers if not any(_converted(n[1], o[1]) for o in other)]
 
 
-# --- Versione stretta del confronto tra le lingue (`agent.compare_languages_strict`, I15) ---
+# --- Versione stretta del confronto tra le lingue (I15) ---
 #
 # Il modello dice che tipo di differenza ha visto e copia le parole delle due lingue; il codice
 # accetta solo quello che ritrova in quelle parole: una negazione che c'è in una lingua sola, o

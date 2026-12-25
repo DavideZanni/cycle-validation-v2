@@ -574,23 +574,31 @@ def fit_spm_families(
 SPM_FAMILY_MAX_LINES = 120
 
 
-def _family_spans(location: TaskLocation) -> list[tuple[int, int]]:
+def _family_spans(location: TaskLocation) -> tuple[tuple[int, int], ...]:
     """Le righe (prima, ultima) dei task della stessa famiglia SPM del task di `location`, in
     ordine nel documento; vuota se il documento non è un SPM o il codice non è un task intero."""
     document = location.document
     if (document.kind or "").upper() != STANDARD_PRACTICES_KIND:
-        return []
+        return ()
     prefix = task_family(location.task)
     if prefix is None:
-        return []
-    family = prefix + "-"
-    lines = read_lines(document.path)
+        return ()
+    codes = full_task_codes(document.path)  # se il documento non si apre, dà l'errore giusto
+    return _cached_family(str(document.path), stamp_of(document.path), f"{prefix}-", codes)
+
+
+@lru_cache(maxsize=512)
+def _cached_family(
+    path: str, stamp: Stamp, family: str, codes: frozenset[str]
+) -> tuple[tuple[int, int], ...]:
+    """Le righe dei task della famiglia: si cercano in tutto il documento, una volta sola."""
+    lines = read_lines(Path(path))
     spans = {
         found
-        for code in full_task_codes(document.path)
+        for code in codes
         if code.startswith(family) and (found := find_task_in_text(lines, code)) is not None
     }
-    return sorted(spans)
+    return tuple(sorted(spans))
 
 
 def spm_family_lines(location: TaskLocation) -> int | None:
