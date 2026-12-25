@@ -948,17 +948,25 @@ def _similar_module(module: str, written: tuple[str, ...]) -> str:
 
 def _diagnose_rows(rns: RepairNotes, cited: tuple[str, ...], rows: list[SheetRow]) -> str:
     """Un RN (o una coppia) e i pezzi che lo citano."""
-    parts: list[str] = []
+    parts, readable = _describe_notes(rns, cited)
+    if readable:
+        parts.append(f"P/N {_tally_parts(rns, cited, readable, rows)}")
+        parts.append(f"data module sotto Cleaning {_tally_modules(rns, readable, rows)}")
+    return "; ".join(parts)
+
+
+def _describe_notes(rns: RepairNotes, cited: tuple[str, ...]) -> tuple[list[str], list[str]]:
+    """Una frase per RN (pagine, sezioni «Cleaning», rimandi) e gli RN che sono nella conoscenza."""
+    said: list[str] = []
     readable: list[str] = []
     for number, rn in enumerate(cited, 1):
         label = f"RN {number}" if len(cited) > 1 else "RN"
         document, problem, _ = rns.resolve(rn)
         if document is None:
-            parts.append(f"{label} non nella conoscenza ({problem.value if problem else '-'})")
+            said.append(f"{label} non nella conoscenza ({problem.value if problem else '-'})")
             continue
         readable.append(rn)
         text = read_lines(document.path)
-        own = document.code or document.key
         # gli altri RN nominati nel testo: quelli nella conoscenza e quelli che non ci sono
         others: set[str] = set()
         absent: set[str] = set()
@@ -968,46 +976,54 @@ def _diagnose_rows(rns: RepairNotes, cited: tuple[str, ...], rows: list[SheetRow
                 others.add(other.code or other.key)
             elif without_issue(code.upper()) != without_issue(rn.upper()):
                 absent.add(without_issue(code.upper()))
-        others -= {own}
-        parts.append(
+        others.discard(document.code or document.key)
+        said.append(
             f"{label} di {page_at(document.path, len(text))} pagine, "
             f"sezioni Cleaning {len(cleaning_sections(text))}, rimanda ad altri RN {len(others)}"
             + (f" (più {len(absent)} non nella conoscenza)" if absent else "")
         )
-    if not readable:
-        return "; ".join(parts)
-    # dove stanno (per posto) e quali mancano (per motivo)
-    parts_in: Counter[str] = Counter()
-    parts_out: dict[str, list[str]] = {}
-    out_total = 0
-    modules_in: Counter[str] = Counter()
-    modules_out: dict[str, list[int]] = {}
+    return said, readable
+
+
+def _tally_parts(
+    rns: RepairNotes, cited: tuple[str, ...], readable: list[str], rows: list[SheetRow]
+) -> str:
+    """In che pagine stanno i P/N delle righe, e quali mancano (per motivo)."""
+    pages: Counter[str] = Counter()
+    lost: dict[str, list[str]] = {}
     for row in rows:
         for rn, wanted in row.pairs():
-            names = [rn] if rn else readable
             if rn and rn not in readable:
                 continue
+            names = [rn] if rn else readable
             for part in wanted:
-                found = _find_part_number(rns, names, part)
-                position = row.part_numbers.index(part) + 1
-                if found:
-                    parts_in[_page(found)] += 1
+                if found := _find_part_number(rns, names, part):
+                    pages[_page(found)] += 1
                     continue
-                out_total += 1
-                texts = [
-                    "\n".join(read_lines(i.document.path)) for n in names for i in rns.chain(n)
-                ]
-                why = "non trovato, " + (
-                    "manca una RN della riga"
-                    if not rn and len(readable) < len(cited)
-                    else _similar_part(texts, part)
+                if not rn and len(readable) < len(cited):
+                    why = "manca una RN della riga"
+                else:
+                    visited = [item for name in names for item in rns.chain(name)]
+                    texts = ["\n".join(read_lines(item.document.path)) for item in visited]
+                    why = _similar_part(texts, part)
+                position = row.part_numbers.index(part) + 1
+                lost.setdefault(f"non trovato, {why}", []).append(
+                    f"riga {row.number} P/N {position}"
                 )
-                parts_out.setdefault(why, []).append(f"riga {row.number} P/N {position}")
+    total = pages.total() + sum(map(len, lost.values()))
+    return _tally(pages, {why: ", ".join(found) for why, found in lost.items()}, total)
+
+
+def _tally_modules(rns: RepairNotes, readable: list[str], rows: list[SheetRow]) -> str:
+    """In che pagine stanno i data module delle righe, sotto «Cleaning», e quali no."""
+    pages: Counter[str] = Counter()
+    lost: dict[str, list[int]] = {}
+    for row in rows:
         if not row.data_module:
             continue
         search = _find_data_module(rns, readable, row.data_module)
         if search.found is not None:
-            modules_in[_page(search.found)] += 1
+            pages[_page(search.found)] += 1
             continue
         if not search.sections:
             why = "nessun titolo Cleaning negli RN"
@@ -1015,11 +1031,6 @@ def _diagnose_rows(rns: RepairNotes, cited: tuple[str, ...], rows: list[SheetRow
             why = "altrove, non sotto Cleaning"
         else:
             why = f"non trovato, {_similar_module(row.data_module, search.written)}"
-        modules_out.setdefault(why, []).append(row.number)
-    lost = {why: ", ".join(found) for why, found in parts_out.items()}
-    away = {why: f"righe {spans(numbers)}" for why, numbers in modules_out.items()}
-    parts.append(f"P/N {_tally(parts_in, lost, parts_in.total() + out_total)}")
-    parts.append(
-        f"data module sotto Cleaning {_tally(modules_in, away, sum(bool(r.data_module) for r in rows))}"
-    )
-    return "; ".join(parts)
+        lost.setdefault(why, []).append(row.number)
+    total = pages.total() + sum(map(len, lost.values()))
+    return _tally(pages, {why: f"righe {spans(found)}" for why, found in lost.items()}, total)

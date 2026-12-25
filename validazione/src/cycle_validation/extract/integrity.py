@@ -6,6 +6,7 @@ Lo stesso se il valore compare, ma sotto un'altra operazione: l'estrazione ha sb
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from cycle_validation.checks.base import make_result
@@ -123,6 +124,25 @@ def _misplaced(
     return found
 
 
+def _lost_values(
+    operation: Operation, absent: Callable[[str], bool], haystack: str
+) -> list[tuple[CheckName | None, str]]:
+    """I valori dell'operazione che nel PDF non ci sono: il controllo che ne dipende (nessuno per il
+    numero dell'operazione) e come dirlo."""
+    lost: list[tuple[CheckName | None, str]] = []
+    if absent(operation.operation_number):
+        lost.append((None, f"numero operazione {operation.operation_number}"))
+    if operation.machine_tag is not None and absent(operation.machine_tag):
+        lost.append((CheckName.MACHINE_TAG, f"targa {operation.machine_tag}"))
+    if codes := [code for code in operation.task_codes if absent(code)]:
+        lost.append((CheckName.TASK_CODE, f"task code {', '.join(codes)}"))
+    if operation.process_sheet is not None and absent(operation.process_sheet.code):
+        lost.append((CheckName.PROCESS_SHEET, f"scheda {operation.process_sheet.code}"))
+    if gaps := _description_gaps(operation.operation_description, haystack):
+        lost.append((CheckName.OPERATION_DESCRIPTION, f"descrizione ({', '.join(gaps[:5])})"))
+    return lost
+
+
 def check_extraction_integrity(cycle: Cycle, pdf: PdfDocument) -> IntegrityOutcome:
     """Controlla che i valori letti (targhe, task, schede) ci siano davvero nel PDF."""
     haystack = squash(pdf.text)
@@ -153,23 +173,11 @@ def check_extraction_integrity(cycle: Cycle, pdf: PdfDocument) -> IntegrityOutco
             )
 
     for index, operation in enumerate(cycle.operations):
-        missing: list[str] = []
-        if absent(operation.operation_number):
-            missing.append(f"numero operazione {operation.operation_number}")
-        if operation.machine_tag is not None and absent(operation.machine_tag):
-            missing.append(f"targa {operation.machine_tag}")
-            unconfirmed.add((CheckName.MACHINE_TAG, TargetKind.OPERATION, index))
-        lost_codes = [code for code in operation.task_codes if absent(code)]
-        if lost_codes:
-            missing.append(f"task code {', '.join(lost_codes)}")
-            unconfirmed.add((CheckName.TASK_CODE, TargetKind.OPERATION, index))
-        if operation.process_sheet is not None and absent(operation.process_sheet.code):
-            missing.append(f"scheda {operation.process_sheet.code}")
-            unconfirmed.add((CheckName.PROCESS_SHEET, TargetKind.OPERATION, index))
-        gaps = _description_gaps(operation.operation_description, haystack)
-        if gaps:
-            missing.append(f"descrizione ({', '.join(gaps[:5])})")
-            unconfirmed.add((CheckName.OPERATION_DESCRIPTION, TargetKind.OPERATION, index))
+        lost_values = _lost_values(operation, absent, haystack)
+        missing = [label for _, label in lost_values]
+        for lost_check, _ in lost_values:
+            if lost_check is not None:
+                unconfirmed.add((lost_check, TargetKind.OPERATION, index))
         elsewhere = misplaced.get(index, [])
         for check, _ in elsewhere:
             unconfirmed.add((check, TargetKind.OPERATION, index))

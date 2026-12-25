@@ -136,6 +136,21 @@ def _right_files(code: str, files: Sequence[ModuleFile]) -> list[ModuleFile]:
     return [file for file in found if int(file.issue or 0) == latest]
 
 
+def _washing_needs(
+    sheets: Sequence[TechnicalSheet], cycles: Sequence[Cycle]
+) -> list[tuple[str, list[_Need]]]:
+    """Per operazione, i data module scritti nei DT e quelli scritti solo nelle stampe."""
+    entries = [(sheet.operation or "?", _needs(sheet)) for sheet in sheets]
+    in_sheets = {(operation, need.code) for operation, needs in entries for need in needs}
+    for cycle in cycles:
+        for op in cycle.operations:
+            text = " ".join((op.operation_description, *op.task_codes, op.original_task or ""))
+            codes = [c for c in codes_in(text) if (op.operation_number, c) not in in_sheets]
+            if codes:
+                entries.append((op.operation_number, [_Need(code) for code in codes]))
+    return sorted(entries, key=lambda entry: entry[0])
+
+
 def match_modules(
     groups: Sequence[tuple[str, Sequence[TechnicalSheet], Sequence[Cycle]]],
     files: Sequence[ModuleFile],
@@ -143,57 +158,51 @@ def match_modules(
     """Per ogni lavaggio (nome, DT, stampe) e operazione il file giusto, o che cosa manca; poi
     che cosa caricare con ogni ciclo, dove serve ogni file e i data module da cercare."""
     lines: list[str] = []
-    missing: dict[str, list[str]] = {}
-    used: dict[str, list[str]] = {}
-    latest = {file.name for f in files for file in _right_files(f.module.code or "", files)}
+    missing: dict[str, list[str]] = {}  # codice → posti dove serve
+    used: dict[str, list[str]] = {}  # nome del file → posti dove serve
     for name, sheets, cycles in groups:
         lines.append(name)
         load: list[str] = []
-        entries: list[tuple[str, list[_Need]]] = [
-            (sheet.operation or "?", _needs(sheet)) for sheet in sheets
-        ]
-        in_sheets = {(operation, need.code) for operation, needs in entries for need in needs}
-        for cycle in cycles:
-            for op in cycle.operations:
-                text = " ".join((op.operation_description, *op.task_codes, op.original_task or ""))
-                only = [
-                    _Need(code)
-                    for code in codes_in(text)
-                    if (op.operation_number, code) not in in_sheets
-                ]
-                if only:
-                    entries.append((op.operation_number, only))
-        for operation, needs in sorted(entries, key=lambda entry: entry[0]):
+        for operation, needs in _washing_needs(sheets, cycles):
             if not needs:
                 lines.append(f"  {operation}  nessun data module nel DT")
+            place = f"{name} op. {operation}"
             for need in needs:
                 where = "stampa"
                 if need.rows:
                     where = f"{'riga' if len(need.rows) == 1 else 'righe'} {spans(need.rows)}"
-                right = _right_files(need.code, files)
                 start = f"  {operation}  {need.code} ({where}): "
-                place = f"{name} op. {operation}"
+                right = _right_files(need.code, files)
                 if not right:
                     if whole := _without_a_part(need.code, files):
                         lines.append(f"{start}al codice manca un pezzo, forse è {whole.name}")
-                        continue
-                    lines.append(f"{start}MANCA{_near(need.code, files)}")
-                    places = missing.setdefault(need.code, [])
-                    if place not in places:
-                        places.append(place)
-                    continue
+                    else:
+                        lines.append(f"{start}MANCA{_near(need.code, files)}")
+                        _add(missing.setdefault(need.code, []), place)
                 for file in right:
                     different = need.sheet and other_engine(file.module, need.sheet)
                     lines.append(
                         f"{start}{file.name}"
                         + (" (ATTENZIONE: motore o versione diversi dal DT)" if different else "")
                     )
-                    if file.name not in load:
-                        load.append(file.name)
-                    if place not in used.setdefault(file.name, []):
-                        used[file.name].append(place)
+                    _add(load, file.name)
+                    _add(used.setdefault(file.name, []), place)
         lines.append(f"  DA CARICARE CON QUESTO CICLO: {', '.join(load) or 'nessuno'}")
-    lines.append(f"I TUOI DATA MODULE: {len(files)}")
+    lines += _files_used(files, used)
+    lines.append(f"DATA MODULE DA CERCARE: {len(missing)}")
+    lines += [f"  {code}   ({'; '.join(places)})" for code, places in sorted(missing.items())]
+    return lines
+
+
+def _add(items: list[str], item: str) -> None:
+    if item not in items:
+        items.append(item)
+
+
+def _files_used(files: Sequence[ModuleFile], used: dict[str, list[str]]) -> list[str]:
+    """Per ogni file dove serve, o perché non serve."""
+    latest = {file.name for f in files for file in _right_files(f.module.code or "", files)}
+    lines = [f"I TUOI DATA MODULE: {len(files)}"]
     for file in files:
         issue = f", issue {file.issue}" if file.issue else ""
         note = f" [{file.note}]" if file.note else ""
@@ -201,8 +210,6 @@ def match_modules(
         if file.name not in latest:
             said = "non serve, hai un'issue più recente"
         lines.append(f"  {file.name}{issue}: {said}{note}")
-    lines.append(f"DATA MODULE DA CERCARE: {len(missing)}")
-    lines += [f"  {code}   ({'; '.join(places)})" for code, places in sorted(missing.items())]
     return lines
 
 
