@@ -66,9 +66,10 @@ sono sempre della persona.
 
 ## 4. Sul PC aziendale
 
-- Sta in `app_cycle_generation`, accanto alla cartella della v2, sul ramo `feature/dt`: non va in QA. Arriva con il blocco
-  «Aggiornare» della v2, che cambia i percorsi verso la validazione e copia qui `sdk_finto` (la libreria aziendale dei log, finta).
-- **Per provarla a mano:** il blocco 2.6 di `COPILOT.md`. In `esempi/` ci sono una RDR, un data module e una tabella inventati.
+- Sta in `app_cycle_generation`, accanto alla cartella della v2, sul ramo `feature/cycle-generation`: non va in QA. Il
+  ramo parte da `feature/dt`, perché serve la validazione aggiornata. Il blocco che la porta cambia i percorsi verso la
+  validazione e copia qui `sdk_finto` (la libreria aziendale dei log, finta).
+- **Per provarla a mano:** i blocchi 2.6 di `COPILOT.md`. In `esempi/` ci sono una RDR, un data module e una tabella inventati.
 - Le bozze vanno in `runs/`, che è sempre fuori da git: il programma ci scrive un suo `.gitignore`.
 
 ## 5. Che cosa manca

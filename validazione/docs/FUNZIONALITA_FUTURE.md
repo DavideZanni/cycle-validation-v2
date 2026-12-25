@@ -120,7 +120,7 @@ Le altre migliorie tecniche: `MEMORIA.md`, sezione 8.
 
 Dal 24-12 è un progetto a parte: codice, voci 6.1-6.10 e domande stanno in
 `../generazione/docs/DOCUMENTAZIONE.md`. Fa il ciclo intero in Excel; provata solo con RDR inventate. Sul PC sta in
-`app_cycle_generation`, sul ramo `feature/dt` (`COPILOT.md`, passo 2).
+`app_cycle_generation`, sul ramo `feature/cycle-generation` (`COPILOT.md`, passo 2).
 
 ## 5. Cose future possibili
 

@@ -7,10 +7,10 @@ Un passo alla volta, nell'ordine.
 
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
-| | **A · Generazione e DT, in fila, tutto su `feature/dt`** | | |
+| | **A · Generazione e DT, in fila** | | |
 | 1 | Aggiornare il codice e salvarlo | 2.1 e 2.2 | **adesso** |
-| 2 | Provare la generazione | 2.6 | dopo il 1 |
-| 3 | Preparare il frontend | 2.4 | dopo il 1 |
+| 2 | Provare la generazione, sul suo ramo | 2.6 | dopo il 1 |
+| 3 | Preparare il frontend | 2.5 Blocco 2 e 2.4 | dopo il 1 |
 | 4 | Provare M03 dal frontend | 2.0 | dopo il 3 |
 | 5 | Provare gli altri 4 lavaggi | – | dopo il 4, quando M03 va bene |
 | 6 | Messaggio al collega per il pulsante nuovo | – | se non l'hai già mandato |
@@ -24,25 +24,26 @@ Un passo alla volta, nell'ordine.
 | 13 | Una stampa fotografata | – | dopo il 4 |
 | 14 | Il tipo sbagliato apposta | – | dopo il 4 |
 
-La parte A resta sul ramo `feature/dt`: **niente va in QA** e `main` e `develop` non cambiano. La generazione sta in una
-cartella sua, `app_cycle_generation`, accanto alla v2: su `develop` il suo codice sparisce (restano solo gli Excel in `runs`),
-su `feature/dt` torna. I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
+**Niente va in QA**: `main` e `develop` non cambiano. I DT stanno sul ramo `feature/dt`, la generazione sul ramo
+`feature/cycle-generation`, nella cartella `app_cycle_generation` accanto alla v2. I lavaggi si chiamano con il pezzo che cambia nel
+nome della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
 
 ### A · Generazione e DT
 
 **1. Aggiornare e salvare.** Entra nella v2 (primo blocco della parte 2). Se esce `ramo develop`, prima 2.5 Blocco 2. Poi
 2.1, poi 2.2 Blocco 1 e Blocco 2.
-- **Deve uscire:** in 2.1 due volte `passed` (la v2, poi la generazione) e nessun `failed`; in 2.2 `## feature/dt...origin/feature/dt`.
+- **Deve uscire:** in 2.1 `passed` e nessun `failed`; in 2.2 `## feature/dt...origin/feature/dt`.
 - **Mandami:** la foto delle ultime righe dei due.
 
-**2. La generazione** (0 $, senza AWS e senza modello, pochi secondi). 2.6: premi solo Invio, usa la RDR inventata.
-- **Deve uscire:** `Operazioni: 005, 010, 020, 050, 070, 072, 075, 080, 090, 100`, `Scritto …`, e si apre l'Excel.
+**2. La generazione** (0 $, senza AWS e senza modello). 2.6 Blocco 1, Blocco 2 e Blocco 3. Nel Blocco 3 premi solo Invio: usa
+la RDR inventata.
+- **Deve uscire:** nel Blocco 1 `passed`; nel 2 `## feature/cycle-generation...origin/feature/cycle-generation`; nel 3 `Operazioni: 005, 010, 020, 050, 070, 072, 075, 080, 090, 100`, `Scritto …`, e si apre l'Excel.
 - **Guarda:** il foglio «Ciclo» (testi e ordine delle operazioni), poi «Passi» e «Da guardare».
 - **Mandami:** che cosa cambieresti, operazione per operazione.
 - **Una RDR vera:** solo dopo che hai risposto alla domanda G1 (l'Excel con i dati veri può stare sul PC?). Poi si rifà 2.6
-  con il percorso del PDF.
+  Blocco 3 con il percorso del PDF.
 
-**3. Il frontend.** 2.4.
+**3. Il frontend.** Prima 2.5 Blocco 2 (si torna su `feature/dt`), poi 2.4.
 - **Deve uscire:** `dt_files: sì; doc_files: …`. Con `doc_files: sì` il pulsante dei documenti c'è già.
 - **Mandami:** questa riga.
 
@@ -174,35 +175,32 @@ $ok = (Test-Path "$da\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $da $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$da\docs\$($_.Name)") -and -not (git ls-files -- "docs/$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$da\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$da\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$da\app_backend.py", "$da\requirements.txt", "$da\pyproject.toml", "$da\README.md", "$da\.gitignore" . -Force; Copy-Item "$da\eval\errori-noti.yaml", "$da\eval\campagna.yaml" eval -Force }
-$gen = Join-Path (Split-Path -Parent $qui) "app_cycle_generation"; $g = "$tmp\generazione"; $nuova = $ok -and (Test-Path "$g\pyproject.toml")
-if ($nuova) { foreach ($d in "src", "tests") { robocopy "$g\$d" "$gen\$d" /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; robocopy $g $gen /E /XF CLAUDE.md /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy "$da\sdk_finto" "$gen\sdk_finto" /E /NFL /NDL /NJH /NJS /NP | Out-Null }
-if ($nuova) { foreach ($f in "pyproject.toml", "uv.lock", "README.md") { (Get-Content -Raw "$gen\$f").Replace("../validazione/sdk_finto", "sdk_finto").Replace("../validazione", "../app_cycle_validation_v2") | Set-Content -NoNewline "$gen\$f" } }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; Remove-Variable versione -ErrorAction SilentlyContinue
 if ($ok) { uv run pytest }
-if ($nuova) { "Generazione:"; Push-Location $gen; uv run pytest; Pop-Location }
 ```
 
-- **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`; sotto `Generazione:` di nuovo `... passed`. Nessun `failed`.
-- La prima volta la generazione scarica le sue librerie: un minuto in più. La v2 resta com'è.
+- **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`, nessun `failed`.
 
 ### 2.2 Salvare nel repository aziendale
 
-**Blocco 1: commit** (il messaggio nell'ultima riga lo scrive Claude ogni volta: dice che cosa cambia)
+**Blocco 1: commit** (il messaggio nella riga `git commit` lo scrive Claude ogni volta: dice che cosa cambia)
 
 ```powershell
+if ((git branch --show-current) -ne "feature/dt") { "FERMO: sei su '" + (git branch --show-current) + "', non su feature/dt (2.5 Blocco 2). Niente salvato." } else {
 git rm -r -q --ignore-unmatch eval/casi/sintetici eval/modelli
 git rm -r -q --cached --ignore-unmatch docs
 git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
 git add docs
 if (Test-Path vendor) { git add vendor }
-if (Test-Path ../app_cycle_generation) { git add ../app_cycle_generation }
+git rm -r -q --ignore-unmatch ../app_cycle_generation
 git status --short
-git commit -m "Generazione del ciclo in Excel da una RDR; EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto"
+}
 ```
 
-- **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add` e in `../app_cycle_generation`, niente `data/` o `runs/`.
+- **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
   `nothing to commit` va bene: vai avanti.
 
 **Blocco 2: push** su `feature/dt` (non va in QA)
@@ -210,7 +208,7 @@ git commit -m "Generazione del ciclo in Excel da una RDR; EJ200: documenti caric
 ```powershell
 git fetch --quiet origin develop
 $branch = git branch --show-current
-$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA|REGOLE_CARTELLINI_OPERATIVI)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$|^app_cycle_generation/(src|tests|config|docs|esempi|sdk_finto)/|^app_cycle_generation/(pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.gitattributes)$' }
+$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA|REGOLE_CARTELLINI_OPERATIVI)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
 if ($branch -ne "feature/dt") {
   "FERMO: sei sul branch '$branch', non su feature/dt. Niente push."
 } elseif ($fuori) {
@@ -299,6 +297,7 @@ $sporchi = git status --short --untracked-files=no
 if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente cambiato:"; $sporchi } else {
   git fetch --quiet origin
   if (git rev-parse --quiet --verify refs/remotes/origin/feature/dt) { git checkout --quiet feature/dt; git merge --quiet --ff-only origin/feature/dt }
+  elseif (git rev-parse --quiet --verify refs/heads/feature/dt) { git checkout --quiet feature/dt }
   else { git checkout --quiet develop; git merge --quiet --ff-only origin/develop; git checkout --quiet -b feature/dt; git push --quiet -u origin feature/dt }
   "Sei nella v2, ramo " + (git branch --show-current)
 }
@@ -306,9 +305,57 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 
 - **Deve uscire:** `Sei nella v2, ramo …` con il ramo giusto.
 
-### 2.6 La generazione: da una RDR all'Excel
+### 2.6 La generazione, sul ramo `feature/cycle-generation`
 
-Dalla cartella della v2, su `feature/dt`. Solo Invio: la RDR inventata di `esempi`. Per un'altra RDR, il percorso del PDF
+Sempre dalla cartella della v2, dopo 2.1 e 2.2. Per tornare ai DT: 2.5 Blocco 2.
+
+**Blocco 1: andare sul ramo e aggiornare** (la prima volta crea il ramo, partendo da `feature/dt`, e scarica le librerie)
+
+```powershell
+if ($true) {
+  $ramo = "feature/cycle-generation"; $tmp = Join-Path $env:TEMP "cv2-generazione"; $g = "$tmp\generazione"
+  $gen = Join-Path (Split-Path -Parent (Get-Location).ProviderPath) "app_cycle_generation"
+  $sporchi = git status --short --untracked-files=no
+  if (-not (Test-Path "src\cycle_validation\pipeline.py")) { "FERMO: non sei nella cartella della v2. Niente cambiato." }
+  elseif ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente cambiato:"; $sporchi }
+  elseif (-not (git rev-parse --quiet --verify refs/heads/feature/dt)) { "FERMO: manca il ramo feature/dt (2.5 Blocco 2). Niente cambiato." }
+  elseif (-not (git grep -l "def page_pieces" feature/dt -- src)) { "FERMO: su feature/dt c'è ancora la v2 vecchia: prima 2.1 e 2.2. Niente cambiato." } else {
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    git clone --quiet --depth 1 https://DavideZanni@github.com/DavideZanni/cycle-validation-v2.git $tmp
+    git fetch --quiet origin
+    if ((git rev-parse --quiet --verify "refs/heads/$ramo") -or (git rev-parse --quiet --verify "refs/remotes/origin/$ramo")) { git checkout --quiet $ramo } else { git checkout --quiet -b $ramo feature/dt }
+    git merge --quiet --no-edit feature/dt; $unito = $LASTEXITCODE -eq 0
+    if (-not (Test-Path "$g\pyproject.toml") -or -not $unito -or (git branch --show-current) -ne $ramo) { "FERMO: download o cambio di ramo non riuscito (foto a Claude). Sei su " + (git branch --show-current) } else {
+      foreach ($d in "src", "tests") { robocopy "$g\$d" "$gen\$d" /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }
+      robocopy $g $gen /E /XF CLAUDE.md /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy "$tmp\validazione\sdk_finto" "$gen\sdk_finto" /E /NFL /NDL /NJH /NJS /NP | Out-Null
+      foreach ($f in "pyproject.toml", "uv.lock", "README.md") { (Get-Content -Raw "$gen\$f").Replace("../validazione/sdk_finto", "sdk_finto").Replace("../validazione", "../app_cycle_validation_v2") | Set-Content -NoNewline "$gen\$f" }
+      "Sei sul ramo " + (git branch --show-current); Push-Location $gen; uv run pytest; Pop-Location
+    }
+    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+  }
+}
+```
+
+- **Deve uscire:** `Sei sul ramo feature/cycle-generation`, poi `... passed`, nessun `failed`.
+
+**Blocco 2: salvare** (rifà i test, poi commit e push, solo sul ramo della generazione)
+
+```powershell
+if ($true) {
+  $ramo = "feature/cycle-generation"
+  if ((git branch --show-current) -ne $ramo) { "FERMO: sei su '" + (git branch --show-current) + "', non su $ramo (2.6 Blocco 1). Niente salvato." } else {
+    Push-Location ../app_cycle_generation; uv run pytest; $buoni = $LASTEXITCODE -eq 0; Pop-Location
+    if ($buoni) { git add ../app_cycle_generation; git commit --quiet -m "Generazione: ciclo in Excel da una RDR" }
+    $fuori = git diff --name-only feature/dt...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_generation/((src|tests|config|docs|esempi|sdk_finto)/.+|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.gitattributes)$' }
+    if (-not $buoni) { "FERMO: ci sono test che non passano (foto a Claude). Niente salvato." }
+    elseif ($fuori) { "FERMO: ci sono file fuori dalla generazione. Niente push:"; $fuori } else { git push --quiet -u origin $ramo; git log --oneline -1; git status -sb | Select-Object -First 1 }
+  }
+}
+```
+
+- **Deve uscire:** `## feature/cycle-generation...origin/feature/cycle-generation` senza `[ahead ...]`. `nothing to commit` va bene.
+
+**Blocco 3: la prova, da una RDR all'Excel.** Solo Invio: la RDR inventata di `esempi`. Per un'altra RDR, il percorso del PDF
 (Ctrl+Shift+C sul file). Accanto al PDF possono esserci due cartelle, facoltative: `documenti` (i PDF di data module, RN e RI
 citati) e `tabelle` (gli Excel di correlazione di FPI e attacco acido).
 
@@ -318,7 +365,7 @@ if ($true) {
   $gen = Join-Path (Split-Path -Parent (Get-Location).ProviderPath) "app_cycle_generation"
   $rdr = (Read-Host "PDF della RDR (Ctrl+V, Invio; solo Invio = esempio)").Trim().Trim('"')
   if (-not $rdr) { $rdr = Join-Path $gen "esempi" "rdr.pdf" }
-  if (-not (Test-Path -LiteralPath (Join-Path $gen "pyproject.toml"))) { "FERMO: la generazione non c'è. Sei nella v2, su feature/dt? Hai fatto 2.1?" }
+  if (-not (Test-Path -LiteralPath (Join-Path $gen "pyproject.toml"))) { "FERMO: la generazione non c'è. Prima 2.6 Blocco 1." }
   elseif (-not (Test-Path -LiteralPath $rdr -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
     $qui = Split-Path -Parent $rdr; $altri = @()
     foreach ($f in Get-ChildItem -LiteralPath (Join-Path $qui "documenti") -File -Filter *.pdf -ErrorAction SilentlyContinue) { $altri += "--documento", $f.FullName }

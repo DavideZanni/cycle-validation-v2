@@ -11,7 +11,8 @@ motore» e task accorciati (`…350-029`).
 
 | Ramo personale | Ramo aziendale | Che cosa contiene | Stato |
 |---|---|---|---|
-| `main` | `feature/dt` (non va in QA) | tutto: generazione, agente, PVRM340, documenti caricati, cartellini (`washing_words: [CLEANING]`), codice ripulito | **da portare sul PC** e provare dal frontend |
+| `main` | `feature/dt` (non va in QA) | tutto: agente, PVRM340, documenti caricati, cartellini (`washing_words: [CLEANING]`), codice ripulito | **da portare sul PC** e provare dal frontend |
+| `main` | `feature/cycle-generation` (non va in QA) | come `feature/dt`, più la generazione | **da portare sul PC** |
 | – | `develop` → QA | fino a MG232 (deploy del 23-12, 11:12) | da portare in QA, senza DT: MG238, MG241, MG255, MG258-MG260 |
 
 Dal 24-12 il DT sta su `main` (deciso dall'utente); il ramo `dt` non si usa più. Per portare in QA il resto senza il
@@ -19,9 +20,9 @@ lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`,
 
 **Due progetti, dal 24-12** (deciso dall'utente): nel repository personale la validazione sta in `validazione/` e la
 generazione in `generazione/`, separate; i percorsi di questo file partono da `validazione/`. Sul PC la cartella della v2
-non cambia. Dal 25-12 (chiesto dall'utente) la generazione arriva sul PC con 2.1, in
-`app_cycle_generation` accanto alla v2, sul ramo `feature/dt` insieme al DT. **Prima di unire `feature/dt` in `develop` si
-toglie quella cartella**, o la generazione va in QA con il DT.
+non cambia. Dal 25-12 (deciso dall'utente) la
+generazione sul PC ha un ramo tutto suo, `feature/cycle-generation`, che parte da `feature/dt`: cartella `app_cycle_generation`
+accanto alla v2, blocchi 2.6. Su `feature/dt` e `develop` non c'è.
 
 **Fatto il 24-12 nel codice** (anche questo da portare in QA): scansioni adatte a Haiku 5.5 (**mai provate con Bedrock
 vero**: `COPILOT.md`, passo 13), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.

@@ -87,7 +87,8 @@ ogni task; le due lingue si confrontano tra loro e con il manuale.
 - **Repository aziendale:** la v2 in `app_cycle_validation_v2/` sul ramo `develop` (QA); `main` =
   produzione. Il push di Salvare su `develop` fa partire la pipeline di QA. Di `docs/` ci vanno
   questo file, `NUOVE_FUNZIONALITA.md`, `REGOLE_CARTELLINI_OPERATIVI.md` e la cartella degli appunti (li decide il `.gitignore`).
-  La v1 non c'è più. Sul ramo `feature/dt` c'è anche la generazione, in `app_cycle_generation/`.
+  La v1 non c'è più. La generazione ha un ramo suo, `feature/cycle-generation`, in
+  `app_cycle_generation/`.
 - **Una correzione arriva sul PC così:** Claude su `main` → *Aggiornare* (COPILOT 2.1) → prova →
   *Salvare* (COPILOT 2.2).
 - **Le prove si fanno su `feature/dt`** del repository aziendale: il push lì non va in QA. `main`
