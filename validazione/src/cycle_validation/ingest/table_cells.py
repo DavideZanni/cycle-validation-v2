@@ -28,6 +28,9 @@ _SIGNS = frozenset({3, 4, 5, 6, 7, 8, 13, 15, 20})
 END_HYPHENS = "\ufffe\x02"
 # Oltre, la pagina è un disegno e non una tabella
 _MAX_LINES = 20_000
+# Le fasce in cui si cercano le linee (`_Bands`): quanto sono alte e dove finiscono
+_BAND = 20.0
+_FAR = 20_000.0
 
 
 class PdfCell(BaseModel):
@@ -183,15 +186,38 @@ def _joined(lines: list[_Line]) -> list[_Line]:
     return whole
 
 
-def _box(across: list[_Line], down: list[_Line], x: float, y: float) -> _Box | None:
+class _Bands:
+    """Le linee divise in fasce: per un punto si guardano solo quelle che gli passano accanto. Un
+    disegno tecnico ne ha migliaia, quasi tutte corte."""
+
+    def __init__(self, lines: list[_Line]) -> None:
+        self._bands: dict[int, list[_Line]] = {}
+        for line in lines:
+            first, last = self._band(line.start - _GAP - 1), self._band(line.end + _GAP + 1)
+            for band in range(first, last + 1):
+                self._bands.setdefault(band, []).append(line)
+
+    @staticmethod
+    def _band(place: float) -> int:
+        # un file rovinato può avere linee lunghissime
+        return int(min(max(place, -_FAR), _FAR) // _BAND)
+
+    def near(self, place: float) -> list[_Line]:
+        """Le linee che arrivano almeno a `_GAP` punti da `place`, e poche altre."""
+        return self._bands.get(self._band(place), [])
+
+
+def _box(across: _Bands, down: _Bands, x: float, y: float) -> _Box | None:
     """La cella attorno a un punto; None se da un lato non c'è una linea."""
-    sides = [line.at for line in down if line.start - _SAME <= y <= line.end + _SAME]
+    sides = [line.at for line in down.near(y) if line.start - _SAME <= y <= line.end + _SAME]
     left = max((at for at in sides if at <= x), default=None)
     right = min((at for at in sides if at > x), default=None)
     if left is None or right is None:
         return None
     # una linea che non arriva ai due lati è una sottolineatura
-    ends = [line.at for line in across if line.start <= left + _GAP and line.end >= right - _GAP]
+    ends = [
+        line.at for line in across.near(x) if line.start <= left + _GAP and line.end >= right - _GAP
+    ]
     bottom = max((at for at in ends if at <= y), default=None)
     top = min((at for at in ends if at > y), default=None)
     return None if bottom is None or top is None else _Box(left, bottom, right, top)
@@ -277,6 +303,7 @@ def _place_text(
 ) -> tuple[list[_Box], list[_Run]]:
     """Ogni carattere nella cella in cui sta, a pezzi di riga (`_Run`), e i pezzi fuori da ogni
     cella."""
+    rows, columns = _Bands(across), _Bands(down)
     count = textpage.count_chars()
     full: str = textpage.get_text_range(0, count) if count else ""
     boxes: list[_Box] = []
@@ -292,7 +319,7 @@ def _place_text(
         if current is None or not current.holds(x, y):
             before = current
             current = next((box for box in boxes if box.holds(x, y)), None)
-            if current is None and (current := _box(across, down, x, y)) is not None:
+            if current is None and (current := _box(rows, columns, x, y)) is not None:
                 boxes.append(current)
             fresh = fresh or before is not current
         runs = outside if current is None else current.runs

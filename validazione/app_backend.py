@@ -138,6 +138,7 @@ from cycle_validation.api_utils.utils import (
     succeeded,
     with_job,
 )
+from cycle_validation.domain.check import CheckName, Reason
 from cycle_validation.domain.report import Report
 from cycle_validation.errors import ConfigError, SelectionError, SourceUnavailableError
 from cycle_validation.kb.stores import S3ObjectStore
@@ -158,6 +159,7 @@ DR_QUESTION = "Devi validare un ciclo DR (Departure Recommendation)?"
 EJ200_START = "Ok. Carica il ciclo EJ200."
 INTERNAL_ERROR_DETAIL = "Errore interno."
 SESSION_NOT_FOUND_DETAIL = "Sessione non trovata."
+BUSY_DETAIL = "Troppe validazioni in corso: riprova tra poco."
 MILITARY_DISABLED_DETAIL = "La validazione EJ200 è disabilitata."
 # I campi facoltativi non impostati non escono: la forma resta quella della v1.
 _OUT: dict[str, Any] = {"response_model_exclude_unset": True}
@@ -166,6 +168,11 @@ _OUT: dict[str, Any] = {"response_model_exclude_unset": True}
 # (cambiarlo crea una metrica nuova).
 METRIC_NAMESPACE = "Chatbot/CV"
 COST_METRIC = "llmInvokationCost"
+# Per gli allarmi (DOCUMENTAZIONE 13.6): solo numeri, mai codici. 1 = sì, 0 = no: la media è la
+# parte di validazioni con quel guasto.
+QUEUE_METRIC = "QueueWait"
+TECHNICAL_ERROR_METRIC = "ValidationWithTechnicalError"
+MACHINES_METRIC = "MachineRegistryUnavailable"
 # Thread del pool di default: ogni validazione apre più sessioni del modello in `to_thread`.
 THREADS_PER_VALIDATION = 16
 SPARE_THREADS = 8
@@ -217,6 +224,7 @@ class BackendState:
     military: Track
     cloudwatch: CloudWatchWrapper | None
     validation_slots: asyncio.Semaphore
+    waiting: int = 0
 
 
 def _backend(request: Request) -> BackendState:
@@ -262,18 +270,54 @@ RunBuilder = Callable[[], Awaitable[RunRequest]]
 
 async def _validate(backend: BackendState, profile: str, build: RunBuilder) -> Report:
     """Una validazione, quando c'è posto sotto il tetto (API_MAX_WORKERS). I file si leggono solo
-    allora: chi aspetta il turno li ha su disco (FastAPI), non in memoria."""
+    allora: chi aspetta il turno li ha su disco (FastAPI), non in memoria. Con la fila piena
+    (API_MAX_QUEUE) 503 subito."""
+    limit = backend.services.config.max_queue
+    if limit is not None and backend.validation_slots.locked() and backend.waiting >= limit:
+        logger.warning(f"Validation refused: {backend.waiting} already waiting")
+        raise ApiError(503, BUSY_DETAIL)
     waited = time.perf_counter()
-    async with backend.validation_slots:
+    backend.waiting += 1
+    try:
+        await backend.validation_slots.acquire()
+    finally:
+        backend.waiting -= 1
+    try:
         waited = time.perf_counter() - waited
+        _publish_metric(backend.cloudwatch, QUEUE_METRIC, waited, "Seconds")
         if waited >= SLOT_WAIT_LOG_S:
             logger.info(f"⏳ Validation waited {waited:.1f}s for a free slot")
-        return await backend.services.runner.run(profile, await build())
+        try:
+            return await backend.services.runner.run(profile, await build())
+        except Exception as exc:
+            if _is_our_fault(exc):
+                _publish_metric(backend.cloudwatch, TECHNICAL_ERROR_METRIC, 1, "None")
+            raise
+    finally:
+        backend.validation_slots.release()
+
+
+def _is_our_fault(exc: Exception) -> bool:
+    """Un guasto (S3, modello, errore imprevisto) e non un file o una scelta sbagliati."""
+    try:
+        raise_for(exc)
+        raise exc
+    except ApiError as known:
+        return known.status >= 500
+    except Exception:
+        return True
 
 
 def _result(backend: BackendState, report: Report, file_name: str) -> ValidationResult:
-    """Il risultato per il frontend; il costo del modello va su CloudWatch."""
-    _publish_metric(backend.cloudwatch, COST_METRIC, report.usage.cost_usd, "None")
+    """Il risultato per il frontend; il costo del modello e i guasti vanno su CloudWatch."""
+    failed_checks = {r.check for r in report.results if r.reason is Reason.ERRORE_TECNICO}
+    machines_down = CheckName.MACHINE_TAG in failed_checks
+    for name, value in (
+        (COST_METRIC, report.usage.cost_usd),
+        (TECHNICAL_ERROR_METRIC, float(bool(failed_checks))),
+        (MACHINES_METRIC, float(machines_down)),
+    ):
+        _publish_metric(backend.cloudwatch, name, value, "None")
     return succeeded(report, file_name)
 
 

@@ -15,7 +15,9 @@ con il messaggio (potrebbe contenere un codice).
 import hashlib
 import re
 import shutil
+import sys
 import tempfile
+import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
@@ -23,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import groupby
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from cycle_validation.config import FileLimits
 from cycle_validation.domain.check import (
@@ -89,25 +91,62 @@ def fingerprint(pdf: Path) -> str:
     return hashlib.sha256(pdf.read_bytes()).hexdigest()[:8]
 
 
+def _hold(path: Path) -> IO[bytes] | None:
+    """Il file `path` preso da questo programma; None se lo tiene un altro ancora acceso. Il sistema
+    lo lascia da solo quando il programma finisce, anche chiuso con forza."""
+    file = path.open("a+b")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        file.close()
+        return None
+    return file
+
+
+def _lock_of(folder: Path) -> Path:
+    return folder.with_name(folder.name + ".lock")
+
+
 def remove_leftovers(root: Path | None = None) -> int:
-    """Cancella le cartelle temporanee rimaste da una prova interrotta con forza."""
+    """Cancella le cartelle temporanee rimaste da una prova interrotta con forza. Quelle di un'altra
+    prova in corso restano: il loro file `.lock` è preso."""
     base = root or Path(tempfile.gettempdir())
     removed = 0
     for folder in base.glob(f"{WORKDIR_PREFIX}*"):
-        if folder.is_dir():
-            shutil.rmtree(folder, ignore_errors=True)
-            removed += not folder.exists()
+        if not folder.is_dir():
+            continue
+        lock = _lock_of(folder)
+        held = _hold(lock)
+        if held is None:
+            continue
+        shutil.rmtree(folder, ignore_errors=True)
+        removed += not folder.exists()
+        held.close()
+        lock.unlink(missing_ok=True)
     return removed
 
 
 @contextmanager
 def temporary_workdir(root: Path | None = None) -> Iterator[Path]:
     """La cartella dei testi EJ200 di questa prova: si cancella sempre all'uscita."""
-    folder = Path(tempfile.mkdtemp(prefix=WORKDIR_PREFIX, dir=root))
+    folder = (root or Path(tempfile.gettempdir())) / f"{WORKDIR_PREFIX}{uuid.uuid4().hex[:12]}"
+    # prima il file `.lock`, poi la cartella: un'altra prova non la vede mai senza
+    held = _hold(_lock_of(folder))
+    folder.mkdir(mode=0o700)
     try:
         yield folder
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+        if held is not None:
+            held.close()
+        _lock_of(folder).unlink(missing_ok=True)
 
 
 def _label(result: CheckResult) -> str:

@@ -275,3 +275,21 @@ def test_controlla_qa_goes_on_without_git_and_with_a_broken_file(
     assert result.exit_code == 0, result.output
     assert "git non risponde" in result.output
     assert "data/cv-env-secret.json non si legge" in result.output
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [({"Status": "Enabled"}, "accese."), ({}, "SPENTE"), (None, "non si vede dal PC")],
+)
+def test_controlla_qa_says_if_s3_keeps_the_old_copies(
+    answer: dict[str, str] | None, said: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class S3:
+        def get_bucket_versioning(self, Bucket: str) -> dict[str, str]:
+            if answer is None:
+                raise RuntimeError("AccessDenied")
+            return answer
+
+    service._check_old_copies(S3(), {"BUCKETNAME": "nome-segreto"})
+    printed = capsys.readouterr().out
+    assert said in printed and "nome-segreto" not in printed

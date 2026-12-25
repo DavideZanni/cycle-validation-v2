@@ -196,6 +196,9 @@ def check_qa(
     # 5. conoscenza: quella che il servizio scarica all'avvio
     _check_knowledge(s3, env, problems)
 
+    # si può tornare a un file di prima?
+    _check_old_copies(s3, env)
+
     # 6. modello: lo stesso provato sul PC? (mai l'id)
     _compare_model(env)
 
@@ -283,6 +286,28 @@ def _check_knowledge(s3: Any, env: Mapping[str, str], problems: list[str]) -> No
             message = str(error) if isinstance(error, CycleValidationError) else aws_error(error)
             typer.echo(f"   Conoscenza EJ200 NON letta: {message}")
             problems.append("Conoscenza EJ200 non letta: in QA EJ200 resterebbe spento.")
+
+
+def _check_old_copies(s3: Any, env: Mapping[str, str]) -> None:
+    """Dice se S3 tiene le versioni vecchie dei file (chat, feedback, conoscenza, `current.json`).
+    Solo una lettura; mai il nome del bucket."""
+    bucket = env.get("BUCKETNAME")
+    if not bucket:
+        return
+    try:
+        status = s3.get_bucket_versioning(Bucket=bucket).get("Status")
+    except Exception as error:
+        typer.echo(f"   Copie vecchie dei file su S3: non si vede dal PC ({aws_error(error)}).")
+        return
+    typer.echo(
+        "   Copie vecchie dei file su S3: "
+        + (
+            "accese."
+            if status == "Enabled"
+            else "SPENTE: un file cancellato o sovrascritto non si recupera. Da chiedere a chi "
+            "gestisce AWS."
+        )
+    )
 
 
 def _compare_model(env: Mapping[str, str]) -> None:

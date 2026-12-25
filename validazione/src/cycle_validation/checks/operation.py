@@ -21,6 +21,7 @@ esiti (`_apply_code_rules`): rimandi, lingue, dettagli mancanti, disegni e marca
 import asyncio
 import contextvars
 import re
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from time import perf_counter
@@ -1209,13 +1210,36 @@ _DEADLINE: contextvars.ContextVar[float | None] = contextvars.ContextVar(
 )
 
 
+# le sessioni già aperte dal ciclo in corso, contro `agent.max_sessions`: le conta `_run`
+_OPENED: contextvars.ContextVar[Counter[str] | None] = contextvars.ContextVar(
+    "opened_sessions", default=None
+)
+SESSIONS_ERROR = "numero massimo di sessioni del ciclo raggiunto"
+
+
+def _allowed(requests: Sequence[SessionRequest], settings: AgentSettings) -> int:
+    """Quante di queste sessioni si possono ancora aprire; da qui in poi contano come aperte."""
+    opened = _OPENED.get()
+    if settings.max_sessions is None or opened is None:
+        return len(requests)
+    allowed = min(len(requests), max(settings.max_sessions - opened["sessioni"], 0))
+    opened["sessioni"] += allowed
+    if allowed < len(requests):
+        report_progress(
+            f"   modello: {len(requests) - allowed} sessioni non aperte, {SESSIONS_ERROR}"
+        )
+    return allowed
+
+
 async def _run(
     session: AgentSession, requests: Sequence[SessionRequest], settings: AgentSettings
 ) -> Sequence[SessionOutcome]:
     """Le sessioni `requests` con i limiti della configurazione: le risposte, nello stesso ordine."""
-    return await run_sessions(
+    allowed = _allowed(requests, settings)
+    refused = SessionOutcome(status=SessionStatus.ERROR, error=SESSIONS_ERROR, attempts=0)
+    done = await run_sessions(
         session,
-        requests,
+        requests[:allowed],
         concurrency=settings.concurrency,
         retries=settings.retries,
         backoff_s=settings.retry_backoff_s,
@@ -1224,6 +1248,7 @@ async def _run(
         timeout_s=settings.session_timeout_s,
         deadline=_DEADLINE.get(),
     )
+    return [*done, *[refused] * (len(requests) - allowed)]
 
 
 _FIGURES_S = 60.0
@@ -1354,6 +1379,7 @@ async def check_operations(
     "conferma". `rounds`, se dato, riceve i millisecondi di ogni tornata che c'è stata
     (`FIRST_ROUND`, ...)."""
     stats = {} if stats is None else stats
+    _OPENED.set(Counter())
     if settings.validation_timeout_s is not None:
         _DEADLINE.set(asyncio.get_running_loop().time() + settings.validation_timeout_s)
     # La pianificazione interroga la knowledge base (rete, file): fuori dal loop degli eventi,

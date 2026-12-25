@@ -1,5 +1,6 @@
 """MG247-MG249: il cartellino letto dalle celle della tabella (PDF disegnati, codici inventati)."""
 
+import random
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from cycle_validation.extract.technical_sheet import (
     parse_technical_sheet,
 )
 from cycle_validation.ingest.pdf import read_pdf_bytes
+from cycle_validation.ingest.table_cells import _Bands, _Box, _box, _Line
 from cycle_validation.pipeline import SHEET_LIMITS
 
 DM_A, DM_B, DM_C = (f"E2-A-11-22-33-{code}-300B-D" for code in ("01A", "04E", "09A"))
@@ -280,3 +282,37 @@ def test_an_rn_with_one_wrong_digit_says_the_one_of_the_sheet(
     result = results_for(tmp_path, rows_sheet(ROW_1), cycle)[1]
     assert result.verdict is Verdict.ERRATO
     assert ("Nel DT c'è RN-XX-100-0001: cambia una sola cifra." in result.rationale) is said
+
+
+def test_the_nearby_lines_give_the_same_cell_as_all_the_lines() -> None:
+    """La ricerca a fasce non cambia nessuna cella, anche con linee a caso e lunghissime."""
+    random.seed(7)
+
+    def lines(across: float, along: float) -> list[_Line]:
+        starts = [random.uniform(-20, along) for _ in range(150)]
+        long = [5, 40, 300, 1e7]
+        return [
+            _Line(random.uniform(0, across), start, start + random.choice(long)) for start in starts
+        ]
+
+    def every(horizontal: list[_Line], vertical: list[_Line], x: float, y: float) -> _Box | None:
+        sides = [v.at for v in vertical if v.start - 1.5 <= y <= v.end + 1.5]
+        left = max((at for at in sides if at <= x), default=None)
+        right = min((at for at in sides if at > x), default=None)
+        if left is None or right is None:
+            return None
+        ends = [h.at for h in horizontal if h.start <= left + 4 and h.end >= right - 4]
+        bottom = max((at for at in ends if at <= y), default=None)
+        top = min((at for at in ends if at > y), default=None)
+        return None if bottom is None or top is None else _Box(left, bottom, right, top)
+
+    found = 0
+    for _ in range(20):
+        across, down = lines(800, 600), lines(600, 800)
+        rows, columns = _Bands(across), _Bands(down)
+        for _ in range(100):
+            x, y = random.uniform(-5, 605), random.uniform(-5, 805)
+            box = _box(rows, columns, x, y)
+            assert box == every(across, down, x, y)
+            found += box is not None
+    assert found > 500

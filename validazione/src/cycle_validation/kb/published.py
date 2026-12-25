@@ -11,6 +11,7 @@ nel frattempo ne arriva una nuova: le cartelle delle ultime `keep` versioni rest
 `workdir` è dedicata: le cartelle che non sono tra quelle tenute si cancellano.
 """
 
+import errno
 import shutil
 import threading
 import time
@@ -63,6 +64,13 @@ def rename_when_free(
             sleep(pause_s * 2**attempt)
 
 
+def _disk_problem(error: OSError) -> str:
+    """Perché la conoscenza scaricata non si può scrivere, senza percorsi."""
+    if error.errno in (errno.ENOSPC, errno.EDQUOT):
+        return "Il disco del servizio è pieno: la conoscenza non si può scaricare."
+    return f"La conoscenza non si può scrivere sul disco del servizio ({type(error).__name__})."
+
+
 class PublishedKnowledgeBase:
     """La conoscenza pubblicata su S3 dal puntatore: scaricata una volta, riletta quando cambia versione."""
 
@@ -108,6 +116,8 @@ class PublishedKnowledgeBase:
                     return self._refresh()
                 except KnowledgeError as exc:
                     raise SourceUnavailableError(str(exc)) from exc
+                except OSError as exc:
+                    raise SourceUnavailableError(_disk_problem(exc)) from exc
         assert kb is not None
         if not self._refreshing.acquire(blocking=False):
             return kb  # un altro sta già controllando o scaricando
@@ -122,9 +132,9 @@ class PublishedKnowledgeBase:
             # disco pieno o cartella bloccata mentre si scarica la nuova versione: si continua
             # con quella già caricata
             log.warning(
-                "Conoscenza non aggiornata (%s), resta la versione %s.",
-                type(exc).__name__,
+                "Conoscenza non aggiornata, resta la versione %s: %s",
                 kb.version,
+                _disk_problem(exc),
             )
             with self._lock:
                 self._checked_at = self._clock()

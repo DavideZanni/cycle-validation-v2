@@ -23,6 +23,8 @@ agent:
   # Tempo massimo di una sessione: oltre, WARNING per errore tecnico. Vuoto = nessun limite.
   session_timeout_s: 90
   extraction_timeout_s: 300   # lettura del PDF: un ciclo lungo richiede più tempo
+  # Sessioni dei controlli di un ciclo in tutto (limite di spesa). Vuoto = nessun massimo.
+  max_sessions:
   # GRASP: righe massime per Read, finestra consigliata, righe prima del match.
   read_limit: 40
   read_window: 30

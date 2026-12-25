@@ -13,6 +13,7 @@ from cycle_validation.kb.port import (
     TaskLocation,
 )
 from cycle_validation.kb.task_text import find_task_in_text
+from cycle_validation.recent import Recent
 from cycle_validation.text import normalize_code, sheet_key
 
 # Task con la sezione, il tipo e il numero, già normalizzato: `72-00-01REPAIR005`.
@@ -54,6 +55,16 @@ def without_false_chapter_70(tasks: Iterable[TaskLocation]) -> list[TaskLocation
     return kept
 
 
+_KEPT_TASKS = 5000  # task cercati nel testo che si ricordano
+
+
+class _NotYet:
+    """Un task mai cercato: `None` vuol dire cercato e non trovato."""
+
+
+_NOT_YET = _NotYet()
+
+
 class IndexedKnowledgeBase:
     """Una conoscenza già in memoria, con gli indici per cercare manuali, task, targhe, schede, DR."""
 
@@ -82,7 +93,7 @@ class IndexedKnowledgeBase:
             for location in without_false_chapter_70(tasks)
         }
         # Task trovati nel testo perché l'indice non li ha (anche i mancati: None).
-        self._from_text: dict[tuple[str, str, bool], TaskLocation | None] = {}
+        self._from_text: Recent[tuple[str, str, bool], TaskLocation | None] = Recent(_KEPT_TASKS)
         self._tags = {normalize_code(entry.tag): entry for entry in machine_tags}
         self._sheets = {sheet_key(entry.code): entry for entry in process_sheets}
         self._dr: dict[str, list[DrRecommendation]] = {}
@@ -149,25 +160,28 @@ class IndexedKnowledgeBase:
     ) -> TaskLocation | None:
         """Il task cercato nel testo di un documento; anche «non trovato» si ricorda."""
         key = (document.key, wanted, sections)
-        if key not in self._from_text:
-            found = find_task_in_text(
-                read_lines(document.path),
-                task,
-                sections=sections,
-                standard_practices=not outside_standard_practices(document),
+        known = self._from_text.get(key, _NOT_YET)
+        if not isinstance(known, _NotYet):
+            return known
+        found = find_task_in_text(
+            read_lines(document.path),
+            task,
+            sections=sections,
+            standard_practices=not outside_standard_practices(document),
+        )
+        location = (
+            None
+            if found is None
+            else TaskLocation(
+                manual_key=document.key,
+                task=task.strip(),
+                document=document,
+                line_start=found[0],
+                line_end=found[1],
             )
-            self._from_text[key] = (
-                None
-                if found is None
-                else TaskLocation(
-                    manual_key=document.key,
-                    task=task.strip(),
-                    document=document,
-                    line_start=found[0],
-                    line_end=found[1],
-                )
-            )
-        return self._from_text[key]
+        )
+        self._from_text.put(key, location)
+        return location
 
     def find_machine_tag(self, tag: str) -> MachineTagEntry | None:
         return self._tags.get(normalize_code(tag))

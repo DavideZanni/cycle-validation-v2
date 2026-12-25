@@ -1207,3 +1207,22 @@ def test_a_missing_limit_is_a_warning_only_for_ej200() -> None:
         results, errors = asyncio.run(check_operations(context, session, SETTINGS, "s"))
         assert not errors and [r.reason for r in results] == [expected]
         assert results[0].usage.sessions == 1
+
+
+def test_a_cycle_opens_at_most_the_sessions_of_the_limit() -> None:
+    """`agent.max_sessions`: le operazioni oltre il limite diventano WARNING, mai OK."""
+    session = ScriptedSession(lambda *_: answer("non_verificabile", []))
+    operations = [
+        op(f"Pulire il supporto {n}").model_copy(update={"operation_number": str(n)})
+        for n in range(1, 7)
+    ]
+    limited = SETTINGS.model_copy(update={"max_sessions": 4})
+    results, errors = asyncio.run(check_operations(ctx(operations), session, limited, "s"))
+    assert len(session.requests) == 4
+    failed = [r for r in results if r.reason is Reason.ERRORE_TECNICO]
+    assert len(results) == 6 and len(failed) == 2
+    assert all(result.verdict is Verdict.WARNING for result in failed)
+    assert any("numero massimo di sessioni" in error.message for error in errors)
+    free = ScriptedSession(lambda *_: answer("non_verificabile", []))
+    asyncio.run(check_operations(ctx(operations), free, SETTINGS, "s"))
+    assert len(free.requests) == 12  # le sei, e la seconda prova di «il manuale non basta»

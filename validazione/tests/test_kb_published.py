@@ -8,6 +8,7 @@ validazione già partita resta sulla versione con cui è partita.
 """
 
 import dataclasses
+import errno
 import json
 import threading
 import time
@@ -20,6 +21,7 @@ from kb_fixtures import EXAMPLE_KB, memory_knowledge
 from support import example_cycle, make_deps, write_cycle_pdf
 
 from cycle_validation.errors import KnowledgeError, SourceUnavailableError
+from cycle_validation.kb import published
 from cycle_validation.kb.ej200 import DEFAULT_TEXT_PREFIX, Ej200Catalog, Ej200KnowledgeBase
 from cycle_validation.kb.pointer import read_pointer
 from cycle_validation.kb.port import MachineTagEntry
@@ -518,3 +520,18 @@ def test_rename_gives_up_with_the_real_error(
     with pytest.raises(PermissionError):
         rename_when_free(tmp_path / "a", tmp_path / "b", attempts=3, sleep=pauses.append)
     assert pauses == [0.1, 0.2]
+
+
+def test_a_full_disk_is_said_clearly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def full(*_: Any, **__: Any) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device", str(tmp_path))
+
+    monkeypatch.setattr(published, "sync_snapshot", full)
+    store = InMemoryObjectStore()
+    publish_example(store, "r1")
+    kb = PublishedKnowledgeBase(store, POINTER, tmp_path)
+    with pytest.raises(SourceUnavailableError, match="disco del servizio è pieno") as caught:
+        kb.current()
+    assert str(tmp_path) not in str(caught.value)
+    with pytest.raises(KnowledgeError, match="disco del servizio è pieno"):
+        kb.preload()

@@ -41,6 +41,7 @@ from cycle_validation.kb.port import (
 )
 from cycle_validation.kb.stores import InMemoryObjectStore, ObjectNotFoundError, ObjectStore
 from cycle_validation.kb.structured import StructuredData, StructuredLayout, load_structured
+from cycle_validation.recent import Recent
 from cycle_validation.text import normalize_code, squash
 
 log = get_logger(__name__)
@@ -332,7 +333,7 @@ class Ej200KnowledgeBase:
         self._building: dict[str, threading.Lock] = {}
         self._data: StructuredData | None = None
         # MG189: dove si è già cercato un codice, per versione del catalogo
-        self._elsewhere: dict[tuple[str, str], list[CodeHit]] = {}
+        self._elsewhere: Recent[tuple[str, str], list[CodeHit]] = Recent(_KEPT_CODES)
 
     @property
     def version(self) -> str:
@@ -528,12 +529,11 @@ class Ej200KnowledgeBase:
         Si ricorda solo dove sta ogni codice, per la versione del catalogo; se una
         pubblicazione non si legge, il risultato non si ricorda e si riprova la volta dopo."""
         version = self.version
-        with self._lock:
-            known = {
-                code: hits
-                for code, pattern in patterns.items()
-                if (hits := self._elsewhere.get((version, pattern.pattern))) is not None
-            }
+        known = {
+            code: hits
+            for code, pattern in patterns.items()
+            if (hits := self._elsewhere.get((version, pattern.pattern), None)) is not None
+        }
         todo = {code: pattern for code, pattern in patterns.items() if code not in known}
         if todo:
             known |= self._search_catalog(version, todo)
@@ -575,9 +575,8 @@ class Ej200KnowledgeBase:
             time.monotonic() - started,
         )
         if not unread:
-            with self._lock:
-                for code, pattern in patterns.items():
-                    self._elsewhere[(version, pattern.pattern)] = found[code]
+            for code, pattern in patterns.items():
+                self._elsewhere.put((version, pattern.pattern), found[code])
         return found
 
     def find_task(self, manual: str, task: str) -> TaskLocation | None:
@@ -618,6 +617,7 @@ class Ej200KnowledgeBase:
 
 
 _SEARCH_WORKERS = 8
+_KEPT_CODES = 5000  # codici di cui si ricorda dove stanno
 
 
 # MG215: il testo parla di marcatura; non i segni di lavorazione («tool marks»)
@@ -683,9 +683,12 @@ def _same_issue(left: str, right: str) -> bool:
     return normalize_code(left) == normalize_code(right)
 
 
-def _issue_key(issue: str | None) -> tuple[int, ...]:
-    """Per ordinare le issue: i loro numeri. Una issue di sole lettere vale come nessun numero."""
-    return tuple(int(n) for n in re.findall(r"\d+", issue or ""))
+def _issue_key(issue: str | None) -> tuple[tuple[int, ...], int, str]:
+    """Per ordinare le issue: i loro numeri. Senza numeri le lettere, come le revisioni di un disegno
+    (A, B, … Z, AA); una issue con un numero viene dopo una di sole lettere."""
+    numbers = tuple(int(n) for n in re.findall(r"\d+", issue or ""))
+    letters = "" if numbers else compact_code(issue or "")
+    return numbers, len(letters), letters
 
 
 def _latest_published(entries: Iterable[CatalogEntry]) -> dict[str, CatalogEntry]:

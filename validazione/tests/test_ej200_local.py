@@ -1,6 +1,8 @@
 """La prova EJ200 sul PC: conoscenza da S3 (qui uno store in memoria), nessuna traccia."""
 
 import shutil
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -571,3 +573,24 @@ def test_failed_blind_copies_do_not_lose_the_trial(
     assert "Copie cieche non riuscite (RuntimeError)." in result.output
     assert "non si deve vedere" not in result.output
     assert "Riepilogo: " in result.output
+
+
+def test_the_folder_of_another_running_trial_is_left_alone(tmp_path: Path) -> None:
+    """Due prove insieme sullo stesso PC: la seconda non toglie i testi della prima. Quella di un
+    programma chiuso con forza invece sì."""
+    code = (
+        "import sys, time; from pathlib import Path; "
+        "from cycle_validation.evaluation.ej200_local import temporary_workdir\n"
+        "with temporary_workdir(Path(sys.argv[1])) as folder:\n"
+        "    (folder / 'testo.md').write_text('x'); print('pronto', flush=True); time.sleep(30)"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-c", code, str(tmp_path)], stdout=subprocess.PIPE, text=True
+    ) as other:
+        assert other.stdout is not None and other.stdout.readline().strip() == "pronto"
+        assert ej200_local.remove_leftovers(tmp_path) == 0
+        assert len(list(tmp_path.glob("*/testo.md"))) == 1
+        other.kill()
+        other.wait()
+        assert ej200_local.remove_leftovers(tmp_path) == 1
+    assert list(tmp_path.iterdir()) == []

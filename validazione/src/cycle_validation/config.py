@@ -110,6 +110,9 @@ class AgentSettings(_Strict):
     # backend: le sessioni che non finiscono diventano WARNING e il report esce con quello che
     # c'è. None = nessun limite.
     validation_timeout_s: float | None = Field(default=480, gt=0)
+    # Sessioni dei controlli che un ciclo può aprire in tutto, contro una spesa fuori controllo: le
+    # operazioni oltre il massimo diventano WARNING. Vuoto = nessun massimo.
+    max_sessions: int | None = Field(default=None, ge=1)
     # Confronti tra le lingue di più operazioni in una sessione sola (MG55). 0 = uno per
     # operazione.
     language_batch_size: int = Field(default=8, ge=0, le=30)

@@ -34,8 +34,10 @@ from cycle_validation.ingest.pdf import read_pdf_bytes
 from cycle_validation.kb.ej200 import (
     DEFAULT_CATALOG_KEY,
     DEFAULT_TEXT_PREFIX,
+    CatalogEntry,
     Ej200Catalog,
     Ej200KnowledgeBase,
+    _latest_published,
     parse_catalog,
 )
 from cycle_validation.pipeline import Dependencies, RunRequest, run_validation
@@ -1021,3 +1023,22 @@ def test_a_text_with_invalid_characters_is_read_anyway(tmp_path: Path) -> None:
     latest = next(d for d in kb.find_manuals("RN-100") if d.version == "2")
     text = latest.path.read_text(encoding="utf-8")
     assert "\ufffd" in text and "Pulire la pala" in text
+
+
+@pytest.mark.parametrize(
+    ("older", "newer"), [("A", "B"), ("Z", "AA"), ("C", "01"), ("9", "10"), (None, "A")]
+)
+def test_the_newest_issue_wins_also_with_letters(older: str | None, newer: str) -> None:
+    def entry(issue: str | None) -> CatalogEntry:
+        return CatalogEntry(
+            code="RN-XX-100",
+            issue=issue,
+            kind="RN",
+            document_id=f"d-{issue}",
+            content_hash="h",
+            published=True,
+        )
+
+    for order in ((older, newer), (newer, older)):
+        latest = _latest_published([entry(issue) for issue in order])
+        assert latest["RN-XX-100"].issue == newer

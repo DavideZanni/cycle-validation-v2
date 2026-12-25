@@ -13,6 +13,7 @@ from cycle_validation.errors import IngestError, SourceUnavailableError
 from cycle_validation.ingest.document import page_views
 from cycle_validation.ingest.pdf import PDFIUM_LOCK, broken_page, open_pdf, visual_rows
 from cycle_validation.kb.stores import ObjectNotFoundError, ObjectStore
+from cycle_validation.recent import Recent
 
 # Le copie lette dall'ingestion in QA, poi gli originali per tipo (RDR, RN, EF = RI)
 DEFAULT_ORIGINALS = (
@@ -34,6 +35,7 @@ _MIN_WORDS = 8  # sotto, il testo non basta per riconoscere la pagina
 _SAME_PAGE = 0.5  # parole della conoscenza che devono esserci nella pagina del PDF
 _NEARBY = (0, -1, 1, -2, 2)  # il numero di pagina può essere spostato di poco
 _MAX_CANDIDATES = 4
+_KEPT_PAGES = 500  # righe di pagine tenute in memoria
 
 
 def _squeezed(name: str) -> str:
@@ -57,7 +59,7 @@ class OriginalPdfs:
     ) -> None:
         self._store, self._prefixes, self._ttl, self._clock = store, tuple(prefixes), ttl_s, clock
         self._listed: dict[str, tuple[float, list[tuple[str, str]]]] = {}
-        self._rows: dict[tuple[str, int, str], list[str]] = {}
+        self._rows: Recent[tuple[str, int, str], list[str]] = Recent(_KEPT_PAGES)
         self._lock = threading.Lock()
 
     def page(self, document_id: str, key: str, page: int, text: str) -> Views | None:
@@ -69,12 +71,12 @@ class OriginalPdfs:
     def rows(self, document_id: str, key: str, page: int, text: str) -> list[str] | None:
         """Come `page`, ma le righe di testo come si vedono sulla pagina."""
         asked = (document_id, page, text)
-        if asked not in self._rows:
+        found = self._rows.get(asked, None)
+        if found is None:
             found = self._read(document_id, key, page, text, visual_rows)
-            if found is None:
-                return None
-            self._rows[asked] = found  # la chiedono sia la descrizione sia i codici
-        return self._rows[asked]
+            if found is not None:
+                self._rows.put(asked, found)  # la chiedono sia la descrizione sia i codici
+        return found
 
     def _read[T](
         self, document_id: str, key: str, page: int, text: str, read: Callable[[bytes, str, int], T]

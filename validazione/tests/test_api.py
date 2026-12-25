@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from api_support import Env, FailingStore, civil_pdf, ej200_pdf, recorded, same_shape
 
+from cycle_validation.errors import IngestError, SourceUnavailableError
+
 BASE = "/cycle_validation"
 MILITARY = f"{BASE}/ej200"
 MEMORY = "Manufacturing AI/CycleValidationMemory"
@@ -801,3 +803,59 @@ def test_a_user_that_cannot_be_an_s3_key_is_refused(sso: str) -> None:
         checked_user(VerifiedUser(sso="sso.utente@x", client_id="centralizer")).sso
         == "sso.utente@x"
     )
+
+
+def test_a_full_queue_is_refused_at_once_only_when_a_limit_is_set(tmp_path: Path) -> None:
+    """API_MAX_QUEUE: un posto e un'altra in attesa; la terza riceve 503 subito. Senza, aspettano."""
+    import asyncio
+
+    import httpx
+
+    async def codes(max_queue: int | None) -> list[int]:
+        free = asyncio.Event()
+
+        class Busy:
+            async def run(self, profile: str, request: Any) -> Any:
+                await free.wait()
+                raise IngestError("un file sbagliato")
+
+        env = Env(tmp_path, runner=Busy(), max_workers=1, max_queue=max_queue)
+        transport = httpx.ASGITransport(app=env.client.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+
+            async def upload() -> httpx.Response:
+                files = {"file": ("ciclo.pdf", civil_pdf(), "application/pdf")}
+                form = {"civil_type": "MOS"}
+                url = f"{BASE}/validation"
+                return await client.post(url, data=form, files=files, headers=env.auth())
+
+            tasks = [asyncio.create_task(upload()) for _ in range(3)]
+            done, _ = await asyncio.wait(tasks, timeout=0.5, return_when="FIRST_COMPLETED")
+            assert len(done) == (0 if max_queue is None else 1)
+            if done:
+                assert "riprova tra poco" in done.pop().result().json()["error"]["message"]
+            free.set()
+            return sorted(response.status_code for response in await asyncio.gather(*tasks))
+
+    assert asyncio.run(codes(1)) == [422, 422, 503]
+    assert asyncio.run(codes(None)) == [422, 422, 422]
+
+
+@pytest.mark.parametrize(
+    ("error", "sent"),
+    [(SourceUnavailableError("S3 giù"), [1]), (RuntimeError("x"), [1]), (IngestError("x"), [])],
+)
+def test_only_our_faults_are_counted_for_the_alarms(
+    tmp_path: Path, error: Exception, sent: list[float]
+) -> None:
+    class Broken:
+        async def run(self, profile: str, request: Any) -> Any:
+            raise error
+
+    env = Env(tmp_path, runner=Broken())
+    files = {"file": ("ciclo.pdf", civil_pdf(), "application/pdf")}
+    env.client.post(
+        f"{BASE}/upload", data={"is_dr": "false"}, files=files, headers=env.auth("civile")
+    )
+    assert env.cloudwatch.sent("ValidationWithTechnicalError", 0.2 if not sent else 2) == sent
+    assert len(env.cloudwatch.sent("QueueWait")) == 1
