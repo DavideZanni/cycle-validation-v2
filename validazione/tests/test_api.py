@@ -42,9 +42,7 @@ def env(tmp_path: Path) -> Env:
 # --- le rotte del frontend ----------------------------------------------------------------
 
 
-def test_the_routes_are_the_ones_the_frontend_calls_and_declare_their_response(
-    env: Env,
-) -> None:
+def test_the_routes_are_the_ones_the_frontend_calls_and_declare_their_response() -> None:
     from fastapi.routing import APIRoute
 
     from app_backend import civil, military

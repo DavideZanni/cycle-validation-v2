@@ -102,10 +102,6 @@ def config(**changes: Any) -> AppConfig:
     return AppConfig(**{**base.__dict__, **changes})
 
 
-def civil_deps(profile: str, tmp_path: Path, script: Any = scripted_judge) -> Dependencies:
-    return make_deps(profile, script=script)[0]
-
-
 def ej200_deps(tmp_path: Path) -> Dependencies:
     deps, _ = make_deps("ej200", script=judge)
     kb, _ = make_kb(tmp_path / "work")
@@ -129,7 +125,9 @@ class Env:
         warmup = changes.pop("warmup", None)
 
         self.deps_for = lambda profile: (
-            ej200_deps(tmp_path) if profile == "ej200" else civil_deps(profile, tmp_path)
+            ej200_deps(tmp_path)
+            if profile == "ej200"
+            else make_deps(profile, script=scripted_judge)[0]
         )
         self.services = ApiServices(
             config=config(**changes),

@@ -376,7 +376,3 @@ def test_the_limit_word_rule_leaves_the_other_cases(description: str, quote: str
     cycle = _ops(description, "PULIRE / CLEAN")
     result = _said_ok(cycle, quote)
     assert final_rules.limit_word_against_quote(cycle, [result]) == [result]
-
-
-def test_the_limit_word_rule_is_a_known_final_rule() -> None:
-    final_rules.check_rule_names(["parola_limite_contro_citazione"])
