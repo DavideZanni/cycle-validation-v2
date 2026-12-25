@@ -9,7 +9,7 @@ from pathlib import Path
 from cycle_validation.checks.uncertainty import describe, is_doubtful
 from cycle_validation.domain.check import SIMILAR_LEAD, Reason
 from cycle_validation.domain.cycle import Cycle, Operation, Source
-from cycle_validation.kb.documents import Stamp, full_task_codes, read_lines, stamp_of
+from cycle_validation.kb.documents import Stamp, full_task_codes, read_lines, reading, stamp_of
 from cycle_validation.kb.memory import STANDARD_PRACTICES_KIND, outside_standard_practices
 from cycle_validation.kb.port import DocumentInfo, KnowledgeBase, TaskLocation
 from cycle_validation.kb.task_text import (
@@ -583,8 +583,9 @@ def _family_spans(location: TaskLocation) -> tuple[tuple[int, int], ...]:
     prefix = task_family(location.task)
     if prefix is None:
         return ()
-    codes = full_task_codes(document.path)  # se il documento non si apre, dà l'errore giusto
-    return _cached_family(str(document.path), stamp_of(document.path), f"{prefix}-", codes)
+    codes = full_task_codes(document.path)
+    with reading(document.path):
+        return _cached_family(str(document.path), stamp_of(document.path), f"{prefix}-", codes)
 
 
 @lru_cache(maxsize=512)

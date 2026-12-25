@@ -362,11 +362,11 @@ def values_elsewhere(ctx: CheckContext, index: int, texts: Sequence[str] = ()) -
     left = _values(wanted)
     leads = []
     for lead, more in ((IN_SHEET, _sheet_texts(ctx, index)), (IN_MODULE, module_texts(ctx, index))):
-        there = set().union(*map(_values, more))
+        there = set().union(*map(_document_values, more))
         if left & there:
             leads.append(lead)
             left -= there
-    if not leads or left - set().union(*map(_values, texts)):
+    if not leads or left - set().union(*map(_document_values, texts)):
         return ""
     said = _values_to_check(wanted, texts) or ", ".join(
         dict.fromkeys(match[0] for match in _VALUE.finditer(wanted))

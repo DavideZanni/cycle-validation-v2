@@ -45,7 +45,7 @@ def stamp_of(path: Path) -> Stamp:
 
 
 @contextmanager
-def _reading(path: Path) -> Iterator[None]:
+def reading(path: Path) -> Iterator[None]:
     """Un documento che non si apre o non è UTF-8 diventa un errore di fonte, detto con il nome."""
     try:
         yield
@@ -70,13 +70,13 @@ def _cached_codes(path: str, stamp: Stamp) -> frozenset[str]:
 def full_task_codes(path: Path) -> frozenset[str]:
     """I codici di task completi scritti nel documento, in cache finché il file non cambia:
     con 2900 documenti la ricerca dei codici sbagliati non rilegge gli SPM a ogni codice."""
-    with _reading(path):
+    with reading(path):
         return _cached_codes(str(path), stamp_of(path))
 
 
 def read_lines(path: Path) -> tuple[str, ...]:
     """Righe del documento, in cache finché il file non cambia."""
-    with _reading(path):
+    with reading(path):
         return _cached_lines(str(path), stamp_of(path))
 
 
@@ -93,7 +93,7 @@ def _cached_folded(path: str, stamp: Stamp) -> str:
 def folded_text(path: Path) -> str:
     """Testo normalizzato per le ricerche esatte (minuscole, trattini e spazi unificati), con
     le stesse righe del file e i marcatori di pagina svuotati. In cache finché il file non cambia."""
-    with _reading(path):
+    with reading(path):
         return _cached_folded(str(path), stamp_of(path))
 
 
@@ -125,7 +125,7 @@ def _cached_headings(path: str, stamp: Stamp) -> tuple[tuple[int, ...], tuple[st
 def heading_at(path: Path, line: int) -> str:
     """MG191: il titolo del paragrafo che contiene la riga (l'ultimo prima di lei, o lei
     stessa), accorciato; vuoto se il documento non ha titoli prima."""
-    with _reading(path):
+    with reading(path):
         numbers, titles = _cached_headings(str(path), stamp_of(path))
     at = bisect.bisect_right(numbers, line) - 1
     if at < 0:
