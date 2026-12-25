@@ -264,14 +264,31 @@ def write_workbook(
     ]
     _table(book.create_sheet("Da guardare"), (("Da guardare", 120),), ((note,) for note in notes))
     book.active = book.index(cycle)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.parent.name == "runs":
-        # le bozze restano fuori da git anche su un ramo senza il `.gitignore` di questo progetto
-        (path.parent / ".gitignore").write_text("*\n", "utf-8")
+    content = BytesIO()
+    book.save(content)
+    _write_new(path, content.getvalue())
+
+
+def _write_new(path: Path, content: bytes) -> None:
+    """Scrive un file nuovo, tutto o niente: se il disco dice di no non ne resta mezzo."""
     try:
-        with path.open("xb") as file:
-            book.save(file)
-    except FileExistsError as error:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.parent.name == "runs":
+            # le bozze restano fuori da git anche su un ramo senza il `.gitignore` di questo progetto
+            (path.parent / ".gitignore").write_text("*\n", "utf-8")
+        if path.exists():
+            raise GenerationError(
+                f"{path} c'è già e non si tocca: scegli un altro nome con --uscita."
+            )
+        file = path.open("xb")
+        try:
+            with file:
+                file.write(content)
+        except OSError:
+            path.unlink(missing_ok=True)
+            raise
+    except OSError as error:
         raise GenerationError(
-            f"{path} c'è già e non si tocca: scegli un altro nome con --uscita."
+            f"{path} non si può scrivere ({error.strerror}): controlla la cartella e lo spazio, o "
+            "scegli un altro posto con --uscita."
         ) from error

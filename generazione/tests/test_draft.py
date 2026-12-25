@@ -1,5 +1,7 @@
 """Dalla RDR all'Excel, con RDR semplici senza la pagina della decisione. Codici e testi inventati."""
 
+import errno
+import io
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +16,7 @@ from cycle_generation.errors import GenerationError
 from cycle_generation.rdr import read_rdr
 from cycle_generation.review import NOT_JUDGED, review
 from cycle_generation.rules import load_rules
-from cycle_generation.workbook import CYCLE, write_workbook
+from cycle_generation.workbook import CYCLE, _write_new, write_workbook
 
 ASKED = "Parts to be marked with RDR No.: Yes"
 WORK = "1 Blend the damaged area.\n2 Local etch.\n3 Fluorescent\npenetrant inspection."
@@ -124,6 +126,27 @@ def test_the_command_writes_once_and_shows_no_codes(
     again = CliRunner().invoke(app, ["bozza", "rdr.pdf"])
     assert again.exit_code == 1 and "c'è già" in again.output
     assert written.read_bytes() == before
+
+
+def test_a_place_where_nothing_can_be_written_is_said(tmp_path: Path) -> None:
+    (tmp_path / "rdr.pdf").write_bytes(rdr_pdf())
+    (tmp_path / "occupato").write_text("un file, non una cartella", "utf-8")
+    where = tmp_path / "occupato" / "bozza.xlsx"
+    said = CliRunner().invoke(app, ["bozza", str(tmp_path / "rdr.pdf"), "--uscita", str(where)])
+    assert said.exit_code == 1 and "non si può scrivere" in said.output
+
+
+def test_a_full_disk_leaves_no_half_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class FullDisk(io.FileIO):
+        def write(self, data: Any) -> int:
+            super().write(data[:10])
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(Path, "open", lambda path, mode: FullDisk(path, mode))
+    path = tmp_path / "bozza.xlsx"
+    with pytest.raises(GenerationError, match="non si può scrivere"):
+        _write_new(path, b"x" * 100)
+    assert not path.exists()
 
 
 def test_a_wrong_rules_file_says_where(tmp_path: Path) -> None:
