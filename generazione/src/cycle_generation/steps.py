@@ -6,7 +6,9 @@ from dataclasses import dataclass
 
 DECISION_TITLE = re.compile(r"Decision\s+of\s+approval\s+nominee", re.IGNORECASE)
 # la pagina della decisione con le domande e le firme: non ha passi
-QUESTIONS = re.compile(r"Effects\s+on\s+important\s+parameters|Parts\s+to\s+be\s+marked", re.I)
+QUESTIONS = re.compile(
+    r"Effects\s+on\s+important\s+parameters|Parts\s+to\s+be\s+marked", re.IGNORECASE
+)
 # righe della cornice di ogni pagina
 _FRAME = re.compile(
     r"NATO\b.*|.*RDR Excel Template.*|Version\s*:.*|.*RDR No\.?\s*:?.*Submission No.*|EUROJET"

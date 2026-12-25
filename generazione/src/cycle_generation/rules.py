@@ -14,6 +14,8 @@ Written = Annotated[str, Field(min_length=1)]
 
 
 class _Strict(BaseModel):
+    """Una voce scritta male nel file è un errore, non si ignora."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
@@ -40,6 +42,8 @@ class StepRule(_Texts):
 
 
 class Rules(_Strict):
+    """Tutto il file `operazioni.yaml`."""
+
     dt_over: Annotated[int, Field(gt=0)]
     fixed: tuple[FixedRule, ...]
     from_rdr: tuple[StepRule, ...]
@@ -63,6 +67,7 @@ class Rules(_Strict):
 
     @property
     def after(self) -> tuple[FixedRule, ...]:
+        """Le operazioni fisse dopo quelle della RDR e la marcatura."""
         known = {rule.number for rule in self.before}
         return tuple(
             sorted((r for r in self.fixed if r.number not in known), key=lambda r: r.number)
@@ -70,6 +75,7 @@ class Rules(_Strict):
 
 
 def load_rules(path: Path = DEFAULT_RULES) -> Rules:
+    """Le regole dal file; se è scritto male, l'errore dice in che punto."""
     try:
         return Rules.model_validate(yaml.safe_load(path.read_text("utf-8")))
     except (OSError, yaml.YAMLError) as error:

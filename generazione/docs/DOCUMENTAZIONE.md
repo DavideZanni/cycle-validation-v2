@@ -12,7 +12,7 @@ visto in foto il 24-12); **non ancora con il PDF di una RDR vera**.
 | Lettura | `rdr.py`, `form.py` | codice, issue, SD, pezzo, S/N, modulo, marcatura, pagine con le foto. Il valore di un campo si cerca accanto o sotto la sua etichetta. Una pagina scansionata non si legge e lo si dice |
 | Passi | `steps.py` | i passi 1), 2)… e i REMARK della pagina «Decision of approval nominee» |
 | Italiano | `italian.py`, `config/frasi.yaml` | traduce le frasi note. Una frase si traduce tutta o resta in inglese, «da tradurre»; numeri e codici devono restare gli stessi |
-| Operazioni | `draft.py`, `config/operazioni.yaml` | un'operazione per ogni lavoro chiesto, con che cosa manca |
+| Operazioni | `works.py`, `draft.py`, `config/operazioni.yaml` | un'operazione per ogni lavoro chiesto, con che cosa manca |
 | Documenti | `documents.py` | i codici citati; dai PDF dati con `--documento` prende attrezzi, consumabili e procedura |
 | Tabella | `tables.py` | scheda e impianto di FPI e attacco acido da un Excel dato con `--tabella` |
 | Controlli | `review.py` | passa la bozza alla validazione, con la RDR e i documenti dati, senza modello |

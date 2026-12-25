@@ -7,22 +7,15 @@ from dataclasses import dataclass, field, replace
 
 from cycle_generation.documents import Supplied, codes_in, kind_name, same_document
 from cycle_generation.italian import Phrases, load_phrases
-from cycle_generation.rdr import Rdr, words_pattern
+from cycle_generation.rdr import Rdr
 from cycle_generation.rules import FixedRule, Rules, StepRule
-from cycle_generation.steps import Step, sentences
 from cycle_generation.tables import Table
+from cycle_generation.works import Work, works_of
 
 ALWAYS_BY_HAND = "Targhe, firma, tempi, revisione e rilascio li mette sempre la persona."
 EVENTUAL = "***** OPERAZIONE EVENTUALE *****"
 TO_TRANSLATE = "traduzione del testo fra «»"
 _CONDITION = re.compile(r"\W*(?:only\s+)?(?:if|in case|when|where)\b", re.IGNORECASE)
-# «no etching», «etching is not required»: la RDR può dire di NON fare il lavoro
-_NOT_BEFORE = re.compile(r"\b(?:no|not|without|non|senza)\s+(?:[\w-]+\s+){0,2}$", re.IGNORECASE)
-_NOT_AFTER = re.compile(
-    r"\bnot\s+(?:be\s+)?(?:required|necessary|needed|permitted|allowed|applicable)\b"
-    r"|\bnon\s+(?:è\s+)?(?:richiest|necessari|permess|ammess)",
-    re.IGNORECASE,
-)
 
 
 @dataclass(frozen=True)
@@ -73,24 +66,13 @@ class Extras:
     phrases: Phrases = field(default_factory=load_phrases)
 
 
-@dataclass(frozen=True)
-class _Work:
-    """Un lavoro chiesto dalla RDR, prima di avere il numero. Senza regola non si sa che cos'è."""
-
-    rule: StepRule | None
-    step: Step
-    sentences: tuple[str, ...]
-    origin: str
-    doubts: tuple[str, ...] = ()
-
-
 def make_draft(rdr: Rdr, rules: Rules, extras: Extras | None = None) -> Draft:
     """La bozza di una RDR."""
     extras = extras or Extras()
     notes = _reading_notes(rdr)
-    works, said = _works(rdr, rules)
+    works, said = works_of(rdr, rules)
     notes += said
-    middle = [_operation(work, rdr, rules, extras) for work in works]
+    middle = [_operation(work, rdr, extras) for work in works]
     if rdr.marked is not False:
         middle.append(_marking(rdr, rules.marking))
     else:
@@ -142,6 +124,7 @@ def _cited(
 
 
 def _reading_notes(rdr: Rdr) -> list[str]:
+    """Quello che nella RDR non si legge, o che cambia il lavoro oltre alle operazioni."""
     notes: list[str] = []
     if rdr.issue is None:
         notes.append("La issue della RDR non si legge: guardala sul PDF.")
@@ -162,89 +145,8 @@ def _reading_notes(rdr: Rdr) -> list[str]:
     return notes
 
 
-def _works(rdr: Rdr, rules: Rules) -> tuple[list[_Work], list[str]]:
-    """I lavori chiesti dalla decisione, nell'ordine della RDR, e le note."""
-    decision = rdr.decision
-    if not decision.pages:
-        return _found_by_words(rdr, rules)
-    notes: list[str] = []
-    steps = decision.steps
-    if decision.opening:
-        notes.append(f"La decisione comincia con: «{decision.opening}»")
-    if not any(step.label.isdigit() for step in steps) and decision.opening:
-        steps = (Step("", decision.pages[0], decision.opening), *steps)
-        notes.append("La decisione non ha passi numerati: controlla di non perdere niente.")
-    works: list[_Work] = []
-    for step in steps:
-        found = _split(step, rules)
-        if found or step.label.isdigit():
-            works += found or [_work(None, step, sentences(step.text))]
-        elif step.label:  # una nota senza un lavoro riconosciuto
-            notes.append(f"{step.label} della decisione, da leggere: «{step.text}»")
-    if not works:
-        notes.append("La decisione non chiede lavorazioni riconosciute: leggila.")
-    return works, notes
-
-
-def _work(
-    rule: StepRule | None, step: Step, text: Sequence[str], doubts: tuple[str, ...] = ()
-) -> _Work:
-    name = f"passo {step.label}" if step.label.isdigit() else step.label or "decisione"
-    return _Work(rule, step, tuple(text), f"RDR, pagina {step.page}, {name}", doubts)
-
-
-def _split(step: Step, rules: Rules) -> list[_Work]:
-    """Un passo può avere più lavori: ogni frase va al suo. Le frasi senza parole note vanno con
-    quelle prima; quelle all'inizio con il primo lavoro."""
-    works: list[_Work] = []
-    waiting: list[str] = []
-    for sentence in sentences(step.text):
-        named = {
-            match.start(): rule
-            for rule in rules.from_rdr
-            if (match := words_pattern(rule.words).search(sentence))
-        }
-        found = [named[start] for start in sorted(named)]
-        if works and (not found or found == [works[-1].rule]):
-            works[-1] = replace(works[-1], sentences=(*works[-1].sentences, sentence))
-            continue
-        if not found:
-            waiting.append(sentence)
-            continue
-        for start in sorted(named):
-            doubts = []
-            if len(found) > 1:
-                doubts.append("la frase ha più lavori: tenere solo il testo di questo")
-            if _NOT_BEFORE.search(sentence[:start]) or _NOT_AFTER.search(sentence[start:]):
-                doubts.append("la RDR sembra dire di NON farla: controllare se serve")
-            works.append(_work(named[start], step, [*waiting, sentence], tuple(doubts)))
-        waiting = []
-    return works
-
-
-def _found_by_words(rdr: Rdr, rules: Rules) -> tuple[list[_Work], list[str]]:
-    """Senza la pagina della decisione: le operazioni solite di cui la RDR scrive le parole."""
-    works: list[_Work] = []
-    absent = []
-    for rule in rules.from_rdr:
-        if rule.number is None:
-            continue
-        if (place := rdr.find(rule.words)) is None:
-            absent.append(rule.title)
-        else:
-            step = Step("", place.page, place.line)
-            doubt = ("se la RDR la chiede davvero",)
-            works.append(_Work(rule, step, (place.line,), f"RDR, pagina {place.page}", doubt))
-    notes = [
-        "La pagina «Decision of approval nominee» non si trova: le operazioni vengono da parole "
-        "trovate in tutta la RDR. Controllale una per una."
-    ]
-    if absent:
-        notes.append(f"Non proposte, perché la RDR non ne scrive le parole: {', '.join(absent)}.")
-    return works, notes
-
-
-def _operation(work: _Work, rdr: Rdr, rules: Rules, extras: Extras) -> DraftOperation:
+def _operation(work: Work, rdr: Rdr, extras: Extras) -> DraftOperation:
+    """L'operazione di un lavoro. Le frasi che non si sanno tradurre restano in inglese, fra «»."""
     rule = work.rule
     missing = list(work.doubts)
     eventual = _CONDITION.match(work.sentences[0]) is not None
@@ -272,18 +174,18 @@ def _operation(work: _Work, rdr: Rdr, rules: Rules, extras: Extras) -> DraftOper
     tools, consumables, wanted = _from_documents(codes, extras.documents)
     missing += [*(rule.missing if rule else ()), *wanted]
     return DraftOperation(
-        rule.number or "" if rule else "",
-        rule.title if rule else f"PASSO {work.step.label} DELLA RDR",
-        " ".join(texts).replace("\n ", "\n"),
-        work.origin,
-        tuple(missing),
-        quote,
-        codes,
-        sheet,
-        tuple(dt),
-        tools,
-        consumables,
-        eventual,
+        number=(rule.number or "") if rule else "",
+        title=rule.title if rule else f"PASSO {work.step.label} DELLA RDR",
+        description=" ".join(texts).replace("\n ", "\n"),
+        origin=work.origin,
+        missing=tuple(missing),
+        quote=quote,
+        codes=codes,
+        sheet=sheet,
+        dt=tuple(dt),
+        tools=tools,
+        consumables=consumables,
+        eventual=eventual,
     )
 
 
@@ -344,6 +246,7 @@ def _fixed(rule: FixedRule, rdr: Rdr) -> DraftOperation:
 
 
 def _with_rdr(text: str, rdr: Rdr) -> str:
+    """Il testo di `operazioni.yaml` con il pezzo, la RDR e la SD al loro posto."""
     part = rdr.parts[0].description.upper() if rdr.parts else ""
     sd = rdr.fields.get("Submission No.", "")
     return (
@@ -389,6 +292,7 @@ def _listed(numbers: list[str]) -> str:
 
 
 def _filled(operation: DraftOperation, values: dict[str, str], dt_over: int) -> DraftOperation:
+    """L'operazione con gli elenchi delle altre ({worked}, {checklist}) e il DT se il testo è lungo."""
     text = operation.description
     if not operation.quote:  # il testo preso dalla RDR resta com'è
         if not values["worked"]:

@@ -82,6 +82,7 @@ def words_pattern(words: Sequence[str]) -> re.Pattern[str]:
 
 
 def _digits(code: str) -> str:
+    """Il numero di una RDR senza lettere né issue; un altro codice resta com'è."""
     match = re.match(r"EJ-?(\d+)", code.upper())
     return match[1] if match else code.upper()
 
@@ -148,15 +149,15 @@ def read_rdr(data: bytes) -> Rdr:
     fields = front.values(FRONT)
     asked = Page(data, questions[0] - 1).values(DECISION) if questions else {}
     return Rdr(
-        data,
-        identity.code,
-        identity.issue,
-        document.pages,
-        document.unread,
-        marked,
-        page,
-        fields | asked,
-        front.parts(),
-        _pictures(data),
-        read_decision((n, rows[n - 1]) for n in decided if n not in questions),
+        data=data,
+        code=identity.code,
+        issue=identity.issue,
+        pages=document.pages,
+        unread=document.unread,
+        marked=marked,
+        marked_page=page,
+        fields=fields | asked,
+        parts=front.parts(),
+        pictures=_pictures(data),
+        decision=read_decision((n, rows[n - 1]) for n in decided if n not in questions),
     )

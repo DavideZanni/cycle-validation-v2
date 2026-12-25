@@ -58,9 +58,7 @@ class Supplied:
     """Un documento dato insieme alla RDR."""
 
     code: str
-    issue: str | None
     data: bytes
-    text: str
     sections: dict[str, tuple[str, ...]]  # attrezzi, consumabili, procedura; vuote se non trovate
 
     def recalled(self) -> tuple[str, ...]:
@@ -70,6 +68,7 @@ class Supplied:
 
 
 def _sections(lines: list[str]) -> dict[str, tuple[str, ...]]:
+    """Le righe sotto i titoli che servono, senza la cornice delle pagine. Un altro titolo le chiude."""
     found: dict[str, list[str]] = {name: [] for name in _SECTIONS}
     current: str | None = None
     for line in lines:
@@ -77,7 +76,9 @@ def _sections(lines: list[str]) -> dict[str, tuple[str, ...]]:
         if not text or _FRAME.fullmatch(text) or CODE.fullmatch(text):
             continue
         title = re.sub(r"^[\d.]+\s+", "", text)
-        name = next((n for n, p in _SECTIONS.items() if re.fullmatch(p, title, re.I)), None)
+        name = next(
+            (n for n, p in _SECTIONS.items() if re.fullmatch(p, title, re.IGNORECASE)), None
+        )
         if name or re.fullmatch(_OTHER_SECTIONS, title, re.IGNORECASE):
             current = name
         elif current:
@@ -95,10 +96,11 @@ def read_supplied(files: Sequence[tuple[str, bytes]]) -> tuple[tuple[Supplied, .
             why = read.problem or "il codice nella testata non si legge"
             problems.append(f"Documento non usato, {name}: {why}.")
             continue
-        text = "\n".join(read.pages)
         # le righe «| cella | cella |» ripetono quelle sopra
-        lines = [line for line in text.split("\n") if not line.startswith("|")]
-        done.append(Supplied(identity.code, identity.issue, data, text, _sections(lines)))
+        lines = [
+            line for page in read.pages for line in page.split("\n") if not line.startswith("|")
+        ]
+        done.append(Supplied(identity.code, data, _sections(lines)))
         if read.unread:
             pages = ", ".join(map(str, read.unread))
             problems.append(f"{name}: pagine non lette (scansione o rovinate): {pages}.")

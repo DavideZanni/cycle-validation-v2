@@ -70,6 +70,7 @@ def _same_facts(english: str, italian: str) -> bool:
 
 
 def _pattern(english: str) -> re.Pattern[str]:
+    """La frase inglese, con qualunque spazio tra le parole e un codice vero al posto di `{code}`."""
     parts = [re.escape(word) for word in english.split()]
     body = r"\s+".join(parts).replace(r"\{code\}", f"(?P<code>{CODE.pattern})")
     return re.compile(rf"{body}(?!\w)", re.IGNORECASE)
