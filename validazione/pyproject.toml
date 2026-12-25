@@ -7,20 +7,20 @@ requires-python = ">=3.12"
 # Versioni fissate (==): il Docker installa `requirements.txt`, fatto da `uv.lock`
 # (DOCUMENTAZIONE, «Dipendenze»).
 dependencies = [
-    "anthropic[bedrock]==2.14.0",
-    "fastapi==0.162.5",
+    "anthropic[bedrock]==2.20.0",
+    "fastapi==0.167.0",
     "pillow==13.0.0",
-    "pydantic==2.14.3",
+    "pydantic==2.14.4",
     "pypdfium2==5.15.2",
-    "python-multipart==0.0.33",
-    "pyyaml==6.0.3",
-    "typer==0.29.1",
-    "uvicorn==0.54.0",
+    "python-multipart==0.0.34",
+    "pyyaml==6.0.4",
+    "typer==0.29.3",
+    "uvicorn==0.56.0",
 ]
 
 [project.optional-dependencies]
 # Client AWS (S3, Bedrock per la trascrizione, CloudWatch): servono in azienda, non ai test.
-aws = ["boto3==1.44.3"]
+aws = ["boto3==1.44.23"]
 # Macchine attive da Redshift con connessione diretta, come la v1 (MACHINES_SOURCE=diretta).
 redshift = ["redshift_connector==2.2.0"]
 # Il server del Docker (Linux), come la v1; i worker di uvicorn per Gunicorn stanno nel
@@ -35,11 +35,11 @@ dev = [
     # La libreria di accesso, logger e CloudWatch dei backend chatbot (il .whl in vendor/; nel
     # Docker la installa il Dockerfile, con `[auth]`).
     "chatbot-ai-sdk[auth]==0.4.0rc2",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "mypy==2.4.1",
     "pytest==9.2.0",
-    "ruff==0.17.5",
-    "types-pyyaml==6.0.12.20261113",
+    "ruff==0.17.7",
+    "types-pyyaml==6.0.12.20261206",
 ]
 
 [tool.uv.sources]

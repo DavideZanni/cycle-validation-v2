@@ -178,10 +178,11 @@ if ($ok) { Copy-Item "$da\app_backend.py", "$da\requirements.txt", "$da\pyprojec
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; Remove-Variable versione -ErrorAction SilentlyContinue
-if ($ok) { uv run pytest }
+if ($ok) { $p = @(Get-Content requirements.txt | Where-Object { $_ -match "==" } | ForEach-Object { "-P"; $_ }); uv lock --quiet @p; if ($LASTEXITCODE) { "FERMO: librerie non aggiornate (foto a Claude)." } else { uv run pytest } }
 ```
 
-- **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`, nessun `failed`.
+- **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`, nessun `failed`. La prima volta scarica le librerie nuove:
+  qualche minuto.
 
 ### 2.2 Salvare nel repository aziendale
 
