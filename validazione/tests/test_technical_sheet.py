@@ -2,7 +2,9 @@
 inventato: codici, P/N, nomi e date non sono veri."""
 
 import hashlib
+import io
 import re
+import threading
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -12,6 +14,7 @@ import pytest
 from fakes import ScriptedSession
 from kb_fixtures import PROFILES_DIR
 from pdf_factory import build_pdf
+from PIL import Image
 from support import make_deps
 
 from cycle_validation.checks.base import CheckContext
@@ -23,7 +26,7 @@ from cycle_validation.checks.technical_sheet import (
     is_washing,
 )
 from cycle_validation.config import load_profile
-from cycle_validation.domain.check import CheckName, Reason, Verdict
+from cycle_validation.domain.check import CheckName, Reason, Usage, Verdict
 from cycle_validation.domain.cycle import Cycle, Operation, ProcessSheet, Source
 from cycle_validation.extract.technical_sheet import (
     SheetRow,
@@ -491,6 +494,31 @@ def washing_deps(tmp_path: Path, cycle: Cycle) -> tuple[Dependencies, ScriptedSe
     return Dependencies(**{**deps.__dict__, "kb": kb, "machines": StaticMachineRegistry([])}), (
         session
     )
+
+
+def test_the_scanned_pages_of_a_sheet_go_to_the_model_together(tmp_path: Path) -> None:
+    """Quattro pagine scansionate: il modello finto risponde solo quando le ha tutte insieme."""
+    from support import write_cycle_pdf
+
+    together = threading.Barrier(4, timeout=5)
+
+    class Transcriber:
+        def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+            together.wait()
+            return "\n".join(PAGE_1), Usage(sessions=1)
+
+    pages = [Image.new("RGB", (60, 80), "white") for _ in range(4)]
+    scan = io.BytesIO()
+    pages[0].save(scan, format="PDF", save_all=True, append_images=pages[1:])
+    cycle = washing_cycle()
+    deps, _ = washing_deps(tmp_path, cycle)
+    deps = replace(deps, transcriber=Transcriber())
+    pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
+    sheet = UploadedSheet("dt.pdf", scan.getvalue())
+    report = run_validation(RunRequest(pdf_path=pdf, technical_sheets=(sheet,)), deps)
+    assert not report.pipeline_errors
+    seen = {r.target.label for r in report.results if r.reason is Reason.CARTELLINO_MANCANTE}
+    assert "010" in seen and "020" not in seen
 
 
 def test_a_washing_cycle_has_the_sheets_and_the_other_checks(tmp_path: Path) -> None:

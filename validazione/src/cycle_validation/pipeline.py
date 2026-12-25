@@ -296,11 +296,15 @@ def _read_upload(
     item: UploadedSheet,
     label: str,
     transcriber: PageTranscriber | None,
+    concurrency: int,
     notes: list[PipelineError],
 ) -> tuple[PdfDocument | None, Usage]:
-    """Un file caricato con il ciclo; se non si legge aggiunge la nota."""
+    """Un file caricato con il ciclo, con `concurrency` pagine scansionate insieme; se non si legge
+    aggiunge la nota."""
     try:
-        return read_document_bytes(item.data, item.name, SHEET_LIMITS, transcriber)
+        return read_document_bytes(
+            item.data, item.name, SHEET_LIMITS, transcriber, concurrency=concurrency
+        )
     except CycleValidationError as error:
         # mai il messaggio: ha il nome del file, che può avere codici
         why = _SHEET_UNREAD.get(getattr(error, "http_status", 0), type(error).__name__)
@@ -313,6 +317,7 @@ def _read_modules(
     cycle: Cycle,
     sheets: dict[int, tuple[TechnicalSheet, ...]],
     transcriber: PageTranscriber | None,
+    concurrency: int = 1,
 ) -> tuple[tuple[DataModule, ...], list[PipelineError], Usage]:
     """MG239: i data module letti. Uno che né il ciclo né un DT citano diventa una nota."""
     modules: list[DataModule] = []
@@ -323,7 +328,7 @@ def _read_modules(
     cited += [code for operation in cycle.operations for code in operation.task_codes]
     for position, item in enumerate(items, 1):
         label = f"Data module {position} di {len(items)}"
-        document, used = _read_upload(item, label, transcriber, notes)
+        document, used = _read_upload(item, label, transcriber, concurrency, notes)
         if document is None:
             continue
         usage = usage + used
@@ -343,6 +348,7 @@ def _read_sheets(
     sheets: tuple[UploadedSheet, ...],
     cycle: Cycle,
     transcriber: PageTranscriber | None,
+    concurrency: int = 1,
 ) -> tuple[dict[int, tuple[TechnicalSheet, ...]], list[PipelineError], Usage]:
     """I cartellini letti e collegati alle operazioni dal numero del cartiglio. Quello che non
     si collega diventa una nota (con la posizione del file, mai il nome: può avere codici)."""
@@ -351,7 +357,7 @@ def _read_sheets(
     usage = Usage()
     for position, item in enumerate(sheets, 1):
         label = f"Cartellino {position} di {len(sheets)}"
-        document, used = _read_upload(item, label, transcriber, notes)
+        document, used = _read_upload(item, label, transcriber, concurrency, notes)
         if document is None:
             continue
         usage = usage + used
@@ -673,13 +679,14 @@ async def _read_attachments(
                 f"   file caricati: {boxes.moved} spostati nel riquadro giusto, "
                 f"{boxes.twice} caricati due volte"
             )
+    concurrency = deps.settings.agent.transcribe_concurrency
     sheets: dict[int, tuple[TechnicalSheet, ...]] = {}
     modules: tuple[DataModule, ...] = ()
     notes: list[PipelineError] = []
     usage = Usage()
     if washing or request.technical_sheets:
         sheets, notes, usage = await asyncio.to_thread(
-            _read_sheets, request.technical_sheets, cycle, deps.transcriber
+            _read_sheets, request.technical_sheets, cycle, deps.transcriber, concurrency
         )
         linked = ", ".join(cycle.operations[index].operation_number for index in sorted(sheets))
         progress(
@@ -690,7 +697,7 @@ async def _read_attachments(
         )
     if request.data_modules:
         modules, module_notes, module_usage = await asyncio.to_thread(
-            _read_modules, request.data_modules, cycle, sheets, deps.transcriber
+            _read_modules, request.data_modules, cycle, sheets, deps.transcriber, concurrency
         )
         notes += module_notes
         usage = usage + module_usage
