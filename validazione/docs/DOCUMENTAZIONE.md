@@ -1059,7 +1059,7 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | `agent.model` | `haiku` | id del modello o del profilo Bedrock |
 | `agent.effort` / `extraction_effort` | `low` / `high` | ragionamento nei controlli / nella lettura |
 | `agent.aws_region` | vuoto | regione Bedrock (vuoto = dell'ambiente) |
-| `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni; il numero è quante pagine di un file vanno al modello insieme, anche per DT e data module |
+| `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni; il numero è quante pagine di un file vanno al modello insieme (ciclo, DT, data module); per RN, RI e RDR caricate è il doppio, al massimo 16, su tutti i file |
 | `agent.max_turns` / `inline_max_turns` / `extraction_max_turns` | 10 / 3 / 3 | passi massimi |
 | `agent.concurrency` | 12 | sessioni insieme per ciclo |
 | `agent.retries`, `retry_backoff_s`, `invalid_output_retries` | 2, 2.0, 1 | nuovi tentativi |

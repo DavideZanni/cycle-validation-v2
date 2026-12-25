@@ -9,3 +9,5 @@ Due progetti separati, uno accanto all'altro:
 
 Ognuno ha il suo codice, i suoi test, le sue librerie e i suoi documenti. La generazione usa la validazione, mai il
 contrario. A ogni push GitHub prova tutti e due.
+
+Che cosa conviene migliorare nel codice, in ordine: `MIGLIORIE_CODICE.md`.

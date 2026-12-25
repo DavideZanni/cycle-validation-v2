@@ -196,7 +196,7 @@ git add docs
 if (Test-Path vendor) { git add vendor }
 git rm -r -q --ignore-unmatch ../app_cycle_generation
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto, DT scansionati più veloci"
 }
 ```
 

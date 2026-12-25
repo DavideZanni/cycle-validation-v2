@@ -16,7 +16,7 @@ motore» e task accorciati (`…350-029`).
 | – | `develop` → QA | fino a MG232 (deploy del 23-12, 11:12) | da portare in QA, senza DT: MG238, MG241, MG255, MG258-MG260 |
 
 Dal 24-12 il DT sta su `main` (deciso dall'utente); il ramo `dt` non si usa più. Per portare in QA il resto senza il
-lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`, nella radice della validazione.
+lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`, nella radice del repository.
 
 **Due progetti, dal 24-12** (deciso dall'utente): nel repository personale la validazione sta in `validazione/` e la
 generazione in `generazione/`, separate; i percorsi di questo file partono da `validazione/`. Sul PC la cartella della v2
