@@ -10,14 +10,14 @@ voce. **Diff.:** quanto è difficile. **Prio.:** quella dell'Excel (1 = prima; �
 
 | Argomento | Scadenza | ✅ | 🔵 | 🟡 | ❌ | ⏸ | In breve |
 |---|---|:-:|:-:|:-:|:-:|:-:|---|
-| 1. PVRM340 e agente | 22-12-2026 | 8 | – | 3 | – | 2 | scritto; restano dettagli e le schede |
+| 1. PVRM340 e agente | 22-12-2026 | 9 | – | 2 | – | 2 | scritto; restano dettagli e le schede |
 | 2. Controlli nuovi | 23-01-2027 | 4 | – | 1 | – | 1 | tre scritti, da portare in QA |
 | 3. Cartellini operativi (DT) | lavaggio 22-12-2026, il resto 23-01-2027 | 11 | 1 | 2 | 2 | – | lavaggio scritto, da provare con le RN vere |
 | 4. Dati e ingestion | nelle ferie | 1 | 1 | 3 | 2 | 3 | **si lavora adesso** |
 | 5. Produzione | la decide l'utente | – | – | 3 | 2 | – | dopo |
 | 6. Generazione dei cicli | 26-02-2027 | – | – | 7 | 3 | – | ciclo intero in Excel, in `generazione/`: da provare con una RDR vera |
 | 7. Cose future possibili | – | – | – | 1 | 1 | 6 | solo se il cliente le chiede |
-| **Totale** | | **24** | **2** | **20** | **10** | **12** | 68 voci |
+| **Totale** | | **25** | **2** | **19** | **10** | **12** | 68 voci |
 
 ## 2. Da fare, in ordine
 
@@ -48,7 +48,6 @@ voce. **Diff.:** quanto è difficile. **Prio.:** quella dell'Excel (1 = prima; �
 |:-:|---|:-:|---|---|:-:|:-:|
 | 1.2 | Error con i due lati: «Nel ciclo: … Nel manuale: …» | 🟡 | in QA | vederlo su un ciclo EJ200 con un errore vero | bassa | — |
 | 1.4 | Pagina e riga nei Warning | 🟡 | pagina, paragrafo e passo | il numero di riga: è solo nel report, nella cella aiuta poco | bassa | 4 |
-| 1.5 | Leggibilità | 🟡 | testi accorciati | i colori: li cambia il collega del frontend | bassa | 4 |
 | 1.6 | Warning se la scheda EJ200 non si trova | ⏸ | la colonna mostra il codice, esito N/A | le schede (4.2) | bassa | — |
 | 1.7 | «Il manuale non basta», ma c'è nella scheda | ⏸ | – | le schede (4.2) | media | — |
 
@@ -141,7 +140,7 @@ Dal 24-12 è un progetto a parte: codice, voci 6.1-6.10 e domande stanno in
 
 | Argomento | Che cosa | Dove si vede |
 |---|---|---|
-| PVRM340 e agente | 1.1 conto del manuale (0,31 = 1,25 × 0,25) · 1.3 chat salvate · lettura del PVRM340 · OK puliti · meno «Da guardare a mano» · contenuto della descrizione cercato nei documenti · rimozione delle protezioni · «Completed with Warnings» | in QA |
+| PVRM340 e agente | 1.1 conto del manuale (0,31 = 1,25 × 0,25) · 1.3 chat salvate · 1.5 colori e leggibilità (detto dall'utente il 25-12) · lettura del PVRM340 · OK puliti · meno «Da guardare a mano» · contenuto della descrizione cercato nei documenti · rimozione delle protezioni · «Completed with Warnings» | in QA |
 | Controlli nuovi | marcatura e RDR | in QA |
 | Controlli nuovi | 2.1 P/N nella RN · 2.2 codice nella RN che l'operazione cita · 2.3 da una RN all'altra, fino a 3 salti | su `main`, non in QA |
 | DT | lavaggio riconosciuto da «CLEANING» · lettura delle tabelle · ciclo, data, descrizione · RN e scheda contro il ciclo · P/N e data module contro la RN · caricamento e colonna DT · «ATTENZIONE» nell'OK | su `main`, non in QA |
