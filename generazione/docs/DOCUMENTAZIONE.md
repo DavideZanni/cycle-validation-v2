@@ -64,7 +64,14 @@ sono sempre della persona.
   essere stato completato a mano.
 - «non giudicata: serve il modello o una persona» non è un errore: il codice da solo non può decidere.
 
-## 4. Che cosa manca
+## 4. Sul PC aziendale
+
+- Sta in `app_cycle_generation`, accanto alla cartella della v2, sul ramo `feature/dt`: non va in QA. Arriva con il blocco
+  «Aggiornare» della v2, che cambia i percorsi verso la validazione e copia qui `sdk_finto` (la libreria aziendale dei log, finta).
+- **Per provarla a mano:** il blocco 2.6 di `COPILOT.md`. In `esempi/` ci sono una RDR, un data module e una tabella inventati.
+- Le bozze vanno in `runs/`, che è sempre fuori da git: il programma ci scrive un suo `.gitignore`.
+
+## 5. Che cosa manca
 
 I numeri 6.x sono quelli dell'Excel delle priorità.
 
@@ -81,7 +88,7 @@ I numeri 6.x sono quelli dell'Excel delle priorità.
 | 6.9 | Ciclo simile e ID | ❌ | l'accesso a MOS; ID = sigla EJ, codice del pezzo, riparazione in fondo | ? |
 | 6.10 | Montaggio e smontaggio | ❌ | la sequenza dai data module, partendo dal primo cartellino della cartella | alta |
 
-## 5. Domande aperte
+## 6. Domande aperte
 
 | # | Domanda | Chi risponde |
 |:-:|---|---|

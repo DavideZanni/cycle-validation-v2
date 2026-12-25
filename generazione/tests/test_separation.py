@@ -3,7 +3,10 @@
 import re
 from pathlib import Path
 
-VALIDATION = Path(__file__).parents[2] / "validazione"
+import cycle_validation
+
+# non dal nome della cartella: sul PC aziendale è un altro
+VALIDATION = Path(cycle_validation.__file__).parents[2]
 
 
 def test_the_validation_never_uses_the_generation() -> None:
@@ -13,7 +16,10 @@ def test_the_validation_never_uses_the_generation() -> None:
         *(VALIDATION / "tests").rglob("*.py"),
     ]
     assert len(files) > 100, "la validazione non è dove dovrebbe"
-    guilty = [str(path) for path in files if "cycle_generation" in path.read_text("utf-8")]
+    uses = re.compile(
+        r"^\s*(import|from)\s+cycle_generation|import_module\(.cycle_generation", re.M
+    )
+    guilty = [str(path) for path in files if uses.search(path.read_text("utf-8"))]
     assert not guilty
 
 

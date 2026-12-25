@@ -11,7 +11,7 @@ motore» e task accorciati (`…350-029`).
 
 | Ramo personale | Ramo aziendale | Che cosa contiene | Stato |
 |---|---|---|---|
-| `main` | `feature/dt` (non va in QA) | tutto: agente, PVRM340, documenti caricati, cartellini (`washing_words: [CLEANING]`), codice ripulito | **da portare sul PC** e provare dal frontend |
+| `main` | `feature/dt` (non va in QA) | tutto: generazione, agente, PVRM340, documenti caricati, cartellini (`washing_words: [CLEANING]`), codice ripulito | **da portare sul PC** e provare dal frontend |
 | – | `develop` → QA | fino a MG232 (deploy del 23-12, 11:12) | da portare in QA, senza DT: MG238, MG241, MG255, MG258-MG260 |
 
 Dal 24-12 il DT sta su `main` (deciso dall'utente); il ramo `dt` non si usa più. Per portare in QA il resto senza il
@@ -19,16 +19,18 @@ lavaggio: `washing_words: []`. Le proposte per il codice: `MIGLIORIE_CODICE.md`,
 
 **Due progetti, dal 24-12** (deciso dall'utente): nel repository personale la validazione sta in `validazione/` e la
 generazione in `generazione/`, separate; i percorsi di questo file partono da `validazione/`. Sul PC la cartella della v2
-non cambia. La generazione sul PC non arriva finché non c'è un blocco apposta.
+non cambia. Dal 25-12 (chiesto dall'utente) la generazione arriva sul PC con 2.1, in
+`app_cycle_generation` accanto alla v2, sul ramo `feature/dt` insieme al DT. **Prima di unire `feature/dt` in `develop` si
+toglie quella cartella**, o la generazione va in QA con il DT.
 
 **Fatto il 24-12 nel codice** (anche questo da portare in QA): scansioni adatte a Haiku 5.5 (**mai provate con Bedrock
-vero**: `COPILOT.md`, passo 12), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.
+vero**: `COPILOT.md`, passo 13), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.
 Risposta 503 a fila piena: non fatta, prima si avvisa il collega del frontend.
 
 **File sbagliato, dal 24-12:** MOS e DR scambiati non fermano più niente, si continua con il tipo giusto e lo dice la
 riga azzurra «Tipo di ciclo». I file nel riquadro sbagliato (DT, DM, RN)
 vanno da soli al loro posto, quindi le RN si possono caricare con i DT finché manca il pulsante. Civile ed EJ200 scambiati si fermano ancora: dati e permessi sono separati. Non si sa ancora se dopo un
-errore il frontend lascia ricaricare nella stessa chat (`COPILOT.md`, passo 13).
+errore il frontend lascia ricaricare nella stessa chat (`COPILOT.md`, passo 14).
 
 **Il piano** (deciso dall'utente il 23-12, sera): prova dei 5 lavaggi, poi nelle ferie **l'ingestion** (documenti incompleti,
 schede di processo, figure). DT di riparazione, foto e disegni: quando il cliente li dà. Verbale CND, codici SAP, timbro,
@@ -61,7 +63,7 @@ documenti rovinati a caso, nessuna eccezione; 40 documenti caricati insieme (2.3
   le cartelle `DT`, `DM`, `RN`. Un DT per operazione; prelievo e controllo finale non ce l'hanno.
 - **La data «D.T.» della stampa è quella dell'ultima modifica del DT**, nella tabella in fondo, non dell'emissione.
 - Letti sul PC con la lettura dalle celle M01, M03, M04 e M12; M10 solo con quella vecchia. Errori veri tra stampa e DT:
-  tabella in `COPILOT.md`, passo 10. Punti dubbi: `FUNZIONALITA_FUTURE.md`, sezione 3.
+  tabella in `COPILOT.md`, passo 11. Punti dubbi: `FUNZIONALITA_FUTURE.md`, sezione 3.
 - **Data module:** l'utente ha solo 01A, 04A, 13E, 17E e 19E; le cartelle `DM` sono giuste (controllate il 23-12). Ne mancano
   10 (M03 6, M04 1, M12 3), si chiedono al cliente. I file veri non scrivono METODO, RN né P/N; scrivono «DMC:» e «Effectivity».
 - **RN 1001 vera** (issue 15, 30 pagine): P/N a pagina 1 («PART NO.»), data module a pagina 2 sotto «2 Cleaning Procedure».

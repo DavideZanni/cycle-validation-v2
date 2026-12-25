@@ -3,6 +3,9 @@ data/
 runs/
 .env
 *.xlsx
+# gli esempi sono inventati
+!esempi/**/*.pdf
+!esempi/**/*.xlsx
 
 # Ambiente e cache
 .venv/

@@ -1,0 +1,3 @@
+# PDF ed Excel non si toccano: con gli a capo di Windows si romperebbero
+*.pdf binary
+*.xlsx binary

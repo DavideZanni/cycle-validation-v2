@@ -1,6 +1,6 @@
 # Funzionalità future
 
-Che cosa chiede il cliente, che cosa è fatto e che cosa manca. Aggiornato al **24-12-2026**. Viene dagli appunti e
+Che cosa chiede il cliente, che cosa è fatto e che cosa manca. Aggiornato al **25-12-2026**. Viene dagli appunti e
 dall'Excel delle priorità. Esempi inventati: i codici veri restano negli appunti sul PC.
 
 **Stati:** ✅ fatta · 🔵 in corso · 🟡 in parte · ❌ da fare · ⏸ ferma, aspetta una risposta (Q2, Q3… in fondo) o un'altra
@@ -24,8 +24,8 @@ voce. **Diff.:** quanto è difficile. **Prio.:** quella dell'Excel (1 = prima; �
 | # | Che cosa | Voce | Chi |
 |:-:|---|:-:|---|
 | | **Adesso** | | |
-| 1 | Provare i 5 lavaggi con le RN nella loro cartella (`COPILOT.md`, passi 1-3) | 3.1, 4.10 | utente |
-| 2 | Il pulsante «Documenti (RN, RI, RDR)» (`COPILOT.md`, passo 5) | 4.9 | collega del frontend |
+| 1 | Provare i 5 lavaggi con le RN nella loro cartella (`COPILOT.md`, passi 1, 3-5) | 3.1, 4.10 | utente |
+| 2 | Il pulsante «Documenti (RN, RI, RDR)» (`COPILOT.md`, passo 6) | 4.9 | collega del frontend |
 | 3 | Portare in QA i controlli nuovi | 5.5 | utente e Claude |
 | | **Ingestion, nelle ferie** | | |
 | 4 | Capire perché 318 documenti su 693 sono incompleti | 4.11 | utente e Claude |
@@ -79,7 +79,7 @@ ciclo e non si ingestiona.
 | P/N che la RN non sembra avere | M01 030 (righe 24-32), M03 020 (31), M04 020 (2, 3, 5) e 030 (2) | foto, dopo la prova |
 | Righe lette a metà | M01 030 (20 senza RN, 33 senza P/N), M04 020 (1) e M12 020 (6) senza P/N | foto, dopo la prova |
 | Nessun data module sotto «Cleaning Procedure» | le RN di M04 030, 040 e 050 | foto della RN |
-| Stampa e DT non sono d'accordo | tabella in `COPILOT.md`, passo 10 | il cliente |
+| Stampa e DT non sono d'accordo | tabella in `COPILOT.md`, passo 11 | il cliente |
 
 ### Dati e ingestion
 
@@ -118,8 +118,9 @@ Le altre migliorie tecniche: `MEMORIA.md`, sezione 8.
 
 ## 4. Generazione di un ciclo da una RDR
 
-Dal 24-12 è un progetto a parte: codice, voci 6.1-6.10 e domande stanno in `../generazione/docs/DOCUMENTAZIONE.md` (solo nel
-repository personale). Fa il ciclo intero in Excel; provata solo con RDR inventate.
+Dal 24-12 è un progetto a parte: codice, voci 6.1-6.10 e domande stanno in
+`../generazione/docs/DOCUMENTAZIONE.md`. Fa il ciclo intero in Excel; provata solo con RDR inventate. Sul PC sta in
+`app_cycle_generation`, sul ramo `feature/dt` (`COPILOT.md`, passo 2).
 
 ## 5. Cose future possibili
 

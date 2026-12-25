@@ -265,6 +265,9 @@ def write_workbook(
     _table(book.create_sheet("Da guardare"), (("Da guardare", 120),), ((note,) for note in notes))
     book.active = book.index(cycle)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.parent.name == "runs":
+        # le bozze restano fuori da git anche su un ramo senza il `.gitignore` di questo progetto
+        (path.parent / ".gitignore").write_text("*\n", "utf-8")
     try:
         with path.open("xb") as file:
             book.save(file)

@@ -119,6 +119,7 @@ def test_the_command_writes_once_and_shows_no_codes(
     assert first.exit_code == 0, first.output
     (written,) = (tmp_path / "runs").glob("bozza-*.xlsx")
     assert "11111" not in first.output and "11111" not in written.name
+    assert (tmp_path / "runs" / ".gitignore").read_text("utf-8") == "*\n"
     before = written.read_bytes()
     again = CliRunner().invoke(app, ["bozza", "rdr.pdf"])
     assert again.exit_code == 1 and "c'è già" in again.output

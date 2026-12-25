@@ -271,3 +271,18 @@ def test_the_command_with_everything(tmp_path: Path) -> None:
     assert head["DISEGNO (P/N)"] == "AB12345P07" and head["CICLO (ID di MOS)"] is None
     assert len(book["Foto per il DT"]._images) == 4
     assert book["Da guardare"]["A2"].value == OTHER_NUMBER
+
+
+def test_the_example_to_try_by_hand(tmp_path: Path) -> None:
+    """`esempi/`: la prova di `COPILOT.md` 2.6, con tutti i fogli dell'Excel."""
+    examples = Path(__file__).parents[1] / "esempi"
+    out = tmp_path / "ciclo.xlsx"
+    args = ["bozza", str(examples / "rdr.pdf"), "--uscita", str(out)]
+    args += ["--documento", str(examples / "documenti" / "data-module.pdf")]
+    args += ["--tabella", str(examples / "tabelle" / "tabella.xlsx")]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "Operazioni: 005, 010, 020, 050, 070" in result.output
+    book = openpyxl.load_workbook(out)
+    assert len(book.sheetnames) == 8
+    assert any("SP99" in str(value) for row in book["Ciclo"].values for value in row)

@@ -16,7 +16,8 @@ più: sta nella cronologia di git (il diario completo fino al 30-11 è nelle ver
 - Si lavora su `main` del repository personale: niente branch. Dal 24-12 (deciso dall'utente) anche
   il cartellino (DT) sta su `main`, con il lavaggio acceso (`washing_words: [CLEANING]` in
   `validazione/config/profiles/ej200.yaml`); il ramo `dt` non si usa più. Sul PC aziendale si lavora su
-  `feature/dt`, che non va in QA: su `develop` il DT va solo quando lo dice l'utente.
+  `feature/dt`, che non va in QA: su `develop` il DT va solo quando lo dice l'utente. Sullo stesso ramo, dal 25-12 (chiesto
+  dall'utente), c'è la generazione, in `app_cycle_generation` accanto alla v2: la prova lì, a mano.
 - Claude non ha accesso al PC aziendale: l'utente lancia nel terminale di VS Code (PowerShell 7)
   i blocchi di `validazione/docs/COPILOT.md` e manda le foto. Copilot non modifica il codice e non può
   leggere `data/` (content exclusion dell'organizzazione: non si aggira).

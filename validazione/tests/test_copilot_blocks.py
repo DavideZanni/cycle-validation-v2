@@ -83,6 +83,17 @@ def test_the_push_check_allows_everything_the_save_block_commits() -> None:
         assert re.search(allowed.group(1), in_repo) or re.search(
             allowed.group(1), f"{in_repo}/file.py"
         ), f"Salvare mette in git {path}, ma il push lo ferma"
+    generation = ROOT.parent / "generazione"  # solo nel repository personale
+    tops = [
+        p for p in generation.glob("*") if p.name in ("src", "tests", "config", "docs", "esempi")
+    ]
+    files = [path for top in tops for path in top.rglob("*") if path.is_file()]
+    files += [generation / name for name in ("pyproject.toml", "uv.lock", ".gitattributes")]
+    for path in files if generation.is_dir() else ():
+        assert path.is_file(), path
+        assert re.search(
+            allowed.group(1), f"app_cycle_generation/{path.relative_to(generation).as_posix()}"
+        ), f"il push ferma {path.name} della generazione"
     # il 23-12 lo stesso con un documento nuovo ammesso dal `.gitignore`
     for name in re.findall(r"^!(docs/\S+\.md)$", (ROOT / ".gitignore").read_text("utf-8"), re.M):
         assert re.search(allowed.group(1), f"app_cycle_validation_v2/{name}"), name

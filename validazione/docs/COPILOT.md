@@ -7,37 +7,46 @@ Un passo alla volta, nell'ordine.
 
 | | Che cosa | Blocco | Quando |
 |:-:|---|:-:|---|
-| | **A · I DT dal frontend, in fila** | | |
+| | **A · Generazione e DT, in fila, tutto su `feature/dt`** | | |
 | 1 | Aggiornare il codice e salvarlo | 2.1 e 2.2 | **adesso** |
-| 2 | Preparare il frontend | 2.4 | dopo il 1 |
-| 3 | Provare M03 dal frontend | 2.0 | dopo il 2 |
-| 4 | Provare gli altri 4 lavaggi | – | dopo il 3, quando M03 va bene |
-| 5 | Messaggio al collega per il pulsante nuovo | – | se non l'hai già mandato |
-| 6 | Tutti i lavaggi insieme, senza frontend | 2.3 Blocco 1 | se manca il pulsante, o per vedere le RN che mancano |
-| 7 | A3 e C3 allo stesso modo | 2.3 Blocco 1 | se hai i file sul PC |
-| 8 | Tornare su `develop` | 2.5 Blocco 1 | alla fine delle prove |
+| 2 | Provare la generazione | 2.6 | dopo il 1 |
+| 3 | Preparare il frontend | 2.4 | dopo il 1 |
+| 4 | Provare M03 dal frontend | 2.0 | dopo il 3 |
+| 5 | Provare gli altri 4 lavaggi | – | dopo il 4, quando M03 va bene |
+| 6 | Messaggio al collega per il pulsante nuovo | – | se non l'hai già mandato |
+| 7 | Tutti i lavaggi insieme, senza frontend | 2.3 Blocco 1 | se manca il pulsante, o per vedere le RN che mancano |
+| 8 | A3 e C3 allo stesso modo | 2.3 Blocco 1 | se hai i file sul PC |
+| 9 | Tornare su `develop` | 2.5 Blocco 1 | alla fine delle prove |
 | | **B · Quando puoi, non bloccano** | | |
-| 9 | Tre foto | – | con il passo 3 o 4, se riesci |
-| 10 | Messaggio al cliente | – | quando vuoi |
-| 11 | Due targhe | – | quando vuoi |
-| 12 | Una stampa fotografata | – | dopo il 3 |
-| 13 | Il tipo sbagliato apposta | – | dopo il 3 |
+| 10 | Tre foto | – | con il passo 4 o 5, se riesci |
+| 11 | Messaggio al cliente | – | quando vuoi |
+| 12 | Due targhe | – | quando vuoi |
+| 13 | Una stampa fotografata | – | dopo il 4 |
+| 14 | Il tipo sbagliato apposta | – | dopo il 4 |
 
-La parte A resta sul ramo `feature/dt`: **niente va in QA**. I lavaggi si chiamano con il pezzo che cambia nel nome
-della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
+La parte A resta sul ramo `feature/dt`: **niente va in QA** e `main` e `develop` non cambiano. La generazione sta in una
+cartella sua, `app_cycle_generation`, accanto alla v2: su `develop` il suo codice sparisce (restano solo gli Excel in `runs`),
+su `feature/dt` torna. I lavaggi si chiamano con il pezzo che cambia nel nome della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** bastano i file nella cartella.
 
-### A · I DT dal frontend
+### A · Generazione e DT
 
 **1. Aggiornare e salvare.** Entra nella v2 (primo blocco della parte 2). Se esce `ramo develop`, prima 2.5 Blocco 2. Poi
 2.1, poi 2.2 Blocco 1 e Blocco 2.
-- **Deve uscire:** in 2.1 `passed` e nessun `failed`; in 2.2 `## feature/dt...origin/feature/dt`.
-- **Mandami:** la foto dell'ultima riga dei due.
+- **Deve uscire:** in 2.1 due volte `passed` (la v2, poi la generazione) e nessun `failed`; in 2.2 `## feature/dt...origin/feature/dt`.
+- **Mandami:** la foto delle ultime righe dei due.
 
-**2. Il frontend.** 2.4.
+**2. La generazione** (0 $, senza AWS e senza modello, pochi secondi). 2.6: premi solo Invio, usa la RDR inventata.
+- **Deve uscire:** `Operazioni: 005, 010, 020, 050, 070, 072, 075, 080, 090, 100`, `Scritto …`, e si apre l'Excel.
+- **Guarda:** il foglio «Ciclo» (testi e ordine delle operazioni), poi «Passi» e «Da guardare».
+- **Mandami:** che cosa cambieresti, operazione per operazione.
+- **Una RDR vera:** solo dopo che hai risposto alla domanda G1 (l'Excel con i dati veri può stare sul PC?). Poi si rifà 2.6
+  con il percorso del PDF.
+
+**3. Il frontend.** 2.4.
 - **Deve uscire:** `dt_files: sì; doc_files: …`. Con `doc_files: sì` il pulsante dei documenti c'è già.
 - **Mandami:** questa riga.
 
-**3. M03 dal frontend** (costa come una validazione normale). Se l'accesso ad AWS è scaduto, prima 2.0.
+**4. M03 dal frontend** (costa come una validazione normale). Se l'accesso ad AWS è scaduto, prima 2.0.
 1. Run and Debug: avvia il frontend e **«CV v2»**. Se erano già accesi, fermali e riavviali: prendono il codice nuovo.
 2. `http://localhost:3000`, **SSO**, parte EJ200, chat nuova.
 3. Carica la stampa di M03, i 6 DT, i 2 file della sua `DM` e, se c'è il pulsante dei documenti, tutti i PDF della sua `RN`.
@@ -47,10 +56,10 @@ della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** b
   usa come documenti (nel log di «CV v2»: `file caricati: … spostati nel riquadro giusto`).
 - **Mandami:** le foto della tabella e del riquadro in alto, se c'è.
 
-**4. Gli altri lavaggi.** Come il 3, uno alla volta: M01, M04, M10, M12, ognuno con i file delle sue cartelle `DT`, `DM`, `RN`.
+**5. Gli altri lavaggi.** Come il 4, uno alla volta: M01, M04, M10, M12, ognuno con i file delle sue cartelle `DT`, `DM`, `RN`.
 - **Mandami:** le foto della tabella di ognuno, con il nome (M01…).
 
-**5. Al collega del frontend.** Copia e manda:
+**6. Al collega del frontend.** Copia e manda:
 
 > Ciao, nel caricamento dei cicli **EJ200** servirebbe un pulsante in più: **«Documenti (RN, RI, RDR)»**, uguale a quelli di DT
 > e Data Module. Nella stessa chiamata di oggi, `POST /cycle_validation/ej200/upload`, manda i file nel campo
@@ -61,29 +70,29 @@ della cartella: M01, M03, M04, M10, M12. **Le RN non si devono ingestionare:** b
 - Il pulsante si può mettere anche prima che il servizio sia in QA: quello di oggi ignora il campo.
 - **Mandami:** la sua risposta.
 
-**6. I 5 lavaggi insieme** (0 $, senza AWS, circa un minuto). 2.3 Blocco 1 con la **cartella che contiene tutti i lavaggi**: la
+**7. I 5 lavaggi insieme** (0 $, senza AWS, circa un minuto). 2.3 Blocco 1 con la **cartella che contiene tutti i lavaggi**: la
 validazione vera, come se caricassi i file dal frontend.
 - **Deve uscire:** per ogni lavaggio quanti file ha letto, poi solo le celle con qualcosa da guardare, e in fondo `DT giusti: …`.
 - `In alto: Documenti da caricare con il ciclo: …` è l'elenco delle RN che mancano nella cartella `RN`: mettile lì, sempre
   l'ultima issue (il nome del file non conta), e rifai. Se una RN non si trova, vai avanti e dimmelo.
 - **Mandami:** le foto di tutto quello che esce.
 
-**7. A3 e C3.** Una cartella per ciclo, con la stampa e una sottocartella (per esempio `RDR`, `RI`) con i suoi documenti,
+**8. A3 e C3.** Una cartella per ciclo, con la stampa e una sottocartella (per esempio `RDR`, `RI`) con i suoi documenti,
 solo se li hai già sul PC. Poi 2.3 Blocco 1 su quella cartella. Serve a vedere se le RDR e le RI vere si leggono bene.
 - **Deve uscire:** nessuna riga `In alto: Documenti caricati con un problema` (se esce, sotto c'è il nome del file).
 - **Mandami:** le foto.
 
-**8. Tornare su `develop`.** Ferma «CV v2», poi 2.5 Blocco 1.
+**9. Tornare su `develop`.** Ferma «CV v2», poi 2.5 Blocco 1.
 - **Deve uscire:** `Sei nella v2, ramo develop`. **Mandami:** questa riga.
 
 ### B · Quando puoi
 
-**9. Tre foto.** Con lo schermo dritto e il testo grande.
+**10. Tre foto.** Con lo schermo dritto e il testo grande.
 - **M01, DT 030, righe da 20 a 33** (le pagine da 6 a 10): la 20 è senza RN, la 33 senza P/N.
 - **La RN delle righe da 24 a 32** dello stesso DT, a **pagina 5**: i P/N lì sembrano più lunghi di quelli del DT.
 - **Una RN della 040 di M04**, la pagina con **«Cleaning Procedure»**: il programma lì non trova nessun data module.
 
-**10. Al cliente.** I documenti (i codici delle prime tre righe sono in `docs\DOCUMENTI_MANCANTI.txt`, da 1 a 5):
+**11. Al cliente.** I documenti (i codici delle prime tre righe sono in `docs\DOCUMENTI_MANCANTI.txt`, da 1 a 5):
 - le 3 RI che mancano; la più importante è la n. 1;
 - la RN n. 4: serve la issue 09, o va bene la 15?
 - il manuale OEM n. 5: serve la change 56, o va bene la 57?
@@ -107,16 +116,16 @@ Sui lavaggi, chi ha ragione tra la stampa e il DT?
 
 **Mandami:** le risposte, e la issue dei documenti che ti danno.
 
-**11. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
+**12. Due targhe.** Chi cura i dati delle macchine controlla quella della 010 e quella della 035 di D1.
 **Mandami:** sì o no per ognuna, senza la sigla.
 
-**12. Una stampa fotografata.** Serve a vedere se il modello legge le scansioni. Apri il PDF di un ciclo **civile** piccolo, fai uno
+**13. Una stampa fotografata.** Serve a vedere se il modello legge le scansioni. Apri il PDF di un ciclo **civile** piccolo, fai uno
 screenshot della prima pagina intera (Win+Shift+S) e salvalo come PNG. Dal frontend: parte civile, non DR, carica il PNG.
 - **Deve uscire:** la tabella con le operazioni di quella pagina.
 - Se esce `nessun trascrittore è configurato`, il modello delle scansioni è spento: dimmelo, lo accendiamo insieme.
 - **Mandami:** la foto della tabella o dell'errore.
 
-**13. Il tipo sbagliato apposta.** Dal frontend, tre volte:
+**14. Il tipo sbagliato apposta.** Dal frontend, tre volte:
 
 | | Scegli | Carica | Deve uscire |
 |:-:|---|---|---|
@@ -165,13 +174,18 @@ $ok = (Test-Path "$da\src\cycle_validation\pipeline.py") -and ((Split-Path -Leaf
 if ($ok) { $tolti = @(foreach ($d in $mirror) { if (Test-Path $d) { Get-ChildItem $d -Recurse -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and -not (Test-Path -LiteralPath (Join-Path $da $_.FullName.Substring($qui.Length + 1))) } } }) + @(Get-ChildItem docs -File -Filter *.md | Where-Object { -not (Test-Path -LiteralPath "$da\docs\$($_.Name)") -and -not (git ls-files -- "docs/$($_.Name)") }); $tolti | ForEach-Object { "tolto: " + $_.FullName.Substring($qui.Length + 1); Remove-Item -LiteralPath $_.FullName -Force } }
 if ($ok) { foreach ($d in $mirror) { robocopy "$da\$d" $d /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; foreach ($d in "docs", "config") { robocopy "$da\$d" $d /E /NFL /NDL /NJH /NJS /NP | Out-Null } }
 if ($ok) { Copy-Item "$da\app_backend.py", "$da\requirements.txt", "$da\pyproject.toml", "$da\README.md", "$da\.gitignore" . -Force; Copy-Item "$da\eval\errori-noti.yaml", "$da\eval\campagna.yaml" eval -Force }
+$gen = Join-Path (Split-Path -Parent $qui) "app_cycle_generation"; $g = "$tmp\generazione"; $nuova = $ok -and (Test-Path "$g\pyproject.toml")
+if ($nuova) { foreach ($d in "src", "tests") { robocopy "$g\$d" "$gen\$d" /MIR /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null }; robocopy $g $gen /E /XF CLAUDE.md /NFL /NDL /NJH /NJS /NP | Out-Null; robocopy "$da\sdk_finto" "$gen\sdk_finto" /E /NFL /NDL /NJH /NJS /NP | Out-Null }
+if ($nuova) { foreach ($f in "pyproject.toml", "uv.lock", "README.md") { (Get-Content -Raw "$gen\$f").Replace("../validazione/sdk_finto", "sdk_finto").Replace("../validazione", "../app_cycle_validation_v2") | Set-Content -NoNewline "$gen\$f" } }
 if ($ok) { Remove-Item -Recurse -Force eval\casi\sintetici, eval\modelli -ErrorAction SilentlyContinue; Get-ChildItem src, tests -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force; Remove-Item -Recurse -Force .pytest_cache, .mypy_cache, .ruff_cache -ErrorAction SilentlyContinue }
 if ($ok) { Set-Content .python-version "3.14" -Encoding ascii }
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue; Remove-Variable versione -ErrorAction SilentlyContinue
 if ($ok) { uv run pytest }
+if ($nuova) { "Generazione:"; Push-Location $gen; uv run pytest; Pop-Location }
 ```
 
-- **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`, nessun `failed`.
+- **Deve uscire:** forse qualche `tolto: ...`, poi `... passed`; sotto `Generazione:` di nuovo `... passed`. Nessun `failed`.
+- La prima volta la generazione scarica le sue librerie: un minuto in più. La v2 resta com'è.
 
 ### 2.2 Salvare nel repository aziendale
 
@@ -183,11 +197,12 @@ git rm -r -q --cached --ignore-unmatch docs
 git add app_backend.py requirements.txt src tests docs/DOCUMENTAZIONE.md examples eval/errori-noti.yaml eval/campagna.yaml eval/varianti config prompts pyproject.toml uv.lock README.md .gitignore .python-version Dockerfile ../buildspec.yml
 git add docs
 if (Test-Path vendor) { git add vendor }
+if (Test-Path ../app_cycle_generation) { git add ../app_cycle_generation }
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto"
+git commit -m "Generazione del ciclo in Excel da una RDR; EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto"
 ```
 
-- **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add`, niente `data/` o `runs/`.
+- **Deve uscire:** righe `M`/`A`/`D` solo nelle cartelle del `git add` e in `../app_cycle_generation`, niente `data/` o `runs/`.
   `nothing to commit` va bene: vai avanti.
 
 **Blocco 2: push** su `feature/dt` (non va in QA)
@@ -195,7 +210,7 @@ git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nell
 ```powershell
 git fetch --quiet origin develop
 $branch = git branch --show-current
-$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA|REGOLE_CARTELLINI_OPERATIVI)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$' }
+$fuori = git diff --name-only --diff-filter=d origin/develop...HEAD | Where-Object { $_ -and $_ -notmatch '^app_cycle_validation_v2/(src|tests|examples|eval/varianti|config|prompts|vendor)/|^app_cycle_validation_v2/(app_backend\.py|requirements\.txt|pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.python-version|Dockerfile|docs/(DOCUMENTAZIONE|NUOVE_FUNZIONALITA|REGOLE_CARTELLINI_OPERATIVI)\.md|docs/Appunti[^/]*/[^/]+|eval/errori-noti\.yaml|eval/campagna\.yaml)$|^buildspec\.yml$|^app_cycle_generation/(src|tests|config|docs|esempi|sdk_finto)/|^app_cycle_generation/(pyproject\.toml|uv\.lock|README\.md|\.gitignore|\.gitattributes)$' }
 if ($branch -ne "feature/dt") {
   "FERMO: sei sul branch '$branch', non su feature/dt. Niente push."
 } elseif ($fuori) {
@@ -290,6 +305,33 @@ if ($sporchi) { "FERMO: file cambiati e non salvati (prima 2.2 Blocco 1). Niente
 ```
 
 - **Deve uscire:** `Sei nella v2, ramo …` con il ramo giusto.
+
+### 2.6 La generazione: da una RDR all'Excel
+
+Dalla cartella della v2, su `feature/dt`. Solo Invio: la RDR inventata di `esempi`. Per un'altra RDR, il percorso del PDF
+(Ctrl+Shift+C sul file). Accanto al PDF possono esserci due cartelle, facoltative: `documenti` (i PDF di data module, RN e RI
+citati) e `tabelle` (gli Excel di correlazione di FPI e attacco acido).
+
+```powershell
+if ($true) {
+  [Console]::OutputEncoding = [Text.Encoding]::UTF8; $env:PYTHONIOENCODING = "utf-8"
+  $gen = Join-Path (Split-Path -Parent (Get-Location).ProviderPath) "app_cycle_generation"
+  $rdr = (Read-Host "PDF della RDR (Ctrl+V, Invio; solo Invio = esempio)").Trim().Trim('"')
+  if (-not $rdr) { $rdr = Join-Path $gen "esempi" "rdr.pdf" }
+  if (-not (Test-Path -LiteralPath (Join-Path $gen "pyproject.toml"))) { "FERMO: la generazione non c'è. Sei nella v2, su feature/dt? Hai fatto 2.1?" }
+  elseif (-not (Test-Path -LiteralPath $rdr -PathType Leaf)) { "FERMO: file non trovato, ricopia il percorso." } else {
+    $qui = Split-Path -Parent $rdr; $altri = @()
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $qui "documenti") -File -Filter *.pdf -ErrorAction SilentlyContinue) { $altri += "--documento", $f.FullName }
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $qui "tabelle") -File -Filter *.xlsx -ErrorAction SilentlyContinue) { $altri += "--tabella", $f.FullName }
+    $excel = Join-Path $gen "runs" ("bozza-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".xlsx")
+    Push-Location $gen; uv run cycle-generation bozza $rdr @altri --uscita $excel; Pop-Location
+    if (Test-Path -LiteralPath $excel) { Invoke-Item -LiteralPath $excel }
+  }
+}
+```
+
+- **Deve uscire:** `Operazioni: …`, `Da completare: …`, `Scritto …`, e si apre l'Excel. Gli Excel stanno in
+  `app_cycle_generation\runs`, fuori da git: ogni prova ne fa uno nuovo, quelli vecchi non si toccano.
 
 ---
 

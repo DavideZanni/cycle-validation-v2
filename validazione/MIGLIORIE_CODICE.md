@@ -155,7 +155,7 @@ Costo di oggi: 0,007-0,013 $ e circa 14 secondi per ciclo (dato delle prove in Q
 
 ## Ordine di implementazione
 
-1. Provare in QA una scansione (`docs/COPILOT.md`, passo 12).
+1. Provare in QA una scansione (`docs/COPILOT.md`, passo 13).
 2. 4.3 metriche, 3.1 limite di spesa, 1.8 copie, 2.1 fila: prima della produzione.
 3. 1.7 errori, 2.2 scansioni insieme.
 4. 1.5 pulizia, 1.6 memorie, 4.2 librerie, 4.4 test in parallelo, 5 codice non usato.
