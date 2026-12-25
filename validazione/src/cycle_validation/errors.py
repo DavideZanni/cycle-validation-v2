@@ -19,6 +19,10 @@ class IngestError(CycleValidationError):
         self.http_status = http_status
 
 
+class OutOfTimeError(IngestError):
+    """Il tempo per trascrivere le pagine scansionate di una validazione è finito."""
+
+
 class WrongModuleError(IngestError):
     """Il file caricato è un ciclo di tipo diverso da quello scelto (MOS, DR, militare).
     `detected`: il tipo letto; `read`: il file già letto e il consumo, per non rileggerlo."""

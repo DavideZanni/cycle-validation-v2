@@ -33,6 +33,8 @@ class SessionRequest(BaseModel):
     max_turns: int = 3
     # Ragionamento del modello per questa richiesta. None = quello delle impostazioni.
     effort: Literal["low", "medium", "high"] | None = None
+    # Secondi di attesa per ogni risposta del modello. None = quelli di un controllo.
+    timeout_s: float | None = None
 
 
 class SessionOutcome(BaseModel):

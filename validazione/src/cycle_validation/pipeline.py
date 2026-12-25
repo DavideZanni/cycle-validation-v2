@@ -3,7 +3,8 @@
 import asyncio
 import uuid
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -46,6 +47,7 @@ from cycle_validation.domain.report import (
 from cycle_validation.errors import (
     CycleValidationError,
     ExtractionError,
+    OutOfTimeError,
     ProfileUnavailableError,
     WrongModuleError,
 )
@@ -57,7 +59,7 @@ from cycle_validation.extract.technical_sheet import TechnicalSheet, parse_techn
 from cycle_validation.ingest.document import read_document, read_document_bytes
 from cycle_validation.ingest.figures import FigureReader
 from cycle_validation.ingest.pdf import PdfDocument, check_required_text
-from cycle_validation.ingest.transcribe import PageTranscriber
+from cycle_validation.ingest.transcribe import PacedTranscriber, PageTranscriber
 from cycle_validation.ingest.uploaded import read_uploaded
 from cycle_validation.kb.ej200 import Ej200KnowledgeBase
 from cycle_validation.kb.port import KnowledgeBase, dr_recommendations, pinned
@@ -297,19 +299,42 @@ def _read_upload(
     label: str,
     transcriber: PageTranscriber | None,
     concurrency: int,
-    notes: list[PipelineError],
-) -> tuple[PdfDocument | None, Usage]:
-    """Un file caricato con il ciclo, con `concurrency` pagine scansionate insieme; se non si legge
-    aggiunge la nota."""
+) -> tuple[PdfDocument | PipelineError, Usage]:
+    """Un file caricato con il ciclo, con `concurrency` pagine scansionate insieme; la nota per
+    l'utente se non si legge."""
     try:
         return read_document_bytes(
             item.data, item.name, SHEET_LIMITS, transcriber, concurrency=concurrency
         )
+    except OutOfTimeError:
+        why = "il tempo per le pagine scansionate è finito"
     except CycleValidationError as error:
         # mai il messaggio: ha il nome del file, che può avere codici
         why = _SHEET_UNREAD.get(getattr(error, "http_status", 0), type(error).__name__)
-        notes.append(PipelineError(stage=SHEET_STAGE, message=f"{label} non letto: {why}."))
-        return None, Usage()
+    return PipelineError(stage=SHEET_STAGE, message=f"{label} non letto: {why}."), Usage()
+
+
+_FILES_TOGETHER = 4
+
+
+def _read_uploads(
+    items: Sequence[UploadedSheet],
+    kind: str,
+    transcriber: PageTranscriber | None,
+    concurrency: int,
+) -> list[tuple[str, PdfDocument | PipelineError, Usage]]:
+    """I file letti insieme, a gruppi di `_FILES_TOGETHER`, nell'ordine in cui sono arrivati: come si
+    chiama nelle note («Cartellino 2 di 3»), il documento o la nota, il consumo."""
+    labels = [f"{kind} {position} di {len(items)}" for position in range(1, len(items) + 1)]
+    if not items:
+        return []
+
+    def read(item: UploadedSheet, label: str) -> tuple[PdfDocument | PipelineError, Usage]:
+        return _read_upload(item, label, transcriber, concurrency)
+
+    with ThreadPoolExecutor(min(len(items), _FILES_TOGETHER), "file-caricati") as pool:
+        found = list(pool.map(read, items, labels))
+    return [(label, *result) for label, result in zip(labels, found, strict=True)]
 
 
 def _read_modules(
@@ -326,10 +351,9 @@ def _read_modules(
     rows = [row for found in sheets.values() for sheet in found for row in sheet.rows]
     cited = [code for row in rows for code in row.modules]  # anche il secondo della cella (MG252)
     cited += [code for operation in cycle.operations for code in operation.task_codes]
-    for position, item in enumerate(items, 1):
-        label = f"Data module {position} di {len(items)}"
-        document, used = _read_upload(item, label, transcriber, concurrency, notes)
-        if document is None:
+    for label, document, used in _read_uploads(items, "Data module", transcriber, concurrency):
+        if isinstance(document, PipelineError):
+            notes.append(document)
             continue
         usage = usage + used
         module = parse_data_module(document)
@@ -355,10 +379,10 @@ def _read_sheets(
     by_index: dict[int, list[TechnicalSheet]] = {}
     notes: list[PipelineError] = []
     usage = Usage()
-    for position, item in enumerate(sheets, 1):
-        label = f"Cartellino {position} di {len(sheets)}"
-        document, used = _read_upload(item, label, transcriber, concurrency, notes)
-        if document is None:
+    read = _read_uploads(sheets, "Cartellino", transcriber, concurrency)
+    for item, (label, document, used) in zip(sheets, read, strict=True):
+        if isinstance(document, PipelineError):
+            notes.append(document)
             continue
         usage = usage + used
         if is_pvrm320_report(document):
@@ -395,14 +419,34 @@ _MIN_SECONDS = 120.0  # quanto resta comunque alle sessioni del modello
 
 
 def _with_less_time(settings: Settings, spent: float) -> Settings:
-    """Il tempo speso a leggere i documenti caricati si toglie da quello della validazione: tutta
-    insieme deve finire prima che chi ha chiamato smetta di aspettare."""
+    """Il tempo già passato dall'inizio (lettura, trascrizione, documenti caricati) si toglie da quello
+    delle sessioni: tutta la richiesta deve finire prima che chi ha chiamato smetta di aspettare."""
     limit = settings.agent.validation_timeout_s
     if limit is None:
         return settings
     left = max(limit - spent, min(limit, _MIN_SECONDS))
     agent = settings.agent.model_copy(update={"validation_timeout_s": left})
     return settings.model_copy(update={"agent": agent})
+
+
+def _with_paced_transcribers(deps: Dependencies, began: float) -> Dependencies:
+    """Le dipendenze di una richiesta partita a `began`: le pagine scansionate di tutti i suoi file
+    vanno al modello a gruppi, e solo finché resta il tempo per i controlli."""
+    limit = deps.settings.agent.validation_timeout_s
+    until = None if limit is None else began + max(limit - _MIN_SECONDS, limit / 2)
+    together = deps.settings.agent.transcribe_concurrency
+    cycle, manual = deps.transcriber, deps.manual_transcriber
+    return replace(
+        deps,
+        transcriber=cycle and PacedTranscriber(cycle, together, until),
+        manual_transcriber=manual
+        and PacedTranscriber(manual, _documents_together(together), until),
+    )
+
+
+def _documents_together(concurrency: int) -> int:
+    """Le pagine di RN, RI e RDR insieme: sono di più, e di più file."""
+    return min(2 * concurrency, 16)
 
 
 def _discard_when_ready(building: asyncio.Future[UploadedKnowledge]) -> None:
@@ -429,7 +473,7 @@ async def _with_documents(
         read_uploaded,
         [item.data for item in request.documents],
         deps.manual_transcriber,
-        concurrency=min(2 * deps.settings.agent.transcribe_concurrency, 16),
+        concurrency=_documents_together(deps.settings.agent.transcribe_concurrency),
     )
     sheet_notes = [
         name for found in sheets.values() for s in found for row in s.rows for name in row.rns
@@ -456,8 +500,7 @@ async def _with_documents(
     figures = deps.figures.with_views(known.kb.page_views) if deps.figures else None
     notes = [PipelineError(stage=DOCUMENT_STAGE, message=text) for text in said]
     usage = sum((document.usage for document in read), Usage())
-    settings = _with_less_time(deps.settings, perf_counter() - mark)
-    return replace(deps, kb=known.kb, figures=figures, settings=settings), notes, usage
+    return replace(deps, kb=known.kb, figures=figures), notes, usage
 
 
 async def arun_validation(
@@ -499,6 +542,7 @@ async def _arun_validation(
     # Conoscenza che si aggiorna da sola (puntatore): la versione si fissa qui e vale per
     # tutta la validazione, anche se a metà ne viene pubblicata una nuova.
     deps = replace(deps, kb=await asyncio.to_thread(pinned, deps.kb))
+    deps = _with_paced_transcribers(deps, began)
 
     progress(f"1/4 lettura del file ({profile.name})")
     mark = perf_counter()
@@ -549,7 +593,7 @@ async def _arun_validation(
     )
     washing = is_washing(cycle.cycle_description, profile.washing_words)
     attached = await _read_attachments(request, deps, cycle, washing, progress, after)
-    deps = attached.deps
+    deps = replace(attached.deps, settings=_with_less_time(deps.settings, perf_counter() - began))
     ctx = CheckContext(
         cycle,
         deps.kb,

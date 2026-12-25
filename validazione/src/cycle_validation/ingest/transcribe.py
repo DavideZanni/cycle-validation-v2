@@ -7,12 +7,13 @@ Nei log e negli errori non entra mai il testo trascritto.
 """
 
 import re
+import threading
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Protocol
 
 from cycle_validation.domain.check import Usage
-from cycle_validation.errors import IngestError, aws_error_code
+from cycle_validation.errors import IngestError, OutOfTimeError, aws_error_code
 from cycle_validation.services.aws import transcribe_client
 
 if TYPE_CHECKING:
@@ -67,6 +68,32 @@ class PageTranscriber(Protocol):
     def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
         """Il testo della pagina (immagine nel formato `media_type`) e il consumo."""
         ...
+
+
+class PacedTranscriber:
+    """Il trascrittore di una sola validazione: al massimo `together` pagine insieme tra tutti i suoi
+    file, e nessuna pagina nuova dopo `until` (orologio `clock`): così resta tempo ai controlli."""
+
+    def __init__(
+        self,
+        inner: PageTranscriber,
+        together: int,
+        until: float | None = None,
+        clock: Callable[[], float] = time.perf_counter,
+    ) -> None:
+        self._inner, self._until, self._clock = inner, until, clock
+        self._slots = threading.BoundedSemaphore(together)
+
+    def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+        """Come `inner`; `OutOfTimeError` se il tempo è finito prima di cominciare la pagina."""
+        with self._slots:
+            if self._until is not None and self._clock() >= self._until:
+                raise OutOfTimeError(
+                    "Troppe pagine scansionate: il tempo per leggerle è finito. Carica meno pagine "
+                    "o un PDF con il testo.",
+                    http_status=502,
+                )
+            return self._inner.transcribe(image, media_type)
 
 
 class BedrockPageTranscriber:

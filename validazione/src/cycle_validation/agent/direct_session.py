@@ -180,17 +180,18 @@ ClientFactory = Callable[[AgentSettings], Any]
 
 
 BEDROCK_VERSION = "bedrock-2023-05-31"
-_BOTO_CLIENTS: dict[tuple[str | None, float | None, int], Any] = {}
+NO_LIMIT_TIMEOUT_S = 300.0  # l'attesa di una risposta quando le impostazioni non danno un limite
+_BOTO_CLIENTS: dict[tuple[str | None, float, int], Any] = {}
 _BOTO_LOCK = threading.Lock()
 
 
 def _boto_client(settings: AgentSettings) -> Any:
-    """Un client `bedrock-runtime` per processo (i client di boto3 si possono usare da più
-    thread; crearne uno per sessione costa)."""
-    # la lettura più lunga è quella dell'estrazione del ciclo (300 s), non quella di una
-    # sessione di controllo (90 s): il tempo di ogni sessione lo ferma già `asyncio.wait_for`
-    longest = max(settings.session_timeout_s or 300, settings.extraction_timeout_s or 300)
-    key = (settings.aws_region, longest, settings.concurrency)
+    """Un client `bedrock-runtime` per processo e per tempo massimo (i client di boto3 si possono
+    usare da più thread; crearne uno per sessione costa). `asyncio.wait_for` ferma la sessione ma non
+    la chiamata, che gira in un thread: la chiude il tempo di lettura di questo client. Per questo i
+    controlli (90 s) e la lettura del ciclo (300 s) hanno due client."""
+    timeout = settings.session_timeout_s or NO_LIMIT_TIMEOUT_S
+    key = (settings.aws_region, timeout, settings.concurrency)
     with _BOTO_LOCK:
         if key not in _BOTO_CLIENTS:
             import boto3
@@ -199,7 +200,7 @@ def _boto_client(settings: AgentSettings) -> Any:
             config = Config(
                 # i nuovi tentativi li fa già `agent/runner.py`
                 retries={"max_attempts": 1, "mode": "standard"},
-                read_timeout=int(longest),
+                read_timeout=timeout,
                 connect_timeout=20,
                 max_pool_connections=max(10, 2 * settings.concurrency),
             )
@@ -400,7 +401,11 @@ class DirectBedrockSession:
         extra: dict[str, Any] = {"thinking": {"type": "adaptive"}}
         if effort is not None:
             extra["output_config"] = {"effort": effort}
-        client = self._client_factory(settings)
+        client = self._client_factory(
+            settings
+            if request.timeout_s is None
+            else settings.model_copy(update={"session_timeout_s": request.timeout_s})
+        )
         try:
             for turn in range(1, request.max_turns + 1):
                 began = time.perf_counter()

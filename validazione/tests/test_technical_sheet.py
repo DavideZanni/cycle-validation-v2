@@ -5,6 +5,7 @@ import hashlib
 import io
 import re
 import threading
+import time
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -44,7 +45,13 @@ from cycle_validation.kb.ej200 import (
 )
 from cycle_validation.kb.stores import InMemoryObjectStore
 from cycle_validation.kb.structured import StructuredLayout
-from cycle_validation.pipeline import Dependencies, RunRequest, UploadedSheet, run_validation
+from cycle_validation.pipeline import (
+    Dependencies,
+    RunRequest,
+    UploadedSheet,
+    _read_sheets,
+    run_validation,
+)
 from cycle_validation.report.legacy_payload import build_legacy_payload, feedback_text
 from cycle_validation.services.machines import StaticMachineRegistry
 
@@ -519,6 +526,62 @@ def test_the_scanned_pages_of_a_sheet_go_to_the_model_together(tmp_path: Path) -
     assert not report.pipeline_errors
     seen = {r.target.label for r in report.results if r.reason is Reason.CARTELLINO_MANCANTE}
     assert "010" in seen and "020" not in seen
+
+
+def scanned_sheet() -> UploadedSheet:
+    out = io.BytesIO()
+    Image.new("RGB", (60, 80), "white").save(out, format="PDF")
+    return UploadedSheet("dt.pdf", out.getvalue())
+
+
+def test_more_scanned_sheets_are_read_together_and_said_in_order() -> None:
+    """Quattro file insieme; le note restano nell'ordine dei file anche se finiscono a caso."""
+    together = threading.Barrier(4, timeout=5)
+    turns = iter(range(4))
+
+    class Transcriber:
+        def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+            turn = next(turns)
+            together.wait()
+            time.sleep(0.02 * (4 - turn))
+            return "Un foglio senza il numero dell'operazione, ma con il testo", Usage(sessions=1)
+
+    sheets, notes, usage = _read_sheets(
+        tuple(scanned_sheet() for _ in range(4)), washing_cycle(), Transcriber(), 4
+    )
+    assert not sheets and usage.sessions == 4
+    assert [n.message.split(":")[0] for n in notes] == [
+        f"Cartellino {n} di 4" for n in (1, 2, 3, 4)
+    ]
+
+
+def test_too_many_scanned_pages_leave_time_for_the_checks(tmp_path: Path) -> None:
+    """Il tempo è uno solo per tutta la richiesta: le pagine che non ci stanno diventano note, e la
+    risposta esce lo stesso."""
+    from support import write_cycle_pdf
+
+    class Slow:
+        pages = 0
+
+        def transcribe(self, image: bytes, media_type: str) -> tuple[str, Usage]:
+            Slow.pages += 1
+            time.sleep(0.2)
+            return "\n".join(PAGE_1), Usage(sessions=1)
+
+    cycle = washing_cycle()
+    deps, _ = washing_deps(tmp_path, cycle)
+    limits = {"validation_timeout_s": 1.0, "transcribe_concurrency": 1}
+    agent = deps.settings.agent.model_copy(update=limits)
+    settings = deps.settings.model_copy(update={"agent": agent})
+    deps = replace(deps, settings=settings, transcriber=Slow())
+    pdf = write_cycle_pdf(tmp_path / "ciclo.pdf", cycle)
+    sheets = tuple(scanned_sheet() for _ in range(20))
+    sheets = tuple(replace(s, data=s.data + b"\n%" + bytes([65 + n])) for n, s in enumerate(sheets))
+    began = time.perf_counter()
+    report = run_validation(RunRequest(pdf_path=pdf, technical_sheets=sheets), deps)
+    assert time.perf_counter() - began < 3 and 1 <= Slow.pages <= 4  # tutte: 4 secondi
+    late = [n for n in report.pipeline_errors if "il tempo per le pagine" in n.message]
+    assert len(late) == 20 - Slow.pages and report.results
 
 
 def test_a_washing_cycle_has_the_sheets_and_the_other_checks(tmp_path: Path) -> None:

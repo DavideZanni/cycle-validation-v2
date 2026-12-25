@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from cycle_validation.agent.direct_session import NO_LIMIT_TIMEOUT_S
 from cycle_validation.agent.runner import run_sessions
 from cycle_validation.agent.session import AgentSession, SessionRequest, SessionStatus
 from cycle_validation.config import AgentSettings
@@ -91,6 +92,7 @@ class LlmCycleExtractor:
             use_tools=False,
             max_turns=self._settings.extraction_max_turns,
             effort=self._settings.extraction_effort,
+            timeout_s=self._settings.extraction_timeout_s or NO_LIMIT_TIMEOUT_S,
         )
         (outcome,) = await run_sessions(
             self._session,

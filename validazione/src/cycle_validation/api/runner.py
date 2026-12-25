@@ -7,6 +7,7 @@ import threading
 import uuid
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterable, Mapping
+from concurrent.futures import Future
 from dataclasses import replace
 from datetime import UTC, datetime
 from time import monotonic, perf_counter
@@ -155,6 +156,9 @@ class PipelineRunner:
         # profili facoltativi con la conoscenza non valida all'avvio (MG44): profilo → motivo
         self._broken: dict[str, str] = {}
         self._lock = threading.Lock()
+        # le validazioni in corso: chi chiede la stessa cosa aspetta la prima e non paga due volte
+        self._in_progress: dict[ResultKey, Future[Report | None]] = {}
+        self._cleaning = {profile: threading.Lock() for profile in self._after_last}
 
     def _preload_one(self, profile: str) -> None:
         preload = getattr(self._deps_for(profile).kb, "preload", None)
@@ -306,6 +310,16 @@ class PipelineRunner:
         deps = self._deps_for(profile)
         key = await asyncio.to_thread(self._key, profile, request, deps, digest)
         saved = self._cache.get(key) if key is not None else None
+        first: Future[Report | None] | None = None
+        if saved is None and key is not None:
+            with self._lock:
+                same = self._in_progress.get(key)
+                if same is None:
+                    first = self._in_progress[key] = Future()
+            if same is not None:
+                progress("   uguale a una validazione in corso: si aspetta il suo risultato")
+                # `shield`: chi aspetta può andarsene, l'altra validazione continua
+                saved = await asyncio.shield(asyncio.wrap_future(same))
         if saved is not None:
             # MG58: stesso PDF, stessa richiesta e stessa conoscenza. Stessi esiti; il run è
             # nuovo (id, ora, nome del file) e non costa niente.
@@ -327,31 +341,52 @@ class PipelineRunner:
                 f"{saved.meta.run_id}, stato {saved.status.value}, costo 0 $"
             )
             return reused
-        report = await self._validate(profile, request, deps, progress)
-        if (
-            key is not None
-            and report.meta.knowledge_version == key.knowledge_version
-            and _reusable(report)
-        ):
-            self._cache.put(key, report)
-        return report
+        shared: Report | None = None
+        try:
+            report = await self._validate(profile, request, deps, progress)
+            if key is not None and report.meta.knowledge_version == key.knowledge_version:
+                shared = report  # vale per chi l'ha chiesta nello stesso momento
+                if _reusable(report):
+                    self._cache.put(key, report)
+            return report
+        finally:
+            if key is not None and first is not None:
+                with self._lock:
+                    del self._in_progress[key]
+                # None (errore, richiesta annullata): chi aspettava fa la sua validazione
+                first.set_result(shared)
 
     async def _validate(
         self, profile: str, request: RunRequest, deps: Dependencies, progress: Progress
     ) -> Report:
         """La validazione; dopo l'ultima in corso del profilo fa la pulizia (`after_last`)."""
-        # Il contatore e la pulizia stanno sotto lo stesso lock: una validazione che parte
-        # mentre si pulisce aspetta la fine della pulizia, poi riscrive i testi che le servono.
         with self._lock:
             self._running[profile] += 1
         try:
+            if profile in self._after_last:
+                await asyncio.to_thread(self._wait_cleaning, profile)
             return await arun_validation(request, deps, progress=progress)
         finally:
             with self._lock:
                 self._running[profile] -= 1
-                clean = self._after_last.get(profile) if not self._running[profile] else None
-                if clean is not None:
-                    try:
-                        clean()
-                    except OSError:
-                        logger.warning("Pulizia dopo il profilo %s non riuscita", profile)
+                last = not self._running[profile]
+            if last and profile in self._after_last:
+                # in un thread: cancellare i file non deve fermare le altre richieste
+                await asyncio.to_thread(self._clean, profile)
+
+    def _wait_cleaning(self, profile: str) -> None:
+        """Una validazione che parte mentre si pulisce aspetta la fine, poi riscrive i testi che le
+        servono. È già contata in `_running`: da qui in poi nessuna pulizia comincia."""
+        with self._cleaning[profile]:
+            pass
+
+    def _clean(self, profile: str) -> None:
+        """La pulizia dopo l'ultima validazione; niente se intanto ne è partita un'altra."""
+        with self._cleaning[profile]:
+            with self._lock:
+                if self._running[profile]:
+                    return
+            try:
+                self._after_last[profile]()
+            except OSError:
+                logger.warning("Pulizia dopo il profilo %s non riuscita", profile)

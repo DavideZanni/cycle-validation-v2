@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -274,3 +275,24 @@ def test_an_error_says_its_causes_without_the_message() -> None:
             self.response = {"Error": {"Code": "ExpiredTokenException", "Message": "account 1"}}
 
     assert describe_error(ClientError()) == "ClientError · ExpiredTokenException"
+
+
+def test_the_checks_and_the_reading_wait_for_different_times(monkeypatch: Any) -> None:
+    """La chiamata di un controllo si chiude ai suoi 90 secondi, non ai 300 della lettura del ciclo."""
+    from types import SimpleNamespace
+
+    from cycle_validation.agent import direct_session
+
+    made: list[float] = []
+
+    def client(_: str, *, region_name: str | None, config: Any) -> FakeBoto:
+        made.append(config.read_timeout)
+        return FakeBoto(_message(_call(OUTPUT_TOOL, {"risposta": "ok"})).model_dump(mode="json"))
+
+    monkeypatch.setitem(sys.modules, "boto3", SimpleNamespace(client=client))
+    monkeypatch.setattr(direct_session, "_BOTO_CLIENTS", {})
+    session = DirectBedrockSession(AgentSettings())
+    for timeout in (None, 300.0, None):
+        outcome = asyncio.run(session.run(_request(timeout_s=timeout)))
+        assert outcome.status is SessionStatus.OK, outcome.error
+    assert made == [90, 300]  # uno per tempo, poi si riusa
