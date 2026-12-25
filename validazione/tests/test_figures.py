@@ -109,6 +109,7 @@ def knowledge(tmp_path: Path, store: InMemoryObjectStore) -> Ej200KnowledgeBase:
         store,
         text_prefix="text/",
         originals=OriginalPdfs(store, [SAMPLE]),
+        tags=list,
     )
 
 

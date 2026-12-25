@@ -27,9 +27,11 @@ class _Texts(_Strict):
 
 
 class FixedRule(_Texts):
-    """Un'operazione con il suo numero: quelle di ogni ciclo e la marcatura."""
+    """Un'operazione con il suo numero: quelle di ogni ciclo e la marcatura. `words`: altre parole,
+    oltre al titolo, per riconoscerla in un ciclo vero (`confronta`)."""
 
     number: Number
+    words: tuple[Written, ...] = ()
 
 
 class StepRule(_Texts):
@@ -58,6 +60,11 @@ class Rules(_Strict):
         if not self.before or not self.after:
             raise ValueError("servono operazioni fisse prima e dopo quelle della RDR")
         return self
+
+    @property
+    def every(self) -> tuple[FixedRule | StepRule, ...]:
+        """Tutte le operazioni che la bozza può avere."""
+        return (*self.fixed, *self.from_rdr, self.marking)
 
     @property
     def before(self) -> tuple[FixedRule, ...]:

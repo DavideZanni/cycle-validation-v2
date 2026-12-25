@@ -3,16 +3,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from kb_fixtures import EXAMPLE_KB, example_store
 
-from cycle_validation.errors import KnowledgeError, SourceUnavailableError
+from cycle_validation.errors import SourceUnavailableError
 from cycle_validation.kb.stores import (
-    InMemoryObjectStore,
     LocalDirObjectStore,
     ObjectNotFoundError,
     S3ObjectStore,
 )
-from cycle_validation.kb.structured import FieldMap, StructuredLayout, load_structured
 
 
 class FakeS3Client:
@@ -78,60 +75,6 @@ def test_local_dir_store_mirrors_keys_and_blocks_escape(tmp_path: Path) -> None:
         store.get_bytes("../x")
     with pytest.raises(ObjectNotFoundError):
         store.get_bytes("a/nope.json")
-
-
-def test_structured_loading_accepts_prefixes_wrappers_and_aliases() -> None:
-    store = InMemoryObjectStore(
-        {
-            "TM/1.json": {"items": [{"targa": "T-1", "funzione": "Forno"}]},
-            "TM/2.json": [{"machine_tag": "T-2"}],
-            "SP/a.json": [{"scheda": "S-1", "engines": "GENX, LEAP"}],
-            "DR/a.json": [
-                {
-                    "sn": "SN1",
-                    "repair_conditions": "1,2",
-                    "disposition": "Repair",
-                    "task_codes": "T1",
-                }
-            ],
-        }
-    )
-    data = load_structured(store, StructuredLayout(tm="TM/", sp="SP/", dr="DR/"))
-    assert [t.tag for t in data.machine_tags] == ["T-1", "T-2"]
-    assert data.machine_tags[0].function == "Forno"
-    assert data.process_sheets[0].engine_families == ("GENX", "LEAP")
-    assert data.dr_recommendations[0].conditions == (1, 2)
-    assert data.dr_recommendations[0].tasks == ("T1",)
-
-
-def test_custom_field_map() -> None:
-    store = InMemoryObjectStore({"tm.json": [{"mch": "Z"}], "sp.json": [{"c": "S"}], "dr.json": []})
-    layout = StructuredLayout(tm="tm.json", sp="sp.json", dr="dr.json")
-    layout = StructuredLayout(
-        tm="tm.json",
-        sp="sp.json",
-        dr="dr.json",
-        fields=FieldMap(tag=("mch",), sheet_code=("c",)),
-    )
-    assert load_structured(store, layout).machine_tags[0].tag == "Z"
-
-
-@pytest.mark.parametrize(
-    ("objects", "message"),
-    [
-        ({}, "TM"),
-        ({"structured/TM/a.json": "{non json"}, "JSON non valido"),
-        ({"structured/TM/a.json": [{"x": 1}]}, "senza targa"),
-        ({"structured/TM/a.json": "42"}, "lista di oggetti"),
-    ],
-)
-def test_structured_defects_are_explicit(objects: dict[str, Any], message: str) -> None:
-    with pytest.raises(KnowledgeError, match=message):
-        load_structured(InMemoryObjectStore(objects), StructuredLayout())
-
-
-def test_example_store_fixture_is_loadable() -> None:
-    assert example_store().list_keys("structured/") and EXAMPLE_KB.is_dir()
 
 
 def test_store_write_failures_are_source_unavailable_without_the_cause_text(

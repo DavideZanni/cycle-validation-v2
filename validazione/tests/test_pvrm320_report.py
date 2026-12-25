@@ -1,8 +1,6 @@
 """Parser della stampa PVRM320 reale (cicli di lavorazione MOS ed EJ200)."""
 
-import json
 import re
-from pathlib import Path
 
 import pytest
 from pvrm320_report_fixtures import (
@@ -389,52 +387,8 @@ def test_other_star_glyphs_from_ocr_or_pdf_text_are_accepted() -> None:
     assert ops(cycle)["010"].machine_tag == "QQ/901"
 
 
-# --- sugli esempi reali, se presenti su questa macchina (materiale aziendale, fuori da git) ----
-# Né il testo né i valori attesi stanno in git: accanto a ogni trascrizione ignorata c'è un
-# `atteso.json` locale. Senza quei file i casi non esistono e il test risulta saltato.
-
-ROOT = Path(__file__).resolve().parents[1]
-REAL_FOLDERS = (
-    ROOT / "docs/Esempio ciclo mos/trascrizione",
-    ROOT / "docs/Esempio EJ200/trascrizione",
-    ROOT / "docs/Esempio ciclo DR/trascrizione",
-)
-
-
-def _real_cases() -> list[tuple[Path, Path]]:
-    return [
-        (text, folder / "atteso.json")
-        for folder in REAL_FOLDERS
-        if (folder / "atteso.json").is_file()
-        for text in sorted(folder.glob("*_trascritto.txt"))
-    ]
-
-
-@pytest.mark.parametrize(("text_path", "expected_path"), _real_cases())
-def test_real_examples_match_their_local_expectations(text_path: Path, expected_path: Path) -> None:
-    expected = json.loads(expected_path.read_text(encoding="utf-8"))
-    cycle = parse_pvrm320_report(as_document(text_path.read_text(encoding="utf-8").split("")))
-    by_number = ops(cycle)
-    sheets = {n: op.process_sheet.code for n, op in by_number.items() if op.process_sheet}
-    # i confronti non mostrano i valori: in caso di errore il log non deve contenere dati aziendali
-    assert (cycle.cycle_code == expected["cycle_code"]) is True
-    assert ([s.manual for s in cycle.sources] == expected["sources"]) is True
-    if "operation_numbers" in expected:
-        assert (list(by_number) == expected["operation_numbers"]) is True
-    if "n_operations" in expected:
-        assert len(by_number) == expected["n_operations"]
-    if "all_sheets" in expected:
-        assert (sheets == expected["all_sheets"]) is True
-    for number, code in expected.get("sheets", {}).items():
-        assert (sheets.get(number) == code) is True
-    for number, codes in expected.get("task_codes", {}).items():
-        assert (by_number[number].task_codes == codes) is True
-
-
 def squeeze(pages: list[str]) -> list[str]:
     """Come l'estrazione di PDFium: le sequenze di spazi diventano uno spazio solo."""
-    import re
-
     return [re.sub(r"[ \t]+", " ", text) for text in pages]
 
 

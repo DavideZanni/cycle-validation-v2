@@ -8,6 +8,7 @@ from typing import Annotated
 import typer
 from cycle_validation.errors import CycleValidationError
 
+from cycle_generation.compare import compare, read_written
 from cycle_generation.documents import read_supplied
 from cycle_generation.draft import Extras, make_draft
 from cycle_generation.italian import DEFAULT_PHRASES, load_phrases
@@ -81,3 +82,32 @@ def make(
     typer.echo(f"Operazioni: {', '.join(operation.number for operation in draft.operations)}")
     typer.echo(f"Da completare: {', '.join(to_do) or '-'}")
     typer.echo(f"Scritto {path}. Leggi anche i fogli «Passi» e «Da guardare».")
+
+
+@app.command("confronta")
+def compare_with_the_written_cycle(
+    rdr: Annotated[Path, typer.Argument(help="Il PDF della RDR.", exists=True, dir_okay=False)],
+    cycle: Annotated[
+        Path,
+        typer.Argument(
+            metavar="CICLO",
+            help="La stampa del ciclo scritto da una persona per quella RDR.",
+            exists=True,
+            dir_okay=False,
+        ),
+    ],
+    rules: Annotated[
+        Path, typer.Option("--operazioni", help="Il file delle operazioni.")
+    ] = DEFAULT_RULES,
+) -> None:
+    """Confronta la bozza con il ciclo vero della stessa RDR: quante operazioni uguali, mancanti e di
+    troppo. Solo a schermo, senza codici; non scrive file."""
+    try:
+        known = load_rules(rules)
+        draft = make_draft(read_rdr(rdr.read_bytes()), known)
+        lines = compare(draft, read_written(cycle.read_bytes()), known).lines()
+    except CycleValidationError as error:
+        typer.echo(f"Confronto non fatto. {error}", err=True)
+        raise typer.Exit(1) from error
+    for line in lines:
+        typer.echo(line)

@@ -40,7 +40,6 @@ from cycle_validation.kb.port import (
     TaskLocation,
 )
 from cycle_validation.kb.stores import InMemoryObjectStore, ObjectNotFoundError, ObjectStore
-from cycle_validation.kb.structured import StructuredData, StructuredLayout, load_structured
 from cycle_validation.recent import Recent
 from cycle_validation.text import normalize_code, squash
 
@@ -311,10 +310,9 @@ class Ej200KnowledgeBase:
         catalog: Ej200Catalog,
         workdir: Path,
         store: ObjectStore,
-        layout: StructuredLayout | None = None,
         *,
+        tags: Callable[[], Sequence[MachineTagEntry]],
         text_prefix: str = DEFAULT_TEXT_PREFIX,
-        tags: Callable[[], Sequence[MachineTagEntry]] | None = None,
         originals: Originals | None = None,
         hints: bool = True,
     ) -> None:
@@ -325,13 +323,11 @@ class Ej200KnowledgeBase:
         self._catalog = catalog
         self._workdir = workdir
         self._store = store
-        self._layout = layout or StructuredLayout(sp=None, dr=None)
         self._text_prefix = text_prefix
         self._tag_source = tags  # targhe da un'altra conoscenza (quella civile pubblicata)
         self._lock = threading.Lock()
         self._documents: dict[str, DocumentInfo] = {}
         self._building: dict[str, threading.Lock] = {}
-        self._data: StructuredData | None = None
         # MG189: dove si è già cercato un codice, per versione del catalogo
         self._elsewhere: Recent[tuple[str, str], list[CodeHit]] = Recent(_KEPT_CODES)
 
@@ -340,19 +336,12 @@ class Ej200KnowledgeBase:
         return self._catalog.version or self._version
 
     def preload(self) -> None:
-        """Verifica che catalogo e dati TM siano leggibili: altrimenti il run non parte."""
+        """Verifica che catalogo e targhe siano leggibili: altrimenti il run non parte."""
         try:
             self._catalog.entries()
+            self._tag_source()
         except SourceUnavailableError as exc:
             raise KnowledgeError(str(exc)) from exc
-        if self._tag_source is not None:
-            try:
-                self._tag_source()
-            except SourceUnavailableError as exc:
-                raise KnowledgeError(str(exc)) from exc
-            return
-        with self._lock:
-            self._structured()
 
     def forget(self) -> None:
         """MG88: cancella dal disco i testi EJ200 scritti per le validazioni e li dimentica (alla
@@ -399,11 +388,6 @@ class Ej200KnowledgeBase:
     def catalog_entries(self) -> list[CatalogEntry]:
         """Le voci del catalogo in uso."""
         return self._catalog.entries()
-
-    def _structured(self) -> StructuredData:
-        if self._data is None:
-            self._data = load_structured(self._store, self._layout)
-        return self._data
 
     def _materialize(self, entry: CatalogEntry, *, full: bool) -> DocumentInfo:
         """Il documento scritto su disco, una volta sola: con il testo (`full`) o con un
@@ -590,16 +574,10 @@ class Ej200KnowledgeBase:
         return next((t for t in self._tags() if normalize_code(t.tag) == wanted), None)
 
     def _tags(self) -> Sequence[MachineTagEntry]:
-        if self._tag_source is not None:
-            try:
-                return self._tag_source()
-            except KnowledgeError as exc:
-                raise SourceUnavailableError(str(exc)) from exc
-        with self._lock:
-            try:
-                return self._structured().machine_tags
-            except KnowledgeError as exc:
-                raise SourceUnavailableError(str(exc)) from exc
+        try:
+            return self._tag_source()
+        except KnowledgeError as exc:
+            raise SourceUnavailableError(str(exc)) from exc
 
     def find_process_sheet(self, code: str) -> ProcessSheetEntry | None:
         return None  # le schede EJ200 non si verificano

@@ -425,6 +425,51 @@ def _data_api_fetch(
     return tags, "serverless" if "WorkgroupName" in parameters else "cluster"
 
 
+def _secret_name(
+    secrets: Any, given: str | None, database: str | None, found: redshift.V1Redshift | None
+) -> tuple[str | None, dict[str, Any]]:
+    """Il nome del secret di Redshift (dato, della v1 o del suo secret di ambiente) e i valori del
+    secret di ambiente, se si è dovuto leggere."""
+    environment: dict[str, Any] = {}
+    if (
+        found is not None
+        and found.env_secret
+        and not (given and (database or (found.database and not found.database_key)))
+    ):
+        # come la v1: SECRET_NAME (e a volte il database) stanno nel secret di ambiente
+        environment = _secret_values(secrets, found.env_secret, "Secret di ambiente della v1")
+    name = given or (found.secret if found else None)
+    if not name and environment:
+        name = str(environment.get("SECRET_NAME") or "") or None
+        typer.echo(
+            "Nel secret di ambiente: SECRET_NAME "
+            + ("trovato." if name else "NON trovato. Campi: " + _field_names(environment))
+        )
+    return name, environment
+
+
+def _machines_table(given: str | None, found: redshift.V1Redshift | None) -> str | None:
+    """La tabella delle macchine: quella data, se no quella della v1."""
+    in_v1 = found.table if found else None
+    if given:
+        # copiata dalla query di DBeaver: le virgolette non servono
+        given = given.replace('"', "").strip()
+    if given and in_v1:
+        # solo il confronto: il nome della tabella non si stampa
+        typer.echo(f"Tabella data: {_compare_tables(given, in_v1)}.")
+    return given or in_v1
+
+
+def _echo_host(host: str, port: int | None, values: dict[str, Any], *, no_ssl: bool) -> None:
+    """Dice se l'host dato è quello del secret. Solo il confronto: host e porta non si stampano mai."""
+    same_host = host.strip().lower() == str(values.get("host") or "").strip().lower()
+    same_port = port is None or str(port) == str(values.get("port") or 5439)
+    typer.echo(
+        f"Host dato: {'uguale a' if same_host else 'diverso da'} quello del secret; porta "
+        f"{'uguale' if same_port else 'diversa'}" + ("; senza SSL." if no_ssl else ".")
+    )
+
+
 @app.command("macchine")
 def export_machines(
     v1: Annotated[
@@ -509,28 +554,8 @@ def export_machines(
     if found is not None:
         _echo_v1(found)
     secrets = _aws_client("secretsmanager", regione)
-    environment: dict[str, Any] = {}
-    if (
-        found is not None
-        and found.env_secret
-        and not (secret and (database or (found.database and not found.database_key)))
-    ):
-        # come la v1: SECRET_NAME (e a volte il database) stanno nel secret di ambiente
-        environment = _secret_values(secrets, found.env_secret, "Secret di ambiente della v1")
-    secret = secret or (found.secret if found else None)
-    if not secret and environment:
-        secret = str(environment.get("SECRET_NAME") or "") or None
-        typer.echo(
-            "Nel secret di ambiente: SECRET_NAME "
-            + ("trovato." if secret else "NON trovato. Campi: " + _field_names(environment))
-        )
-    if tabella:
-        # copiata dalla query di DBeaver: le virgolette non servono
-        tabella = tabella.replace('"', "").strip()
-    if tabella and found is not None and found.table:
-        # solo il confronto: il nome della tabella non si stampa
-        typer.echo(f"Tabella data: {_compare_tables(tabella, found.table)}.")
-    tabella = tabella or (found.table if found else None)
+    secret, environment = _secret_name(secrets, secret, database, found)
+    tabella = _machines_table(tabella, found)
     if not secret or not tabella:
         raise fail(CycleValidationError("Servono il nome del secret e la tabella delle macchine."))
     began = time.perf_counter()
@@ -539,13 +564,7 @@ def export_machines(
     arn = str(values.pop("__arn__"))
     database = _find_database(database, found, values, environment, regione)
     if indirizzo:
-        # solo il confronto: host e porta non si stampano mai
-        same_host = indirizzo.strip().lower() == str(values.get("host") or "").strip().lower()
-        same_port = porta is None or str(porta) == str(values.get("port") or 5439)
-        typer.echo(
-            f"Host dato: {'uguale a' if same_host else 'diverso da'} quello del secret; porta "
-            f"{'uguale' if same_port else 'diversa'}" + ("; senza SSL." if senza_ssl else ".")
-        )
+        _echo_host(indirizzo, porta, values, no_ssl=senza_ssl)
     if utente_mio:
         # le proprie credenziali (quelle di DBeaver): solo in memoria, a schermo restano nascoste
         values = {

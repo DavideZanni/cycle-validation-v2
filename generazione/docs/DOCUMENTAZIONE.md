@@ -17,6 +17,7 @@ visto in foto il 24-12); **non ancora con il PDF di una RDR vera**.
 | Tabella | `tables.py` | scheda e impianto di FPI e attacco acido da un Excel dato con `--tabella` |
 | Controlli | `review.py` | passa la bozza alla validazione, con la RDR e i documenti dati, senza modello |
 | Excel | `workbook.py` | i fogli del paragrafo 3 |
+| Confronto | `compare.py` | a parte, `confronta`: la bozza contro il ciclo scritto da una persona |
 
 Se il file non è una RDR, o il codice in testata non si legge, la bozza non si fa e il messaggio dice perché.
 
@@ -62,6 +63,11 @@ sono sempre della persona.
 
 - Sta in `runs/bozza-<impronta del file>.xlsx`, o dove dice `--uscita`. **Un file che c'è già non si sostituisce mai:** può
   essere stato completato a mano.
+- **Quanto somiglia al ciclo vero:** `cycle-generation confronta rdr.pdf ciclo.pdf` dice quante operazioni sono uguali,
+  mancanti e di troppo, se l'ordine e i numeri sono gli stessi e quanti documenti citati coincidono. A schermo solo conteggi,
+  titoli di `operazioni.yaml` e numeri di operazione; non scrive file. Un'operazione del ciclo vero si riconosce dalla
+  prima parola nota del suo testo: se ne resta una «non riconosciuta», si aggiunge la parola in `words`. Provato solo
+  con esempi inventati: con quelli veri dopo la G1.
 - «non giudicata: serve il modello o una persona» non è un errore: il codice da solo non può decidere.
 
 ## 4. Sul PC aziendale
@@ -79,7 +85,7 @@ I numeri 6.x sono quelli dell'Excel delle priorità.
 | N. | Funzionalità | Stato | Che cosa manca | Diff. |
 |:-:|---|:-:|---|:-:|
 | 6.1 | Lettura della RDR | 🟡 | provarla su RDR vere; le misure scritte nelle foto (serve il modello) | alta |
-| 6.2 | Operazioni e testi | 🟡 | farli vedere a chi scrive i cicli; altre frasi in `frasi.yaml`, o la traduzione con il modello | media |
+| 6.2 | Operazioni e testi | 🟡 | misurarli con `confronta` su coppie vere (dopo G1); farli vedere a chi scrive i cicli; altre frasi in `frasi.yaml`, o la traduzione con il modello | media |
 | 6.3 | Uscita in Excel | 🟡 | vederla con chi la usa | bassa |
 | 6.4 | Colonna «DT: sì» | 🟡 | confermare quando un testo è «troppo lungo» (G5) | bassa |
 | 6.5 | Controllo della bozza | 🟡 | ci sono i controlli del codice; il giudizio del modello no | media |

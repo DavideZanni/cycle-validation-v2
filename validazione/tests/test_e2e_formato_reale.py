@@ -30,7 +30,6 @@ from cycle_validation.kb.ej200 import (
 )
 from cycle_validation.kb.local import load_local_knowledge
 from cycle_validation.kb.stores import InMemoryObjectStore
-from cycle_validation.kb.structured import StructuredLayout
 from cycle_validation.pipeline import Dependencies, RunRequest, run_validation
 from cycle_validation.resolve.dr import DrSelectors
 from cycle_validation.services.machines import StaticMachineRegistry
@@ -440,7 +439,6 @@ def _ej200_deps(tmp_path: Path) -> Dependencies:
         Ej200Catalog(store),
         tmp_path / "ej200",
         store,
-        StructuredLayout(sp=None, dr=None),
         tags=civil.machine_tags,
     )
     session = ScriptedSession(coherent)

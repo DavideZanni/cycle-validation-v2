@@ -44,7 +44,6 @@ from cycle_validation.kb.ej200 import (
     Ej200KnowledgeBase,
 )
 from cycle_validation.kb.stores import InMemoryObjectStore
-from cycle_validation.kb.structured import StructuredLayout
 from cycle_validation.pipeline import (
     Dependencies,
     RunRequest,
@@ -225,7 +224,7 @@ def rn_kb(tmp_path: Path, texts: dict[tuple[str, str], list[str]] | None = None)
         Ej200Catalog(store),
         tmp_path / "work",
         store,
-        StructuredLayout(sp=None, dr=None),
+        tags=list,
     )
 
 

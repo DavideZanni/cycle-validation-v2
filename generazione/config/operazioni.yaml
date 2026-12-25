@@ -4,6 +4,8 @@
 # missing: che cosa deve scrivere la persona. dt: perché serve il DT (dettaglio tecnico).
 # Nei testi: {part} nome del pezzo; {rdr} RDR con la issue; {number} RDR senza issue;
 # {sd} rimando alla SD; {worked} le operazioni della riparazione; {checklist} tutte le operazioni.
+# words, nelle operazioni fisse e nella marcatura: altre parole, oltre al titolo, per riconoscerle in un ciclo
+# vero (comando `confronta`).
 
 # Una descrizione più lunga di così (caratteri) va nel DT. DA CONFERMARE: è un'ipotesi.
 dt_over: 600
@@ -12,9 +14,11 @@ dt_over: 600
 fixed:
   - number: "005"
     title: DESCRIZIONE DEL LAVORO
+    words: [questo ciclo, lavoro da fare]
     description: "RIPARAZIONE {part}. LAVORO DA FARE COME INDICATO NELLA RDR {rdr}{sd}."
   - number: "010"
     title: PRELIEVO
+    words: [prelevare]
     description: PRELIEVO E IDENTIFICAZIONE DEL PARTICOLARE.
   - number: "020"
     title: PRESA IN CARICO
@@ -25,10 +29,12 @@ fixed:
     missing: [che cosa si controlla, se è una «operazione eventuale» (con la verifica)]
   - number: "090"
     title: PRESERVAZIONE
+    words: [preservare]
     description: PRESERVAZIONE DEL COMPONENTE SECONDO SCHEDA TECNICA.
     dt: la preservazione è descritta nel DT
   - number: "100"
     title: COLLAUDO FINALE
+    words: [controllo finale]
     description: "COLLAUDO FINALE E CONTROLLO DEI DOCUMENTI. CHECKLIST DELLE OPERAZIONI SVOLTE:\n{checklist}"
 
 # Una per ogni passo della decisione della RDR che scrive una di queste parole (maiuscole e a capo
@@ -70,5 +76,6 @@ from_rdr:
 marking:
   number: "075"
   title: MARCATURA
+  words: [marcare]
   description: "MARCARE IL SEGUENTE NUMERO: {number}. POSIZIONE: .......... METODO: .........."
   missing: ["posizione, metodo, altezza, profondità e distanza dai bordi (non sono nella RDR)"]

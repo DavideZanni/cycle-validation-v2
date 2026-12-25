@@ -388,7 +388,9 @@ def test_a_new_issue_does_not_replace_the_text_another_validation_is_reading(
     # finire nel file che una validazione in corso sta leggendo come testo completo
     now = {"t": 0.0}
     store = make_store()
-    kb = Ej200KnowledgeBase("v", Ej200Catalog(store, clock=lambda: now["t"]), tmp_path, store)
+    kb = Ej200KnowledgeBase(
+        "v", Ej200Catalog(store, clock=lambda: now["t"]), tmp_path, store, tags=list
+    )
     in_use = next(d for d in kb.find_manuals("RN-100") if d.version == "2")
     assert "Pulire la pala con solvente tipo A." in in_use.path.read_text(encoding="utf-8")
 
@@ -420,7 +422,7 @@ def test_concurrent_lookups_read_a_publication_text_once(tmp_path: Path) -> None
             return data
 
     store = SlowStore({DEFAULT_CATALOG_KEY: catalog_entries(), **text_objects()})
-    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store)
+    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store, tags=list)
     found: list[list[Any]] = []
     workers = [
         threading.Thread(target=lambda: found.append(kb.find_manuals("EF-200"))) for _ in range(2)
@@ -455,10 +457,12 @@ def test_catalog_lookup_by_code_or_reference_follows_a_reload() -> None:
 
 
 def test_unreadable_machine_data_during_a_check_is_a_source_failure(tmp_path: Path) -> None:
-    # i dati TM si rompono dopo l'avvio: la targa non è "non trovata", è non verificabile
+    # la conoscenza civile si rompe dopo l'avvio: la targa non è "non trovata", è non verificabile
+    def broken() -> list[Any]:
+        raise KnowledgeError("targhe non leggibili")
+
     store = make_store()
-    store.put("structured/TM/tm.json", b"{non json")
-    kb, _ = make_kb(tmp_path, store=store)
+    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store, tags=broken)
     with pytest.raises(SourceUnavailableError):
         kb.find_machine_tag("TM-1001")
     assert kb.find_dr_recommendations("SN-1") == []
@@ -605,7 +609,7 @@ def test_a_source_one_character_away_suggests_the_catalog_code(tmp_path: Path) -
 def test_forget_removes_the_texts_from_the_disk_and_reads_them_again(tmp_path: Path) -> None:
     """MG88: dopo una validazione dal frontend sul PC non resta nessun testo EJ200."""
     store = RecordingStore({DEFAULT_CATALOG_KEY: catalog_entries(), **text_objects()})
-    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store)
+    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store, tags=list)
     path = kb.find_manuals("EF-200")[0].path
     assert path.is_file()
     kb.forget()
@@ -693,7 +697,7 @@ def test_an_unreadable_publication_does_not_stop_the_search(tmp_path: Path) -> N
             return super().get_bytes(key)
 
     store = Flaky({DEFAULT_CATALOG_KEY: catalog_entries(), **text_objects()})
-    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store)
+    kb = Ej200KnowledgeBase("v", Ej200Catalog(store), tmp_path, store, tags=list)
     ctx = _codes_ctx(kb, [DM_C])
     (first,) = check_task_codes(ctx)
     assert first.reason is Reason.CODICE_IN_ALTRO_DOCUMENTO

@@ -10,8 +10,8 @@ from cycle_validation.kb.ej200 import (
     Ej200Catalog,
     Ej200KnowledgeBase,
 )
+from cycle_validation.kb.port import MachineTagEntry
 from cycle_validation.kb.stores import InMemoryObjectStore
-from cycle_validation.kb.structured import StructuredLayout
 
 DM_A = "DMC-EJ200-A-72-31-00-00A-520A-A"
 DM_B = "DMC-EJ200-A-72-31-00-00A-720A-A"
@@ -103,6 +103,12 @@ TEXTS: dict[str, list[str]] = {
 }
 
 
+MACHINE_TAGS = [
+    MachineTagEntry(tag="TM-1001", function="Banco di lavaggio"),
+    MachineTagEntry(tag="TM-2002", function="Rettificatrice"),
+]
+
+
 def catalog_entries() -> list[dict[str, Any]]:
     entries = []
     for item in PUBLICATIONS:
@@ -152,10 +158,6 @@ def make_store(
     return RecordingStore(
         {
             DEFAULT_CATALOG_KEY: entries if entries is not None else catalog_entries(),
-            "structured/TM/tm.json": [
-                {"tag": "TM-1001", "function": "Banco di lavaggio"},
-                {"tag": "TM-2002", "function": "Rettificatrice"},
-            ],
             **text_objects(long_document),
         }
     )
@@ -170,7 +172,7 @@ def make_kb(
         Ej200Catalog(store),
         workdir,
         store,
-        StructuredLayout(sp=None, dr=None),
+        tags=lambda: MACHINE_TAGS,
     )
     return kb, store
 

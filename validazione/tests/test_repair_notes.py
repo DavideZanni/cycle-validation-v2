@@ -31,7 +31,6 @@ from cycle_validation.kb.ej200 import (
     Ej200KnowledgeBase,
 )
 from cycle_validation.kb.stores import InMemoryObjectStore
-from cycle_validation.kb.structured import StructuredLayout
 from cycle_validation.report.legacy_payload import feedback_text
 from cycle_validation.services.machines import StaticMachineRegistry
 
@@ -69,7 +68,7 @@ def make_kb(tmp_path: Path, texts: dict[str, Sequence[str]]) -> Ej200KnowledgeBa
         Ej200Catalog(store),
         tmp_path / "work",
         store,
-        StructuredLayout(sp=None, dr=None),
+        tags=list,
     )
 
 

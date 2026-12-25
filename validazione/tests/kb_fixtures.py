@@ -135,24 +135,6 @@ class BrokenKnowledge(IndexedKnowledgeBase):
         return []
 
 
-def example_store() -> "InMemoryObjectStore":
-    """Dati strutturati dell'esempio, nel layout S3 atteso dall'adattatore."""
-    import json
-
-    from cycle_validation.kb.stores import InMemoryObjectStore
-
-    def load(name: str) -> object:
-        return json.loads((EXAMPLE_KB / name).read_text(encoding="utf-8"))
-
-    return InMemoryObjectStore(
-        {
-            "structured/TM/tm.json": load("machine_tags.json"),
-            "structured/SP/sp.json": load("process_sheets.json"),
-            "structured/DR/dr.json": load("dr_recommendations.json"),
-        }
-    )
-
-
 def snapshot_store(prefix: str = "kb/sintetico") -> "InMemoryObjectStore":
     """La cartella dell'esempio come oggetti S3 sotto un prefisso."""
     from cycle_validation.kb.stores import InMemoryObjectStore
