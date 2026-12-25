@@ -23,6 +23,7 @@ Un passo alla volta, nell'ordine.
 | 12 | Due targhe | – | quando vuoi |
 | 13 | Una stampa fotografata | – | dopo il 4 |
 | 14 | Il tipo sbagliato apposta | – | dopo il 4 |
+| 15 | Messaggio a chi gestisce AWS | – | prima della produzione |
 
 **Niente va in QA**: `main` e `develop` non cambiano. I DT stanno sul ramo `feature/dt`, la generazione sul ramo
 `feature/cycle-generation`, nella cartella `app_cycle_generation` accanto alla v2. I lavaggi si chiamano con il pezzo che cambia nel
@@ -137,6 +138,19 @@ screenshot della prima pagina intera (Win+Shift+S) e salvalo come PNG. Dal front
 Dopo la **c** prova a caricare un altro file **nella stessa chat**: si può, o bisogna aprirne una nuova?
 **Mandami:** la foto delle fonti di a e b, la foto dell'errore di c, e la risposta.
 
+**15. A chi gestisce AWS.** Copia e manda:
+
+> Ciao, per la validazione dei cicli, prima della produzione, servirebbero quattro cose:
+> 1. al ruolo del servizio i permessi `cloudwatch:PutMetricData` e `redshift-data:CancelStatement`;
+> 2. due allarmi CloudWatch, namespace `Chatbot/CV`: media di `ValidationWithTechnicalError` sopra 0,1 per 15 minuti; massimo di
+>    `MachineRegistryUnavailable` uguale a 1 per 15 minuti;
+> 3. un avviso di AWS Budgets sulla spesa mensile di Bedrock;
+> 4. il versioning acceso sul bucket della conoscenza e delle chat, e una prova di ripristino di un file in QA.
+
+- **Mandami:** la risposta. Dopo il sì al punto 1 ti dico come accendere le metriche.
+- Al collega del frontend, quando vuoi: «con troppe richieste insieme il servizio potrà rispondere **503** con il testo
+  "Troppe validazioni in corso: riprova tra poco." Il frontend lo mostra?». **Mandami:** la risposta. Fino ad allora resta spento.
+
 ---
 
 ## 2. I blocchi (terminale di VS Code)
@@ -197,7 +211,7 @@ git add docs
 if (Test-Path vendor) { git add vendor }
 git rm -r -q --ignore-unmatch ../app_cycle_generation
 git status --short
-git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, tempi massimi AWS, MOS e DR scambiati, file nel riquadro giusto, DT scansionati più veloci"
+git commit -m "EJ200: documenti caricati con il ciclo, P/N e codici cercati nelle RN, firme e valori dei DT, MOS e DR scambiati, file nel riquadro giusto; un tempo massimo solo per richiesta, richieste uguali fatte una volta, librerie nuove"
 }
 ```
 

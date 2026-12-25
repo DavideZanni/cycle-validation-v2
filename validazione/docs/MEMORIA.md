@@ -5,7 +5,7 @@ programma: `DOCUMENTAZIONE.md`; cosa fare sul PC: `COPILOT.md`; la storia: git (
 ogni MG e ogni prova del 22 e 23-12: `51b0d5b`). Regola: solo impronte, numeri di operazione, M1…M6, «SPM», «manuale
 motore» e task accorciati (`…350-029`).
 
-## 1. Dove siamo (24-12-2026)
+## 1. Dove siamo (25-12-2026)
 
 **Dove sta il codice**
 
@@ -26,7 +26,12 @@ accanto alla v2, blocchi 2.6. Su `feature/dt` e `develop` non c'è.
 
 **Fatto il 24-12 nel codice** (anche questo da portare in QA): scansioni adatte a Haiku 5.5 (**mai provate con Bedrock
 vero**: `COPILOT.md`, passo 13), tempi massimi AWS, file letti solo quando c'è posto, controlli automatici su GitHub.
-Risposta 503 a fila piena: non fatta, prima si avvisa il collega del frontend.
+
+**Fatto il 25-12** («Falle tutte», le voci di `MIGLIORIE_CODICE.md`): un tempo solo per tutta la richiesta, richieste uguali
+fatte una volta, file letti insieme, memorie con un massimo, librerie nuove, `confronta` nella generazione. **C'è ma è spento**, lo
+accende l'utente: 503 a fila piena (`API_MAX_QUEUE`, prima si avvisa il collega del frontend), massimo di sessioni per ciclo
+(`agent.max_sessions`), metriche (`ENABLE_CLOUDWATCH_METRICS`, serve un permesso AWS). Issue dei manuali con le lettere: si dà per
+buono che B è più nuova di A e che un numero vince su una lettera; **da confermare** se esistono.
 
 **File sbagliato, dal 24-12:** MOS e DR scambiati non fermano più niente, si continua con il tipo giusto e lo dice la
 riga azzurra «Tipo di ciclo». I file nel riquadro sbagliato (DT, DM, RN)

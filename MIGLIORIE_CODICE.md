@@ -1,20 +1,25 @@
 # Migliorie del codice
 
-Interventi grandi, rischiosi o che cambiano il comportamento, trovati nelle pulizie del 24 e del 25-12. Sono solo
-proposte: quelle già fatte stanno nel paragrafo «Già fatte». I percorsi partono da `validazione/`, quando non c'è
-scritto altro. **Misurato** = provato qui, con AWS e modello finti. **Stima** = non misurato: va controllato in QA.
-**Letto nel codice** = visto, non provato. Le migliorie chieste dal cliente restano in
-`validazione/docs/FUNZIONALITA_FUTURE.md`.
+Che cosa è stato migliorato nelle pulizie del 24 e 25-12, e che cosa resta. I percorsi partono da `validazione/`, quando non
+c'è scritto altro. **Misurato** = provato qui, con AWS e modello finti. **Manca la prova vera** = va visto in QA. Le
+migliorie chieste dal cliente restano in `validazione/docs/FUNZIONALITA_FUTURE.md`.
 
-## Le 5 più convenienti
+## Che cosa resta
 
-| # | Miglioria | Perché | Impegno |
+Il codice è scritto; queste cose le può fare o decidere solo una persona.
+
+| # | Che cosa | Chi | Perché |
 |---|---|---|---|
-| 1 | Controllare chi vede il repository (4.1) | le regole lo vogliono privato | 5 minuti |
-| 2 | Metriche e allarmi (4.3) | un guasto in produzione oggi lo segnala l'utente | 1 giorno |
-| 3 | Limite di spesa (3.1) | prima della produzione | 3 ore |
-| 4 | Un tempo solo per tutta la richiesta (1.1) | oggi le scansioni possono superare il massimo del servizio | mezza giornata |
-| 5 | Un massimo alle richieste in fila (2.1) | la fila può crescere senza fine | 2 ore, più il frontend |
+| 4.1 | Controllare che il repository sia privato | utente | GitHub → Settings → General → Danger Zone → Change visibility. **Prima di tutto** |
+| 4.3 | Accendere le metriche (`ENABLE_CLOUDWATCH_METRICS=true`) e creare gli allarmi | chi gestisce AWS, poi utente | serve un permesso; soglie in `DOCUMENTAZIONE.md`, 13.6 |
+| 2.1 | Accendere il massimo alla fila (`API_MAX_QUEUE`, per esempio 20) | utente | è una risposta nuova (503): prima si avvisa il frontend |
+| 3.1 | Scegliere il massimo di sessioni per ciclo (`agent.max_sessions`) e un avviso di spesa AWS | utente e chi gestisce AWS | troppo basso lascia operazioni non controllate; la cifra va scelta guardando il ciclo più lungo |
+| 1.8 | Versioni vecchie su S3 accese e un ripristino provato | chi gestisce AWS | `controlla-qa` dice se sono accese |
+| 1.7 | Le issue dei manuali con le lettere esistono? B è più nuova di A? | cliente | oggi si dà per buono di sì |
+| 6 | `confronta` su RDR e cicli veri | utente, dopo la domanda G1 | dice quali regole di `generazione/config/operazioni.yaml` cambiare |
+| 1.1, 2.2 | Provare una scansione in QA | utente, `COPILOT.md` passo 13 | mai viste con Bedrock vero |
+
+I messaggi pronti per chi gestisce AWS e per il frontend sono in `validazione/docs/COPILOT.md`, passo 15.
 
 ## Già fatte
 
@@ -36,198 +41,53 @@ scritto altro. **Misurato** = provato qui, con AWS e modello finti. **Stima** = 
 | 25-12: i task della stessa famiglia SPM si cercano una volta per documento | su 2.900 righe: 392 ms la prima volta, poi meno di 0,1 (prima ogni volta) |
 | 25-12: i valori di un documento restano in memoria anche con DT lunghi | 80 valori contro 800 KB di testo: da 164 a 0,3 ms |
 | 25-12: generazione, l'Excel che non si può scrivere lo dice e non resta a metà | test |
+| 25-12 (1.1): un tempo solo per tutta la richiesta, scansioni comprese; le pagine si fermano prima, per lasciare tempo ai controlli | trascrizione finta lenta: risposta parziale, con i file non letti nelle note |
+| 25-12 (1.2): la chiamata a Bedrock si chiude a 90 s come la sua sessione (300 s per la lettura del ciclo) | test; **manca la prova vera** |
+| 25-12 (1.3): due richieste uguali insieme, la seconda aspetta la prima; se la prima fallisce riparte | test: una sola validazione |
+| 25-12 (1.5): la pulizia dei testi EJ200 non ferma le altre richieste | test |
+| 25-12 (1.6): memorie con un massimo (500 pagine, 5.000 codici, 5.000 task), escono le più vecchie | test |
+| 25-12 (1.7): disco pieno detto chiaro; issue con le lettere in ordine; due `prova-ej200` insieme non si cancellano i testi | test; il blocco del file su Windows **non è provato** |
+| 25-12 (1.8): `controlla-qa` dice se S3 tiene le versioni vecchie | test con S3 finto |
+| 25-12 (2.1): massimo alla fila, **spento** | test: 503 subito |
+| 25-12 (2.2): cartellini e data module scansionati, 4 file insieme, note nello stesso ordine | test |
+| 25-12 (2.3): tabelle con migliaia di linee | 18.000 linee e 3.000 caratteri: da 2,6 a 1,05 s, stesse celle |
+| 25-12 (3.1): massimo di sessioni per ciclo, **spento** | test |
+| 25-12 (3.2): regola «nessun cambio di modello o prompt senza `campagna`» | in `validazione/CLAUDE.md` |
+| 25-12 (4.2): librerie aggiornate alle versioni uscite da almeno due settimane, uguali nei due progetti | tutti i test, stessi esiti su 1.035 gruppi di risultati registrati prima e dopo |
+| 25-12 (4.3): metriche per guasti, Redshift giù e attesa in fila, **spente** | test con CloudWatch finto |
+| 25-12 (4.4): test in parallelo su GitHub | qui da circa 23 a 12 s; sul PC non cambia niente |
+| 25-12 (5): tolti `kb/structured.py` e un test sempre saltato; `export_machines` diviso in parti | stessi test; `macchine` con Redshift vero **non è provato** |
+| 25-12 (6): `cycle-generation confronta`: la bozza contro il ciclo vero, solo conteggi | esempi inventati |
 
 La query si ferma davvero solo se il ruolo ha `redshift-data:CancelStatement`; senza, finisce da sola.
 
 **Controllato e già a posto** (24-12): calcolo del programma 0,2 s su 160 operazioni, 125 pagine lette in 0,2 s; memoria
 ferma, a parte i risultati tenuti per il riuso (al massimo 200); 8.390 richieste a caso alle altre rotte senza un errore
 interno; 20.000 stampe e DT con righe rovinate senza un guasto; nessuna funzione inutilizzata; un solo avviso di sicurezza
-su 66 librerie, su una funzione che non usiamo (4.2).
+sulle librerie, `pillow` 13.0.0 (GHSA-rr9w-vmjp-9cg9, senza versione corretta), su `ImageMath`, che non usiamo.
 
-## 1. Affidabilità
-
-### 1.1 Un tempo solo per tutta la richiesta
-- **Problema (letto nel codice):** `pipeline.py`, `_with_less_time` toglie dai 480 secondi il tempo dei documenti
-  caricati, ma non quello per trascrivere ciclo, DT e data module scansionati (`_read`, `_read_sheets`, `_read_modules`).
-  Con tante scansioni si può passare il limite di 600 secondi di Gunicorn e il frontend resta senza risposta.
-- **Soluzione:** contare i 480 secondi dall'inizio di `_arun_validation`. **Beneficio:** una risposta anche parziale, mai
-  un errore muto. **Rischi:** con scansioni lunghe resta meno tempo ai controlli, quindi più WARNING «tempo finito»: per
-  questo non è stata fatta nella pulizia. **Impegno:** mezza giornata. **Priorità:** alta se arrivano scansioni.
-  **Successo:** trascrizione finta lenta, risposta sempre entro 500 secondi.
-
-### 1.2 Chiamate al modello che continuano dopo il tempo massimo
-- **Problema (letto nel codice):** `agent/direct_session.py`, `_boto_client`: una sessione si ferma a 90 secondi, ma la
-  sua chiamata può restare aperta fino a 300 (il tempo della lettura del ciclo) e tiene occupato un thread.
-- **Soluzione:** due client, uno da 300 secondi per la lettura del ciclo e uno da 90 per i controlli. AWS consiglia di
-  regolare quel tempo a mano [7]. **Rischi:** bassi, un gruppo di connessioni in più. **Impegno:** 2 ore.
-  **Priorità:** media. **Successo:** Bedrock finto che non risponde: nessun thread occupato dopo 100 secondi.
-
-### 1.3 Due richieste uguali nello stesso momento
-- **Problema (letto nel codice):** `api/runner.py`, `_run`: il risultato si riusa solo a validazione finita. Un doppio clic
-  fa due validazioni e si paga due volte. **Soluzione:** la seconda aspetta la prima, con la stessa chiave.
-- **Rischi:** medi: se la prima viene annullata, la seconda deve ripartire. **Impegno:** mezza giornata.
-  **Priorità:** bassa (circa 0,01 $ a volta). **Successo:** 5 richieste uguali insieme, una sola validazione.
-
-### 1.5 Pulizia dei testi EJ200 fuori dal ciclo principale
-- **Problema:** `api/runner.py`, `_validate`: dopo l'ultima validazione `clean()` cancella le cartelle nel
-  thread che serve tutte le richieste, tenendo il lock. Sono pochi file di testo: millisecondi.
-- **Soluzione:** pulire in un thread con un lock asincrono. **Rischi:** medi: è codice con più
-  validazioni insieme. **Impegno:** mezza giornata. **Priorità:** bassa. **Successo:** nessuna pausa misurabile.
-
-### 1.6 Memorie senza limite
-- **Problema:** crescono finché il servizio è acceso `OriginalPdfs._rows` (`ingest/originals.py`),
-  `Ej200KnowledgeBase._elsewhere` (`kb/ej200.py`), `IndexedKnowledgeBase._from_text` (`kb/memory.py`).
-- **Soluzione:** un numero massimo di voci, togliendo le più vecchie. Prima misurare: può bastare il
-  riavvio a ogni pubblicazione.
-- **Rischi:** bassi. **Impegno:** 3 ore. **Priorità:** bassa.
-- **Successo:** memoria stabile dopo 200 validazioni con `cycle-validation carico`.
-
-### 1.7 Errori da dire meglio
-- `kb/published.py`, `current` e `preload`: disco pieno non spiegato.
-- `kb/ej200.py`, `_issue_key`: le issue con sole lettere valgono tutte uguali, quindi «la più nuova» è
-  a caso. **Serve una risposta:** le issue a lettere esistono davvero nei manuali?
-- `evaluation/ej200_local.py`, `remove_leftovers`: due `prova-ej200` insieme sullo stesso PC, la
-  seconda cancella i testi della prima.
-- **Rischi:** bassi. **Impegno:** 1 giorno in tutto. **Priorità:** media. **Successo:** un test per caso.
-
-### 1.8 Copie di sicurezza
-- **Problema:** su S3 stanno chat, feedback, conoscenza pubblicata e `current.json`. Dal codice non si
-  vede se il bucket tiene le versioni vecchie.
-- **Soluzione:** controllare che il versioning sia acceso e provare una volta il ripristino di
-  `current.json` alla versione prima. **Beneficio:** si torna indietro in minuti.
-- **Rischi:** nessuno sul codice; un po' di spazio in più. **Impegno:** 2 ore con chi gestisce AWS.
-  **Priorità:** media, prima della produzione. **Successo:** ripristino provato e scritto.
-
-## 2. Parallelizzazione e memoria
-
-### 2.1 Un massimo alle richieste in fila
-- **Problema:** i file di chi aspetta stanno ormai su disco (vedi sopra), ma la fila non ha un massimo:
-  con tante richieste insieme si riempie il disco del contenitore e chi è in fondo supera i 660 s
-  del frontend.
-- **Soluzione:** oltre N richieste in fila rispondere 503 «riprova tra poco».
-- **Rischi:** una risposta nuova: prima va detto al collega del frontend. **Impegno:** 2 ore.
-  **Priorità:** media, prima della produzione. **Successo:** con la fila piena la risposta arriva subito.
-
-### 2.2 Cartellini e data module scansionati, più file insieme
-- **Problema:** le pagine di un file vanno già al modello a 4 a 4, ma `pipeline.py`, `_read_sheets` e `_read_modules`
-  leggono un file alla volta. Con il testo sono millisecondi; con le scansioni ogni file aspetta il modello.
-- **Operazioni e dipendenze:** la lettura dei file è indipendente; il collegamento alle operazioni viene dopo,
-  nell'ordine dei file. I data module aspettano i cartellini (servono i codici citati).
-- **Soluzione:** leggere i file insieme, al massimo `transcribe_concurrency` (4) pagine in tutto, poi collegarli
-  nell'ordine di oggi. **Beneficio:** con 4 cartellini di una pagina circa un quarto del tempo (**stima**).
-- **Rischi:** più richieste insieme a Bedrock; ordine delle note da tenere. **Impegno:** 1 giorno. **Priorità:** media,
-  solo se i cartellini arrivano scansionati. **Successo:** tempo della lettura prima e dopo, note identiche.
-
-### 2.3 Tabelle con migliaia di linee
-- **Problema (letto nel codice):** `ingest/table_cells.py`, `_box` guarda tutte le linee della pagina per ogni pezzo di
-  testo. Su un DT normale non si nota; un disegno tecnico pieno di linee può costare secondi.
-- **Soluzione:** ordinare le linee una volta e cercare solo vicino al punto. **Rischi:** medi: decide in che cella sta un
-  testo. **Impegno:** mezza giornata. **Priorità:** bassa: prima serve un file vero lento. **Successo:** stesse celle
-  su tutti i DT di prova, tempo sotto il secondo.
-
-Il resto va già bene: 12 sessioni insieme per ciclo, documenti letti in parallelo.
-
-## 3. Modello e costi
-
-Costo di oggi: 0,007-0,013 $ e circa 14 secondi per ciclo (dato delle prove in QA). Mille cicli costano
-7-13 $: **non conviene lavorare per spendere meno**, conviene solo per qualità e tempo.
+## Da non fare, e perché
 
 | Tema | Giudizio |
 |---|---|
-| Scelta del modello | Haiku per i controlli va bene. Sonnet solo se `campagna` trova più errori: costa circa 20 volte (listino Anthropic: 2 $ e 10 $ contro 0,10 $ e 0,50 $ per milione di token [4]; Bedrock ha un listino suo) |
-| Cache dei prompt | c'è già su strumenti, istruzioni e storia (`direct_session.py`). Il minimo è 512 token per Haiku 5.5 e 4.096 per Haiku 4.5 [5]: con il 4.5 le istruzioni da sole forse non si salvano. Controllare «cache» nel report |
-| Raggruppare le chiamate (batch) | no: costa la metà ma risponde anche dopo ore, e l'utente aspetta. Buono solo per prove notturne su molti cicli |
-| Lunghezza dei prompt | no: sono già corti (circa 2.000 caratteri) |
+| Spendere meno sul modello | un ciclo costa 0,007-0,013 $ (prove in QA): conviene lavorare per qualità e tempo, non per il costo |
+| Scelta del modello | Haiku per i controlli va bene. Sonnet solo se `campagna` trova più errori: costa circa 20 volte [3] |
+| Cache dei prompt | c'è già. Il minimo è 512 token per Haiku 5.5 e 4.096 per Haiku 4.5 [4]: controllare «cache» nel report |
+| Raggruppare le chiamate (batch) | costa la metà ma risponde anche dopo ore, e l'utente aspetta |
+| Più processi per contenitore | le memorie sono per processo: per più carico meglio più contenitori |
+| Database, code di messaggi, ricerca per somiglianza | il codice sa già dove cercare |
+| Python senza GIL | qui si aspetta la rete, non il processore |
+| Dividere i file molto lunghi (`evaluation/trials.py`, `checks/operation.py`, `checks/technical_sheet.py`) | solo quando ci si lavora |
+| Togliere il motivo `PUBBLICAZIONE_PARZIALE` | non lo produce più nessuno, ma serve a rileggere i report vecchi: resta |
 
-### 3.1 Limite di spesa
-- **Problema:** passi e nuovi tentativi hanno un massimo, la spesa no. Una richiesta ripetuta da un
-  programma impazzito non si ferma. **Soluzione:** avviso di AWS Budgets su Bedrock e un massimo di
-  sessioni per ciclo nelle impostazioni. **Rischi:** un ciclo enorme si ferma prima della fine.
-  **Impegno:** 3 ore. **Priorità:** media. **Successo:** avviso di prova ricevuto.
+**Ogni mese:** guardare gli avvisi di sicurezza e aggiornare le librerie a gruppi (`DOCUMENTAZIONE.md`, «Dipendenze»).
+Il 25-12 sono rimaste ferme, perché uscite da meno di due settimane, le ultime di pypdfium2 (5.16.0), starlette e mypy.
 
-### 3.2 Qualità a ogni cambio di modello o prompt
-- **Problema:** `campagna` e il gruppo nascosto ci sono, ma si lanciano a mano. **Soluzione:** regola
-  fissa: nessun cambio di modello o prompt senza un `campagna` salvato. **Rischi:** nessuno.
-  **Impegno:** 1 ora più il costo della prova. **Priorità:** alta quando si cambia modello.
-  **Successo:** ogni cambio ha i numeri prima e dopo (errori trovati, falsi errori).
+## Fonti (viste il 23-12-2026)
 
-## 4. Sicurezza, controlli automatici, dipendenze, monitoraggio
-
-### 4.1 Chi vede il repository
-- **Problema:** le regole lo vogliono privato dal 22-12: va controllato che lo sia davvero.
-- **Soluzione:** GitHub → Settings → General → Danger Zone → Change visibility → Private. Lo fa solo l'utente.
-- **Rischi:** da privato i controlli a ogni push usano i minuti gratuiti di Actions. **Impegno:** 5 minuti.
-  **Priorità:** massima. **Successo:** la pagina del repository dà «404» in una finestra anonima.
-
-### 4.2 Librerie e avvisi di sicurezza
-- **Misurato (23-12, dati di PyPI):** su 54 librerie una sola ha un avviso, `pillow` 13.0.0
-  (GHSA-rr9w-vmjp-9cg9, senza versione corretta): riguarda `ImageMath`, che il programma non usa.
-- **Rifatto il 25-12** su tutti e due i progetti: 86 librerie, sempre e solo quell'avviso.
-- **Soluzione:** controllo mensile e aggiornamento a gruppi (FastAPI, uvicorn, boto3, anthropic,
-  python-multipart e `uv` in `controlli.yml` hanno versioni più nuove; `actions/checkout@v7` è già l'ultima). **Rischi:** le stesse versioni servono sul PC aziendale.
-  **Impegno:** 2 ore al mese. **Priorità:** media. **Successo:** nessun avviso che ci riguarda.
-
-### 4.3 Metriche e allarmi
-- **Problema:** CloudWatch è spento (`ENABLE_CLOUDWATCH_METRICS`) e manda solo costo e richieste.
-- **Soluzione:** accenderlo; aggiungere durata, `ERRORE_TECNICO`, attesa in fila; allarmi su Redshift
-  irraggiungibile e su più del 10% di errori tecnici. **Rischi:** permesso `PutMetricData`; mai
-  codici nelle metriche. **Impegno:** 1 giorno. **Priorità:** alta, prima della produzione.
-  **Successo:** un guasto finto fa arrivare l'avviso in 5 minuti.
-
-### 4.4 Test in parallelo
-- `pytest-xdist` porterebbe i test da circa 23 a circa 10 secondi (**misurato** con 4 gruppi lanciati insieme a mano). È una
-  libreria in più anche sul PC aziendale. **Rischi:** bassi. **Impegno:** 1 ora. **Priorità:** bassa.
-  **Successo:** stessi test, metà del tempo.
-
-## 5. Architettura e tecnologie
-
-- **`kb/structured.py`** e i rami con `layout` in `kb/ej200.py` li usano solo i test: nel servizio le
-  targhe arrivano da fuori. Da togliere se si conferma che non servono. **Rischi:** bassi.
-  **Impegno:** 3 ore. **Priorità:** bassa. **Successo:** test e servizio uguali con meno codice.
-- **File molto lunghi:** `evaluation/trials.py`, `checks/operation.py`, `checks/technical_sheet.py`.
-  Dividerli solo quando ci si lavora: da soli non danno niente. **Priorità:** bassa.
-- **Un processo solo per contenitore:** va bene, perché le memorie sono per processo. Per più carico
-  meglio più contenitori che più worker.
-- **Da non cambiare:** FastAPI, Pydantic, pypdfium2, boto3, gunicorn. Python 3.14 è ancora mantenuto
-  (3.14.11 a dicembre 2026 [6]) ed è quello dell'immagine: tutta la suite passa lì (**misurato**). La
-  versione senza GIL è supportata ma facoltativa [6]: qui si aspetta la rete, non il processore.
-  Database, code di messaggi o ricerca per somiglianza non servono: il codice sa già dove cercare.
-
-- **`cli/company.py`, `export_machines`:** è la funzione più lunga (host, porta, SSL, utente). Dividerla solo con
-  Redshift a portata di mano: qui non si può provare. **Impegno:** 2 ore. **Priorità:** bassa. **Successo:** `macchine`
-  dà lo stesso numero di macchine dal PC.
-- **Due resti da decidere:** il motivo `PUBBLICAZIONE_PARZIALE` (`domain/check.py`) non lo produce più nessuno, serve solo
-  a rileggere i report vecchi; un test di `tests/test_pvrm320_report.py` si salta sempre, perché cerca file che stanno
-  solo sul PC (`docs/Esempio*/trascrizione/atteso.json`). **Impegno:** 1 ora. **Priorità:** bassa. **Successo:** nessun
-  test saltato, report vecchi ancora leggibili.
-
-## 6. Generazione
-
-- **Misurato:** una bozza intera costa circa 0,35 secondi e 0 $. Non serve renderla più veloce.
-- **Qualità della bozza.** **Problema:** i test (`generazione/tests/`) dicono che il codice fa quello che ci si aspetta,
-  non quanto la bozza somiglia al ciclo scritto da una persona. **Soluzione:** un comando che confronta la bozza
-  con il ciclo vero della stessa RDR e dà solo conteggi: operazioni uguali, mancanti, di troppo. **Beneficio:** si sa
-  quale regola di `generazione/config/operazioni.yaml` cambiare. **Rischi:** servono RDR e cicli veri, quindi il
-  permesso (domanda G1). **Impegno:** 1 giorno. **Priorità:** alta dopo il permesso. **Successo:** un numero per ogni RDR.
-
-## Ordine di implementazione
-
-1. 4.1 visibilità del repository: subito.
-2. Provare in QA una scansione (`validazione/docs/COPILOT.md`, passo 13): dice se 1.1 e 2.2 servono davvero.
-3. 4.3 metriche, 3.1 limite di spesa, 1.1 tempo unico, 2.1 fila, 1.8 copie: prima della produzione.
-4. 6 qualità della bozza, appena c'è il permesso.
-5. 1.2 chiamate al modello, 1.7 errori, 2.2 scansioni insieme.
-6. 1.3 richieste uguali, 1.5 pulizia, 1.6 memorie, 2.3 tabelle, 4.2 librerie, 4.4 test in parallelo, 5 resti.
-
-## Fonti (viste il 23-12-2026; la 7 e le versioni delle librerie, da PyPI e GitHub, il 25-12)
-
-Le pagine di AWS e Anthropic sono state lette dai risultati della ricerca, non aperte per intero:
-prima di scegliere un modello conviene rileggerle.
+Lette dai risultati della ricerca, non aperte per intero: prima di scegliere un modello conviene rileggerle.
 
 1. <https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide>
-2. <https://docs.aws.amazon.com/botocore/latest/reference/config.html>
-3. <https://docs.aws.amazon.com/redshift-data/latest/APIReference/API_CancelStatement.html>
-4. <https://platform.claude.com/docs/en/about-claude/pricing>
-5. <https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html>
-6. <https://blog.python.org/2026/12/python-3153-31411/>, <https://docs.python.org/3/whatsnew/3.14.html>
-7. <https://repost.aws/knowledge-center/bedrock-large-model-read-timeouts>
+2. <https://docs.aws.amazon.com/redshift-data/latest/APIReference/API_CancelStatement.html>
+3. <https://platform.claude.com/docs/en/about-claude/pricing>
+4. <https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html>

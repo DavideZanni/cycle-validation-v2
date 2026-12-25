@@ -28,5 +28,7 @@ questa cartella.
   deciso di tornare alle rotte che funzionano col frontend («Le rotte nuove non funzionano torna
   a quelle funzionanti»): Claude lo cura di nuovo e Aggiornare lo copia. Le rotte del frontend
   non si cambiano senza dirlo all'utente.
+- **Modello e prompt:** nessun cambio di modello, di `effort` o di un file in `prompts/` senza una prova `campagna` salvata prima e
+  una dopo (errori trovati e falsi errori). La lancia l'utente sul PC: costa, quindi prima si chiede.
 - Quando cambia come funziona il programma (regole, controlli, comandi, impostazioni, rotte),
   si aggiorna `docs/DOCUMENTAZIONE.md` nello stesso commit (la guida no: vedi sopra).

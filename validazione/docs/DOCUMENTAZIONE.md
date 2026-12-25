@@ -907,8 +907,11 @@ caratteri) entro `citation_window` (3) righe. **La spiegazione** si pulisce
 al nome del file.
 
 **Esecuzione** (`agent/runner.py`): 12 sessioni insieme per ciclo; un guasto si riprova 2 volte
-(attesa che raddoppia, più un po' di caso; mai se finirebbe oltre il tempo del ciclo), un output storto 1; 90 s per sessione; 480 s per tutte le sessioni di un ciclo (poi si chiude con
-quello che c'è). Ragionamento `low` nei controlli, `high` nella lettura.
+(attesa che raddoppia, più un po' di caso; mai se finirebbe oltre il tempo del ciclo), un output storto 1; 90 s per sessione, anche per la chiamata
+a Bedrock; 480 s per tutta la richiesta, contati da quando comincia la lettura dei file (poi si chiude con quello che c'è).
+Con le scansioni la lettura si ferma prima: ai controlli restano circa 120 s (metà del tempo, se il massimo
+è sotto i 240), e una nota dice quali file non ha letto. `agent.max_sessions` mette un massimo alle sessioni di un ciclo: le
+operazioni oltre il massimo escono WARNING `ERRORE_TECNICO`. Ragionamento `low` nei controlli, `high` nella lettura.
 
 **Transcript:** solo con `save_transcripts: true` (esperimenti), mai per EJ200; nel servizio spenti.
 
@@ -1059,11 +1062,12 @@ le chiavi delle prove finite (`RETIRED_AGENT_KEYS`) si ignorano con un avviso.
 | `agent.model` | `haiku` | id del modello o del profilo Bedrock |
 | `agent.effort` / `extraction_effort` | `low` / `high` | ragionamento nei controlli / nella lettura |
 | `agent.aws_region` | vuoto | regione Bedrock (vuoto = dell'ambiente) |
-| `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni; il numero è quante pagine di un file vanno al modello insieme (ciclo, DT, data module); per RN, RI e RDR caricate è il doppio, al massimo 16, su tutti i file |
+| `agent.transcribe_model`, `transcribe_concurrency` | vuoto, 4 | trascrizione di foto e scansioni; il numero è quante pagine vanno al modello insieme, su tutti i file (ciclo, DT, data module); per RN, RI e RDR caricate è il doppio, al massimo 16, su tutti i file |
 | `agent.max_turns` / `inline_max_turns` / `extraction_max_turns` | 10 / 3 / 3 | passi massimi |
 | `agent.concurrency` | 12 | sessioni insieme per ciclo |
+| `agent.max_sessions` | vuoto | sessioni dei controlli in tutto per ciclo (limite di spesa); vuoto = nessun massimo |
 | `agent.retries`, `retry_backoff_s`, `invalid_output_retries` | 2, 2.0, 1 | nuovi tentativi |
-| `agent.session_timeout_s` / `extraction_timeout_s` / `validation_timeout_s` | 90 / 300 / 480 | tempi massimi |
+| `agent.session_timeout_s` / `extraction_timeout_s` / `validation_timeout_s` | 90 / 300 / 480 | tempi massimi: una sessione, la lettura del ciclo, tutta la richiesta |
 | `agent.read_limit`, `read_window`, `read_before`, `grep_max_context` | 40, 30, 15, 10 | GRASP |
 | `agent.inline_max_lines`, `citation_window` | 150, 3 | testo in linea, tolleranza delle citazioni |
 | `agent.confirm_contradiction` | 2 | conferme per ogni ERRATO del modello |
@@ -1111,7 +1115,8 @@ le chiavi del secret diventano variabili, senza sovrascrivere quelle già impost
 `null` conta come mancante.
 
 Con tutti i posti occupati (`API_MAX_WORKERS`) una validazione aspetta (`⏳ Validation waited N s
-for a free slot`). Le risposte da 1000 byte in su escono compresse (gzip).
+for a free slot`). Con `API_MAX_QUEUE` oltre quel numero in attesa si risponde subito 503 «riprova tra poco»; di base è
+spento. Le risposte da 1000 byte in su escono compresse (gzip).
 
 **Log di ogni validazione** (`api/runner.py`), tutte le righe con `Ciclo <impronta>:`:
 
@@ -1190,7 +1195,7 @@ Errori nella forma della v1, `{"ok": false, "error": {"code": ..., "message": ..
 | 422 | richiesta non valida, PDF rovinato (anche una sola pagina: il messaggio dice quale) o con password, «Modulo sbagliato» (solo civile / EJ200), un DT al posto del ciclo, nessuna operazione |
 | 500 | errore imprevisto: solo «Errore interno.» (nel log solo il tipo) |
 | 501 | cicli militari spenti |
-| 503 | conoscenza, S3, permessi o login non raggiungibili |
+| 503 | conoscenza, S3, permessi o login non raggiungibili; disco del servizio pieno; con `API_MAX_QUEUE`, troppe validazioni in attesa |
 
 Al massimo 6 validazioni insieme (`API_MAX_WORKERS`), file fino a 50 MB. Le altre aspettano il turno con i
 file su disco: si leggono in memoria solo quando c'è posto. Un file sbagliato (tipo, vuoto, troppo
@@ -1198,7 +1203,8 @@ grande) si rifiuta subito, senza fila. **Tempi massimi AWS** (`services/aws.py`)
 risposta entro 20 s (S3, secret; 3 nuovi tentativi), 10 s (Redshift Data API, CloudWatch; 1), 90 s (una
 pagina trascritta; 1). **Risultato già
 calcolato:** stesso file, profilo, serial, condition, conoscenza, modello, prompt e versione →
-stessi cartellini, stessi esiti subito e 0 $ (in memoria, 200 risultati per 6 ore; mai quelli con un guasto).
+stessi cartellini, stessi esiti subito e 0 $ (in memoria, 200 risultati per 6 ore; mai quelli con un guasto). Due richieste uguali insieme (un
+doppio clic): la seconda aspetta la prima e non si paga due volte.
 
 ### 13.4 Il payload per il frontend (`report/legacy_payload.py`)
 
@@ -1317,8 +1323,18 @@ Dockerfile scritto da `qa`).
 | `CV_CONOSCENZA` | no | cartella delle fotografie della conoscenza (`eval fotografia`) usata dai comandi sul PC; vuota = `eval/casi/aziendali/conoscenza`. Sul PC una cartella corta (`C:\cv2-conoscenza`): i percorsi lunghi superano i 260 caratteri di Windows |
 | `CV_BEDROCK_MODEL_ID`, `CV_BEDROCK_REGION`, `CV_TRANSCRIBE_MODEL_ID` | no | modello, regione e trascrittore al posto di quelli del file |
 | `CV_TESTO_CELLE` | no | `intero`: testi delle celle non accorciati |
-| `ENABLE_CLOUDWATCH_METRICS` | no (spento) | `true`: costo e richieste su CloudWatch (`Chatbot/CV`); serve `cloudwatch:PutMetricData` |
+| `ENABLE_CLOUDWATCH_METRICS` | no (spento) | `true`: le metriche qui sotto; serve `cloudwatch:PutMetricData` |
 | `API_MAX_WORKERS`, `API_MAX_UPLOAD_MB`, `LOG_LEVEL` | no | 6, 50, INFO |
+| `API_MAX_QUEUE` | no (spento) | quante validazioni possono aspettare; oltre, 503. **Prima si avvisa chi cura il frontend** |
+
+**Le metriche** (CloudWatch, `Chatbot/CV`, solo numeri):
+
+| Metrica | Che cosa dice | Allarme consigliato |
+|---|---|---|
+| `ValidationWithTechnicalError` | 1 se la validazione ha avuto un guasto, 0 se no: la media è la parte con guasti | media sopra 0,1 per 15 minuti |
+| `MachineRegistryUnavailable` | 1 se Redshift non rispondeva | massimo a 1 per 15 minuti |
+| `QueueWait` | secondi di attesa prima di cominciare | massimo sopra 300 |
+| `RequestDuration`, `ConversationRequestCount`, `llmInvokationCost` | durata, richieste, costo in $ | somma del costo oltre la cifra decisa |
 
 **Il secret di QA** (lo controlla `controlla-qa`, 14.3, mai i valori):
 
@@ -1331,7 +1347,7 @@ Dockerfile scritto da `qa`).
 - da non mettere (solo PC): `MACHINES_FILE`, `AWS_*`, `REDSHIFT_HOST`, `REDSHIFT_PORT`,
   `CYCLE_VALIDATION_CONFIG` verso `data/`;
 - facoltative: `ENABLE_CLOUDWATCH_METRICS`, `CV_TRANSCRIBE_MODEL_ID`, `API_MAX_WORKERS`,
-  `LOG_LEVEL`.
+  `API_MAX_QUEUE`, `LOG_LEVEL`.
 
 Il secret di Redshift ha `host`, `username`, `password` (e `port`, se non è 5439). Il ruolo del
 task ECS deve leggere i due secret, la conoscenza e `permissions.json`, scrivere chat e feedback,
@@ -1412,7 +1428,7 @@ Senza login: `uv run uvicorn app_backend:app --port 8000`, poi `/cycle_validatio
 |---|---|
 | `macchine` | scarica le macchine attive da Redshift in un file (stampa solo il numero); `--host`/`--porta` un altro host con le credenziali del secret, `--senza-ssl`, `--utente-mio` (utente e password chiesti nascosti), `--tabella` (o `REDSHIFT_TABLE`), `--volte N` (tempi); mai host né tabella a schermo |
 | `qa` | prepara la pubblicazione in QA (sezione 16); `--torna-alla-v1` la annulla |
-| `controlla-qa` | prima di `develop`, gratis: la v2 senza la v1, il secret vero chiave per chiave (13.6), i campi del secret di Redshift, gli utenti in `permissions.json`, la conoscenza civile, il catalogo EJ200, il modello. Mai valori. Finisce con `PRONTO per develop` o `DA SISTEMARE` |
+| `controlla-qa` | prima di `develop`, gratis: la v2 senza la v1, il secret vero chiave per chiave (13.6), i campi del secret di Redshift, gli utenti in `permissions.json`, la conoscenza civile, il catalogo EJ200, il modello, e se S3 tiene le versioni vecchie dei file. Mai valori. Finisce con `PRONTO per develop` o `DA SISTEMARE` |
 | `carico <pdf o cartelle>…` | il servizio intero sul PC con il secret vero, come in QA (macchine da file, accesso finto); manda i cicli insieme (`--insieme N`) alle rotte del frontend; per ciclo impronta, tipo, HTTP, esito, secondi; poi costo totale |
 | `prova-ej200 <pdf o cartelle>…` | cicli EJ200 sul PC senza tracce (sotto) |
 | `ej200-manuali` | i documenti citati dalle stampe EJ200, cercati su S3 (`--cerca`, `--copia-in` il campione QA); a schermo solo forme e conteggi |
@@ -1504,7 +1520,8 @@ meno).
 dipendenze delle dipendenze. `requirements.txt` si fa da `uv.lock`: `uv export --frozen --no-dev
 --extra aws --extra redshift --extra server --no-emit-project --no-hashes --no-annotate
 --no-header --format requirements-txt -o requirements.txt`, poi si tolgono le condizioni `;
-sys_platform != 'emscripten'`. Il Docker installa requirements e libreria insieme, poi `pip
+sys_platform != 'emscripten'`. Si aggiorna a gruppi, con versioni uscite da almeno due settimane; sul PC il blocco 2.1 allinea
+`uv.lock` a `requirements.txt`. Il Docker installa requirements e libreria insieme, poi `pip
 check`. `tests/test_requirements.py` controlla che i tre file dicano le stesse versioni.
 
 I passi sul PC sono in `COPILOT.md` (2.1 e 2.2); il push su `develop` e il deploy si rimettono lì
@@ -1545,6 +1562,7 @@ tests/                          la suite (offline); fixtures/casi/ i cicli con l
 src/cycle_validation/
 ├── pipeline.py                 la pipeline (sezione 5)
 ├── config.py, errors.py        impostazioni e profili; errori leggibili
+├── recent.py                   memorie con un massimo di voci: escono le più vecchie
 ├── sorting.py                  i file caricati, ognuno al suo posto
 ├── module_kind.py, selection.py  MOS, DR o militare; il ciclo scelto nel frontend
 ├── deploy.py, text.py          Dockerfile per la QA; normalizzazione dei testi
@@ -1575,7 +1593,7 @@ uv run mypy                   # src e app_backend.py
 
 Tutte e quattro prima di ogni commit. GitHub le rilancia a ogni push, da un'installazione nuova, e
 costruisce l'immagine Docker (`.github/workflows/controlli.yml`, nella radice del repository personale; niente deploy): se qualcosa è
-rosso si vede nella scheda *Actions*. La suite non usa rete né credenziali (`tests/fakes.py`).
+rosso si vede nella scheda *Actions*. Lì i test vanno in parallelo (`uv run --with pytest-xdist==3.8.0 pytest -n auto`). La suite non usa rete né credenziali (`tests/fakes.py`).
 Test da conoscere: `test_kb_contract.py` (la porta della conoscenza), `test_e2e_*.py` (dal PDF al
 payload), `test_real_prints.py` (le regole sul testo delle 14 stampe vere), `test_copilot_blocks.py`
 (Aggiornare e Salvare portano tutto), `test_robustezza.py` (il servizio come in QA: rotte, carico,
